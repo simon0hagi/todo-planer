@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../projects/dialogs';
 import { formatDuration, formatInstant } from '../shared/format';
 import { PageHeader } from '../shared/PageHeader';
 import { buildExport, downloadJson, exportFileName } from './exportData';
-import { SYNC_ERROR_TEXT, validatePairing } from './pairing';
+import { SYNC_ERROR_TEXT, SYNC_STATUS_ERROR_TEXT, validatePairing } from './pairing';
 import { QrCode } from './QrCode';
 
 function Card({ title, children, id }: { title: string; children: ReactNode; id: string }) {
@@ -33,9 +33,9 @@ export function SettingsPage() {
       <div className="max-w-2xl">
         <AppearanceCard />
         <PlanningCard />
-        <PairingCard memoryOnly={env.devTools !== undefined} />
+        <PairingCard />
         <ExportCard />
-        {env.devTools ? <DevCard /> : null}
+        {env.demo ? <DemoCard /> : null}
       </div>
     </>
   );
@@ -83,6 +83,7 @@ const planningSchema = z.object({
   defaultBlockMin: intField(5, 1440, 'Gib eine Zahl zwischen 5 und 1440 Minuten ein.'),
   weekStart: z.enum(['1', '7']).transform((v) => (v === '1' ? 1 : 7) as 1 | 7),
   defaultReminderTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Gib eine Uhrzeit wie 09:00 ein.'),
+  plannerStartHour: intField(0, 23, 'Gib eine Stunde zwischen 0 und 23 ein.'),
 });
 
 type PlanningForm = Record<keyof z.input<typeof planningSchema>, string>;
@@ -93,6 +94,7 @@ function toForm(v: SettingsValues): PlanningForm {
     defaultBlockMin: String(v.defaultBlockMin),
     weekStart: String(v.weekStart),
     defaultReminderTime: v.defaultReminderTime,
+    plannerStartHour: String(v.plannerStartHour),
   };
 }
 
@@ -104,7 +106,7 @@ function PlanningCard() {
   const [form, setForm] = useState<PlanningForm>(() => toForm(values));
   const [errors, setErrors] = useState<Partial<Record<keyof PlanningForm, string>>>({});
   const [saved, setSaved] = useState(false);
-  const ids = { cap: useId(), block: useId(), week: useId(), time: useId() };
+  const ids = { cap: useId(), block: useId(), week: useId(), time: useId(), start: useId() };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -214,6 +216,24 @@ function PlanningCard() {
           />,
           <p className={`${hint} mt-1`}>Für Erinnerungen vor einer Deadline ohne Uhrzeit.</p>,
         )}
+        {field(
+          'plannerStartHour',
+          ids.start,
+          'Planer beginnt um (Stunde)',
+          <input
+            id={ids.start}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={23}
+            step={1}
+            className={`${input} mt-1`}
+            value={form.plannerStartHour}
+            onChange={set('plannerStartHour')}
+            aria-invalid={errors.plannerStartHour ? true : undefined}
+            aria-describedby={described('plannerStartHour', ids.start)}
+          />,
+        )}
         <div className="flex items-center gap-3 sm:col-span-2">
           <button type="submit" className={btnPrimary}>
             Speichern
@@ -229,7 +249,7 @@ function PlanningCard() {
 
 // ---------------------------------------------------------------------------
 
-function PairingCard({ memoryOnly }: { memoryOnly: boolean }) {
+function PairingCard() {
   const sync = useSyncControl();
   const status = useSyncStatus();
   const today = useToday();
@@ -292,12 +312,6 @@ function PairingCard({ memoryOnly }: { memoryOnly: boolean }) {
             Gib die Adresse deines Servers und den Sync-Schlüssel ein. Beides findest du in deiner Google-Tabelle. Koppel nur
             eigene Geräte.
           </p>
-          {memoryOnly ? (
-            <p className={`${hint} mb-3`}>
-              Hinweis: Diese Fassung speichert nur im Browser. Der Abgleich mit dem Server ist noch nicht eingebaut, deshalb
-              klappt das Koppeln noch nicht.
-            </p>
-          ) : null}
           <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-3" autoComplete="off">
             <div>
               <label htmlFor={ids.url} className={labelClass}>
@@ -356,6 +370,11 @@ function PairingCard({ memoryOnly }: { memoryOnly: boolean }) {
           <p className="text-sm">
             Gekoppelt mit <span className="break-all font-medium">{pairing?.url ?? '…'}</span>
           </p>
+          {status.lastError === 'auth' ? (
+            <p role="alert" className="text-sm text-danger">
+              {SYNC_STATUS_ERROR_TEXT.auth}
+            </p>
+          ) : null}
           <p className="text-sm">
             Übernimm die Kopplung auf dein Handy, indem du dort den QR-Code scannst.
           </p>
@@ -396,7 +415,9 @@ function PairingCard({ memoryOnly }: { memoryOnly: boolean }) {
         <dt className="text-muted">Ausstehend</dt>
         <dd>{status.pendingCount === 1 ? '1 Änderung' : `${status.pendingCount} Änderungen`}</dd>
         <dt className="text-muted">Letzter Fehler</dt>
-        <dd>{status.lastError ? SYNC_ERROR_TEXT[status.lastError] : 'keiner'}</dd>
+        <dd className={status.lastError ? 'text-danger' : undefined}>
+          {status.lastError ? SYNC_STATUS_ERROR_TEXT[status.lastError] : 'keiner'}
+        </dd>
       </dl>
       {paired ? (
         <button type="button" className={`${btnSecondary} mt-3`} onClick={() => sync.requestSync()}>
@@ -463,41 +484,40 @@ function ExportCard() {
 
 // ---------------------------------------------------------------------------
 
-function DevCard() {
+/** Demo-Daten: nur auf ausdrücklichen Wunsch und mit Rückfrage, weil sie wie eigene Daten abgeglichen werden. */
+function DemoCard() {
   const env = useDataEnvironment();
   const writer = useWriter();
-  const dev = env.devTools;
-  const [simulate, setSimulate] = useState(() => dev?.getSimulatePairing() ?? false);
-  if (!dev) return null;
+  const status = useSyncStatus();
+  const [confirm, setConfirm] = useState(false);
+  const demo = env.demo;
+  if (!demo) return null;
   return (
-    <Card title="Entwicklung" id="settings-dev">
-      <p className={`${hint} mb-3`}>Nur solange die Daten im Browser liegen und der Abgleich fehlt.</p>
-      <div className="flex flex-col items-start gap-3">
-        <button
-          type="button"
-          className={btnSecondary}
-          onClick={() =>
-            void dev.loadDemoData().then(
+    <Card title="Demo-Daten" id="settings-demo">
+      <p className="mb-3 text-sm">
+        Fügt ein paar Beispiel-Projekte, Labels und Aufgaben ein, damit du die Ansichten ausprobieren kannst.
+      </p>
+      <button type="button" className={btnSecondary} onClick={() => setConfirm(true)}>
+        Demo-Daten einfügen
+      </button>
+      {confirm ? (
+        <ConfirmDialog
+          title="Demo-Daten einfügen?"
+          text={
+            status.state === 'unpaired'
+              ? 'Die Beispiele werden wie eigene Aufgaben auf diesem Gerät gespeichert. Du kannst sie danach einzeln löschen.'
+              : 'Die Beispiele werden wie eigene Aufgaben gespeichert und auf alle gekoppelten Geräte übertragen. Du kannst sie danach einzeln löschen.'
+          }
+          confirmLabel="Einfügen"
+          onConfirm={() =>
+            void demo.load().then(
               () => writer.notify('Demo-Daten eingefügt'),
               () => writer.notify('Demo-Daten konnten nicht eingefügt werden.'),
             )
           }
-        >
-          Demo-Daten einfügen
-        </button>
-        <label className="inline-flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-4"
-            checked={simulate}
-            onChange={(e) => {
-              setSimulate(e.target.checked);
-              dev.setSimulatePairing(e.target.checked);
-            }}
-          />
-          Kopplung simulieren (gelingt immer, nur im Arbeitsspeicher)
-        </label>
-      </div>
+          onClose={() => setConfirm(false)}
+        />
+      ) : null}
     </Card>
   );
 }

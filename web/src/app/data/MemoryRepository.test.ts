@@ -111,6 +111,25 @@ describe('MemoryRepository', () => {
     expect(raw?.title).toBe('neu');
   });
 
+  it('lehnt Datensätze über 32 KiB ab und schreibt dann nichts', async () => {
+    const repo = new MemoryRepository();
+    // 8200 Zeichen zu je 4 Bytes: gültig laut Schema (≤ 10 000 Zeichen), aber als JSON größer als 32 KiB.
+    const big = task('big', { description: '😀'.repeat(8200) });
+    await expect(repo.write([task('t1'), big])).rejects.toBeInstanceOf(WriteRejectedError);
+    expect(repo.getSnapshot().tasks).toHaveLength(0);
+    expect(repo.pendingCount).toBe(0);
+    // Knapp darunter geht.
+    await repo.write([task('ok', { description: '😀'.repeat(8000) })]);
+    expect(repo.getSnapshot().tasks).toHaveLength(1);
+  });
+
+  it('führt Datensätze allein über die id', async () => {
+    const repo = new MemoryRepository();
+    await repo.write([task('x1')]);
+    await repo.write([task('x1', { title: 'neu' })]);
+    expect(repo.rawRecords()).toHaveLength(1);
+  });
+
   it('speichert unbekannte und ungültige Datensätze, zeigt sie aber nicht', () => {
     const repo = new MemoryRepository({
       initial: [{ type: 'whatever', id: 'w1' }, { ...task('bad'), priority: 9 }, task('ok')],
@@ -139,11 +158,12 @@ describe('MemorySyncControl', () => {
     expect(sync.getStatus()).toBe(status);
     expect(await sync.pair('https://example.invalid/exec', 'k'.repeat(43))).toEqual({ ok: false, error: 'network' });
     expect(await sync.getPairing()).toBeNull();
-    expect(sync.getStatus().lastError).toBe('network');
+    // Wie bei der echten Umsetzung ändert ein gescheitertes Koppeln den Status nicht.
+    expect(sync.getStatus()).toBe(status);
   });
 
-  it('kann die Kopplung für die Entwicklung simulieren', async () => {
-    const sync = new MemorySyncControl(null, { simulatePairing: true });
+  it('kann eine gelungene Kopplung nachstellen', async () => {
+    const sync = new MemorySyncControl(null, { pairResult: { ok: true } });
     expect(await sync.pair('https://example.invalid/exec', 'abc')).toEqual({ ok: true });
     expect(sync.getStatus().state).toBe('idle');
     expect(await sync.getPairing()).toEqual({ url: 'https://example.invalid/exec', key: 'abc' });

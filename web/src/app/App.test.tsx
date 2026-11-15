@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Project, Task } from '../core';
@@ -181,6 +181,32 @@ describe('Projekt löschen', () => {
   });
 });
 
+describe('Beschreibung', () => {
+  it('zeigt einen Zeichenzähler und warnt vor der 32-KiB-Grenze', async () => {
+    const { env, user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Neue Aufgabe' }));
+    await user.type(screen.getByLabelText('Titel'), 'Langer Text');
+    const description = screen.getByLabelText('Beschreibung');
+    await user.type(description, 'abc');
+    expect(screen.getByText('3 / 10.000 Zeichen')).toBeTruthy();
+
+    // 7000 Emojis: unter 10 000 Zeichen, aber 28 000 Bytes.
+    fireEvent.change(description, { target: { value: '😀'.repeat(7000) } });
+    expect(screen.getByText('7.000 / 10.000 Zeichen')).toBeTruthy();
+    expect(screen.getByText(/von 32 KiB/)).toBeTruthy();
+
+    // 9000 Emojis: immer noch unter 10 000 Zeichen, aber zu groß für einen Datensatz.
+    fireEvent.change(description, { target: { value: '😀'.repeat(9000) } });
+    await user.click(screen.getByRole('button', { name: 'Anlegen' }));
+    expect(screen.getAllByText(/zu groß zum Speichern/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('dialog', { name: 'Neue Aufgabe' })).toBeTruthy();
+    expect(env.repository.getSnapshot().tasks).toHaveLength(0);
+
+    fireEvent.change(description, { target: { value: 'x'.repeat(10_001) } });
+    expect(screen.getByText(/10\.001 \/ 10\.000 Zeichen – zu lang/)).toBeTruthy();
+  });
+});
+
 describe('Weitere Abläufe', () => {
   it('sucht in Titel und Beschreibung', async () => {
     const { user } = setup(
@@ -224,9 +250,58 @@ describe('Weitere Abläufe', () => {
     expect(window.location.hash).toBe('#/settings');
   });
 
+  it.each([
+    ['auth', /Sync-Schlüssel passt nicht/],
+    ['version', /passen nicht zusammen/],
+    ['bad_request', /Anfrage abgelehnt/],
+    ['busy', /gerade beschäftigt/],
+    ['server', /Fehler aufgetreten/],
+  ] as const)('zeigt beim Koppeln den Fehler %s verständlich und bleibt ungekoppelt', async (error, text) => {
+    const { env, user } = setup([], '/settings');
+    env.sync.setPairResult({ ok: false, error });
+    await user.type(screen.getByLabelText('Server-Adresse'), 'https://example.invalid/exec');
+    await user.type(screen.getByLabelText('Sync-Schlüssel'), 'geheimer-test-wert');
+    await user.click(screen.getByRole('button', { name: 'Koppeln' }));
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(env.sync.getStatus().state).toBe('unpaired');
+    // Der Schlüssel steht nirgends im sichtbaren Text.
+    expect(document.body.textContent).not.toContain('geheimer-test-wert');
+    expect(document.body.textContent).not.toContain(error);
+  });
+
+  it('prüft Adresse und Schlüssel vor dem Koppeln', async () => {
+    const { env, user } = setup([], '/settings');
+    env.sync.setPairResult({ ok: true });
+    await user.click(screen.getByRole('button', { name: 'Koppeln' }));
+    expect(screen.getByText('Gib die Server-Adresse ein.')).toBeTruthy();
+    expect(screen.getByText('Gib den Sync-Schlüssel ein.')).toBeTruthy();
+    await user.type(screen.getByLabelText('Server-Adresse'), 'http://example.com/exec');
+    fireEvent.change(screen.getByLabelText('Sync-Schlüssel'), { target: { value: 'k'.repeat(513) } });
+    await user.click(screen.getByRole('button', { name: 'Koppeln' }));
+    expect(screen.getByText(/muss mit https:\/\/ beginnen/)).toBeTruthy();
+    expect(screen.getByText(/Sync-Schlüssel ist zu lang/)).toBeTruthy();
+    expect(env.sync.getStatus().state).toBe('unpaired');
+  });
+
+  it('zeigt Abgleichfehler im Status verständlich', async () => {
+    const { env, user } = setup([], '/settings');
+    env.sync.setPairResult({ ok: true });
+    await user.type(screen.getByLabelText('Server-Adresse'), 'http://127.0.0.1:8793/');
+    await user.type(screen.getByLabelText('Sync-Schlüssel'), 'k');
+    await user.click(screen.getByRole('button', { name: 'Koppeln' }));
+    expect(await screen.findByText(/Gekoppelt\. Der Abgleich läuft/)).toBeTruthy();
+    expect(screen.getByText('keiner')).toBeTruthy();
+    act(() => env.sync.setStatus({ state: 'error', lastError: 'auth' }));
+    expect(screen.getAllByText(/Sync-Schlüssel wird nicht mehr angenommen/).length).toBeGreaterThan(0);
+    act(() => env.sync.setStatus({ state: 'error', lastError: 'network' }));
+    expect(screen.getAllByText(/Änderungen bleiben auf diesem Gerät/).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Jetzt abgleichen' }));
+    expect(env.sync.syncRequests).toBeGreaterThan(0);
+  });
+
   it('zeigt den QR-Code erst nach Klick', async () => {
     window.history.replaceState(null, '', '#/settings');
-    const env = createMemoryEnvironment({ clock: { now: () => Date.parse(NOW), zone: 'Europe/Berlin' }, simulatePairing: true });
+    const env = createMemoryEnvironment({ clock: { now: () => Date.parse(NOW), zone: 'Europe/Berlin' }, pairResult: { ok: true } });
     const user = userEvent.setup();
     render(<App env={env} />);
     await user.type(screen.getByLabelText('Server-Adresse'), 'https://example.invalid/exec');

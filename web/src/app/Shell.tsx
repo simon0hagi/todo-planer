@@ -9,7 +9,7 @@ import { ProjectPage } from '../features/projects/ProjectPage';
 import { LabelsPage, ProjectsPage } from '../features/projects/ManagePages';
 import { useCatalogActions } from '../features/projects/useCatalogActions';
 import { SettingsPage } from '../features/settings/SettingsPage';
-import { SYNC_ERROR_TEXT } from '../features/settings/pairing';
+import { SYNC_STATUS_ERROR_TEXT } from '../features/settings/pairing';
 import { TaskEditorHost } from '../features/tasks/editor/TaskEditor';
 import { PageHeader } from '../features/shared/PageHeader';
 import { useEditorNav, type NewTaskPrefill } from '../features/tasks/editorNav';
@@ -259,7 +259,7 @@ export function SyncIndicator() {
       ? 'Nicht gekoppelt'
       : status.state === 'error'
         ? status.lastError
-          ? `Abgleich fehlgeschlagen. ${SYNC_ERROR_TEXT[status.lastError]}`
+          ? `Abgleich fehlgeschlagen. ${SYNC_STATUS_ERROR_TEXT[status.lastError]}`
           : 'Abgleich fehlgeschlagen.'
         : null;
   const label = text ?? (status.state === 'syncing' ? 'Gleicht ab' : 'Abgeglichen');

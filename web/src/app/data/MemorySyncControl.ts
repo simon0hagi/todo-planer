@@ -1,11 +1,12 @@
 /**
- * `SyncControl` ohne echten Abgleich (AP4). Der Abgleich mit dem Server kommt mit AP3.
+ * `SyncControl` ohne echten Abgleich – für Tests der Oberfläche. Die Website selbst benutzt die
+ * Umsetzung aus `web/src/sync/`.
  *
- * - Zustand „nicht gekoppelt“; `pair` liefert `{ ok: false, error: "network" }`.
- * - Für die Entwicklung lässt sich eine erfolgreiche Kopplung simulieren
- *   (`simulatePairing`), damit Anzeige und QR-Code prüfbar sind. Adresse und Schlüssel liegen
- *   dann nur im Arbeitsspeicher, werden nie gespeichert und nie protokolliert.
+ * - Anfangs „nicht gekoppelt“. `pair` liefert das eingestellte Ergebnis (`pairResult`, Vorgabe
+ *   `network`); wie bei der echten Umsetzung ändert ein gescheitertes Koppeln den Status nicht.
+ * - Adresse und Schlüssel liegen nur im Arbeitsspeicher, werden nie gespeichert und nie protokolliert.
  * - `pendingCount` folgt der Anzahl noch nicht hochgeladener Datensätze im Repository.
+ * - `setStatus` stellt für Tests beliebige Zustände her (z. B. einen Abgleichfehler).
  */
 import type { PairResult, SyncControl, SyncStatus } from '../../core';
 
@@ -15,8 +16,8 @@ export interface PendingSource {
 }
 
 export interface MemorySyncControlOptions {
-  /** Wahr: `pair` gelingt (nur im Arbeitsspeicher). */
-  simulatePairing?: boolean;
+  /** Ergebnis von `pair`; Vorgabe `{ ok: false, error: 'network' }`. */
+  pairResult?: PairResult;
   now?: () => number;
 }
 
@@ -24,11 +25,13 @@ export class MemorySyncControl implements SyncControl {
   private status: SyncStatus = { state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null };
   private readonly listeners = new Set<() => void>();
   private pairing: { url: string; key: string } | null = null;
-  private simulate: boolean;
+  private pairResult: PairResult;
   private readonly now: () => number;
+  /** Anzahl der Aufrufe von `requestSync` (für Tests). */
+  syncRequests = 0;
 
   constructor(source: PendingSource | null = null, options: MemorySyncControlOptions = {}) {
-    this.simulate = options.simulatePairing ?? false;
+    this.pairResult = options.pairResult ?? { ok: false, error: 'network' };
     this.now = options.now ?? (() => Date.now());
     if (source) {
       this.status = { ...this.status, pendingCount: source.pendingCount };
@@ -45,19 +48,16 @@ export class MemorySyncControl implements SyncControl {
     };
   };
 
-  get simulatePairing(): boolean {
-    return this.simulate;
+  setPairResult(result: PairResult): void {
+    this.pairResult = result;
   }
 
-  setSimulatePairing(value: boolean): void {
-    this.simulate = value;
+  setStatus(patch: Partial<SyncStatus>): void {
+    this.update(patch);
   }
 
   pair = async (url: string, key: string): Promise<PairResult> => {
-    if (!this.simulate) {
-      this.update({ lastError: 'network' });
-      return { ok: false, error: 'network' };
-    }
+    if (!this.pairResult.ok) return this.pairResult;
     this.pairing = { url, key };
     this.update({ state: 'idle', lastError: null, lastSyncAt: new Date(this.now()).toISOString() });
     return { ok: true };
@@ -65,14 +65,14 @@ export class MemorySyncControl implements SyncControl {
 
   unpair = async (): Promise<void> => {
     this.pairing = null;
-    this.update({ state: 'unpaired', lastSyncAt: null, lastError: null });
+    this.update({ state: 'unpaired', lastError: null });
   };
 
   getPairing = async (): Promise<{ url: string; key: string } | null> =>
     this.pairing === null ? null : { ...this.pairing };
 
   requestSync = (): void => {
-    // Kein Abgleich in dieser Fassung.
+    this.syncRequests += 1;
   };
 
   private update(patch: Partial<SyncStatus>): void {

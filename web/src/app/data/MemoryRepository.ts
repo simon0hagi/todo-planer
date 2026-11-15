@@ -1,10 +1,10 @@
 /**
- * `Repository` im Arbeitsspeicher (AP4) – für Entwicklung und Tests, bis AP3 die Dexie-Fassung
- * mit Abgleich liefert. Verhält sich nach den Kommentaren in `core/repository.ts`:
+ * `Repository` im Arbeitsspeicher (AP4) – für Tests. Die Website selbst benutzt die Dexie-Fassung
+ * mit Abgleich (`web/src/sync/`). Verhält sich nach den Kommentaren in `core/repository.ts`:
  *
  * - `write` setzt `updatedAt` auf jetzt, mindestens 1 ms nach dem bisher gespeicherten Wert,
  * - erhält unbekannte Felder der gespeicherten Rohfassung (`mergeRecord`),
- * - prüft jeden Datensatz (`parseRecord`) und speichert alle oder keinen,
+ * - prüft jeden Datensatz (`parseRecord`, höchstens 32 KiB als JSON) und speichert alle oder keinen,
  * - markiert geschriebene Datensätze als noch nicht hochgeladen und stößt den Abgleich an,
  * - `getSnapshot` liefert dieselbe Referenz, solange sich nichts geändert hat; Listen, die eine
  *   Änderung nicht betrifft, behalten ebenfalls ihre Referenz.
@@ -31,7 +31,7 @@ interface Entry {
 export interface MemoryRepositoryOptions {
   /** Uhr; Vorgabe `Date.now`. */
   now?: () => number;
-  /** Rohfassungen zum Start (z. B. aus dem `localStorage`). Ungültige werden gespeichert, nicht gezeigt. */
+  /** Rohfassungen zum Start. Ungültige werden gespeichert, nicht gezeigt. */
   initial?: readonly unknown[];
   /** Wird nach jedem erfolgreichen `write` aufgerufen („Abgleich anstoßen“). */
   onWrite?: () => void;
@@ -56,8 +56,11 @@ export class WriteRejectedError extends Error {
   }
 }
 
-function keyOf(type: string, id: string): string {
-  return `${type}\u0000${id}`;
+/** Obergrenze je Datensatz als JSON in UTF-8 (DATENMODELL.md „Größe“). */
+export const MAX_RECORD_BYTES = 32 * 1024;
+
+export function recordBytes(raw: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(raw)).length;
 }
 
 export class MemoryRepository implements Repository {
@@ -76,7 +79,7 @@ export class MemoryRepository implements Repository {
       const r = raw as Raw;
       if (typeof r.type !== 'string' || typeof r.id !== 'string') continue;
       const parsed = parseRecord(r);
-      this.entries.set(keyOf(r.type, r.id), { raw: r, record: parsed.status === 'valid' ? parsed.record : null });
+      this.entries.set(r.id, { raw: r, record: parsed.status === 'valid' ? parsed.record : null });
     }
     this.snapshot = this.buildSnapshot(null);
   }
@@ -110,7 +113,8 @@ export class MemoryRepository implements Repository {
     const staged = new Map<string, Entry>();
 
     for (const record of records) {
-      const key = keyOf(record.type, record.id);
+      // Schlüssel ist allein die id (SYNC.md).
+      const key = record.id;
       const previous = staged.get(key) ?? this.entries.get(key);
       const previousMs = previous ? Date.parse(String(previous.raw.updatedAt)) : Number.NaN;
       const updatedMs = Number.isNaN(previousMs) ? nowMs : Math.max(nowMs, previousMs + 1);
@@ -121,6 +125,9 @@ export class MemoryRepository implements Repository {
       if (parsed.status !== 'valid') {
         // Alle oder keiner: nichts wurde übernommen.
         throw new WriteRejectedError(`Datensatz ${record.type} ist ungültig`);
+      }
+      if (recordBytes(raw) > MAX_RECORD_BYTES) {
+        throw new WriteRejectedError(`Datensatz ${record.type} ist größer als 32 KiB`);
       }
       staged.set(key, { raw, record: parsed.record });
     }

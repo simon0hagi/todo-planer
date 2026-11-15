@@ -34,6 +34,15 @@ export const LIMITS = {
   offsetMax: 40_320,
 } as const;
 
+/** Obergrenze je Datensatz als JSON in UTF-8 (DATENMODELL.md „Größe“). */
+export const MAX_RECORD_BYTES = 32 * 1024;
+/** Ab hier warnt der Editor. */
+export const RECORD_WARN_BYTES = Math.floor(MAX_RECORD_BYTES * 0.8);
+/** Luft für Felder, die der Editor nicht kennt (unbekannte Felder der gespeicherten Fassung). */
+const RECORD_RESERVE_BYTES = 512;
+/** Größte Größe, die der Editor noch speichert. */
+export const RECORD_SAVE_LIMIT_BYTES = MAX_RECORD_BYTES - RECORD_RESERVE_BYTES;
+
 export type RecurrenceKind = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'yearly';
 
 export interface RecurrenceDraft {
@@ -160,10 +169,52 @@ const FIELD_OF: Record<string, keyof DraftErrors> = {
   newSubtasks: 'subtasks',
 };
 
-export function validateDraft(draft: TaskDraft): DraftErrors {
+/**
+ * Ungefähre Größe des Aufgaben-Datensatzes als JSON in UTF-8. Zählt so, wie gespeichert wird
+ * (`JSON.stringify`, also mit Maskierung von Anführungszeichen, Zeilenumbrüchen usw.).
+ */
+export function estimateTaskBytes(draft: TaskDraft, existing: Task | null = null): number {
+  const placeholderId = '00000000-0000-4000-8000-000000000000';
+  const placeholderInstant = '2026-01-01T00:00:00.000Z';
+  const shape = {
+    type: 'task',
+    id: placeholderId,
+    createdAt: placeholderInstant,
+    updatedAt: placeholderInstant,
+    deleted: false,
+    completedAt: placeholderInstant,
+    sortOrder: 1024.123456,
+    ...existing,
+    title: draft.title.trim(),
+    description: draft.description,
+    priority: draft.priority,
+    projectId: draft.projectId,
+    sectionId: draft.sectionId,
+    parentId: draft.parentId,
+    labelIds: draft.labelIds,
+    deadlineDate: draft.deadlineDate,
+    deadlineTime: draft.deadlineTime,
+    durationMin: 1440,
+    recurrence: draft.recurrence
+      ? { ...(draft.recurrence.original ?? {}), freq: 'monthly', interval: 365, weekdays: [1, 2, 3, 4, 5, 6, 7], monthDay: 31, basis: 'completion' }
+      : null,
+  };
+  return new TextEncoder().encode(JSON.stringify(shape)).length;
+}
+
+/** `27,4` für 28 057 Bytes. */
+export function formatKib(bytes: number): string {
+  return (bytes / 1024).toLocaleString('de', { maximumFractionDigits: 1 });
+}
+
+export function validateDraft(draft: TaskDraft, existing: Task | null = null): DraftErrors {
   const result = draftSchema.safeParse(draft);
-  if (result.success) return {};
   const errors: DraftErrors = {};
+  const bytes = estimateTaskBytes(draft, existing);
+  if (bytes > RECORD_SAVE_LIMIT_BYTES) {
+    errors.description = `Die Aufgabe ist mit ${formatKib(bytes)} KiB zu groß zum Speichern (höchstens 32 KiB). Kürz die Beschreibung.`;
+  }
+  if (result.success) return errors;
   for (const issue of result.error.issues) {
     const field = FIELD_OF[String(issue.path[0])];
     if (!field || errors[field]) continue;

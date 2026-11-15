@@ -18,10 +18,15 @@ import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
 import { useTaskActions } from '../useTaskActions';
 import { DeadlineField, describeRecurrence, FieldError, PriorityField, RecurrenceField, RemindersField } from './fields';
 import {
+  codePointLength,
   draftToRecords,
   emptyDraft,
+  estimateTaskBytes,
+  formatKib,
   isRealDate,
   LIMITS,
+  RECORD_SAVE_LIMIT_BYTES,
+  RECORD_WARN_BYTES,
   taskToDraft,
   validateDraft,
   type DraftErrors,
@@ -96,7 +101,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const set = (patch: Partial<TaskDraft>) => {
     const next = { ...draft, ...patch };
     setDraft(next);
-    if (tried) setErrors(validateDraft(next));
+    if (tried) setErrors(validateDraft(next, existing));
   };
 
   const parent = draft.parentId !== null ? index.tasks.get(draft.parentId) : undefined;
@@ -112,7 +117,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const pending = subtaskText.trim() !== '' ? { ...draft, newSubtasks: [...draft.newSubtasks, subtaskText] } : draft;
-    const found = validateDraft(pending);
+    const found = validateDraft(pending, existing);
     setTried(true);
     setErrors(found);
     const first = FIELD_ORDER.find((f) => found[f]);
@@ -149,6 +154,11 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   };
 
   const errorCount = Object.keys(errors).length;
+  const descriptionLength = codePointLength(draft.description);
+  const descriptionOver = descriptionLength > LIMITS.description;
+  const recordBytes = estimateTaskBytes(draft, existing);
+  const sizeWarning = recordBytes >= RECORD_WARN_BYTES;
+  const sizeOver = recordBytes > RECORD_SAVE_LIMIT_BYTES;
   const title = existing ? (isSubtask ? 'Unteraufgabe bearbeiten' : 'Aufgabe bearbeiten') : isSubtask ? 'Neue Unteraufgabe' : 'Neue Aufgabe';
 
   return (
@@ -220,10 +230,22 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
             className={`${input} mt-1 min-h-20`}
             rows={3}
             value={draft.description}
-            aria-invalid={errors.description ? true : undefined}
-            aria-describedby={errors.description ? `${ids.err}-description` : undefined}
+            aria-invalid={errors.description || descriptionOver || sizeOver ? true : undefined}
+            aria-describedby={`${ids.description}-count${errors.description ? ` ${ids.err}-description` : ''}`}
             onChange={(e) => set({ description: e.target.value })}
           />
+          <p id={`${ids.description}-count`} className={`mt-1 text-right text-xs ${descriptionOver ? 'text-danger' : 'text-muted'}`}>
+            {descriptionLength.toLocaleString('de')} / {LIMITS.description.toLocaleString('de')} Zeichen
+            {descriptionOver ? ' – zu lang' : ''}
+          </p>
+          {sizeWarning && !errors.description ? (
+            <p role="status" className={`mt-1 text-sm ${sizeOver ? 'text-danger' : 'text-text'}`}>
+              <Icon name="alert" size={16} className="mr-1 inline" />
+              {sizeOver
+                ? `Die Aufgabe ist mit ${formatKib(recordBytes)} KiB zu groß zum Speichern (höchstens 32 KiB). Kürz die Beschreibung.`
+                : `Die Aufgabe belegt ${formatKib(recordBytes)} von 32 KiB. Wird sie größer, lässt sie sich nicht mehr speichern. Sonderzeichen und Emojis zählen mehrfach.`}
+            </p>
+          ) : null}
           <FieldError id={`${ids.err}-description`} text={errors.description} />
         </div>
 

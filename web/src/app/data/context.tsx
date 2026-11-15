@@ -1,6 +1,6 @@
 /**
  * Bereitstellung der Datenhaltung für die Oberfläche. Die Oberfläche kennt nur `Repository` und
- * `SyncControl`; welche Umsetzung dahinter steckt (Arbeitsspeicher oder später Dexie + Abgleich),
+ * `SyncControl`; welche Umsetzung dahinter steckt (Dexie + Abgleich oder Arbeitsspeicher),
  * entscheidet allein `main.tsx` bzw. der Test.
  */
 import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from 'react';
@@ -13,18 +13,13 @@ export interface Clock {
   zone: string;
 }
 
-/** Werkzeuge nur für die Entwicklung (Fassung im Arbeitsspeicher). */
-export interface DevTools {
-  loadDemoData(): Promise<void>;
-  getSimulatePairing(): boolean;
-  setSimulatePairing(value: boolean): void;
-}
 
 export interface DataEnvironment {
   repository: Repository;
   sync: SyncControl;
   clock: Clock;
-  devTools?: DevTools | undefined;
+  /** Demo-Daten in die Datenhaltung schreiben; nur auf ausdrücklichen Wunsch (Einstellungen). */
+  demo?: { load(): Promise<void> } | undefined;
 }
 
 const DataContext = createContext<DataEnvironment | null>(null);
