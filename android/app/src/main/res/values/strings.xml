@@ -131,6 +131,14 @@
     <string name="error_out_of_range">Erlaubt sind %1$d bis %2$d.</string>
     <string name="error_not_a_number">Bitte gib eine ganze Zahl ein.</string>
     <string name="error_invalid">Diese Eingabe passt nicht.</string>
+    <string name="error_record_too_large">Die Aufgabe ist zu groß zum Speichern. Kürze die Beschreibung.</string>
+    <string name="description_counter">%1$d / %2$d</string>
+    <string name="description_length_warning">Noch %1$d Zeichen frei.</string>
+    <string name="description_size_warning">Fast voll: %1$d von %2$d KiB. Viel länger darf der Text nicht werden.</string>
+    <string name="description_too_large">Zu groß zum Speichern: %1$d von %2$d KiB. Kürze die Beschreibung.</string>
+    <string name="editor_save_failed">Die Aufgabe konnte nicht gespeichert werden, weil sie zu groß ist. Kürze die Beschreibung und speichere erneut.</string>
+    <string name="start_loading">Aufgaben werden geladen</string>
+    <string name="start_failed">Deine Aufgaben konnten nicht geladen werden. Schließe die App und öffne sie erneut.</string>
     <string name="error_too_many_labels">Höchstens %1$d Labels pro Aufgabe.</string>
     <string name="error_recurrence_needs_deadline">Eine Wiederholung braucht eine Deadline. Wähle eine Deadline oder entferne die Wiederholung.</string>
     <string name="error_invalid_url">Das ist keine gültige Adresse. Sie beginnt mit https://.</string>
@@ -231,7 +239,7 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="demo_title">Beispieldaten</string>
-    <string name="demo_hint">Die Daten liegen in dieser Version nur im Arbeitsspeicher und sind nach einem Neustart der App weg.</string>
+    <string name="demo_hint">In der Vorschau liegen die Daten nur im Arbeitsspeicher und sind nach einem Neustart der App weg.</string>
     <string name="demo_on_start">Beim Start Beispieldaten anlegen</string>
     <string name="demo_insert_now">Beispieldaten jetzt anlegen</string>
 
@@ -250,7 +258,7 @@
     <string name="pair_unpaired">Kopplung aufgehoben. Deine Daten auf diesem Gerät bleiben erhalten.</string>
     <string name="pair_invalid_qr">Dieser QR-Code enthält keine Kopplungsdaten. Scanne den Code aus den Einstellungen der Website.</string>
     <string name="pair_scan_unavailable">Der QR-Scanner ist auf diesem Gerät nicht verfügbar. Füge Adresse und Schlüssel stattdessen ein.</string>
-    <string name="pair_not_implemented">Der Abgleich ist in dieser Version noch nicht eingebaut. Die Kopplung folgt mit dem nächsten Update.</string>
+    <string name="pair_not_implemented">In der Vorschau gibt es keinen Abgleich. Koppeln geht nur in der installierten App.</string>
     <string name="sync_now">Jetzt abgleichen</string>
     <string name="sync_status_line">Status: %1$s</string>
     <string name="sync_state_unpaired">Nicht gekoppelt</string>

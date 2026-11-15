@@ -229,7 +229,7 @@ private fun PairingSection(state: SettingsUiState, vm: SettingsViewModel) {
             label = { Text(stringResource(R.string.pair_key)) },
             singleLine = true,
             isError = state.keyError != null,
-            supportingText = state.keyError?.let { { Text(fieldErrorText(it)) } },
+            supportingText = state.keyError?.let { { Text(fieldErrorText(it, max = Limits.SYNC_KEY)) } },
             visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             trailingIcon = {

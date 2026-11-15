@@ -3,14 +3,17 @@ package de.todoplaner.app.ui.editor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.todoplaner.app.AppContainer
+import de.todoplaner.app.data.InMemoryRepository
 import de.todoplaner.app.domain.FieldError
 import de.todoplaner.app.domain.IntInput
 import de.todoplaner.app.domain.Limits
+import de.todoplaner.app.domain.SizeLevel
 import de.todoplaner.app.domain.bySortOrder
 import de.todoplaner.app.domain.codePointLength
 import de.todoplaner.app.domain.isMonthBased
 import de.todoplaner.app.domain.parseIntInput
 import de.todoplaner.app.domain.siblingsOf
+import de.todoplaner.app.domain.sizeLevel
 import de.todoplaner.app.domain.sortOrderAtEnd
 import de.todoplaner.app.domain.validateDescription
 import de.todoplaner.app.domain.validateName
@@ -85,6 +88,13 @@ data class EditorUiState(
     val today: LocalDate,
     val weekStart: Int,
     val dirty: Boolean,
+    /** Länge der Beschreibung in Unicode-Codepunkten (Grenze: 10 000). */
+    val descriptionLength: Int = 0,
+    /** Größe der Aufgabe als JSON in Bytes (Grenze: 32 KiB je Datensatz). */
+    val recordBytes: Int = 0,
+    val sizeLevel: SizeLevel = SizeLevel.OK,
+    /** Das Speichern wurde von der Datenhaltung abgelehnt (sollte nach der Prüfung nicht vorkommen). */
+    val saveFailed: Boolean = false,
 )
 
 /**
@@ -117,17 +127,18 @@ class EditorViewModel(
     private val initialDraft: EditorDraft = existing?.let(::draftFromTask) ?: draftFromPresets()
     private val draftFlow = MutableStateFlow(initialDraft)
     private val showErrors = MutableStateFlow(false)
+    private val saveFailed = MutableStateFlow(false)
     private val closedFlow = MutableStateFlow(false)
 
     /** Wird `true`, wenn der Editor geschlossen werden soll (gespeichert, gelöscht, erledigt). */
     val closed: StateFlow<Boolean> = closedFlow.asStateFlow()
 
     val state: StateFlow<EditorUiState> =
-        combine(draftFlow, repository.snapshot, clock.today, showErrors, ::buildState)
+        combine(draftFlow, repository.snapshot, clock.today, showErrors, saveFailed, ::buildState)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
-                buildState(draftFlow.value, repository.snapshot.value, clock.today.value, showErrors.value),
+                buildState(draftFlow.value, repository.snapshot.value, clock.today.value, showErrors.value, saveFailed.value),
             )
 
     private fun draftFromTask(task: Task): EditorDraft {
@@ -163,8 +174,9 @@ class EditorViewModel(
         return EditorDraft(projectId = projectId, sectionId = sectionId, labelIds = labelIds, deadlineDate = deadline)
     }
 
-    private fun buildState(draft: EditorDraft, data: DataSnapshot, today: LocalDate, show: Boolean): EditorUiState {
+    private fun buildState(draft: EditorDraft, data: DataSnapshot, today: LocalDate, show: Boolean, failed: Boolean): EditorUiState {
         val current = data.tasks.firstOrNull { it.id == taskId }
+        val bytes = estimateBytes(draft, current)
         val parent = parentId?.let { pid -> data.tasks.firstOrNull { it.id == pid } }
         val projects = data.projects
             .filter { !it.deleted && (!it.archived || it.id == draft.projectId) }
@@ -177,8 +189,8 @@ class EditorViewModel(
         val labels = data.labels.filter { !it.deleted }
             .sortedBy { it.name.lowercase() }
             .map { Option(it.id, it.name, it.color) }
-        val allErrors = validate(draft)
-        val errors = if (show) allErrors else allErrors.filterValues { it == FieldError.TOO_LONG }
+        val allErrors = validate(draft, bytes)
+        val errors = if (show) allErrors else allErrors.filterValues { it == FieldError.TOO_LONG || it == FieldError.TOO_LARGE }
         return EditorUiState(
             mode = if (mode == EditorMode.EDIT && (current == null || current.deleted)) EditorMode.MISSING else mode,
             taskId = taskId,
@@ -193,12 +205,41 @@ class EditorViewModel(
             today = today,
             weekStart = resolveSettings(data.settings).weekStart,
             dirty = draft != initialDraft,
+            descriptionLength = codePointLength(draft.description),
+            recordBytes = bytes,
+            sizeLevel = sizeLevel(bytes),
+            saveFailed = failed,
         )
     }
 
-    private fun validate(draft: EditorDraft): Map<EditorField, FieldError> = buildMap {
+    /**
+     * Größe, die die Aufgabe mit den Eingaben als JSON hätte. Felder, die diese App nicht kennt
+     * (von neueren Versionen), sind nicht enthalten; lehnt die Datenhaltung deshalb doch ab, zeigt
+     * [EditorUiState.saveFailed] das an.
+     */
+    private fun estimateBytes(draft: EditorDraft, stored: Task?): Int {
+        val base = stored ?: Task(id = taskId, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH, title = "")
+        return InMemoryRepository.recordJsonBytes(
+            base.copy(
+                title = draft.title.trim(),
+                description = draft.description,
+                projectId = draft.projectId,
+                sectionId = draft.sectionId,
+                parentId = parentId,
+                labelIds = draft.labelIds,
+                deadlineDate = draft.deadlineDate,
+                deadlineTime = draft.deadlineTime.takeIf { draft.deadlineDate != null },
+                durationMin = draft.durationMin,
+                recurrence = draft.recurrence?.takeIf { draft.deadlineDate != null },
+            ),
+        )
+    }
+
+    private fun validate(draft: EditorDraft, bytes: Int): Map<EditorField, FieldError> = buildMap {
         validateName(draft.title, Limits.TASK_TITLE)?.let { put(EditorField.TITLE, it) }
         validateDescription(draft.description)?.let { put(EditorField.DESCRIPTION, it) }
+        // Zu viele Zeichen geht vor; sonst kann ein Text mit vielen Sonderzeichen trotzdem zu groß sein.
+        if (EditorField.DESCRIPTION !in this && sizeLevel(bytes) == SizeLevel.TOO_LARGE) put(EditorField.DESCRIPTION, FieldError.TOO_LARGE)
         if (draft.labelIds.size > Limits.MAX_LABELS) put(EditorField.LABELS, FieldError.TOO_MANY)
         draft.durationMin?.let { if (it !in Limits.DURATION) put(EditorField.DURATION, FieldError.OUT_OF_RANGE) }
         draft.recurrence?.let { r ->
@@ -210,7 +251,10 @@ class EditorViewModel(
 
     // Eingaben
 
-    private fun update(transform: (EditorDraft) -> EditorDraft) = draftFlow.update(transform)
+    private fun update(transform: (EditorDraft) -> EditorDraft) {
+        draftFlow.update(transform)
+        saveFailed.value = false
+    }
 
     fun setTitle(value: String) = update { it.copy(title = value) }
     fun setDescription(value: String) = update { it.copy(description = value) }
@@ -285,13 +329,20 @@ class EditorViewModel(
     fun save(closeAfter: Boolean = true, then: (suspend () -> Unit)? = null): Boolean {
         val draft = draftFlow.value
         if (mode == EditorMode.MISSING) return false
-        if (validate(draft).isNotEmpty()) {
+        val stored = repository.snapshot.value.tasks.firstOrNull { it.id == taskId }
+        if (validate(draft, estimateBytes(draft, stored)).isNotEmpty()) {
             showErrors.value = true
             return false
         }
         viewModelScope.launch {
             val records = buildRecords(draft, repository.snapshot.value, clock.now())
-            if (records.isNotEmpty()) repository.write(records)
+            try {
+                if (records.isNotEmpty()) repository.write(records)
+            } catch (e: IllegalArgumentException) {
+                // Vertrag von Repository.write: nichts wurde geschrieben. Editor bleibt offen.
+                saveFailed.value = true
+                return@launch
+            }
             then?.invoke()
             if (closeAfter) closedFlow.value = true
         }

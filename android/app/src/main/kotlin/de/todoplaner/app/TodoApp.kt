@@ -2,7 +2,7 @@ package de.todoplaner.app
 
 import android.app.Application
 
-/** Hält die Abhängigkeiten der App. AP6 tauscht hier nur [createContainer] aus. */
+/** Hält die Abhängigkeiten der App: Datenbank und Abgleich aus `:data`, einmal je Prozess. */
 class TodoApp : Application() {
     lateinit var container: AppContainer
         private set
@@ -12,5 +12,5 @@ class TodoApp : Application() {
         container = createContainer()
     }
 
-    private fun createContainer(): AppContainer = InMemoryAppContainer(this)
+    private fun createContainer(): AppContainer = DataAppContainer(this)
 }

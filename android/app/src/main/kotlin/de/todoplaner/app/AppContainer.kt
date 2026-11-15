@@ -13,17 +13,29 @@ import de.todoplaner.app.domain.TaskActions
 import de.todoplaner.app.domain.UndoController
 import de.todoplaner.core.repo.Repository
 import de.todoplaner.core.repo.SyncControl
+import de.todoplaner.data.DataModule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+/** Ob der Datenbestand schon aus der lokalen Datenbank gelesen ist. */
+enum class LoadState { LOADING, READY, FAILED }
+
 /**
- * Manuelle Abhängigkeitsverdrahtung. Die Oberfläche kennt nur diese Schnittstelle; AP6 ersetzt
- * in [TodoApp.createContainer] nur [repository] und [syncControl] durch Room + Abgleich.
+ * Manuelle Abhängigkeitsverdrahtung. Die Oberfläche kennt nur diese Schnittstelle. In der App
+ * liefert [DataAppContainer] Room + Abgleich aus `:data`; Tests und Vorschau nutzen
+ * [InMemoryAppContainer].
  */
 interface AppContainer {
+    /** Solange [LoadState.LOADING], zeigt die Oberfläche einen ruhigen Ladezustand statt leerer Listen. */
+    val loadState: StateFlow<LoadState>
+
     val repository: Repository
     val syncControl: SyncControl
     val clock: AppClock
@@ -35,7 +47,7 @@ interface AppContainer {
     /** Bereich für Arbeiten, die einen Bildschirmwechsel überdauern sollen (z. B. Rückgängig). */
     val appScope: CoroutineScope
 
-    /** `false`, solange es nur den Platzhalter-Abgleich gibt; die Oberfläche zeigt dann einen Hinweis. */
+    /** `false` beim Platzhalter-Abgleich im Arbeitsspeicher; die Oberfläche zeigt dann einen Hinweis. */
     val syncAvailable: Boolean
 
     /** `false`, wenn die Daten dauerhaft gespeichert werden (dann keine Beispieldaten beim Start). */
@@ -46,12 +58,46 @@ interface AppContainer {
 
 /** Gemeinsamer Teil: Aktionen und Rückgängig hängen nur an [repository] und [clock]. */
 abstract class BaseAppContainer : AppContainer {
+    override val loadState: StateFlow<LoadState> = MutableStateFlow(LoadState.READY)
     override val undo: UndoController by lazy { UndoController(repository) }
     override val taskActions: TaskActions by lazy { TaskActions(repository, undo, clock, ::newId) }
     override val catalogActions: CatalogActions by lazy { CatalogActions(repository, undo, clock, ::newId) }
 }
 
-/** AP7: alles im Arbeitsspeicher, Abgleich als Platzhalter. */
+/**
+ * Die App: lokale Datenbank und Abgleich aus `:data`. [DataModule.get] muss in
+ * `Application.onCreate` laufen, sonst fehlen Vordergrund- und Netz-Auslöser (SYNC.md).
+ */
+class DataAppContainer(context: Context) : BaseAppContainer() {
+    override val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    override val clock: AppClock = SystemAppClock(appScope)
+    override val devicePrefs: DevicePrefs = SharedPrefsDevicePrefs(context.applicationContext)
+
+    private val data = DataModule.get(context)
+    override val repository: Repository get() = data.repository
+    override val syncControl: SyncControl get() = data.syncControl
+    override val syncAvailable: Boolean = true
+    override val dataIsVolatile: Boolean = false
+
+    private val loadFlow = MutableStateFlow(LoadState.LOADING)
+    override val loadState: StateFlow<LoadState> = loadFlow.asStateFlow()
+
+    init {
+        appScope.launch {
+            loadFlow.value = try {
+                data.awaitLoaded()
+                LoadState.READY
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Bewusst ohne Protokoll: Die Meldung könnte Inhalte der Datenbank nennen.
+                LoadState.FAILED
+            }
+        }
+    }
+}
+
+/** Tests und Vorschau: alles im Arbeitsspeicher, Abgleich als Platzhalter. */
 class InMemoryAppContainer(context: Context) : BaseAppContainer() {
     override val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     override val clock: AppClock = SystemAppClock(appScope)

@@ -12,19 +12,27 @@ import de.todoplaner.core.model.Settings
 import de.todoplaner.core.model.Task
 import de.todoplaner.core.model.Template
 import de.todoplaner.core.model.TimeBlock
+import de.todoplaner.core.logic.ParseResult
+import de.todoplaner.core.logic.encodeRecord
+import de.todoplaner.core.logic.parseRecord
 import de.todoplaner.core.repo.Repository
+import de.todoplaner.core.sync.SyncLimits
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /**
- * [Repository] im Arbeitsspeicher (AP7). Wird in AP6 durch Room + Abgleich ersetzt.
+ * [Repository] im Arbeitsspeicher für Tests und Vorschau. Die App selbst nutzt Room + Abgleich
+ * aus `:data` (siehe `DataAppContainer`).
  *
  * - `updatedAt` = jetzt, mindestens 1 ms nach der gespeicherten Fassung.
  * - Ein [write] wird ganz oder gar nicht übernommen und erscheint in [snapshot] als ein Schritt.
+ * - Ungültige (`parseRecord`) oder als JSON über 32 KiB große Datensätze: nichts wird
+ *   geschrieben, [IllegalArgumentException].
  * - Unbekannte Felder gibt es hier nicht (es wird nichts aus JSON gelesen).
  * - Geschriebene Datensätze gelten als „noch nicht hochgeladen“ ([pendingCount]).
  */
@@ -48,13 +56,12 @@ class InMemoryRepository(
         mutex.withLock {
             val keys = records.map { RecordKey(it.type, it.id) }
             require(keys.toSet().size == keys.size) { "A record appears more than once in one write" }
-            records.forEach { require(it.id.isNotEmpty()) { "Record without id" } }
 
             val current = state.value
-            val now = clock()
+            val now = clock().truncatedTo(ChronoUnit.MILLIS)
             val stamped = records.map { record ->
                 val previous = findStored(current, record)?.updatedAt
-                withUpdatedAt(record, nextUpdatedAt(previous, now))
+                withUpdatedAt(record, nextUpdatedAt(previous, now)).also(::requireStorable)
             }
             // Erst vollständig berechnen, dann in einem Schritt veröffentlichen (atomar).
             val next = stamped.fold(current, ::upsert)
@@ -68,6 +75,16 @@ class InMemoryRepository(
     private data class RecordKey(val type: String, val id: String)
 
     companion object {
+        /** Gleiche Regeln wie die Datenhaltung in `:data`: id 1–64 Zeichen, Schema erfüllt, höchstens 32 KiB. */
+        internal fun requireStorable(record: Record) {
+            require(record.id.length in 1..SyncLimits.MAX_ID_LENGTH) { "record id must have 1 to 64 characters" }
+            require(recordJsonBytes(record) <= SyncLimits.MAX_RECORD_BYTES) { "record is larger than 32 KiB" }
+            require(parseRecord(encodeRecord(record)) is ParseResult.Valid) { "record of type ${record.type} violates the schema" }
+        }
+
+        /** Größe des Datensatzes als JSON in UTF-8-Bytes (maßgeblich für die 32-KiB-Grenze). */
+        fun recordJsonBytes(record: Record): Int = encodeRecord(record).toString().toByteArray(Charsets.UTF_8).size
+
         /** Jetzt, mindestens aber 1 ms nach [previous]. */
         fun nextUpdatedAt(previous: Instant?, now: Instant): Instant {
             if (previous == null) return now

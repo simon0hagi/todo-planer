@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.data.ThemeMode
 import de.todoplaner.app.ui.AppRoot
+import de.todoplaner.app.ui.StartScreen
 import de.todoplaner.app.ui.theme.TodoTheme
 
 class MainActivity : ComponentActivity() {
@@ -35,7 +36,12 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             TodoTheme(darkTheme = dark) {
-                AppRoot(container)
+                val load by container.loadState.collectAsStateWithLifecycle()
+                when (load) {
+                    LoadState.READY -> AppRoot(container)
+                    LoadState.LOADING -> StartScreen(failed = false)
+                    LoadState.FAILED -> StartScreen(failed = true)
+                }
             }
         }
     }

@@ -58,7 +58,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -68,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.R
 import de.todoplaner.app.domain.FieldError
 import de.todoplaner.app.domain.Limits
+import de.todoplaner.app.domain.SizeLevel
 import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
@@ -216,7 +219,7 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
             minLines = 2,
             maxLines = 8,
             isError = descriptionError != null,
-            supportingText = descriptionError?.let { { Text(fieldErrorText(it, max = Limits.TASK_DESCRIPTION)) } },
+            supportingText = { DescriptionCounter(state, descriptionError) },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -251,6 +254,14 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
                 icon = Icons.Outlined.Repeat,
                 text = draft.recurrence?.let { describeRecurrence(it, recurrenceWords()) } ?: stringResource(R.string.field_recurrence),
                 onClick = { dialog = EditorDialog.RECURRENCE },
+            )
+        }
+        if (state.saveFailed) {
+            Text(
+                stringResource(R.string.editor_save_failed),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         state.errors[EditorField.RECURRENCE]?.let { error ->
@@ -294,6 +305,38 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
             onDismiss = { dialog = null },
         )
         null -> Unit
+    }
+}
+
+/**
+ * Zähler unter der Beschreibung („1 234 / 10 000“). Warnt rechtzeitig vor der Zeichengrenze und
+ * vor der 32-KiB-Grenze je Datensatz (DATENMODELL.md); die Warnung steht als Text da, nicht nur
+ * als Farbe.
+ */
+@Composable
+private fun DescriptionCounter(state: EditorUiState, error: FieldError?) {
+    val counter = stringResource(R.string.description_counter, state.descriptionLength, Limits.TASK_DESCRIPTION)
+    val kib = (state.recordBytes + 1023) / 1024
+    val message = when {
+        error == FieldError.TOO_LARGE -> stringResource(R.string.description_too_large, kib, Limits.RECORD_BYTES / 1024)
+        error != null -> fieldErrorText(error, max = Limits.TASK_DESCRIPTION)
+        state.sizeLevel == SizeLevel.WARN -> stringResource(R.string.description_size_warning, kib, Limits.RECORD_BYTES / 1024)
+        state.descriptionLength >= Limits.TASK_DESCRIPTION_WARN ->
+            stringResource(R.string.description_length_warning, Limits.TASK_DESCRIPTION - state.descriptionLength)
+        else -> null
+    }
+    val color = when {
+        error != null -> MaterialTheme.colorScheme.error
+        message != null -> MaterialTheme.colorScheme.onSurface
+        else -> AppTheme.colors.muted
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            message.orEmpty(),
+            color = color,
+            modifier = Modifier.weight(1f).semantics { if (message != null) liveRegion = LiveRegionMode.Polite },
+        )
+        Text(counter, color = color)
     }
 }
 

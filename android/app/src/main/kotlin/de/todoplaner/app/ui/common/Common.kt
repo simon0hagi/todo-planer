@@ -70,6 +70,7 @@ fun recurrenceWords() = RecurrenceWords(
 fun fieldErrorText(error: FieldError, max: Int? = null, range: IntRange? = null): String = when (error) {
     FieldError.REQUIRED -> stringResource(R.string.error_required)
     FieldError.TOO_LONG -> stringResource(R.string.error_too_long, max ?: 0)
+    FieldError.TOO_LARGE -> stringResource(R.string.error_record_too_large)
     FieldError.OUT_OF_RANGE -> if (range != null) {
         stringResource(R.string.error_out_of_range, range.first, range.last)
     } else {
