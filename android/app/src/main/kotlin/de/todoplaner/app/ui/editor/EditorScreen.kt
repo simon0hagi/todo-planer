@@ -1,0 +1,455 @@
+package de.todoplaner.app.ui.editor
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.todoplaner.app.R
+import de.todoplaner.app.domain.FieldError
+import de.todoplaner.app.domain.Limits
+import de.todoplaner.app.ui.LocalSnackbarHost
+import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ConfirmDialog
+import de.todoplaner.app.ui.common.DeadlinePickerDialog
+import de.todoplaner.app.ui.common.appViewModel
+import de.todoplaner.app.ui.common.dateWords
+import de.todoplaner.app.ui.common.fieldErrorText
+import de.todoplaner.app.ui.common.recurrenceWords
+import de.todoplaner.app.ui.format.describeRecurrence
+import de.todoplaner.app.ui.format.formatDeadline
+import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.app.ui.list.CompleteCircle
+import de.todoplaner.app.ui.list.EmptyHint
+import de.todoplaner.app.ui.nav.EditorRoute
+import de.todoplaner.app.ui.theme.AppTheme
+
+/**
+ * Aufgaben-Editor (Seite auf dem Handy, Bereich neben der Liste auf dem Tablet).
+ * [onClose] schließt ohne weitere Rückfrage; ungespeicherte Änderungen fragt der Editor selbst ab.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditorScreen(route: EditorRoute, onClose: () -> Unit) {
+    val vm = appViewModel(key = "editor-" + route.encode()) { EditorViewModel(route, it) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val closed by vm.closed.collectAsStateWithLifecycle()
+    LaunchedEffect(closed) { if (closed) onClose() }
+
+    var confirmDiscard by remember { mutableStateOf(false) }
+    val requestClose = { if (state.dirty) confirmDiscard = true else onClose() }
+    BackHandler(enabled = state.dirty && !closed) { confirmDiscard = true }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        stringResource(
+                            when {
+                                state.mode == EditorMode.NEW && state.isSubtask -> R.string.editor_new_subtask
+                                state.mode == EditorMode.NEW -> R.string.editor_new
+                                else -> R.string.editor_edit
+                            },
+                        ),
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = requestClose) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_close))
+                    }
+                },
+                actions = {
+                    if (state.mode != EditorMode.MISSING) {
+                        TextButton(onClick = { vm.save() }) { Text(stringResource(R.string.action_save)) }
+                        if (state.mode == EditorMode.EDIT) {
+                            EditorMenu(
+                                completed = state.completed,
+                                onToggleComplete = vm::saveAndToggleComplete,
+                                onDelete = vm::delete,
+                            )
+                        }
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(LocalSnackbarHost.current) },
+    ) { padding ->
+        if (state.mode == EditorMode.MISSING) {
+            Box(Modifier.padding(padding)) { EmptyHint(stringResource(R.string.editor_missing)) }
+        } else {
+            EditorContent(state, vm, Modifier.padding(padding))
+        }
+    }
+
+    if (confirmDiscard) {
+        ConfirmDialog(
+            title = stringResource(R.string.editor_discard_title),
+            text = stringResource(R.string.editor_discard_text),
+            confirmLabel = stringResource(R.string.action_discard),
+            onConfirm = { confirmDiscard = false; onClose() },
+            onDismiss = { confirmDiscard = false },
+        )
+    }
+}
+
+@Composable
+private fun EditorMenu(completed: Boolean, onToggleComplete: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_more_actions))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(if (completed) R.string.action_reopen else R.string.action_complete)) },
+                onClick = { open = false; onToggleComplete() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; onDelete() },
+            )
+        }
+    }
+}
+
+private enum class EditorDialog { DEADLINE, LABELS, DURATION, RECURRENCE, REMINDER }
+
+@Composable
+private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: Modifier) {
+    val draft = state.draft
+    var dialog by rememberSaveable { mutableStateOf<EditorDialog?>(null) }
+    val titleFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (state.mode == EditorMode.NEW) titleFocus.requestFocus() }
+    val words = dateWords()
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (state.isSubtask && state.parentTitle != null) {
+            Text(
+                stringResource(R.string.editor_subtask_of, state.parentTitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.muted,
+            )
+        }
+        val titleError = state.errors[EditorField.TITLE]
+        OutlinedTextField(
+            value = draft.title,
+            onValueChange = vm::setTitle,
+            label = { Text(stringResource(R.string.field_title)) },
+            isError = titleError != null,
+            supportingText = titleError?.let { { Text(fieldErrorText(it, max = Limits.TASK_TITLE)) } },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
+        )
+        val descriptionError = state.errors[EditorField.DESCRIPTION]
+        OutlinedTextField(
+            value = draft.description,
+            onValueChange = vm::setDescription,
+            label = { Text(stringResource(R.string.field_description)) },
+            minLines = 2,
+            maxLines = 8,
+            isError = descriptionError != null,
+            supportingText = descriptionError?.let { { Text(fieldErrorText(it, max = Limits.TASK_DESCRIPTION)) } },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val deadline = draft.deadlineDate
+            EditorChip(
+                icon = Icons.Outlined.Event,
+                text = if (deadline == null) stringResource(R.string.field_deadline)
+                else formatDeadline(deadline, draft.deadlineTime, state.today, words),
+                tint = if (deadline != null && deadline < state.today) AppTheme.colors.overdue else null,
+                onClick = { dialog = EditorDialog.DEADLINE },
+            )
+            PriorityChip(draft.priority, vm::setPriority)
+            if (!state.isSubtask) {
+                ProjectChip(state, vm::setProject)
+                if (draft.projectId != null && state.sections.isNotEmpty()) SectionChip(state, vm::setSection)
+            }
+            EditorChip(
+                icon = Icons.AutoMirrored.Outlined.Label,
+                text = if (draft.labelIds.isEmpty()) stringResource(R.string.field_labels)
+                else state.labels.filter { it.id in draft.labelIds }.joinToString(", ") { it.name }
+                    .ifEmpty { stringResource(R.string.field_labels) },
+                onClick = { dialog = EditorDialog.LABELS },
+            )
+            EditorChip(
+                icon = Icons.Outlined.Timer,
+                text = draft.durationMin?.let(::formatDuration) ?: stringResource(R.string.field_duration),
+                onClick = { dialog = EditorDialog.DURATION },
+            )
+            EditorChip(
+                icon = Icons.Outlined.Repeat,
+                text = draft.recurrence?.let { describeRecurrence(it, recurrenceWords()) } ?: stringResource(R.string.field_recurrence),
+                onClick = { dialog = EditorDialog.RECURRENCE },
+            )
+        }
+        state.errors[EditorField.RECURRENCE]?.let { error ->
+            Text(fieldErrorText(error, range = Limits.INTERVAL), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+        state.errors[EditorField.LABELS]?.let { error ->
+            Text(fieldErrorText(error, max = Limits.MAX_LABELS), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+
+        HorizontalDivider(color = AppTheme.colors.divider)
+        RemindersSection(state, onAdd = { dialog = EditorDialog.REMINDER }, onRemove = vm::removeReminder)
+
+        if (!state.isSubtask) {
+            HorizontalDivider(color = AppTheme.colors.divider)
+            SubtasksSection(state, vm)
+        }
+        Spacer(Modifier.heightIn(min = 24.dp))
+    }
+
+    when (dialog) {
+        EditorDialog.DEADLINE -> DeadlinePickerDialog(
+            initialDate = draft.deadlineDate,
+            initialTime = draft.deadlineTime,
+            today = state.today,
+            weekStart = state.weekStart,
+            onConfirm = { date, time -> vm.setDeadline(date, time); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        EditorDialog.LABELS -> LabelsDialog(state.labels, draft.labelIds, vm::toggleLabel) { dialog = null }
+        EditorDialog.DURATION -> DurationDialog(draft.durationMin, onConfirm = { vm.setDuration(it); dialog = null }) { dialog = null }
+        EditorDialog.RECURRENCE -> RecurrenceDialog(
+            initial = draft.recurrence,
+            deadline = draft.deadlineDate,
+            onConfirm = { vm.setRecurrence(it); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        EditorDialog.REMINDER -> ReminderDialog(
+            today = state.today,
+            deadline = draft.deadlineDate,
+            onConfirm = { kind, at, offset -> if (vm.addReminder(kind, at, offset)) dialog = null },
+            onDismiss = { dialog = null },
+        )
+        null -> Unit
+    }
+}
+
+@Composable
+private fun EditorChip(icon: ImageVector, text: String, onClick: () -> Unit, tint: androidx.compose.ui.graphics.Color? = null) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize), tint = tint ?: AppTheme.colors.muted) },
+        modifier = Modifier.heightIn(min = 48.dp),
+    )
+}
+
+@Composable
+private fun PriorityChip(priority: Int, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        AssistChip(
+            onClick = { open = true },
+            label = { Text(stringResource(R.string.priority_short, priority)) },
+            leadingIcon = { Icon(Icons.Filled.Flag, contentDescription = null, tint = AppTheme.colors.priority(priority), modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            (1..4).forEach { p ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.priority_long, p)) },
+                    leadingIcon = { Icon(Icons.Filled.Flag, contentDescription = null, tint = AppTheme.colors.priority(p)) },
+                    onClick = { onSelect(p); open = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectChip(state: EditorUiState, onSelect: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val current = state.projects.firstOrNull { it.id == state.draft.projectId }
+    Box {
+        AssistChip(
+            onClick = { open = true },
+            label = { Text(current?.name ?: stringResource(R.string.nav_inbox), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = {
+                if (current == null) Icon(Icons.Outlined.Inbox, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
+                else ColorDot(current.color, size = 10.dp)
+            },
+            modifier = Modifier.heightIn(min = 48.dp),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.nav_inbox)) },
+                leadingIcon = { Icon(Icons.Outlined.Inbox, contentDescription = null) },
+                onClick = { onSelect(null); open = false },
+            )
+            state.projects.forEach { p ->
+                DropdownMenuItem(
+                    text = { Text(p.name) },
+                    leadingIcon = { ColorDot(p.color, size = 12.dp) },
+                    onClick = { onSelect(p.id); open = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionChip(state: EditorUiState, onSelect: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val current = state.sections.firstOrNull { it.id == state.draft.sectionId }
+    Box {
+        AssistChip(
+            onClick = { open = true },
+            label = { Text(current?.name ?: stringResource(R.string.section_none), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Outlined.ViewAgenda, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+            modifier = Modifier.heightIn(min = 48.dp),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.section_none)) }, onClick = { onSelect(null); open = false })
+            state.sections.forEach { s ->
+                DropdownMenuItem(text = { Text(s.name) }, onClick = { onSelect(s.id); open = false })
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemindersSection(state: EditorUiState, onAdd: () -> Unit, onRemove: (String) -> Unit) {
+    Column {
+        Text(
+            stringResource(R.string.field_reminders),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        state.draft.reminders.forEach { reminder ->
+            val text = describeReminder(reminder, state.today)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.Notifications, contentDescription = null, tint = AppTheme.colors.muted)
+                Spacer(Modifier.width(12.dp))
+                Text(text, modifier = Modifier.weight(1f))
+                IconButton(onClick = { onRemove(reminder.id) }) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.cd_remove_reminder, text))
+                }
+            }
+        }
+        TextButton(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.reminder_add))
+        }
+    }
+}
+
+@Composable
+private fun SubtasksSection(state: EditorUiState, vm: EditorViewModel) {
+    var newTitle by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf<FieldError?>(null) }
+    fun add() {
+        error = vm.addSubtask(newTitle)
+        if (error == null) newTitle = ""
+    }
+    Column {
+        Text(
+            stringResource(R.string.field_subtasks),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        state.draft.subtasks.forEach { sub ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                CompleteCircle(priority = 4, completed = sub.done, title = sub.title, onClick = { vm.toggleSubtask(sub.id) })
+                Text(
+                    sub.title,
+                    modifier = Modifier.weight(1f),
+                    color = if (sub.done) AppTheme.colors.muted else MaterialTheme.colorScheme.onSurface,
+                    textDecoration = if (sub.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                )
+                IconButton(onClick = { vm.removeSubtask(sub.id) }) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.cd_remove_subtask, sub.title))
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = newTitle,
+                onValueChange = { newTitle = it; error = null },
+                label = { Text(stringResource(R.string.subtask_add)) },
+                singleLine = true,
+                isError = error != null,
+                supportingText = error?.let { { Text(fieldErrorText(it, max = Limits.TASK_TITLE)) } },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() }),
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = ::add) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.subtask_add))
+            }
+        }
+    }
+}

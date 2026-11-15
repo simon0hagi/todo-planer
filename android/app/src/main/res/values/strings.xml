@@ -1,5 +1,270 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ToDo-Planer</string>
-    <string name="placeholder_text">Grundgerüst steht. Die Oberfläche folgt in Arbeitspaket AP7.</string>
+
+    <!-- Navigation -->
+    <string name="nav_today">Heute</string>
+    <string name="nav_inbox">Eingang</string>
+    <string name="nav_planner">Planer</string>
+    <string name="nav_more">Mehr</string>
+    <string name="nav_upcoming">Demnächst</string>
+    <string name="nav_search">Suche</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="project">Projekt</string>
+    <string name="label">Label</string>
+
+    <!-- Datum -->
+    <string name="date_today">Heute</string>
+    <string name="date_tomorrow">Morgen</string>
+    <string name="date_yesterday">Gestern</string>
+    <string name="date_next_week">Nächste Woche</string>
+    <string name="weekday_monday">Montag</string>
+    <string name="weekday_sunday">Sonntag</string>
+
+    <!-- Aktionen -->
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_add_subtask">Unteraufgabe hinzufügen</string>
+    <string name="action_archive">Archivieren</string>
+    <string name="action_unarchive">Wiederherstellen</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_clear_search">Suche leeren</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_collapse">Unteraufgaben zuklappen</string>
+    <string name="action_expand">Unteraufgaben aufklappen</string>
+    <string name="action_complete">Erledigen</string>
+    <string name="action_reopen">Wieder öffnen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_discard">Verwerfen</string>
+    <string name="action_done">Fertig</string>
+    <string name="action_edit">Bearbeiten</string>
+    <string name="action_manage">Verwalten</string>
+    <string name="action_move_up">Nach oben</string>
+    <string name="action_move_down">Nach unten</string>
+    <string name="action_new_task">Neue Aufgabe</string>
+    <string name="action_ok">OK</string>
+    <string name="action_pick_deadline">Deadline wählen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_undo">Rückgängig</string>
+
+    <!-- Rückgängig-Leiste -->
+    <string name="undo_completed">Erledigt</string>
+    <string name="undo_reopened">Wieder geöffnet</string>
+    <string name="undo_task_deleted">Aufgabe gelöscht</string>
+    <string name="undo_project_deleted">Projekt gelöscht</string>
+    <string name="undo_section_deleted">Abschnitt gelöscht</string>
+    <string name="undo_label_deleted">Label gelöscht</string>
+
+    <!-- Leere Ansichten -->
+    <string name="empty_today">Nichts für heute geplant</string>
+    <string name="empty_inbox">Dein Eingang ist leer</string>
+    <string name="empty_upcoming">In den nächsten %1$d Tagen steht nichts an</string>
+    <string name="empty_project">Noch keine Aufgaben in diesem Projekt</string>
+    <string name="empty_project_missing">Dieses Projekt gibt es nicht mehr.</string>
+    <string name="empty_label">Keine offenen Aufgaben mit diesem Label</string>
+    <string name="empty_label_missing">Dieses Label gibt es nicht mehr.</string>
+    <string name="empty_search_start">Suche in Titeln und Beschreibungen</string>
+    <string name="empty_search">Keine Treffer</string>
+    <string name="header_overdue">Überfällig</string>
+    <string name="search_hint">Aufgaben suchen</string>
+    <string name="planner_placeholder">Der Planer kommt in einer späteren Version.</string>
+
+    <!-- Sortierung -->
+    <string name="sort_title">Sortieren</string>
+    <string name="sort_manual">Eigene Reihenfolge</string>
+    <string name="sort_priority">Nach Priorität</string>
+    <string name="sort_deadline">Nach Deadline</string>
+
+    <!-- Vorlesetexte -->
+    <string name="cd_complete_task">Erledigen: %1$s</string>
+    <string name="cd_reopen_task">Wieder öffnen: %1$s</string>
+    <string name="cd_task_menu">Aktionen für %1$s</string>
+    <string name="cd_menu_for">Aktionen für %1$s</string>
+    <string name="cd_section_menu">Aktionen für Abschnitt %1$s</string>
+    <string name="cd_project_menu">Aktionen für dieses Projekt</string>
+    <string name="cd_label_menu">Aktionen für dieses Label</string>
+    <string name="cd_more_actions">Weitere Aktionen</string>
+    <string name="cd_priority">Priorität %1$d</string>
+    <string name="cd_completed">erledigt</string>
+    <string name="cd_deadline">Deadline %1$s</string>
+    <string name="cd_overdue">überfällig</string>
+    <string name="cd_block">Zeitblock %1$s</string>
+    <string name="cd_recurring">wiederholt sich</string>
+    <string name="cd_labels">Labels: %1$s</string>
+    <string name="cd_project">Projekt: %1$s</string>
+    <string name="cd_collapsed">Unteraufgaben zugeklappt</string>
+    <string name="cd_remove_reminder">Erinnerung entfernen: %1$s</string>
+    <string name="cd_remove_subtask">Unteraufgabe entfernen: %1$s</string>
+    <plurals name="cd_subtasks">
+        <item quantity="one">%1$d von %2$d Unteraufgabe erledigt</item>
+        <item quantity="other">%1$d von %2$d Unteraufgaben erledigt</item>
+    </plurals>
+
+    <!-- Farben -->
+    <string name="color_red">Rot</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Gelb</string>
+    <string name="color_green">Grün</string>
+    <string name="color_teal">Petrol</string>
+    <string name="color_blue">Blau</string>
+    <string name="color_violet">Violett</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_gray">Grau</string>
+
+    <!-- Felder -->
+    <string name="field_name">Name</string>
+    <string name="field_color">Farbe</string>
+    <string name="field_title">Titel</string>
+    <string name="field_description">Beschreibung</string>
+    <string name="field_deadline">Deadline</string>
+    <string name="field_labels">Labels</string>
+    <string name="field_duration">Dauer</string>
+    <string name="field_recurrence">Wiederholung</string>
+    <string name="field_reminders">Erinnerungen</string>
+    <string name="field_subtasks">Unteraufgaben</string>
+    <string name="priority_short">P%1$d</string>
+    <string name="priority_long">Priorität %1$d</string>
+
+    <!-- Fehler -->
+    <string name="error_required">Bitte gib etwas ein.</string>
+    <string name="error_too_long">Höchstens %1$d Zeichen.</string>
+    <string name="error_out_of_range">Erlaubt sind %1$d bis %2$d.</string>
+    <string name="error_not_a_number">Bitte gib eine ganze Zahl ein.</string>
+    <string name="error_invalid">Diese Eingabe passt nicht.</string>
+    <string name="error_too_many_labels">Höchstens %1$d Labels pro Aufgabe.</string>
+    <string name="error_recurrence_needs_deadline">Eine Wiederholung braucht eine Deadline. Wähle eine Deadline oder entferne die Wiederholung.</string>
+    <string name="error_invalid_url">Das ist keine gültige Adresse. Sie beginnt mit https://.</string>
+    <string name="error_insecure_url">Die Adresse muss mit https:// beginnen.</string>
+
+    <!-- Deadline und Zeit -->
+    <string name="deadline_choose">Deadline wählen</string>
+    <string name="deadline_none">Keine</string>
+    <string name="time_none">Ohne Uhrzeit</string>
+    <string name="time_add">Uhrzeit</string>
+    <string name="time_change">Ändern</string>
+    <string name="time_remove">Entfernen</string>
+    <string name="time_choose">Uhrzeit wählen</string>
+    <string name="duration_minutes">Minuten (5 bis 1440)</string>
+    <string name="duration_none">Keine</string>
+
+    <!-- Editor -->
+    <string name="editor_new">Neue Aufgabe</string>
+    <string name="editor_new_subtask">Neue Unteraufgabe</string>
+    <string name="editor_edit">Aufgabe</string>
+    <string name="editor_missing">Diese Aufgabe gibt es nicht mehr.</string>
+    <string name="editor_subtask_of">Unteraufgabe von „%1$s“</string>
+    <string name="editor_discard_title">Änderungen verwerfen?</string>
+    <string name="editor_discard_text">Deine Änderungen an dieser Aufgabe gehen verloren.</string>
+    <string name="subtask_add">Unteraufgabe hinzufügen</string>
+    <string name="labels_none_yet">Du hast noch keine Labels. Lege sie unter Mehr · Labels an.</string>
+
+    <!-- Wiederholung -->
+    <string name="rec_none">Keine</string>
+    <string name="rec_custom">Benutzerdefiniert</string>
+    <string name="rec_daily">Täglich</string>
+    <string name="rec_every_n_days">Alle %d Tage</string>
+    <string name="rec_weekdays">Werktags</string>
+    <string name="rec_weekly">Wöchentlich</string>
+    <string name="rec_every_n_weeks">Alle %d Wochen</string>
+    <string name="rec_monthly">Monatlich</string>
+    <string name="rec_every_n_months">Alle %d Monate</string>
+    <string name="rec_yearly">Jährlich</string>
+    <string name="rec_every_n_years">Alle %d Jahre</string>
+    <string name="rec_on_day">am %d.</string>
+    <string name="rec_from_completion">ab Erledigung</string>
+    <string name="rec_from_completion_label">Ab Erledigung zählen</string>
+    <string name="rec_interval">Alle … (Abstand)</string>
+    <string name="rec_unit_days">Tage</string>
+    <string name="rec_unit_weeks">Wochen</string>
+    <string name="rec_unit_months">Monate</string>
+    <string name="rec_unit_years">Jahre</string>
+    <string name="rec_weekdays_label">An diesen Tagen</string>
+    <string name="rec_weekdays_hint">Ohne Auswahl gilt der Wochentag der Deadline.</string>
+    <string name="rec_sets_deadline_today">Ohne Deadline wird heute als Deadline gesetzt.</string>
+
+    <!-- Erinnerungen -->
+    <string name="reminder_add">Erinnerung hinzufügen</string>
+    <string name="reminder_kind_absolute">Zu einem festen Zeitpunkt</string>
+    <string name="reminder_kind_deadline">Vor der Deadline</string>
+    <string name="reminder_kind_block">Vor einem Zeitblock</string>
+    <string name="reminder_at_time">Pünktlich</string>
+    <string name="reminder_offset_minutes">Minuten vorher</string>
+    <string name="reminder_before_deadline">%1$s vor der Deadline</string>
+    <string name="reminder_at_deadline">Zur Deadline</string>
+    <string name="reminder_before_block">%1$s vor jedem Zeitblock</string>
+    <string name="reminder_at_block">Zu Beginn jedes Zeitblocks</string>
+    <string name="reminder_needs_deadline">Diese Erinnerung greift erst, wenn die Aufgabe eine Deadline hat.</string>
+    <string name="reminder_block_hint">Gilt für jeden Zeitblock dieser Aufgabe im Planer.</string>
+    <string name="reminder_not_yet_active">Hinweis: Benachrichtigungen werden in dieser Version noch nicht ausgelöst.</string>
+
+    <!-- Projekte, Abschnitte, Labels -->
+    <string name="projects_title">Projekte</string>
+    <string name="projects_archived">Archiviert</string>
+    <string name="projects_empty">Noch keine Projekte</string>
+    <string name="project_new">Projekt hinzufügen</string>
+    <string name="project_edit">Projekt bearbeiten</string>
+    <string name="project_archived_tag">archiviert</string>
+    <string name="project_delete_title">Projekt löschen?</string>
+    <string name="project_delete_text">„%1$s“ wird mit allen Abschnitten und Aufgaben gelöscht. Du kannst das direkt danach rückgängig machen.</string>
+    <string name="section_new">Abschnitt hinzufügen</string>
+    <string name="section_rename">Abschnitt umbenennen</string>
+    <string name="section_none">Ohne Abschnitt</string>
+    <string name="labels_title">Labels</string>
+    <string name="labels_empty">Noch keine Labels</string>
+    <string name="label_new">Label hinzufügen</string>
+    <string name="label_edit">Label bearbeiten</string>
+    <string name="label_delete_title">Label löschen?</string>
+    <string name="label_delete_text">„%1$s“ wird von allen Aufgaben entfernt. Die Aufgaben selbst bleiben erhalten.</string>
+
+    <!-- Einstellungen -->
+    <string name="settings_planning">Planung</string>
+    <string name="settings_planning_hint">Gilt auf allen gekoppelten Geräten.</string>
+    <string name="settings_capacity">Tageskapazität</string>
+    <string name="settings_block">Standard-Blocklänge</string>
+    <string name="settings_week_start">Woche beginnt am</string>
+    <string name="settings_reminder_time">Bezugszeit für Erinnerungen</string>
+    <string name="settings_reminder_time_hint">Für Deadlines ohne Uhrzeit</string>
+    <string name="settings_saved">Gespeichert</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="settings_device_only">Gilt nur für dieses Gerät.</string>
+    <string name="theme_system">Wie das System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="demo_title">Beispieldaten</string>
+    <string name="demo_hint">Die Daten liegen in dieser Version nur im Arbeitsspeicher und sind nach einem Neustart der App weg.</string>
+    <string name="demo_on_start">Beim Start Beispieldaten anlegen</string>
+    <string name="demo_insert_now">Beispieldaten jetzt anlegen</string>
+
+    <!-- Koppeln und Abgleich -->
+    <string name="pair_title">Gerät koppeln</string>
+    <string name="pair_intro">Öffne auf der Website die Einstellungen und scanne den QR-Code. Oder füge Server-Adresse und Sync-Schlüssel ein.</string>
+    <string name="pair_scan">QR-Code scannen</string>
+    <string name="pair_url">Server-Adresse</string>
+    <string name="pair_key">Sync-Schlüssel</string>
+    <string name="pair_show_key">Schlüssel zeigen</string>
+    <string name="pair_hide_key">Schlüssel verbergen</string>
+    <string name="pair_action">Koppeln</string>
+    <string name="pair_unpair">Entkoppeln</string>
+    <string name="pair_paired_with">Gekoppelt mit %1$s</string>
+    <string name="pair_success">Gerät gekoppelt.</string>
+    <string name="pair_unpaired">Kopplung aufgehoben. Deine Daten auf diesem Gerät bleiben erhalten.</string>
+    <string name="pair_invalid_qr">Dieser QR-Code enthält keine Kopplungsdaten. Scanne den Code aus den Einstellungen der Website.</string>
+    <string name="pair_scan_unavailable">Der QR-Scanner ist auf diesem Gerät nicht verfügbar. Füge Adresse und Schlüssel stattdessen ein.</string>
+    <string name="pair_not_implemented">Der Abgleich ist in dieser Version noch nicht eingebaut. Die Kopplung folgt mit dem nächsten Update.</string>
+    <string name="sync_now">Jetzt abgleichen</string>
+    <string name="sync_status_line">Status: %1$s</string>
+    <string name="sync_state_unpaired">Nicht gekoppelt</string>
+    <string name="sync_state_idle">Abgeglichen</string>
+    <string name="sync_state_syncing">Gleicht ab …</string>
+    <string name="sync_state_error">Abgleich fehlgeschlagen</string>
+    <string name="sync_unpaired_hint">Nicht gekoppelt. Deine Aufgaben liegen nur auf diesem Gerät.</string>
+    <string name="sync_last">Letzter Abgleich: %1$s</string>
+    <string name="sync_last_never">Noch kein Abgleich</string>
+    <string name="sync_pending">Noch nicht hochgeladen: %1$d</string>
+    <string name="sync_error_network">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.</string>
+    <string name="sync_error_auth">Der Sync-Schlüssel passt nicht. Übernimm ihn erneut von der Website.</string>
+    <string name="sync_error_version">Diese App-Version passt nicht zum Server. Aktualisiere die App.</string>
+    <string name="sync_error_bad_request">Der Server hat die Anfrage abgelehnt. Versuche es später noch einmal.</string>
+    <string name="sync_error_busy">Der Server ist gerade ausgelastet. Der Abgleich wird später wiederholt.</string>
+    <string name="sync_error_server">Auf dem Server ist ein Fehler aufgetreten. Versuche es später noch einmal.</string>
 </resources>
