@@ -24,7 +24,6 @@ export interface VectorFile<I = unknown, E = unknown> {
  * Gleiche Liste in android/core/…/testing/Vectors.kt.
  */
 export const VECTORS_RUN_ELSEWHERE: Readonly<Record<string, { function: string; owner: string }>> = {
-  'sync-client': { function: 'applySyncResponse', owner: 'Abgleich der Clients (AP3/AP6)' },
   'sync-server': { function: 'handleRequest', owner: 'server/tests/vectors.test.js' },
 };
 
