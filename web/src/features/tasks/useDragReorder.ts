@@ -27,7 +27,8 @@ export function useDragReorder(ids: readonly string[], onMove: (id: string, toIn
     const id = focusAfterMove.current;
     if (id === null) return;
     focusAfterMove.current = null;
-    containerRef.current?.querySelector<HTMLElement>(`[data-reorder-handle="${CSS.escape(id)}"]`)?.focus();
+    const handles = containerRef.current?.querySelectorAll<HTMLElement>('[data-reorder-handle]') ?? [];
+    for (const h of handles) if (h.dataset.reorderHandle === id) h.focus();
   });
 
   const measure = useCallback(() => {

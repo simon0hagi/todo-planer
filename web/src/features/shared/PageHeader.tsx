@@ -19,7 +19,7 @@ export function PageHeader({ title, docTitle, children }: { title: ReactNode; do
 /** „Aufgabe hinzufügen“ für breite Fenster (schmal übernimmt die schwebende „+“-Schaltfläche). */
 export function AddTaskButton({ onClick, label = 'Aufgabe hinzufügen' }: { onClick: () => void; label?: string }) {
   return (
-    <button type="button" className={`${btnPrimary} hidden wide:inline-flex`} onClick={onClick}>
+    <button type="button" className={`${btnPrimary.replace('inline-flex', '')} hidden wide:inline-flex`} onClick={onClick}>
       <Icon name="plus" size={18} />
       {label}
     </button>

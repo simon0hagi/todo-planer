@@ -112,9 +112,9 @@ export function ProjectPage({ id }: { id: Id }) {
           </span>
         }
       >
+        <Menu label={`Aktionen für Projekt ${project.name}`} items={projectMenu} />
         <SortSelect value={sort} onChange={setSort} />
         <AddTaskButton onClick={() => editor.openNew({ projectId: id })} />
-        <Menu label={`Aktionen für Projekt ${project.name}`} items={projectMenu} />
       </PageHeader>
 
       {project.archived ? (

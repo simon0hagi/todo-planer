@@ -11,6 +11,7 @@ import { useCatalogActions } from '../features/projects/useCatalogActions';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { SYNC_ERROR_TEXT } from '../features/settings/pairing';
 import { TaskEditorHost } from '../features/tasks/editor/TaskEditor';
+import { PageHeader } from '../features/shared/PageHeader';
 import { useEditorNav, type NewTaskPrefill } from '../features/tasks/editorNav';
 import { colorVar, useTaskIndex } from '../features/tasks/taskIndex';
 import {
@@ -323,7 +324,7 @@ function MorePage() {
   );
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">Mehr</h1>
+      <PageHeader title="Mehr" />
       <ul aria-label="Weitere Ansichten">
         {row('/upcoming', 'upcoming', 'Demnächst')}
         {row('/search', 'search', 'Suche')}

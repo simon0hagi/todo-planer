@@ -7,7 +7,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppRecord, DataSnapshot } from '../core';
 import { useRepository } from './data/context';
-import { btnGhost } from './ui/styles';
 
 export const UNDO_MS = 5000;
 
@@ -126,7 +125,7 @@ function NoticeBar({
     >
       <span className="flex-1 text-sm">{notice.message}</span>
       {notice.restore ? (
-        <button type="button" className={`${btnGhost} text-accent`} onClick={() => onUndo(notice)}>
+        <button type="button" className="min-h-10 rounded-lg px-3 text-sm font-semibold text-accent hover:bg-bg" onClick={() => onUndo(notice)}>
           Rückgängig
         </button>
       ) : null}

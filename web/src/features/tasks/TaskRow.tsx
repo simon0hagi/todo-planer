@@ -3,7 +3,7 @@
  * darunter Nebenangaben (Deadline, Zeitblock, Projekt, Labels, Wiederholung, Unteraufgaben).
  */
 import type { HTMLAttributes } from 'react';
-import type { Task } from '../../core';
+import { localDate, type Task } from '../../core';
 import { useClock, useToday } from '../../app/data/context';
 import { Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
@@ -30,8 +30,8 @@ export function TaskRow({ task, index, showProject = true, onToggleDone, onOpen,
 
   const subtasks = task.parentId === null ? (index.subtasks.get(task.id) ?? []) : [];
   const subDone = subtasks.filter((s) => s.completedAt !== null).length;
-  const nowMs = clock.now();
-  const nextBlock = (index.blocks.get(task.id) ?? []).find((b) => Date.parse(b.endAt) > nowMs);
+  // Nächster Zeitblock ab heute (auch ein heute schon vergangener).
+  const nextBlock = (index.blocks.get(task.id) ?? []).find((b) => localDate(b.startAt, clock.zone) >= today);
   const project = task.projectId !== null ? index.projects.get(task.projectId) : undefined;
   const section = task.sectionId !== null ? index.sections.get(task.sectionId) : undefined;
   const labels = task.labelIds.map((id) => index.labels.get(id)).filter((l) => l !== undefined);
