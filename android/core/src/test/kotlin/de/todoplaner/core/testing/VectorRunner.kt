@@ -1,0 +1,208 @@
+package de.todoplaner.core.testing
+
+import de.todoplaner.core.logic.ParseResult
+import de.todoplaner.core.logic.completeTask
+import de.todoplaner.core.logic.computeNotifications
+import de.todoplaner.core.logic.dayView
+import de.todoplaner.core.logic.deleteCascade
+import de.todoplaner.core.logic.encodeRecord
+import de.todoplaner.core.logic.formatInstant
+import de.todoplaner.core.logic.formatTime
+import de.todoplaner.core.logic.inboxView
+import de.todoplaner.core.logic.localDate
+import de.todoplaner.core.logic.mergeRecord
+import de.todoplaner.core.logic.needsRenumber
+import de.todoplaner.core.logic.nextOccurrence
+import de.todoplaner.core.logic.parseRecord
+import de.todoplaner.core.logic.parseRecurrence
+import de.todoplaner.core.logic.projectView
+import de.todoplaner.core.logic.renumber
+import de.todoplaner.core.logic.reopenTask
+import de.todoplaner.core.logic.resolveSettings
+import de.todoplaner.core.logic.sortOrderBetween
+import de.todoplaner.core.logic.todayView
+import de.todoplaner.core.logic.upcomingView
+import de.todoplaner.core.model.Record
+import de.todoplaner.core.model.Settings
+import de.todoplaner.core.model.Task
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import org.junit.jupiter.api.DynamicTest
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/*
+ * Führt Testfälle im Format aus LOGIK.md Abschnitt 8 gegen die Kotlin-Umsetzung aus. Jede
+ * Funktion liefert ihr Ergebnis als JSON; verglichen wird mit [jsonEquals].
+ */
+
+/** Ergebnis und (ggf. aufgefüllte) Erwartung eines Falls. */
+class Outcome(val actual: JsonElement, val expected: JsonElement)
+
+private fun JsonObject.str(key: String): String = getValue(key).jsonPrimitive.content
+private fun JsonObject.date(key: String): LocalDate = LocalDate.parse(str(key))
+private fun JsonObject.instant(key: String): Instant = Instant.parse(str(key))
+private fun JsonObject.zone(): ZoneId = ZoneId.of(str("zone"))
+private fun JsonObject.optDouble(key: String): Double? =
+    get(key)?.takeIf { it !is JsonNull }?.jsonPrimitive?.double
+
+private fun ids(list: List<String>): JsonArray = buildJsonArray { list.forEach { add(JsonPrimitive(it)) } }
+
+/** Datensatzliste → JSON, nach `type`, dann `id` sortiert. */
+private fun recordList(records: List<Record>): JsonArray =
+    JsonArray(records.sortedWith(compareBy<Record> { it.type }.thenBy { it.id }).map(::encodeRecord))
+
+/** Erwartete verkürzte Datensätze (mit `type`) auffüllen; Reihenfolge wie in der Datei. */
+private fun expectedRecordList(expected: JsonElement): JsonArray =
+    JsonArray(expected.jsonArray.map { encodeRecord(typedRecordOf(it.jsonObject)) })
+
+private fun parseResultJson(result: ParseResult): JsonObject = when (result) {
+    is ParseResult.Valid -> buildJsonObject {
+        put("result", "valid")
+        put("record", encodeRecord(result.record))
+    }
+    is ParseResult.Unknown -> buildJsonObject { put("result", "unknown") }
+    is ParseResult.Invalid -> buildJsonObject { put("result", "invalid") }
+}
+
+/** Alle Funktionen, für die es einen Läufer gibt. */
+val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
+    "nextOccurrence" to { input, expected ->
+        val recurrence = parseRecurrence(input.getValue("recurrence")) ?: error("recurrence ungültig")
+        val result = nextOccurrence(recurrence, input.date("deadlineDate"), input.date("completionDate"))
+        Outcome(JsonPrimitive(result.toString()), expected)
+    },
+    "computeNotifications" to { input, expected ->
+        val result = computeNotifications(snapshotOf(input), input.instant("now"), input.getValue("horizonDays").jsonPrimitive.int, input.zone())
+        val actual = buildJsonArray {
+            result.forEach { e ->
+                add(buildJsonObject { put("key", e.key); put("taskId", e.taskId); put("fireAt", formatInstant(e.fireAt)) })
+            }
+        }
+        Outcome(actual, expected)
+    },
+    "dayView" to { input, expected ->
+        Outcome(ids(dayView(snapshotOf(input), input.date("day"), input.zone())), expected)
+    },
+    "todayView" to { input, expected ->
+        val v = todayView(snapshotOf(input), input.date("today"), input.zone())
+        Outcome(buildJsonObject { put("overdue", ids(v.overdue)); put("today", ids(v.today)) }, expected)
+    },
+    "upcomingView" to { input, expected ->
+        val days = upcomingView(snapshotOf(input), input.date("from"), input.getValue("days").jsonPrimitive.int, input.zone())
+        val actual = buildJsonArray {
+            days.forEach { d -> add(buildJsonObject { put("date", d.date.toString()); put("taskIds", ids(d.taskIds)) }) }
+        }
+        Outcome(actual, expected)
+    },
+    "inboxView" to { input, expected -> Outcome(ids(inboxView(snapshotOf(input))), expected) },
+    "projectView" to { input, expected ->
+        val v = projectView(snapshotOf(input), input.str("projectId"))
+        val actual = buildJsonObject {
+            put(
+                "sections",
+                buildJsonArray {
+                    v.sections.forEach { s ->
+                        add(
+                            buildJsonObject {
+                                put("sectionId", s.sectionId)
+                                put(
+                                    "tasks",
+                                    buildJsonArray {
+                                        s.tasks.forEach { t ->
+                                            add(buildJsonObject { put("taskId", t.taskId); put("subtaskIds", ids(t.subtaskIds)) })
+                                        }
+                                    },
+                                )
+                            },
+                        )
+                    }
+                },
+            )
+        }
+        Outcome(actual, expected)
+    },
+    "completeTask" to { input, expected ->
+        val task = recordOf(Task.TYPE, input.getValue("task").jsonObject) as Task
+        val subtasks = input["subtasks"]?.jsonArray.orEmpty().map { recordOf(Task.TYPE, it.jsonObject) as Task }
+        val newIds = ArrayDeque(input["newIds"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content })
+        val result = completeTask(task, subtasks, input.instant("now"), input.zone()) {
+            newIds.removeFirstOrNull() ?: error("newIds erschöpft")
+        }
+        Outcome(recordList(result), expectedRecordList(expected))
+    },
+    "reopenTask" to { input, expected ->
+        val task = recordOf(Task.TYPE, input.getValue("task").jsonObject) as Task
+        Outcome(recordList(reopenTask(task)), expectedRecordList(expected))
+    },
+    "deleteCascade" to { input, expected ->
+        Outcome(recordList(deleteCascade(snapshotOf(input), input.str("id"))), expectedRecordList(expected))
+    },
+    "sortOrderBetween" to { input, expected ->
+        Outcome(JsonPrimitive(sortOrderBetween(input.optDouble("before"), input.optDouble("after"))), expected)
+    },
+    "needsRenumber" to { input, expected ->
+        Outcome(JsonPrimitive(needsRenumber(input.optDouble("before"), input.optDouble("after"))), expected)
+    },
+    "renumber" to { input, expected ->
+        val n = input.getValue("n").jsonPrimitive.int
+        Outcome(buildJsonArray { renumber(n).forEach { add(JsonPrimitive(it)) } }, expected)
+    },
+    "resolveSettings" to { input, expected ->
+        val s = input["settings"]?.takeIf { it !is JsonNull }?.let { recordOf(Settings.TYPE, it.jsonObject) as Settings }
+        val v = resolveSettings(s)
+        val actual = buildJsonObject {
+            put("dailyCapacityMin", v.dailyCapacityMin)
+            put("defaultBlockMin", v.defaultBlockMin)
+            put("weekStart", v.weekStart)
+            put("defaultReminderTime", formatTime(v.defaultReminderTime))
+            put("plannerStartHour", v.plannerStartHour)
+        }
+        Outcome(actual, expected)
+    },
+    "localDate" to { input, expected ->
+        Outcome(JsonPrimitive(localDate(input.instant("instant"), input.zone()).toString()), expected)
+    },
+    "parseRecord" to { input, expected ->
+        Outcome(parseResultJson(parseRecord(input.getValue("raw").jsonObject)), expected)
+    },
+    "mergeRecord" to { input, expected ->
+        val raw = input["raw"]?.takeIf { it !is JsonNull }?.jsonObject
+        val parsed = parseRecord(input.getValue("record").jsonObject)
+        val record = (parsed as? ParseResult.Valid)?.record ?: error("record im Testfall ungültig: $parsed")
+        Outcome(mergeRecord(raw, record), expected)
+    },
+)
+
+/** Ein dynamischer Test je Fall der Testfall-Datei [file]; [label] erscheint in Meldungen. */
+fun dynamicTests(label: String, file: JsonObject): List<DynamicTest> {
+    val function = file.str("function")
+    val runner = RUNNERS[function] ?: error("$label: kein Läufer für Funktion $function")
+    return file.getValue("cases").jsonArray.map { it.jsonObject }.map { case ->
+        val name = case.str("name")
+        DynamicTest.dynamicTest(name) {
+            val outcome = try {
+                runner(case.getValue("input").jsonObject, case.getValue("expected"))
+            } catch (e: Throwable) {
+                throw AssertionError("$label / $name: Ausnahme ${e.javaClass.simpleName}: ${e.message}", e)
+            }
+            if (!jsonEquals(outcome.actual, outcome.expected)) {
+                throw AssertionError(
+                    "$label / $name\n  erwartet: ${outcome.expected}\n  erhalten: ${outcome.actual}",
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+{
+  "area": "time",
+  "function": "localDate",
+  "description": "Vorschlag AP5. Eingabe: instant (Zeitpunkt), zone. Ergebnis: lokales Datum JJJJ-MM-TT.",
+  "cases": [
+    { "name": "Berlin: kurz vor Mitternacht UTC ist schon der naechste Tag", "input": { "instant": "2026-11-15T23:30:00.000Z", "zone": "Europe/Berlin" }, "expected": "2026-11-16" },
+    { "name": "New York: derselbe Zeitpunkt ist noch der Vortag", "input": { "instant": "2026-11-15T23:30:00.000Z", "zone": "America/New_York" }, "expected": "2026-11-15" },
+    { "name": "Sommerzeit: 22:00 UTC am 24.10. ist 00:00 am 25.10.", "input": { "instant": "2026-10-24T22:00:00.000Z", "zone": "Europe/Berlin" }, "expected": "2026-10-25" },
+    { "name": "Sommerzeit: eine Millisekunde davor", "input": { "instant": "2026-10-24T21:59:59.999Z", "zone": "Europe/Berlin" }, "expected": "2026-10-24" },
+    { "name": "halbe Stunde Versatz (Kolkata)", "input": { "instant": "2026-11-15T18:30:00.000Z", "zone": "Asia/Kolkata" }, "expected": "2026-11-16" },
+    { "name": "halbe Stunde Versatz, knapp davor", "input": { "instant": "2026-11-15T18:29:59.999Z", "zone": "Asia/Kolkata" }, "expected": "2026-11-15" },
+    { "name": "Schaltjahr: nach dem 29.02. kommt der 01.03.", "input": { "instant": "2028-02-29T23:00:00.000Z", "zone": "Europe/Berlin" }, "expected": "2028-03-01" },
+    { "name": "Jahreswechsel", "input": { "instant": "2026-12-31T23:00:00.000Z", "zone": "Europe/Berlin" }, "expected": "2027-01-01" }
+  ]
+}

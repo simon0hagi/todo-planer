@@ -1,0 +1,22 @@
+{
+  "area": "tasks",
+  "function": "reopenTask",
+  "description": "Vorschlag AP5. Eingabe: task (verkuerzt). Ergebnis: Liste der geaenderten Datensaetze wie bei completeTask (verkuerzt, mit type, sortiert nach type, id). Nur die Aufgabe selbst; updatedAt wird nicht gesetzt. Annahme: nicht erledigte Aufgabe -> leere Liste.",
+  "cases": [
+    {
+      "name": "erledigte Aufgabe wird geoeffnet, alles andere bleibt",
+      "input": { "task": { "id": "t1", "deadlineDate": "2026-11-15", "priority": 2, "completedAt": "2026-11-15T10:00:00.000Z" } },
+      "expected": [{ "type": "task", "id": "t1", "deadlineDate": "2026-11-15", "priority": 2 }]
+    },
+    {
+      "name": "erledigte Unteraufgabe: nur sie",
+      "input": { "task": { "id": "s1", "parentId": "t1", "completedAt": "2026-11-15T10:00:00.000Z" } },
+      "expected": [{ "type": "task", "id": "s1", "parentId": "t1" }]
+    },
+    {
+      "name": "offene Aufgabe: keine Aenderung",
+      "input": { "task": { "id": "t1" } },
+      "expected": []
+    }
+  ]
+}

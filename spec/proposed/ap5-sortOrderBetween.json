@@ -1,0 +1,16 @@
+{
+  "area": "sortOrder",
+  "function": "sortOrderBetween",
+  "description": "Vorschlag AP5. Eingabe: before, after (Zahl oder null = kein Nachbar). Ergebnis: Zahl (nach Wert verglichen, 1024 = 1024.0).",
+  "cases": [
+    { "name": "kein Nachbar", "input": { "before": null, "after": null }, "expected": 1024 },
+    { "name": "nur davor", "input": { "before": 2048, "after": null }, "expected": 3072 },
+    { "name": "nur danach", "input": { "before": null, "after": 1024 }, "expected": 0 },
+    { "name": "nur danach, wird negativ", "input": { "before": null, "after": 0 }, "expected": -1024 },
+    { "name": "beide: Mittelwert", "input": { "before": 1024, "after": 2048 }, "expected": 1536 },
+    { "name": "beide, kleiner Abstand", "input": { "before": 1, "after": 2 }, "expected": 1.5 },
+    { "name": "beide mit Nachkommastellen", "input": { "before": 0.5, "after": 0.75 }, "expected": 0.625 },
+    { "name": "ueber null hinweg", "input": { "before": -1024, "after": 1024 }, "expected": 0 },
+    { "name": "davor mit Nachkommastellen", "input": { "before": 1.5, "after": null }, "expected": 1025.5 }
+  ]
+}
