@@ -1,0 +1,29 @@
+{
+  "area": "tasks",
+  "function": "reopenTask",
+  "description": "Eingabe: task (verkuerzt). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIK.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Nur die Aufgabe selbst; schon offene Aufgabe: leere Liste.",
+  "cases": [
+    {
+      "name": "erledigte Aufgabe wird wieder offen",
+      "input": { "task": { "id": "t1", "deadlineDate": "2026-11-15", "completedAt": "2026-11-15T10:00:00.000Z" } },
+      "expected": [{ "type": "task", "id": "t1", "deadlineDate": "2026-11-15", "completedAt": null }]
+    },
+    {
+      "name": "erledigte Unteraufgabe: nur sie selbst",
+      "input": { "task": { "id": "s1", "parentId": "t1", "completedAt": "2026-11-15T10:00:00.000Z" } },
+      "expected": [{ "type": "task", "id": "s1", "parentId": "t1", "completedAt": null }]
+    },
+    {
+      "name": "schon offen: keine Aenderung",
+      "input": { "task": { "id": "t1" } },
+      "expected": []
+    },
+    {
+      "name": "erledigte Aufgabe wird geoeffnet, alles andere bleibt",
+      "input": {
+        "task": { "id": "t1", "deadlineDate": "2026-11-15", "priority": 2, "completedAt": "2026-11-15T10:00:00.000Z" }
+      },
+      "expected": [{ "type": "task", "id": "t1", "deadlineDate": "2026-11-15", "priority": 2 }]
+    }
+  ]
+}

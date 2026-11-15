@@ -4,8 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { mergeRecord, parseRecord } from './codec';
-import type { Recurrence } from './model';
+import type { Recurrence, Settings } from './model';
 import { nextOccurrence } from './recurrence';
+import { resolveSettings } from './settings';
 import { addDays, addMonths, isoWeekday, localDate, localToInstant, localToMs, msToInstant, toEpochDay } from './time';
 
 describe('localToInstant (Sommerzeit-Regel aus LOGIK.md Abschnitt 3)', () => {
@@ -118,12 +119,16 @@ describe('nextOccurrence: Eigenschaften', () => {
 });
 
 describe('parseRecord / mergeRecord: Robustheit', () => {
+  // Nicht-Objekte gibt es in Kotlin nicht als Eingabe (JsonObject); daher nicht in spec/vectors.
   it.each([
     undefined,
+    null,
     0,
     true,
     '',
+    'task',
     [],
+    [{ type: 'label', id: 'l1', createdAt: '2026-11-15T10:00:00.000Z', updatedAt: '2026-11-15T10:00:00.000Z', deleted: false, name: 'x', color: 'red' }],
     {},
     { type: null },
     { type: 'task' },
@@ -150,5 +155,50 @@ describe('parseRecord / mergeRecord: Robustheit', () => {
     expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(Object.prototype.hasOwnProperty.call(merged, '__proto__')).toBe(true);
+  });
+
+  it('Rohfassung ist kein Objekt: nur der Datensatz', () => {
+    const record = {
+      type: 'reminder',
+      id: 'r1',
+      createdAt: '2026-11-15T10:00:00.000Z',
+      updatedAt: '2026-11-15T11:00:00.000Z',
+      deleted: false,
+      taskId: 't1',
+      kind: 'beforeDeadline',
+      at: null,
+      offsetMin: 40320,
+    } as const;
+    for (const stored of [[1, 2], 'x', 3, null]) expect(mergeRecord(stored, record)).toStrictEqual(record);
+  });
+
+  it('Schaltsekunde 23:59:60 ist kein gültiger Zeitpunkt', () => {
+    const raw = { type: 'label', id: 'l1', createdAt: '2026-12-31T23:59:60.000Z', updatedAt: '2026-11-15T10:00:00.000Z', deleted: false, name: 'x', color: 'red' };
+    expect(parseRecord(raw).status).toBe('invalid');
+  });
+});
+
+describe('resolveSettings: Werte mit falschem Typ', () => {
+  // In Kotlin nicht darstellbar (Settings hat Int?/LocalTime?); daher nicht in spec/vectors.
+  it('falscher Typ oder keine Ganzzahl: Vorgabe', () => {
+    const settings = {
+      type: 'settings',
+      id: 'settings',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      deleted: false,
+      dailyCapacityMin: '300',
+      defaultBlockMin: 1.5,
+      weekStart: '7',
+      defaultReminderTime: '24:00',
+      plannerStartHour: 9,
+    } as unknown as Settings;
+    expect(resolveSettings(settings)).toStrictEqual({
+      dailyCapacityMin: 480,
+      defaultBlockMin: 60,
+      weekStart: 1,
+      defaultReminderTime: '09:00',
+      plannerStartHour: 9,
+    });
   });
 });

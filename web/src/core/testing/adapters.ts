@@ -25,10 +25,14 @@ const s = (v: unknown): string => v as string;
 const n = (v: unknown): number => v as number;
 const fillList = (expected: unknown): AppRecord[] => (expected as Raw[]).map(fillTyped);
 
-/** Erzeuger für neue ids im Test: `n1`, `n2`, … */
-export function sequentialIds(): () => string {
+/** Erzeuger für neue ids im Test: liefert `ids` nacheinander (LOGIK.md 9: `newIds`). */
+export function idsFrom(ids: readonly string[]): () => string {
   let i = 0;
-  return () => `n${++i}`;
+  return () => {
+    const id = ids[i++];
+    if (id === undefined) throw new Error('newIds erschöpft');
+    return id;
+  };
 }
 
 export const ADAPTERS: Record<string, Adapter> = {
@@ -50,7 +54,7 @@ export const ADAPTERS: Record<string, Adapter> = {
         ((i.subtasks as Raw[] | undefined) ?? []).map((t) => fillRecord<Task>('task', t)),
         s(i.now),
         s(i.zone),
-        sequentialIds(),
+        idsFrom((i.newIds as string[] | undefined) ?? []),
       ),
     expected: fillList,
   },

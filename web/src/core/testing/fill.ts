@@ -1,8 +1,8 @@
 /**
  * Testhilfe: füllt verkürzte Datensätze aus Testfällen auf (docs/LOGIK.md Abschnitt 8).
  *
- * Vorgaben laut Tabelle in LOGIK.md, je nur für Felder, die die Art hat. Zusätzlich (nicht in der
- * Tabelle, für vollständige Datensätze nötig – siehe Beschreibung in spec/proposed/ap2-*.json):
+ * Vorgaben laut Tabelle in LOGIK.md, je nur für Felder, die die Art hat. Zusätzlich (LOGIK.md
+ * Abschnitt 9, „Testfälle“):
  * - `createdAt`/`updatedAt`: `2026-01-01T00:00:00.000Z`
  * - `name`: gleich der `id` (project, section, label, filter, template)
  * - `color`: `gray`; `archived`: `false`; `viewMode`: `list`; `criteria`/`content`: `{}`

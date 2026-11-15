@@ -1,0 +1,102 @@
+{
+  "area": "time",
+  "function": "localDate",
+  "description": "Eingabe: instant (Zeitpunkt), zone (IANA). Ergebnis: lokales Datum JJJJ-MM-TT.",
+  "cases": [
+    {
+      "name": "Berlin Winter, letzte Millisekunde des Tages",
+      "input": { "instant": "2026-11-15T22:59:59.999Z", "zone": "Europe/Berlin" },
+      "expected": "2026-11-15"
+    },
+    {
+      "name": "Berlin Winter, Mitternacht",
+      "input": { "instant": "2026-11-15T23:00:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2026-11-16"
+    },
+    {
+      "name": "Berlin Sommer, letzte Millisekunde",
+      "input": { "instant": "2026-07-01T21:59:59.999Z", "zone": "Europe/Berlin" },
+      "expected": "2026-07-01"
+    },
+    {
+      "name": "Berlin Sommer, Mitternacht",
+      "input": { "instant": "2026-07-01T22:00:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2026-07-02"
+    },
+    {
+      "name": "Tag der Herbst-Umstellung hat 25 Stunden",
+      "input": { "instant": "2026-10-25T22:59:59.999Z", "zone": "Europe/Berlin" },
+      "expected": "2026-10-25"
+    },
+    {
+      "name": "Tag der Fruehjahrs-Umstellung hat 23 Stunden",
+      "input": { "instant": "2027-03-28T22:00:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2027-03-29"
+    },
+    {
+      "name": "Jahreswechsel",
+      "input": { "instant": "2026-12-31T23:00:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2027-01-01"
+    },
+    {
+      "name": "Schaltjahr: 29.02. abends ist lokal der 01.03.",
+      "input": { "instant": "2028-02-29T23:30:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2028-03-01"
+    },
+    {
+      "name": "UTC",
+      "input": { "instant": "2026-11-15T23:59:59.999Z", "zone": "UTC" },
+      "expected": "2026-11-15"
+    },
+    {
+      "name": "New York: abends noch der Vortag",
+      "input": { "instant": "2026-11-16T03:00:00.000Z", "zone": "America/New_York" },
+      "expected": "2026-11-15"
+    },
+    {
+      "name": "Indien +05:30, halbe Stunde",
+      "input": { "instant": "2026-11-15T18:30:00.000Z", "zone": "Asia/Kolkata" },
+      "expected": "2026-11-16"
+    },
+    {
+      "name": "Indien +05:30, kurz davor",
+      "input": { "instant": "2026-11-15T18:29:59.999Z", "zone": "Asia/Kolkata" },
+      "expected": "2026-11-15"
+    },
+    {
+      "name": "Kiritimati +14",
+      "input": { "instant": "2026-11-15T10:00:00.000Z", "zone": "Pacific/Kiritimati" },
+      "expected": "2026-11-16"
+    },
+    {
+      "name": "Suedhalbkugel Sommerzeit (Sydney +11)",
+      "input": { "instant": "2026-12-31T13:00:00.000Z", "zone": "Australia/Sydney" },
+      "expected": "2027-01-01"
+    },
+    {
+      "name": "Berlin: kurz vor Mitternacht UTC ist schon der naechste Tag",
+      "input": { "instant": "2026-11-15T23:30:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2026-11-16"
+    },
+    {
+      "name": "New York: derselbe Zeitpunkt ist noch der Vortag",
+      "input": { "instant": "2026-11-15T23:30:00.000Z", "zone": "America/New_York" },
+      "expected": "2026-11-15"
+    },
+    {
+      "name": "Sommerzeit: 22:00 UTC am 24.10. ist 00:00 am 25.10.",
+      "input": { "instant": "2026-10-24T22:00:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2026-10-25"
+    },
+    {
+      "name": "Sommerzeit: eine Millisekunde davor",
+      "input": { "instant": "2026-10-24T21:59:59.999Z", "zone": "Europe/Berlin" },
+      "expected": "2026-10-24"
+    },
+    {
+      "name": "Schaltjahr: nach dem 29.02. kommt der 01.03.",
+      "input": { "instant": "2028-02-29T23:00:00.000Z", "zone": "Europe/Berlin" },
+      "expected": "2028-03-01"
+    }
+  ]
+}

@@ -6,16 +6,44 @@
  * geprüft (Testfälle nutzen kurze ids; die Logik darf ids nicht prüfen). Textlängen zählen wie
  * JSON Schema in Unicode-Codepunkten, nicht in UTF-16-Codeeinheiten.
  *
- * Das gelesene Datensatz-Objekt enthält nur die bekannten Felder seiner Art. Unbekannte Felder
- * auf oberster Ebene erhält `mergeRecord` aus der gespeicherten Rohfassung. In verschachtelten
- * Objekten (`recurrence`, `criteria`, `content`) bleiben unbekannte Felder direkt erhalten.
+ * Datum und Zeitpunkt müssen außer dem Muster echte Kalenderwerte sein (LOGIK.md 9):
+ * `2026-02-30` oder Stunde `25` → ungültig.
+ *
+ * Das gelesene Datensatz-Objekt enthält nur die bekannten Felder seiner Art, auch in `recurrence`
+ * und `criteria` (`content` ist frei und bleibt ganz). Unbekannte Felder – oben und in
+ * `recurrence`/`criteria` – erhält `mergeRecord` aus der gespeicherten Rohfassung.
  */
 import { z } from 'zod';
 import { RECORD_TYPES, SETTINGS_ID, type AppRecord, type RecordType } from './model';
 
-const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.\d{3}Z$/;
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Tage im Monat (proleptischer gregorianischer Kalender, wie `java.time`). */
+function daysInMonth(year: number, month: number): number {
+  if (month === 2) return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28;
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+function isCalendarDate(y: string, m: string, d: string): boolean {
+  const month = Number(m);
+  const day = Number(d);
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(Number(y), month);
+}
+
+function isRealDate(s: string): boolean {
+  const m = DATE.exec(s);
+  return m !== null && isCalendarDate(m[1]!, m[2]!, m[3]!);
+}
+
+/** Zeitpunkt im Muster des Datenmodells mit echtem Kalendertag und Uhrzeit 00:00:00–23:59:59. */
+function isRealInstant(s: string): boolean {
+  const m = INSTANT.exec(s);
+  return (
+    m !== null && isCalendarDate(m[1]!, m[2]!, m[3]!) && Number(m[4]) <= 23 && Number(m[5]) <= 59 && Number(m[6]) <= 59
+  );
+}
 
 /** Text mit Länge in Codepunkten (wie `minLength`/`maxLength` in JSON Schema). */
 const text = (min: number, max: number) =>
@@ -24,8 +52,8 @@ const text = (min: number, max: number) =>
     return n >= min && n <= max;
   }, `Länge ${min}–${max} Zeichen`);
 
-const instant = z.string().regex(INSTANT);
-const date = z.string().regex(DATE);
+const instant = z.string().refine(isRealInstant, 'kein gültiger Zeitpunkt');
+const date = z.string().refine(isRealDate, 'kein gültiges Datum');
 const time = z.string().regex(TIME);
 /** Verweis/id: Format wird bewusst nicht geprüft. */
 const ref = z.string();
@@ -41,7 +69,7 @@ const base = {
   deleted: z.boolean(),
 };
 
-const recurrence = z.looseObject({
+const recurrence = z.object({
   freq: z.enum(['daily', 'weekly', 'monthly', 'yearly']),
   interval: int(1, 365),
   weekdays: z.array(int(1, 7)).max(7).refine(unique, 'doppelte Wochentage'),
@@ -49,7 +77,7 @@ const recurrence = z.looseObject({
   basis: z.enum(['deadline', 'completion']),
 });
 
-const criteria = z.looseObject({
+const criteria = z.object({
   priorities: z.array(int(1, 4)).refine(unique, 'doppelte Prioritäten').optional(),
   projectIds: z.array(z.string()).optional(),
   labelIds: z.array(z.string()).optional(),
@@ -191,23 +219,42 @@ export function parseRecord(raw: unknown): ParseResult {
   }
 }
 
-/**
- * Rohfassung zum Speichern/Hochladen: Die bekannten Felder der Art von `record` kommen aus
- * `record` (fehlt ein bekanntes, optionales Feld dort, fehlt es auch im Ergebnis), alle übrigen
- * Felder bleiben aus `stored` unverändert erhalten. `stored` = `null` oder kein Objekt → nur
- * `record`. Eingaben werden nicht verändert.
- */
-export function mergeRecord(stored: unknown, record: AppRecord): Record<string, unknown> {
-  const known = KNOWN_FIELDS[record.type];
+/** Bekannte Felder verschachtelter Objekte, in denen unbekannte Felder erhalten bleiben. */
+const NESTED_KNOWN_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  recurrence: Object.keys(recurrence.shape),
+  criteria: Object.keys(criteria.shape),
+};
+
+/** Wie `mergeRecord`, für ein Objekt: bekannte Felder aus `next`, unbekannte aus `stored`. */
+function mergeObject(stored: unknown, next: Record<string, unknown>, known: readonly string[]): Record<string, unknown> {
   const knownSet = new Set<string>(known);
   const entries: [string, unknown][] = [];
   if (isPlainObject(stored)) {
     for (const [k, v] of Object.entries(stored)) if (!knownSet.has(k)) entries.push([k, v]);
   }
-  const source = record as unknown as Record<string, unknown>;
   for (const k of known) {
-    if (Object.prototype.hasOwnProperty.call(source, k) && source[k] !== undefined) entries.push([k, source[k]]);
+    if (Object.prototype.hasOwnProperty.call(next, k) && next[k] !== undefined) entries.push([k, next[k]]);
   }
   // Object.fromEntries legt eigene Eigenschaften an (auch für „__proto__“), ohne den Prototyp zu ändern.
   return Object.fromEntries(entries);
+}
+
+/**
+ * Rohfassung zum Speichern/Hochladen: Die bekannten Felder der Art von `record` kommen aus
+ * `record` (fehlt ein bekanntes, optionales Feld dort, fehlt es auch im Ergebnis), alle übrigen
+ * Felder bleiben aus `stored` unverändert erhalten. Dasselbe gilt innerhalb von `recurrence` und
+ * `criteria`, wenn beide Fassungen dort ein Objekt haben (LOGIK.md 9). `stored` = `null` oder
+ * kein Objekt → nur `record`. Eingaben werden nicht verändert.
+ */
+export function mergeRecord(stored: unknown, record: AppRecord): Record<string, unknown> {
+  const merged = mergeObject(stored, record as unknown as Record<string, unknown>, KNOWN_FIELDS[record.type]);
+  if (!isPlainObject(stored)) return merged;
+  for (const [field, known] of Object.entries(NESTED_KNOWN_FIELDS)) {
+    if (!KNOWN_FIELDS[record.type].includes(field)) continue;
+    const next = merged[field];
+    if (isPlainObject(next) && isPlainObject(stored[field])) {
+      merged[field] = mergeObject(stored[field], next, known);
+    }
+  }
+  return merged;
 }

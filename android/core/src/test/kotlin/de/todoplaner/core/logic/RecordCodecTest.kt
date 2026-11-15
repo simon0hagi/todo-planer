@@ -79,6 +79,15 @@ class RecordCodecTest {
     }
 
     @Test
+    fun `Schaltsekunde 23_59_60 ist kein gueltiger Zeitpunkt`() {
+        val raw = Json.parseToJsonElement(
+            """{"type":"label","id":"l1","createdAt":"2026-12-31T23:59:60.000Z","updatedAt":"2026-11-15T14:30:00.000Z",
+               "deleted":false,"name":"x","color":"red"}""",
+        ).jsonObject
+        assertIs<ParseResult.Invalid>(parseRecord(raw))
+    }
+
+    @Test
     fun `ohne Rohfassung ist mergeRecord gleich encodeRecord`() {
         val p = project(2048.0)
         assertEquals(encodeRecord(p), mergeRecord(null, p))

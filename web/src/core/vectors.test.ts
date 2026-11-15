@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { listVectorFiles, loadVectorJson } from './testing/vectors';
 
 /**
- * Phase 0: prüft nur, dass die gemeinsamen Testfälle lesbar und wohlgeformt sind.
- * Die eigentlichen Prüfungen der Logik gegen diese Fälle entstehen in AP2 und AP3.
+ * Prüft, dass die gemeinsamen Testfälle lesbar und wohlgeformt sind. Ausgeführt werden sie in
+ * logic-vectors.test.ts (Logik) bzw. server/tests (sync-server).
  */
 describe('spec/vectors', () => {
   const files = listVectorFiles();
 
-  it('enthält die Dateien aus Phase 0', () => {
+  it('enthält die Dateien aus Phase 0 und dem Abgleich nach Welle 1', () => {
     expect(files).toEqual(
       expect.arrayContaining([
+        // Phase 0
         'notifications',
         'recurrence',
         'sync-client',
@@ -18,6 +19,19 @@ describe('spec/vectors', () => {
         'views-inbox',
         'views-today',
         'views-upcoming',
+        // Abgleich AP2/AP5
+        'completeTask',
+        'dayView',
+        'deleteCascade',
+        'localDate',
+        'mergeRecord',
+        'needsRenumber',
+        'parseRecord',
+        'projectView',
+        'renumber',
+        'reopenTask',
+        'resolveSettings',
+        'sortOrderBetween',
       ]),
     );
   });

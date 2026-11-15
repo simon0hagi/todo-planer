@@ -2,9 +2,11 @@ package de.todoplaner.core.testing
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import org.junit.jupiter.api.DynamicTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Prüft die Testhilfe selbst: Sie muss Abweichungen auch wirklich melden. */
@@ -31,5 +33,14 @@ class VectorHarnessTest {
         val test = dynamicTests("selbsttest", file).single()
         val error = assertFailsWith<AssertionError> { test.executable.execute() }
         assertTrue(error.message!!.contains("absichtlich falsch"), error.message)
+    }
+
+    @Test
+    fun `Datei ohne Laeufer laesst den Test fehlschlagen`() {
+        val file = j("""{"area":"x","function":"gibtEsNicht","cases":[{"name":"a","input":{},"expected":1}]}""").jsonObject
+        val node = vectorFileNode("neu", file)
+        val test = assertIs<DynamicTest>(node)
+        val error = assertFailsWith<AssertionError> { test.executable.execute() }
+        assertTrue(error.message!!.contains("gibtEsNicht"), error.message)
     }
 }

@@ -18,8 +18,8 @@ export function sortChanges<T extends AppRecord>(records: T[]): T[] {
 /**
  * Hakt eine Aufgabe ab.
  *
+ * - Ist die Aufgabe schon erledigt oder gelöscht, ändert sich nichts (leere Liste; LOGIK.md 9).
  * - Ohne Wiederholung: `completedAt = now` bei der Aufgabe und allen offenen Unteraufgaben.
- *   Ist die Aufgabe schon erledigt, ändert sich nichts (leere Liste).
  * - Mit Wiederholung (und `deadlineDate`): neue Deadline nach `nextOccurrence` mit
  *   C = lokales Datum von `now` in `zone`; `completedAt` bleibt bzw. wird `null`; erledigte
  *   Unteraufgaben werden wieder geöffnet; dazu ein neuer `completion`-Datensatz mit der bisherigen
@@ -37,6 +37,8 @@ export function completeTask(
   zone: string,
   newId: () => string,
 ): AppRecord[] {
+  // LOGIK.md 9: schon erledigte oder gelöschte Aufgabe → keine Änderung.
+  if (task.deleted || task.completedAt !== null) return [];
   const children = task.parentId === null ? subtasks.filter((s) => s.parentId === task.id && !s.deleted) : [];
 
   if (task.recurrence !== null && task.deadlineDate !== null) {
@@ -56,7 +58,6 @@ export function completeTask(
     return sortChanges(changes);
   }
 
-  if (task.completedAt !== null) return [];
   const changes: AppRecord[] = [{ ...task, completedAt: now }];
   for (const s of children) if (s.completedAt === null) changes.push({ ...s, completedAt: now });
   return sortChanges(changes);
