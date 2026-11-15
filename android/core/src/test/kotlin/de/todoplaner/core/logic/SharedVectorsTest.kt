@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 /**
  * Führt jeden Fall jeder Datei in spec/vectors gegen die Kotlin-Logik aus. Ausgenommen sind nur
- * die Dateien in [Vectors.RUN_ELSEWHERE] (Abgleich/Server). Eine Datei ohne Läufer lässt den Test
+ * die Dateien in [Vectors.RUN_ELSEWHERE] (Server). Eine Datei ohne Läufer lässt den Test
  * fehlschlagen.
  */
 class SharedVectorsTest {

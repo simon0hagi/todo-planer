@@ -25,6 +25,12 @@ import de.todoplaner.core.logic.upcomingView
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Settings
 import de.todoplaner.core.model.Task
+import de.todoplaner.core.sync.LocalRecord
+import de.todoplaner.core.sync.SentRecord
+import de.todoplaner.core.sync.SyncReply
+import de.todoplaner.core.sync.SyncState
+import de.todoplaner.core.sync.applySyncResponse
+import de.todoplaner.core.sync.parseSyncReply
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -104,8 +110,40 @@ private fun settingsOf(short: JsonObject): Settings {
     )
 }
 
+/** `{ dirty, record }` aus sync-client.json; die Datensätze dort sind Rohfassungen und werden nicht aufgefüllt. */
+private fun localRecordOf(e: JsonElement): LocalRecord =
+    LocalRecord(e.jsonObject.getValue("record").jsonObject, e.jsonObject.getValue("dirty").jsonPrimitive.boolean)
+
+/** Läufer für sync-client.json: Zustand, gesendete Datensätze, Antwort → neuer Zustand (SYNC.md, Schritte 3–6). */
+private fun runApplySyncResponse(input: JsonObject, expected: JsonElement): Outcome {
+    val stateJson = input.getValue("state").jsonObject
+    val state = SyncState(
+        cursor = stateJson.getValue("cursor").jsonPrimitive.content.toLong(),
+        epoch = stateJson["epoch"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content,
+        records = stateJson.getValue("records").jsonArray.map(::localRecordOf),
+    )
+    val sent = input.getValue("sent").jsonArray.map { SentRecord(it.jsonObject.str("id"), it.jsonObject.str("updatedAt")) }
+    // Die Antwort geht wie im Betrieb als Text durch die Prüfung.
+    val reply = parseSyncReply(input.getValue("response").toString())
+    val response = (reply as? SyncReply.Ok)?.response ?: error("response im Testfall nicht ok: $reply")
+    val result = applySyncResponse(state, sent, response)
+    val actual = buildJsonObject {
+        put("cursor", result.state.cursor)
+        put("epoch", result.state.epoch)
+        put("restart", result.restart)
+        put(
+            "records",
+            buildJsonArray {
+                result.state.records.forEach { r -> add(buildJsonObject { put("dirty", r.dirty); put("record", r.record) }) }
+            },
+        )
+    }
+    return Outcome(actual, expected)
+}
+
 /** Alle Funktionen, für die es einen Läufer gibt. */
 val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
+    "applySyncResponse" to ::runApplySyncResponse,
     "nextOccurrence" to { input, expected ->
         val recurrence = parseRecurrence(input.getValue("recurrence")) ?: error("recurrence ungültig")
         val result = nextOccurrence(recurrence, input.date("deadlineDate"), input.date("completionDate"))

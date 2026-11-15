@@ -19,8 +19,6 @@ object Vectors {
      * web/src/core/testing/vectors.ts.
      */
     val RUN_ELSEWHERE: Map<String, String> = mapOf(
-        // Abgleich der Clients (AP3/AP6)
-        "sync-client" to "applySyncResponse",
         // server/tests/vectors.test.js
         "sync-server" to "handleRequest",
     )
