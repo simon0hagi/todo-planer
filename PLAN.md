@@ -225,6 +225,11 @@ Reihenfolge (am 2026-11-15 angepasst; Nutzer: erst alles ohne Fable):
    statt Ansichten und Regeln vorläufig selbst nachzubauen.
 3. **Welle 3:** AP3, AP6 (Sync, Fable) – brauchen den Testserver aus AP1.
 
+Stand 2026-11-15 abends: Welle 1 und der Abgleich Web/Android (296 gemeinsame Testfälle) sind in
+`main`. AP4 und AP7 (Opus) sind auf Wunsch des Nutzers **pausiert** (Zwischenstand committet auf
+ihren Worktree-Zweigen `worktree-agent-a99b99fc993c68916` bzw. `worktree-agent-a2f6d51d6e794bd0a`,
+dort per SendMessage fortsetzen). AP3 und AP6 laufen mit Fable vorgezogen.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
