@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ToDo-Planer</string>
+    <string name="placeholder_text">Grundgerüst steht. Die Oberfläche folgt in Arbeitspaket AP7.</string>
+</resources>

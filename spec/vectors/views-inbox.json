@@ -1,0 +1,26 @@
+{
+  "area": "views",
+  "function": "inboxView",
+  "cases": [
+    {
+      "name": "Eingang: ohne Projekt oder mit unbekanntem/geloeschtem Projekt, ohne Unteraufgaben",
+      "input": {
+        "projects": [
+          { "id": "p1", "name": "Uni" },
+          { "id": "pd", "name": "Alt", "deleted": true }
+        ],
+        "tasks": [
+          { "id": "a", "sortOrder": 2 },
+          { "id": "b", "sortOrder": 1 },
+          { "id": "c", "projectId": "p1" },
+          { "id": "d", "projectId": "gibt-es-nicht", "sortOrder": 3 },
+          { "id": "e", "projectId": "pd", "sortOrder": 0 },
+          { "id": "f", "parentId": "a", "sortOrder": 0 },
+          { "id": "g", "completedAt": "2026-11-15T07:00:00.000Z" },
+          { "id": "h", "deleted": true }
+        ]
+      },
+      "expected": ["e", "b", "a", "d"]
+    }
+  ]
+}

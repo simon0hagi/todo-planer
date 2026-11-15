@@ -1,0 +1,153 @@
+{
+  "area": "sync",
+  "function": "applySyncResponse",
+  "description": "Schritte 3 bis 6 aus docs/SYNC.md. Eingabe: lokaler Zustand, Liste der gesendeten Datensaetze (id + updatedAt zum Sendezeitpunkt), Antwort des Servers. Ergebnis: neuer Zustand; records nach id sortiert; restart = Abgleich sofort neu starten wegen neuer epoch.",
+  "cases": [
+    {
+      "name": "neuer Datensatz vom Server",
+      "input": {
+        "state": { "cursor": 0, "epoch": "e1", "records": [] },
+        "sent": [],
+        "response": { "ok": true, "epoch": "e1", "cursor": 1, "more": false, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" }
+        ] }
+      },
+      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "records": [
+        { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } }
+      ] }
+    },
+    {
+      "name": "erste Antwort: epoch wird gemerkt, kein Neustart",
+      "input": {
+        "state": { "cursor": 0, "epoch": null, "records": [] },
+        "sent": [],
+        "response": { "ok": true, "epoch": "e1", "cursor": 0, "more": false, "changes": [] }
+      },
+      "expected": { "cursor": 0, "epoch": "e1", "restart": false, "records": [] }
+    },
+    {
+      "name": "eigener Upload bestaetigt",
+      "input": {
+        "state": { "cursor": 0, "epoch": "e1", "records": [
+          { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } }
+        ] },
+        "sent": [{ "id": "a", "updatedAt": "2026-11-15T10:00:00.000Z" }],
+        "response": { "ok": true, "epoch": "e1", "cursor": 1, "more": false, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" }
+        ] }
+      },
+      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "records": [
+        { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } }
+      ] }
+    },
+    {
+      "name": "waehrend des Abgleichs erneut geaendert: lokale Fassung bleibt und bleibt dirty",
+      "input": {
+        "state": { "cursor": 0, "epoch": "e1", "records": [
+          { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:05.000Z", "deleted": false, "title": "neu" } }
+        ] },
+        "sent": [{ "id": "a", "updatedAt": "2026-11-15T10:00:00.000Z" }],
+        "response": { "ok": true, "epoch": "e1", "cursor": 1, "more": false, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "alt" }
+        ] }
+      },
+      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "records": [
+        { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:05.000Z", "deleted": false, "title": "neu" } }
+      ] }
+    },
+    {
+      "name": "nicht gesendete lokale Aenderung ist aelter als die Serverfassung: Server gewinnt",
+      "input": {
+        "state": { "cursor": 3, "epoch": "e1", "records": [
+          { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "lokal" } }
+        ] },
+        "sent": [],
+        "response": { "ok": true, "epoch": "e1", "cursor": 4, "more": false, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:03:00.000Z", "deleted": false, "title": "server" }
+        ] }
+      },
+      "expected": { "cursor": 4, "epoch": "e1", "restart": false, "records": [
+        { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:03:00.000Z", "deleted": false, "title": "server" } }
+      ] }
+    },
+    {
+      "name": "nicht gesendete lokale Aenderung ist neuer als die Serverfassung: lokal bleibt",
+      "input": {
+        "state": { "cursor": 3, "epoch": "e1", "records": [
+          { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:03:00.000Z", "deleted": false, "title": "lokal" } }
+        ] },
+        "sent": [],
+        "response": { "ok": true, "epoch": "e1", "cursor": 4, "more": false, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "server" }
+        ] }
+      },
+      "expected": { "cursor": 4, "epoch": "e1", "restart": false, "records": [
+        { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:03:00.000Z", "deleted": false, "title": "lokal" } }
+      ] }
+    },
+    {
+      "name": "Upload abgelehnt: Server liefert den Gewinner, der uebernommen wird",
+      "input": {
+        "state": { "cursor": 5, "epoch": "e1", "records": [
+          { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "meins" } }
+        ] },
+        "sent": [{ "id": "a", "updatedAt": "2026-11-15T10:00:00.000Z" }],
+        "response": { "ok": true, "epoch": "e1", "cursor": 5, "more": false, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:02:00.000Z", "deleted": false, "title": "vom anderen Geraet" }
+        ] }
+      },
+      "expected": { "cursor": 5, "epoch": "e1", "restart": false, "records": [
+        { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:02:00.000Z", "deleted": false, "title": "vom anderen Geraet" } }
+      ] }
+    },
+    {
+      "name": "Loeschung vom Server wird als Markierung gespeichert",
+      "input": {
+        "state": { "cursor": 5, "epoch": "e1", "records": [
+          { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } },
+          { "dirty": false, "record": { "id": "b", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "B" } }
+        ] },
+        "sent": [],
+        "response": { "ok": true, "epoch": "e1", "cursor": 6, "more": false, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:05:00.000Z", "deleted": true, "title": "A" }
+        ] }
+      },
+      "expected": { "cursor": 6, "epoch": "e1", "restart": false, "records": [
+        { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:05:00.000Z", "deleted": true, "title": "A" } },
+        { "dirty": false, "record": { "id": "b", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "B" } }
+      ] }
+    },
+    {
+      "name": "unbekannte Felder und unbekannte Arten werden unveraendert gespeichert",
+      "input": {
+        "state": { "cursor": 0, "epoch": "e1", "records": [] },
+        "sent": [],
+        "response": { "ok": true, "epoch": "e1", "cursor": 2, "more": true, "changes": [
+          { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A", "zukunft": 7 },
+          { "id": "x", "type": "kommtNoch", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "inhalt": { "tief": [1, 2, 3] } }
+        ] }
+      },
+      "expected": { "cursor": 2, "epoch": "e1", "restart": false, "records": [
+        { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A", "zukunft": 7 } },
+        { "dirty": false, "record": { "id": "x", "type": "kommtNoch", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "inhalt": { "tief": [1, 2, 3] } } }
+      ] }
+    },
+    {
+      "name": "neue epoch: Antwort verwerfen, cursor 0, alles dirty, Neustart",
+      "input": {
+        "state": { "cursor": 9, "epoch": "e1", "records": [
+          { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } },
+          { "dirty": true, "record": { "id": "b", "type": "task", "updatedAt": "2026-11-15T10:01:00.000Z", "deleted": false, "title": "B" } }
+        ] },
+        "sent": [{ "id": "b", "updatedAt": "2026-11-15T10:01:00.000Z" }],
+        "response": { "ok": true, "epoch": "e2", "cursor": 3, "more": false, "changes": [
+          { "id": "c", "type": "task", "updatedAt": "2026-11-15T09:00:00.000Z", "deleted": false, "title": "C" }
+        ] }
+      },
+      "expected": { "cursor": 0, "epoch": "e2", "restart": true, "records": [
+        { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } },
+        { "dirty": true, "record": { "id": "b", "type": "task", "updatedAt": "2026-11-15T10:01:00.000Z", "deleted": false, "title": "B" } }
+      ] }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+
+/*
+ * Farben und Maße aus docs/UI-LEITFADEN.md. Einzige Quelle für Farbwerte in der Website:
+ * Komponenten verwenden die Tailwind-Namen unten (bg-surface, text-muted, …) oder var(--…),
+ * nie eigene Hex-Werte.
+ *
+ * Dunkler Modus: folgt dem System; <html data-theme="light|dark"> erzwingt einen Modus.
+ */
+
+:root {
+  color-scheme: light;
+  --accent: #0f766e;
+  --on-accent: #ffffff;
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --line: #e7e5e4;
+  --text: #1c1917;
+  --muted: #6b6661;
+  --danger: #c62828;
+
+  --prio-1: #d93025;
+  --prio-2: #e8830c;
+  --prio-3: #2f6fde;
+  --prio-4: #8a8f98;
+
+  --c-red: #d93025;
+  --c-orange: #e8830c;
+  --c-yellow: #b58900;
+  --c-green: #2e8b57;
+  --c-teal: #0f766e;
+  --c-blue: #2f6fde;
+  --c-violet: #7c4dff;
+  --c-pink: #d6336c;
+  --c-gray: #6b6661;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --accent: #2dd4bf;
+    --on-accent: #042f2e;
+    --bg: #161615;
+    --surface: #1f1f1e;
+    --surface-raised: #292928;
+    --line: #3a3a38;
+    --text: #f5f5f4;
+    --muted: #a8a29e;
+    --danger: #ef9a9a;
+
+    --prio-1: #f28b82;
+    --prio-2: #fbbc6a;
+    --prio-3: #8ab4f8;
+    --prio-4: #9aa0a6;
+
+    --c-red: #f28b82;
+    --c-orange: #fbbc6a;
+    --c-yellow: #fdd663;
+    --c-green: #81c995;
+    --c-teal: #2dd4bf;
+    --c-blue: #8ab4f8;
+    --c-violet: #c5a8ff;
+    --c-pink: #f4a6c0;
+    --c-gray: #a8a29e;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --accent: #2dd4bf;
+  --on-accent: #042f2e;
+  --bg: #161615;
+  --surface: #1f1f1e;
+  --surface-raised: #292928;
+  --line: #3a3a38;
+  --text: #f5f5f4;
+  --muted: #a8a29e;
+  --danger: #ef9a9a;
+
+  --prio-1: #f28b82;
+  --prio-2: #fbbc6a;
+  --prio-3: #8ab4f8;
+  --prio-4: #9aa0a6;
+
+  --c-red: #f28b82;
+  --c-orange: #fbbc6a;
+  --c-yellow: #fdd663;
+  --c-green: #81c995;
+  --c-teal: #2dd4bf;
+  --c-blue: #8ab4f8;
+  --c-violet: #c5a8ff;
+  --c-pink: #f4a6c0;
+  --c-gray: #a8a29e;
+}
+
+@theme inline {
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-danger: var(--danger);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 16px;
+}

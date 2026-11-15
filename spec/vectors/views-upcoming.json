@@ -1,0 +1,44 @@
+{
+  "area": "views",
+  "function": "upcomingView",
+  "cases": [
+    {
+      "name": "drei Tage: Deadline und Block an verschiedenen Tagen, leerer Tag bleibt nicht aus",
+      "input": {
+        "from": "2026-11-16",
+        "days": 3,
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "h", "deadlineDate": "2026-11-16" },
+          { "id": "k" },
+          { "id": "w", "deadlineDate": "2026-11-18", "deadlineTime": "10:00" },
+          { "id": "x", "deadlineDate": "2026-11-18", "deadlineTime": "09:00" },
+          { "id": "y", "deadlineDate": "2026-11-17" },
+          { "id": "o", "deadlineDate": "2026-11-14" },
+          { "id": "o2", "deadlineDate": "2026-11-10" },
+          { "id": "z", "deadlineDate": "2026-11-19" }
+        ],
+        "timeBlocks": [
+          { "id": "bk", "taskId": "k", "startAt": "2026-11-15T23:30:00.000Z", "endAt": "2026-11-16T00:30:00.000Z" },
+          { "id": "by", "taskId": "y", "startAt": "2026-11-18T13:00:00.000Z", "endAt": "2026-11-18T14:00:00.000Z" },
+          { "id": "bo2", "taskId": "o2", "startAt": "2026-11-17T08:00:00.000Z", "endAt": "2026-11-17T09:00:00.000Z" }
+        ]
+      },
+      "expected": [
+        { "date": "2026-11-16", "taskIds": ["k", "h"] },
+        { "date": "2026-11-17", "taskIds": ["o2", "y"] },
+        { "date": "2026-11-18", "taskIds": ["x", "w", "y"] }
+      ]
+    },
+    {
+      "name": "leere Tage sind enthalten",
+      "input": { "from": "2026-12-30", "days": 4, "zone": "Europe/Berlin", "tasks": [], "timeBlocks": [] },
+      "expected": [
+        { "date": "2026-12-30", "taskIds": [] },
+        { "date": "2026-12-31", "taskIds": [] },
+        { "date": "2027-01-01", "taskIds": [] },
+        { "date": "2027-01-02", "taskIds": [] }
+      ]
+    }
+  ]
+}

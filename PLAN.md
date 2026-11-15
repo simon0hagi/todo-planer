@@ -1,7 +1,7 @@
 # ToDo-Planer – Projektplan
 
 Stand: 2026-11-15 (3. Fassung) · Arbeitstitel „ToDo-Planer“ (Name frei änderbar) ·
-Status: **Plan mit bestätigtem Funktionsumfang und bestätigter Architektur, noch kein Code**
+Status: **Phase 0 abgeschlossen (Verträge, Testfälle, leere Projekte); nächster Schritt: Phase 1**
 
 Aufgabenverwaltung nach dem Vorbild von Todoist mit Kalender-Planer, synchronisiert zwischen
 mehreren Android-Geräten und dem Browser. Dieses Dokument ist zugleich die Grundlage für die
@@ -103,7 +103,7 @@ Nicht vorgesehen: iOS, Play-Store-Veröffentlichung, Ende-zu-Ende-Verschlüsselu
 ```
 todo-planer/
   PLAN.md               dieses Dokument (Orchestrator)
-  docs/                 DATENMODELL.md, SYNC.md, UI-LEITFADEN.md (Orchestrator)
+  docs/                 DATENMODELL.md, LOGIK.md, SYNC.md, UI-LEITFADEN.md (Orchestrator)
   spec/
     schema/             Datenmodell als JSON Schema (Orchestrator)
     vectors/            gemeinsame Testfälle: Eingabe → erwartete Ausgabe (Orchestrator)
@@ -158,15 +158,18 @@ Ein einziger Aufruf per POST (Schlüssel im Rumpf, nie in der Adresse):
 - `ping` – Verbindung und Schlüssel prüfen
 
 Speicher: eine Tabelle mit Spalten `art`, `id`, `nummer`, `gelöscht`, `json`. Der Server vergibt
-bei jeder Änderung eine fortlaufende Nummer (unter Sperre). Falscher Schlüssel → Ablehnung, nach
-mehreren Fehlversuchen Wartezeit.
+bei jeder Änderung eine fortlaufende Nummer (unter Sperre). Falscher Schlüssel → Ablehnung. Eine
+Sperre nach Fehlversuchen gibt es bewusst nicht (256-Bit-Schlüssel; eine Sperre würde nur
+ermöglichen, den Besitzer auszusperren). Verbindlich: `docs/SYNC.md`.
 
 ### Sync (in beiden Apps gleich)
 
-1. Jede Änderung geht zuerst in die lokale Datenbank und in eine Outbox.
-2. Ein Abgleich = ein Aufruf: Outbox hochladen, Änderungen seit der gemerkten Nummer abholen.
-3. Abgeholte Zeilen werden angewendet, außer es liegt für dieselbe `id` noch etwas in der Outbox.
-4. Konflikt: Die zuletzt beim Server angekommene Änderung gewinnt, pro Datensatz.
+1. Jede Änderung geht zuerst in die lokale Datenbank; der Datensatz wird als „noch nicht
+   hochgeladen“ markiert (in Phase 0 so festgelegt statt einer getrennten Outbox-Liste).
+2. Ein Abgleich = ein Aufruf: markierte Datensätze hochladen, Änderungen seit der gemerkten Nummer abholen.
+3. Abgeholte Datensätze werden übernommen, außer die lokale Fassung ist noch markiert und neuer.
+4. Konflikt: Die Fassung mit der jüngeren Änderungszeit (Uhr des Geräts) gewinnt, pro Datensatz.
+   Lehnt der Server einen Upload als älter ab, schickt er die Gewinner-Fassung gleich mit zurück.
 5. Auslöser: 2 s nach eigener Änderung, App/Tab kommt in den Vordergrund, alle 30 s im
    Vordergrund, Android im Hintergrund etwa alle 15 min.
 
@@ -196,17 +199,27 @@ Umsetzung, **fable** für heikle Logik, **sonnet** für Fleißarbeit. Haiku wird
 
 Fertig, wenn: Verträge liegen vor; `npm test` und `gradlew test` laufen grün durch.
 
+**Erledigt am 2026-11-15.** Geprüft: Web – Typprüfung, 8 Tests, Lint, Build, Anzeige im Browser.
+Android – `gradlew test :app:assembleDebug` erfolgreich (Tests in allen drei Modulen, Room über
+KSP, Debug-APK). Nicht geprüft: Start der APK im Emulator oder auf einem Gerät.
+Festgelegte Versionen: AGP 9.5.1, Gradle 9.6.0, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.09.00,
+Room 2.8.5, `compileSdk` 37 (von den Bibliotheken verlangt), `targetSdk` 36, `minSdk` 26;
+Web: React 19, Vite 8, TypeScript 6, Vitest 5, Tailwind 4.
+
 ### Phase 1 – Grundgerüst (parallel)
 
 | AP | Inhalt | Ordner | Modell | Fertig, wenn |
 |---|---|---|---|---|
-| AP1 Server | `sync`/`ping`, Tabellen-Speicher hinter einer Schnittstelle, Nummernvergabe unter Sperre, Schlüsselprüfung mit Wartezeit, lokaler Testserver mit derselben Logik | `server/` | opus | Node-Tests grün (gleichzeitige Aufrufe, falscher Schlüssel, Wiederholung desselben Uploads); Testserver läuft |
+| AP1 Server | `sync`/`ping`, Tabellen-Speicher hinter einer Schnittstelle, Nummernvergabe unter Sperre, Schlüsselprüfung, Einrichtung mit Schlüssel-Dialog, lokaler Testserver mit derselben Logik | `server/` | opus | besteht `spec/vectors/sync-server.json`; weitere Node-Tests grün (Seitenweise Abholen, Wiederholung desselben Uploads, Größenlimits); Testserver läuft |
 | AP2 Web-Logik | Wiederholungen, `computeNotifications`, Ansichts-Abfragen, Sortierung | `web/src/core/` | opus | besteht alle `spec/vectors` |
 | AP3 Web-Sync | Dexie-Schema, Outbox, Abgleich, Schnittstelle `Repository` für die Oberfläche | `web/src/sync/` | fable | Test mit zwei simulierten Geräten gegen den Testserver: Offline-Änderung, gleichzeitige Änderung, Löschen |
 | AP4 Web-Oberfläche | Rahmen, Navigation, Kopplung (Adresse + Schlüssel, QR anzeigen), Listenansichten, Aufgaben-Editor, Projekte/Labels, S2/S5/S6/S7/S9 | `web/src/features/`, `web/src/app/` | opus | läuft gegen In-Memory-`Repository`; im Browser schmal und breit geprüft |
 | AP5 Android-Logik | dasselbe wie AP2 in Kotlin | `android/core/` | opus | besteht alle `spec/vectors` |
 | AP6 Android-Daten | Room-Schema, Outbox, Abgleich, Hintergrund-Abgleich (WorkManager), Schlüssel im Android-Keystore | `android/data/` | fable | dieselben Sync-Szenarien wie AP3 gegen den Testserver |
 | AP7 Android-Oberfläche | Compose: Navigation, Kopplung per QR-Scan/Einfügen, Listenansichten, Editor, Projekte/Labels, S2/S5/S6/S7/S9 | `android/app/` | opus | im Emulator geprüft (Handy- und Tablet-Format) |
+
+Reihenfolge: AP1, AP2, AP4, AP5, AP7 starten gleichzeitig (sie hängen nur an den Verträgen).
+AP3 und AP6 starten, sobald AP1 abgenommen ist, weil sie gegen dessen Testserver prüfen.
 
 Danach verbindet der Orchestrator alles und prüft den Durchstich: Aufgabe im Browser anlegen →
 erscheint im Emulator und umgekehrt.

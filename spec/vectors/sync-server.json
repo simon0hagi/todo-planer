@@ -1,0 +1,178 @@
+{
+  "area": "sync",
+  "function": "handleRequest",
+  "description": "Verhalten des Servers laut docs/SYNC.md. Jeder Fall beginnt mit leerem Speicher. Die Schritte laufen nacheinander gegen denselben Speicher; serverNow ist die Serveruhr fuer diesen Schritt. Die Antwort muss genau gleich sein.",
+  "config": { "key": "test-key", "epoch": "e1" },
+  "cases": [
+    {
+      "name": "falscher Schluessel",
+      "steps": [
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "falsch", "action": "ping", "deviceId": "d1" },
+          "expected": { "ok": false, "error": "auth" }
+        },
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 99, "key": "falsch", "action": "ping", "deviceId": "d1" },
+          "expected": { "ok": false, "error": "auth" }
+        }
+      ]
+    },
+    {
+      "name": "nicht unterstuetzte Version",
+      "steps": [
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 2, "key": "test-key", "action": "ping", "deviceId": "d1" },
+          "expected": { "ok": false, "error": "version" }
+        }
+      ]
+    },
+    {
+      "name": "ungueltige Anfragen",
+      "steps": [
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "loeschen", "deviceId": "d1" },
+          "expected": { "ok": false, "error": "bad_request" }
+        },
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 0, "changes": [
+            { "type": "task", "updatedAt": "2026-11-15T09:59:00.000Z", "deleted": false, "title": "ohne id" }
+          ] },
+          "expected": { "ok": false, "error": "bad_request" }
+        },
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 0, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "gestern", "deleted": false }
+          ] },
+          "expected": { "ok": false, "error": "bad_request" }
+        },
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "ping", "deviceId": "d1" },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 0 }
+        }
+      ]
+    },
+    {
+      "name": "zwei Geraete: hochladen, abholen, aelter verliert, Gewinner kommt zurueck",
+      "steps": [
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 0, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "2026-11-15T09:59:00.000Z", "deleted": false, "title": "A" },
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B" }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 2, "more": false, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "2026-11-15T09:59:00.000Z", "deleted": false, "title": "A" },
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B" }
+          ] }
+        },
+        {
+          "serverNow": "2026-11-15T10:00:10.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d2", "cursor": 0, "changes": [] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 2, "more": false, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "2026-11-15T09:59:00.000Z", "deleted": false, "title": "A" },
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B" }
+          ] }
+        },
+        {
+          "serverNow": "2026-11-15T10:01:05.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d2", "cursor": 2, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:01:00.000Z", "deleted": false, "title": "A von d2" }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 3, "more": false, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:01:00.000Z", "deleted": false, "title": "A von d2" }
+          ] }
+        },
+        {
+          "serverNow": "2026-11-15T10:02:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 2, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:30.000Z", "deleted": false, "title": "A von d1, aelter" }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 3, "more": false, "changes": [
+            { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:01:00.000Z", "deleted": false, "title": "A von d2" }
+          ] }
+        },
+        {
+          "serverNow": "2026-11-15T10:03:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 3, "changes": [
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:00:00.000Z", "deleted": false, "title": "B, viel aelter" }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 3, "more": false, "changes": [
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B" }
+          ] }
+        },
+        {
+          "serverNow": "2026-11-15T10:03:10.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "ping", "deviceId": "d1" },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 3 }
+        }
+      ]
+    },
+    {
+      "name": "Uhr des Geraets geht weit vor: updatedAt wird auf Serverzeit gesetzt",
+      "steps": [
+        {
+          "serverNow": "2026-11-15T10:05:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 0, "changes": [
+            { "id": "c", "type": "task", "updatedAt": "2026-11-16T10:00:00.000Z", "deleted": false, "title": "C" },
+            { "id": "d", "type": "task", "updatedAt": "2026-11-15T10:09:00.000Z", "deleted": false, "title": "D, 4 min voraus ist erlaubt" }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 2, "more": false, "changes": [
+            { "id": "c", "type": "task", "updatedAt": "2026-11-15T10:05:00.000Z", "deleted": false, "title": "C" },
+            { "id": "d", "type": "task", "updatedAt": "2026-11-15T10:09:00.000Z", "deleted": false, "title": "D, 4 min voraus ist erlaubt" }
+          ] }
+        }
+      ]
+    },
+    {
+      "name": "Gleichstand bei updatedAt: die spaeter angekommene Fassung gewinnt",
+      "steps": [
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 0, "changes": [
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B von d1" }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 1, "more": false, "changes": [
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B von d1" }
+          ] }
+        },
+        {
+          "serverNow": "2026-11-15T10:00:05.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d2", "cursor": 1, "changes": [
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B von d2" }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 2, "more": false, "changes": [
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B von d2" }
+          ] }
+        },
+        {
+          "serverNow": "2026-11-15T10:00:10.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 1, "changes": [] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 2, "more": false, "changes": [
+            { "id": "b", "type": "task", "updatedAt": "2026-11-15T09:59:30.000Z", "deleted": false, "title": "B von d2" }
+          ] }
+        }
+      ]
+    },
+    {
+      "name": "Loeschen und unbekannte Felder gehen unveraendert durch",
+      "steps": [
+        {
+          "serverNow": "2026-11-15T10:00:00.000Z",
+          "request": { "v": 1, "key": "test-key", "action": "sync", "deviceId": "d1", "cursor": 0, "changes": [
+            { "id": "a", "type": "kommtNoch", "updatedAt": "2026-11-15T09:59:00.000Z", "deleted": true, "inhalt": { "tief": [1, 2, 3] } }
+          ] },
+          "expected": { "ok": true, "epoch": "e1", "cursor": 1, "more": false, "changes": [
+            { "id": "a", "type": "kommtNoch", "updatedAt": "2026-11-15T09:59:00.000Z", "deleted": true, "inhalt": { "tief": [1, 2, 3] } }
+          ] }
+        }
+      ]
+    }
+  ]
+}

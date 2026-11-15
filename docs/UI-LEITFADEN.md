@@ -1,0 +1,132 @@
+# UI-Leitfaden
+
+Gilt für Website und Android-App, damit sich beide wie dasselbe Programm anfühlen. Die Website
+setzt die Werte als CSS-Variablen um, die App als Compose-Theme (Material 3). Eigenes
+Erscheinungsbild: Todoist ist Vorbild für die Bedienung, nicht für Aussehen, Namen oder Logo.
+
+## Begriffe (Oberflächentexte, Deutsch)
+
+| Begriff | Bedeutung |
+|---|---|
+| Eingang | Aufgaben ohne Projekt |
+| Heute | überfällig + heute fällig oder eingeplant |
+| Demnächst | die kommenden Tage |
+| Planer | Kalender mit Zeitblöcken |
+| Projekt, Abschnitt | Kategorie und ihre Unterteilung |
+| Label | Schlagwort quer über Projekte |
+| Filter | gespeicherte Ansicht |
+| Aufgabe, Unteraufgabe | |
+| Priorität 1–4 | 1 = höchste |
+| Deadline | bis wann fertig |
+| Zeitblock | wann erledigen (Planer) |
+| Erinnerung | Benachrichtigung |
+| Wiederholung | wiederkehrende Aufgabe |
+| Erledigt, Rückgängig | |
+| Gerät koppeln, Sync-Schlüssel | Verbindung zum Server |
+
+Anrede: du. Kurze Sätze, keine Ausrufezeichen. Fehlermeldungen sagen, was passiert ist und was
+man tun kann.
+
+## Farben
+
+Akzentfarbe (Schaltflächen, Auswahl, „Heute“-Markierung): Petrol.
+
+| Rolle | Hell | Dunkel |
+|---|---|---|
+| Akzent | `#0F766E` | `#2DD4BF` |
+| Text auf Akzent | `#FFFFFF` | `#042F2E` |
+| Hintergrund | `#FAFAF9` | `#161615` |
+| Fläche (Karten, Leisten) | `#FFFFFF` | `#1F1F1E` |
+| Fläche erhöht (Dialoge) | `#FFFFFF` | `#292928` |
+| Trennlinie | `#E7E5E4` | `#3A3A38` |
+| Text | `#1C1917` | `#F5F5F4` |
+| Text gedämpft | `#6B6661` | `#A8A29E` |
+| Fehler / überfällig | `#C62828` | `#EF9A9A` |
+
+Prioritäten (Rand und Füllung des Erledigt-Kreises, Fähnchen):
+
+| Priorität | Hell | Dunkel |
+|---|---|---|
+| 1 | `#D93025` | `#F28B82` |
+| 2 | `#E8830C` | `#FBBC6A` |
+| 3 | `#2F6FDE` | `#8AB4F8` |
+| 4 | `#8A8F98` | `#9AA0A6` |
+
+Farbschlüssel für Projekte, Labels, Filter (`color`-Feld):
+
+| Schlüssel | Hell | Dunkel |
+|---|---|---|
+| `red` | `#D93025` | `#F28B82` |
+| `orange` | `#E8830C` | `#FBBC6A` |
+| `yellow` | `#B58900` | `#FDD663` |
+| `green` | `#2E8B57` | `#81C995` |
+| `teal` | `#0F766E` | `#2DD4BF` |
+| `blue` | `#2F6FDE` | `#8AB4F8` |
+| `violet` | `#7C4DFF` | `#C5A8FF` |
+| `pink` | `#D6336C` | `#F4A6C0` |
+| `gray` | `#6B6661` | `#A8A29E` |
+
+Unbekannter Farbschlüssel → `gray`. Farbe trägt nie allein die Bedeutung: Priorität zusätzlich als
+Text („P1“) für Screenreader, überfällig zusätzlich als Wort oder Symbol.
+
+## Maße und Schrift
+
+- Raster 4: Abstände 4, 8, 12, 16, 24, 32.
+- Eckenradius: 8 (Felder, Karten), 16 (Dialoge, untere Blätter), rund für Erledigt-Kreis und Chips.
+- Tippfläche mindestens 48 × 48 (Android) bzw. 40 × 40 (Website mit Maus).
+- Schrift: Systemschrift. Größen 12 (Hinweis), 14 (Nebentext), 16 (Aufgabentitel, Fließtext),
+  20 (Seitentitel), 24 (große Überschrift).
+- Aufgabenzeile: Erledigt-Kreis links, Titel, darunter eine Zeile Nebenangaben (Deadline, Zeitblock,
+  Projekt, Labels, Wiederholungs-Symbol, Unteraufgaben-Zähler „2/5“).
+
+## Aufbau
+
+**Website breit (ab 900 px):** linke Seitenleiste (Eingang, Heute, Demnächst, Planer, Filter,
+Projekte, Labels, unten Einstellungen + Sync-Status), rechts der Inhalt, Aufgaben-Editor als
+Seitenfenster rechts.
+
+**Website schmal und Android-Handy:** untere Leiste mit **Heute · Eingang · Planer · Mehr**
+(„Mehr“ = Demnächst, Projekte, Labels, Filter, Suche, Einstellungen). Schwebende Schaltfläche „+“
+für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
+
+**Android-Tablet:** Navigationsleiste links statt unten, Liste und Editor nebeneinander.
+
+## Verhalten
+
+- **Neue Aufgabe:** Titel-Feld sofort im Fokus; darunter Chips für Deadline, Priorität, Projekt,
+  Labels, Erinnerung, Dauer. Vorbelegung aus der aktuellen Ansicht (im Projekt → dieses Projekt;
+  in „Heute“ → Deadline heute).
+- **Erledigen:** Kreis antippen. Danach 5 s lang Leiste „Erledigt · Rückgängig“.
+- **Löschen:** nie ohne Rückgängig-Möglichkeit; Projekte mit Inhalt zusätzlich mit Rückfrage.
+- **Android-Wischgesten:** nach rechts = erledigen, nach links = Deadline wählen.
+- **Deadline-Auswahl:** Schnellwahl Heute / Morgen / Nächste Woche / Keine, darunter Kalender,
+  Uhrzeit optional.
+- **Leere Ansichten** zeigen einen kurzen Hinweis statt nichts („Nichts für heute geplant“).
+- **Sync-Status:** unauffällig (Symbol); nur Fehler und „nicht gekoppelt“ werden als Text gezeigt.
+- **Laden:** Die Oberfläche liest nur aus der lokalen Datenbank, es gibt keine Ladebildschirme für
+  Netzaufrufe.
+
+## Datum und Zeit
+
+- 24-Stunden-Zeit: `14:30`.
+- Relativ, wo möglich: „Heute“, „Morgen“, „Gestern“; innerhalb der nächsten 6 Tage der Wochentag
+  („Mittwoch“); sonst `Mi., 18. Nov.`; anderes Jahr `18. Nov. 2027`.
+- Mit Uhrzeit: `Morgen 14:30`.
+- Woche beginnt am Montag (einstellbar).
+- Dauer: `45 min`, `1 h 30 min`.
+
+## Planer
+
+- Raster 15 min; Ziehen rastet auf 15 min.
+- Neuer Block aus einer Aufgabe: Länge = `durationMin` der Aufgabe, sonst `defaultBlockMin`.
+- Block zeigt Titel und Prioritätsfarbe als linken Rand; erledigte Aufgaben blasser.
+- Deadlines erscheinen als Markierung im Tageskopf (ohne Uhrzeit) bzw. als Linie zur Uhrzeit.
+- „Jetzt“-Linie am heutigen Tag; beim Öffnen wird zur aktuellen Uhrzeit gescrollt.
+- Android: langes Drücken hebt eine Aufgabe/einen Block an, dann ziehen.
+
+## Zugänglichkeit
+
+- Kontrast Text/Hintergrund mindestens 4,5 : 1.
+- Alles per Tastatur (Website) bzw. TalkBack (Android) bedienbar; jede Schaltfläche hat eine
+  Beschriftung.
+- Ziehen hat immer eine Alternative ohne Ziehen (z. B. „Einplanen …“ im Menü der Aufgabe).

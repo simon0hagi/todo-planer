@@ -1,0 +1,25 @@
+package de.todoplaner.core.testing
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import java.io.File
+
+/** Zugriff auf die gemeinsamen Testfälle in spec/vectors (docs/LOGIK.md, Abschnitt 5). */
+object Vectors {
+    private val dir: File by lazy {
+        val specDir = System.getProperty("specDir")
+            ?: error("Systemeigenschaft specDir fehlt (wird in core/build.gradle.kts gesetzt)")
+        File(specDir, "vectors")
+    }
+
+    /** Namen aller Testfall-Dateien ohne Endung, z. B. `recurrence`. */
+    fun list(): List<String> =
+        (dir.listFiles { f -> f.extension == "json" } ?: emptyArray())
+            .map { it.nameWithoutExtension }
+            .sorted()
+
+    /** Lädt eine Testfall-Datei als JSON-Objekt. */
+    fun load(name: String): JsonObject =
+        Json.parseToJsonElement(File(dir, "$name.json").readText(Charsets.UTF_8)).jsonObject
+}

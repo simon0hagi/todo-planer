@@ -1,0 +1,136 @@
+{
+  "area": "recurrence",
+  "function": "nextOccurrence",
+  "cases": [
+    {
+      "name": "taeglich, puenktlich erledigt",
+      "input": { "recurrence": { "freq": "daily", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-15", "completionDate": "2026-11-15" },
+      "expected": "2026-11-16"
+    },
+    {
+      "name": "taeglich, ueberfaellig erledigt: morgen, nicht heute",
+      "input": { "recurrence": { "freq": "daily", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-10", "completionDate": "2026-11-15" },
+      "expected": "2026-11-16"
+    },
+    {
+      "name": "taeglich, vorzeitig erledigt: nichts wird uebersprungen",
+      "input": { "recurrence": { "freq": "daily", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-20", "completionDate": "2026-11-15" },
+      "expected": "2026-11-21"
+    },
+    {
+      "name": "alle 3 Tage, ueberfaellig: Rhythmus bleibt an der Deadline verankert",
+      "input": { "recurrence": { "freq": "daily", "interval": 3, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-10", "completionDate": "2026-11-15" },
+      "expected": "2026-11-16"
+    },
+    {
+      "name": "alle 3 Tage, erledigt genau an einem Rhythmustag: der uebernaechste",
+      "input": { "recurrence": { "freq": "daily", "interval": 3, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-10", "completionDate": "2026-11-16" },
+      "expected": "2026-11-19"
+    },
+    {
+      "name": "woechentlich ohne Wochentage: Wochentag der Deadline (Montag)",
+      "input": { "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-16", "completionDate": "2026-11-16" },
+      "expected": "2026-11-23"
+    },
+    {
+      "name": "werktags, Freitag erledigt: Montag",
+      "input": { "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [1, 2, 3, 4, 5], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-20", "completionDate": "2026-11-20" },
+      "expected": "2026-11-23"
+    },
+    {
+      "name": "werktags, Mittwoch erledigt: Donnerstag",
+      "input": { "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [1, 2, 3, 4, 5], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-18", "completionDate": "2026-11-18" },
+      "expected": "2026-11-19"
+    },
+    {
+      "name": "alle 2 Wochen Mo+Do, Montag erledigt: Donnerstag derselben Woche",
+      "input": { "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-16", "completionDate": "2026-11-16" },
+      "expected": "2026-11-19"
+    },
+    {
+      "name": "alle 2 Wochen Mo+Do, Donnerstag erledigt: Montag in zwei Wochen",
+      "input": { "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-19", "completionDate": "2026-11-19" },
+      "expected": "2026-11-30"
+    },
+    {
+      "name": "woechentlich, eine Woche ueberfaellig",
+      "input": { "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-09", "completionDate": "2026-11-18" },
+      "expected": "2026-11-23"
+    },
+    {
+      "name": "woechentlich sonntags: Sonntag gehoert zur Woche, die am Montag davor beginnt",
+      "input": { "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [7], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-15", "completionDate": "2026-11-15" },
+      "expected": "2026-11-22"
+    },
+    {
+      "name": "monatlich am 31.: Februar wird gekuerzt",
+      "input": { "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": 31, "basis": "deadline" }, "deadlineDate": "2027-01-31", "completionDate": "2027-01-31" },
+      "expected": "2027-02-28"
+    },
+    {
+      "name": "monatlich am 31.: nach dem gekuerzten Februar wieder der 31.",
+      "input": { "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": 31, "basis": "deadline" }, "deadlineDate": "2027-02-28", "completionDate": "2027-02-28" },
+      "expected": "2027-03-31"
+    },
+    {
+      "name": "monatlich ohne monthDay: Tag der Deadline",
+      "input": { "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-11-15", "completionDate": "2026-11-15" },
+      "expected": "2026-12-15"
+    },
+    {
+      "name": "alle 3 Monate, stark ueberfaellig",
+      "input": { "recurrence": { "freq": "monthly", "interval": 3, "weekdays": [], "monthDay": 15, "basis": "deadline" }, "deadlineDate": "2026-11-15", "completionDate": "2027-01-10" },
+      "expected": "2027-02-15"
+    },
+    {
+      "name": "monatlich am 20., Deadline am 5.: noch im selben Monat",
+      "input": { "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": 20, "basis": "deadline" }, "deadlineDate": "2026-11-05", "completionDate": "2026-11-05" },
+      "expected": "2026-11-20"
+    },
+    {
+      "name": "monatlich am 29. im Schaltjahr",
+      "input": { "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": 29, "basis": "deadline" }, "deadlineDate": "2028-01-29", "completionDate": "2028-01-29" },
+      "expected": "2028-02-29"
+    },
+    {
+      "name": "monatlich ueber den Jahreswechsel",
+      "input": { "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-12-15", "completionDate": "2026-12-15" },
+      "expected": "2027-01-15"
+    },
+    {
+      "name": "jaehrlich am 29.02.: im Folgejahr der 28.02.",
+      "input": { "recurrence": { "freq": "yearly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2028-02-29", "completionDate": "2028-02-29" },
+      "expected": "2029-02-28"
+    },
+    {
+      "name": "jaehrlich, vorzeitig erledigt",
+      "input": { "recurrence": { "freq": "yearly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }, "deadlineDate": "2026-12-24", "completionDate": "2026-12-20" },
+      "expected": "2027-12-24"
+    },
+    {
+      "name": "ab Erledigung: alle 2 Tage",
+      "input": { "recurrence": { "freq": "daily", "interval": 2, "weekdays": [], "monthDay": null, "basis": "completion" }, "deadlineDate": "2026-11-10", "completionDate": "2026-11-15" },
+      "expected": "2026-11-17"
+    },
+    {
+      "name": "ab Erledigung: woechentlich, weekdays werden ignoriert",
+      "input": { "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [1], "monthDay": null, "basis": "completion" }, "deadlineDate": "2026-11-16", "completionDate": "2026-11-18" },
+      "expected": "2026-11-25"
+    },
+    {
+      "name": "ab Erledigung: monatlich vom 31. Januar",
+      "input": { "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "completion" }, "deadlineDate": "2027-01-15", "completionDate": "2027-01-31" },
+      "expected": "2027-02-28"
+    },
+    {
+      "name": "ab Erledigung: jaehrlich vom 29.02.",
+      "input": { "recurrence": { "freq": "yearly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "completion" }, "deadlineDate": "2028-02-29", "completionDate": "2028-02-29" },
+      "expected": "2029-02-28"
+    },
+    {
+      "name": "ab Erledigung: vorzeitig erledigt zaehlt ab dem Erledigungstag",
+      "input": { "recurrence": { "freq": "daily", "interval": 7, "weekdays": [], "monthDay": null, "basis": "completion" }, "deadlineDate": "2026-11-20", "completionDate": "2026-11-15" },
+      "expected": "2026-11-22"
+    }
+  ]
+}

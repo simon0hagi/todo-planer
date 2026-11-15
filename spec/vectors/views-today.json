@@ -1,0 +1,70 @@
+{
+  "area": "views",
+  "function": "todayView",
+  "cases": [
+    {
+      "name": "ueberfaellig, heute faellig, heute eingeplant, und alles was nicht erscheinen darf",
+      "input": {
+        "today": "2026-11-15",
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "a", "deadlineDate": "2026-11-14", "priority": 2 },
+          { "id": "b", "deadlineDate": "2026-11-10" },
+          { "id": "c", "deadlineDate": "2026-11-14", "priority": 1 },
+          { "id": "d", "deadlineDate": "2026-11-15", "deadlineTime": "18:00" },
+          { "id": "e", "deadlineDate": "2026-11-15", "priority": 1 },
+          { "id": "f", "priority": 3 },
+          { "id": "g", "deadlineDate": "2026-11-15", "deadlineTime": "08:00" },
+          { "id": "h", "deadlineDate": "2026-11-16" },
+          { "id": "i", "deadlineDate": "2026-11-15", "completedAt": "2026-11-15T07:00:00.000Z" },
+          { "id": "j", "deadlineDate": "2026-11-15", "deleted": true },
+          { "id": "k" },
+          { "id": "l" },
+          { "id": "m", "deadlineDate": "2026-11-12" },
+          { "id": "n", "deadlineDate": "2026-11-15", "deadlineTime": "18:00" },
+          { "id": "u", "deadlineDate": "2026-11-15", "parentId": "zz" },
+          { "id": "v", "deadlineDate": "2026-11-15", "parentId": "e" },
+          { "id": "w", "deadlineDate": "2026-11-15", "parentId": "i" },
+          { "id": "x" }
+        ],
+        "timeBlocks": [
+          { "id": "bf", "taskId": "f", "startAt": "2026-11-15T08:00:00.000Z", "endAt": "2026-11-15T09:00:00.000Z" },
+          { "id": "bk", "taskId": "k", "startAt": "2026-11-15T23:30:00.000Z", "endAt": "2026-11-16T00:30:00.000Z" },
+          { "id": "bl", "taskId": "l", "startAt": "2026-11-14T23:30:00.000Z", "endAt": "2026-11-15T00:30:00.000Z" },
+          { "id": "bm", "taskId": "m", "startAt": "2026-11-15T09:00:00.000Z", "endAt": "2026-11-15T10:00:00.000Z" },
+          { "id": "bn", "taskId": "n", "startAt": "2026-11-15T13:00:00.000Z", "endAt": "2026-11-15T14:00:00.000Z" },
+          { "id": "bx", "taskId": "x", "startAt": "2026-11-15T10:00:00.000Z", "endAt": "2026-11-15T11:00:00.000Z", "deleted": true }
+        ]
+      },
+      "expected": {
+        "overdue": ["b", "m", "c", "a"],
+        "today": ["l", "g", "f", "n", "d", "e", "v"]
+      }
+    },
+    {
+      "name": "Gleichstand: Uhrzeit, dann Prioritaet, dann sortOrder, dann id",
+      "input": {
+        "today": "2026-11-15",
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "p", "deadlineDate": "2026-11-15", "priority": 2, "sortOrder": 2 },
+          { "id": "q", "deadlineDate": "2026-11-15", "priority": 1, "sortOrder": 5 },
+          { "id": "r", "deadlineDate": "2026-11-15", "priority": 2, "sortOrder": 1 },
+          { "id": "s", "deadlineDate": "2026-11-15", "priority": 2, "sortOrder": 1 },
+          { "id": "y1", "deadlineDate": "2026-11-15", "deadlineTime": "10:00", "priority": 3 },
+          { "id": "y2", "deadlineDate": "2026-11-15", "deadlineTime": "10:00", "priority": 2 }
+        ],
+        "timeBlocks": []
+      },
+      "expected": {
+        "overdue": [],
+        "today": ["y2", "y1", "q", "r", "s", "p"]
+      }
+    },
+    {
+      "name": "leer",
+      "input": { "today": "2026-11-15", "zone": "Europe/Berlin", "tasks": [], "timeBlocks": [] },
+      "expected": { "overdue": [], "today": [] }
+    }
+  ]
+}

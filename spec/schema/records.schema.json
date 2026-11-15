@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "todo-planer/records.schema.json",
+  "title": "ToDo-Planer Datensatz",
+  "description": "Maschinenlesbare Fassung von docs/DATENMODELL.md. Unbekannte Felder sind ausdruecklich erlaubt.",
+  "oneOf": [
+    { "$ref": "#/$defs/project" },
+    { "$ref": "#/$defs/section" },
+    { "$ref": "#/$defs/task" },
+    { "$ref": "#/$defs/label" },
+    { "$ref": "#/$defs/reminder" },
+    { "$ref": "#/$defs/timeBlock" },
+    { "$ref": "#/$defs/completion" },
+    { "$ref": "#/$defs/filter" },
+    { "$ref": "#/$defs/template" },
+    { "$ref": "#/$defs/settings" }
+  ],
+  "$defs": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "instant": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "time": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    "color": { "type": "string", "minLength": 1, "maxLength": 20 },
+    "sortOrder": { "type": "number" },
+    "base": {
+      "type": "object",
+      "required": ["type", "id", "createdAt", "updatedAt", "deleted"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "createdAt": { "$ref": "#/$defs/instant" },
+        "updatedAt": { "$ref": "#/$defs/instant" },
+        "deleted": { "type": "boolean" }
+      }
+    },
+    "project": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["name", "color", "sortOrder", "archived", "viewMode"],
+      "properties": {
+        "type": { "const": "project" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "color": { "$ref": "#/$defs/color" },
+        "sortOrder": { "$ref": "#/$defs/sortOrder" },
+        "archived": { "type": "boolean" },
+        "viewMode": { "enum": ["list", "board"] }
+      }
+    },
+    "section": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["projectId", "name", "sortOrder"],
+      "properties": {
+        "type": { "const": "section" },
+        "projectId": { "$ref": "#/$defs/uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sortOrder": { "$ref": "#/$defs/sortOrder" }
+      }
+    },
+    "recurrence": {
+      "type": "object",
+      "required": ["freq", "interval", "weekdays", "monthDay", "basis"],
+      "properties": {
+        "freq": { "enum": ["daily", "weekly", "monthly", "yearly"] },
+        "interval": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "weekdays": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1, "maximum": 7 },
+          "uniqueItems": true,
+          "maxItems": 7
+        },
+        "monthDay": { "type": ["integer", "null"], "minimum": 1, "maximum": 31 },
+        "basis": { "enum": ["deadline", "completion"] }
+      }
+    },
+    "task": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": [
+        "title", "description", "priority", "projectId", "sectionId", "parentId", "labelIds",
+        "deadlineDate", "deadlineTime", "durationMin", "recurrence", "completedAt", "sortOrder"
+      ],
+      "properties": {
+        "type": { "const": "task" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "priority": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "projectId": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "sectionId": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "parentId": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "labelIds": { "type": "array", "items": { "$ref": "#/$defs/uuid" }, "maxItems": 20 },
+        "deadlineDate": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+        "deadlineTime": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] },
+        "durationMin": { "type": ["integer", "null"], "minimum": 5, "maximum": 1440 },
+        "recurrence": { "oneOf": [{ "$ref": "#/$defs/recurrence" }, { "type": "null" }] },
+        "completedAt": { "oneOf": [{ "$ref": "#/$defs/instant" }, { "type": "null" }] },
+        "sortOrder": { "$ref": "#/$defs/sortOrder" }
+      }
+    },
+    "label": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["name", "color"],
+      "properties": {
+        "type": { "const": "label" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "color": { "$ref": "#/$defs/color" }
+      }
+    },
+    "reminder": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["taskId", "kind", "at", "offsetMin"],
+      "properties": {
+        "type": { "const": "reminder" },
+        "taskId": { "$ref": "#/$defs/uuid" },
+        "kind": { "enum": ["absolute", "beforeDeadline", "beforeBlock"] },
+        "at": { "oneOf": [{ "$ref": "#/$defs/instant" }, { "type": "null" }] },
+        "offsetMin": { "type": ["integer", "null"], "minimum": 0, "maximum": 40320 }
+      }
+    },
+    "timeBlock": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["taskId", "startAt", "endAt"],
+      "properties": {
+        "type": { "const": "timeBlock" },
+        "taskId": { "$ref": "#/$defs/uuid" },
+        "startAt": { "$ref": "#/$defs/instant" },
+        "endAt": { "$ref": "#/$defs/instant" }
+      }
+    },
+    "completion": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["taskId", "completedAt", "deadlineDate"],
+      "properties": {
+        "type": { "const": "completion" },
+        "taskId": { "$ref": "#/$defs/uuid" },
+        "completedAt": { "$ref": "#/$defs/instant" },
+        "deadlineDate": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] }
+      }
+    },
+    "filter": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["name", "color", "sortOrder", "criteria"],
+      "properties": {
+        "type": { "const": "filter" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "color": { "$ref": "#/$defs/color" },
+        "sortOrder": { "$ref": "#/$defs/sortOrder" },
+        "criteria": {
+          "type": "object",
+          "properties": {
+            "priorities": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1, "maximum": 4 },
+              "uniqueItems": true
+            },
+            "projectIds": { "type": "array", "items": { "type": "string" } },
+            "labelIds": { "type": "array", "items": { "type": "string" } },
+            "labelMode": { "enum": ["any", "all"] },
+            "deadline": { "enum": ["none", "overdue", "today", "next7", "next30", "any"] },
+            "scheduled": { "enum": ["yes", "no"] }
+          }
+        }
+      }
+    },
+    "template": {
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["name", "content"],
+      "properties": {
+        "type": { "const": "template" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "content": { "type": "object" }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "required": ["type", "id", "createdAt", "updatedAt", "deleted"],
+      "properties": {
+        "type": { "const": "settings" },
+        "id": { "const": "settings" },
+        "createdAt": { "$ref": "#/$defs/instant" },
+        "updatedAt": { "$ref": "#/$defs/instant" },
+        "deleted": { "type": "boolean" },
+        "dailyCapacityMin": { "type": "integer", "minimum": 0, "maximum": 1440 },
+        "defaultBlockMin": { "type": "integer", "minimum": 5, "maximum": 1440 },
+        "weekStart": { "enum": [1, 7] },
+        "defaultReminderTime": { "$ref": "#/$defs/time" },
+        "plannerStartHour": { "type": "integer", "minimum": 0, "maximum": 23 }
+      }
+    }
+  }
+}
