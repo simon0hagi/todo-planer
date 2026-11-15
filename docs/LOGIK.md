@@ -176,6 +176,11 @@ Gelten für beide Umsetzungen; die gemeinsamen Testfälle bilden sie ab.
 - Regeln zwischen Feldern (`deadlineTime` nur mit `deadlineDate`, `endAt` nach `startAt`) prüft
   `parseRecord` nicht; sie gelten beim Anlegen in der Oberfläche.
 - Ergebnis: `{ status: "valid", record }`, `{ status: "unknown", type }` oder `{ status: "invalid" }`.
+- `record` enthält nur bekannte Felder, auch innerhalb von `recurrence` und `criteria`; unbekannte
+  bleiben allein über `mergeRecord` erhalten.
+- Die Schaltsekunde `23:59:60` ist ungültig. Rumpf, der kein Objekt ist → ungültig.
+- Die gemeinsamen Testfälle für alle Funktionen aus Abschnitt 7 liegen in `spec/vectors/` (296 Fälle);
+  `sync-*.json` laufen in `server/tests` bzw. in AP3/AP6.
 
 **Erhalten beim Schreiben (`mergeRecord`)**
 - Unbekannte Felder bleiben erhalten, auch innerhalb von `recurrence`, `criteria` und `content`.
