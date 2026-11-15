@@ -161,3 +161,55 @@ Jede Datei in `spec/vectors/` hat die Form
 | `settings` | Vorgaben aus `DATENMODELL.md` |
 
 Eine Umsetzung, die einen Testfall für falsch hält, ändert ihn nicht, sondern meldet es.
+
+## 9. Festlegungen nach Welle 1 (2026-11-15)
+
+Gelten für beide Umsetzungen; die gemeinsamen Testfälle bilden sie ab.
+
+**Prüfen beim Lesen (`parseRecord`)**
+- ids werden nirgends auf UUID-Format geprüft, weder `id` noch Verweisfelder (`projectId`,
+  `sectionId`, `parentId`, `labelIds`, `taskId`). Ausnahme: `settings` hat die id `settings`.
+  UUIDs erzeugen die Apps beim Anlegen.
+- Datum und Zeitpunkt müssen echte Kalenderwerte sein: `2026-02-30` oder Stunde `25` → ungültig.
+- Textlängen zählen Unicode-Codepunkte (wie JSON Schema), nicht UTF-16-Einheiten.
+- `null` in einem optionalen Feld (Einstellungen, Filterkriterien) → ungültig.
+- Regeln zwischen Feldern (`deadlineTime` nur mit `deadlineDate`, `endAt` nach `startAt`) prüft
+  `parseRecord` nicht; sie gelten beim Anlegen in der Oberfläche.
+- Ergebnis: `{ status: "valid", record }`, `{ status: "unknown", type }` oder `{ status: "invalid" }`.
+
+**Erhalten beim Schreiben (`mergeRecord`)**
+- Unbekannte Felder bleiben erhalten, auch innerhalb von `recurrence`, `criteria` und `content`.
+- Ein bekanntes, optionales Feld, das der Datensatz nicht hat, fehlt auch im Ergebnis.
+- Zahlen ohne Nachkommaanteil werden ohne `.0` geschrieben (`1024`), `-0` als `0`; Zeitpunkte
+  immer mit Millisekunden.
+
+**Ansichten und Regeln**
+- `dayView`: Uhrzeit eines Blocks = lokale Uhrzeit seines Beginns; bei mehreren Blöcken am Tag
+  zählt der früheste **nach Zeitpunkt**. Gleiche lokale Uhrzeit (doppelte Herbststunde) gilt als
+  gleich; dann entscheiden die weiteren Sortierschlüssel.
+- Aufgaben in archivierten Projekten erscheinen nicht im Eingang (sie haben ein Projekt), sonst
+  normal. Die Navigation blendet archivierte Projekte aus.
+- `computeNotifications` verlangt „offen“, nicht „sichtbar“. Unter normalen Abläufen fällt das
+  zusammen, weil Erledigen und Löschen der Elternaufgabe die Unteraufgaben mitnehmen.
+- `completeTask`: schon erledigte oder gelöschte Aufgabe → leere Liste; Wiederholung ohne
+  `deadlineDate` zählt als einmalig; bei einer Unteraufgabe wird `subtasks` nicht beachtet;
+  unveränderte Unteraufgaben werden nicht geliefert. Neue Datensätze: `createdAt = updatedAt = jetzt`.
+- `reopenTask`: schon offene Aufgabe → leere Liste.
+- `deleteCascade`: `completion`-Einträge bleiben unberührt; schon gelöschte Datensätze werden
+  weder geliefert noch weiter aufgeräumt. Reihenfolge des Ergebnisses ist nicht festgelegt.
+- `resolveSettings`: gelöschter Datensatz wie keiner; Wert außerhalb des erlaubten Bereichs →
+  Vorgabe.
+- `nextOccurrence`: Bei `monthly`/`yearly` ohne `monthDay` wandert der Tag nach einem kurzen Monat
+  (31.01. → 28.02. → 28.03.). Die Oberflächen setzen `monthDay` deshalb beim Anlegen immer.
+- Vergleich von ids: nach UTF-16-Codeeinheiten (wie `<` in JavaScript), nicht sprachabhängig.
+
+**Testfälle**
+- Weitere Vorgaben beim Auffüllen (ergänzt Abschnitt 8): `createdAt`/`updatedAt`
+  `2026-01-01T00:00:00.000Z`; `name` = `id`; `color` `gray`; `archived` `false`; `viewMode`
+  `list`; `criteria` und `content` `{}`.
+- Eingabeformate: `dayView` `{ date, zone, tasks, timeBlocks, … }`; `completeTask`
+  `{ task, subtasks, now, zone, newIds }` (ids, die der Erzeuger nacheinander liefert);
+  `mergeRecord` `{ stored, record }`; `parseRecord` `{ raw }`; `sortOrderBetween`
+  `{ before, after }`; `renumber` `{ n }`; `localDate` `{ instant, zone }`;
+  `resolveSettings` `{ settings }`. Ergebnisse mit Datensätzen: Liste, sortiert nach `type`, dann
+  `id`, verkürzt und beim Vergleich wie die Eingabe aufgefüllt.

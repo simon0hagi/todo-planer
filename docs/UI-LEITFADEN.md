@@ -101,6 +101,7 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - **Android-Wischgesten:** nach rechts = erledigen, nach links = Deadline wählen.
 - **Deadline-Auswahl:** Schnellwahl Heute / Morgen / Nächste Woche / Keine, darunter Kalender,
   Uhrzeit optional.
+- **Wiederholung anlegen:** bei monatlich/jährlich `monthDay` immer setzen (Tag der Deadline).
 - **Leere Ansichten** zeigen einen kurzen Hinweis statt nichts („Nichts für heute geplant“).
 - **Sync-Status:** unauffällig (Symbol); nur Fehler und „nicht gekoppelt“ werden als Text gezeigt.
 - **Laden:** Die Oberfläche liest nur aus der lokalen Datenbank, es gibt keine Ladebildschirme für
