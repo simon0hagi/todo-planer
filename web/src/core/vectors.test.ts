@@ -3,7 +3,7 @@ import { listVectorFiles, loadVectorJson } from './testing/vectors';
 
 /**
  * Prüft, dass die gemeinsamen Testfälle lesbar und wohlgeformt sind. Ausgeführt werden sie in
- * logic-vectors.test.ts (Logik) bzw. server/tests (sync-server).
+ * logic-vectors.test.ts (Logik und sync-client) bzw. server/tests (sync-server).
  */
 describe('spec/vectors', () => {
   const files = listVectorFiles();

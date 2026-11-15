@@ -120,6 +120,12 @@ Dazu merkt sich die App `cursor`, `epoch` und `deviceId`.
 7. `more` ist `true` oder es gibt noch dirty-Datensätze → sofort nächster Abgleich.
 
 Gespeichert wird immer die vollständige Fassung vom Server, einschließlich unbekannter Felder.
+Ein Datensatz aus `changes` ohne gültigen Umschlag (`id`, `type`, `updatedAt`, `deleted`) wird
+übergangen; der Rest der Antwort wird trotzdem angewendet.
+
+`requestSync` bewirkt nach `auth` nichts; erst eine neue Kopplung startet den Abgleich wieder.
+Fehler ohne eigenen Code (Adresse unbrauchbar, Antwort kein JSON, HTTP 4xx) gelten als `network`,
+HTTP 5xx und Antworten mit unbrauchbarem Aufbau als `server`.
 
 **Auslöser:** 2 s nach einer lokalen Änderung (gesammelt); App/Tab kommt in den Vordergrund; Netz
 wieder da; alle 30 s, solange im Vordergrund; Android zusätzlich im Hintergrund etwa alle 15 min.

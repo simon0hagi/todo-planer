@@ -24,6 +24,10 @@ Verbindlich für Website, Android-App und Testfälle. Maschinenlesbar in
 - **Unbekannte Felder erhalten:** Liest eine App einen Datensatz mit Feldern, die sie nicht kennt,
   muss sie diese beim Zurückschreiben unverändert mitgeben. (Praktisch: Rohfassung des
   Datensatzes speichern und nur bekannte Felder überschreiben.)
+- **Größe:** Ein Datensatz darf als JSON (UTF-8) höchstens **32 KiB** groß sein. Grund: Der Server
+  legt ihn in einer Zelle einer Google-Tabelle ab (höchstens 50 000 Zeichen). Die Apps lehnen
+  größere Datensätze schon beim Speichern ab; die Oberfläche zeigt bei der Beschreibung einen
+  Zähler und warnt rechtzeitig.
 - **Unbekannte `type`-Werte** werden gespeichert und weitergereicht, aber nicht angezeigt.
 - Verweise auf nicht (mehr) vorhandene Datensätze sind erlaubt und dürfen nie zum Absturz führen
   (Regeln siehe „Robustheit“).

@@ -26,6 +26,9 @@ export interface Repository {
    * - markiert die Datensätze als noch nicht hochgeladen,
    * - stößt den Abgleich an.
    *
+   * Ist ein Datensatz ungültig (`parseRecord`) oder als JSON größer als 32 KiB, wird nichts
+   * geschrieben und die Zusage mit einem Fehler abgelehnt.
+   *
    * Löschen = Datensatz mit `deleted: true` schreiben. Der Aufrufer liefert alle Folge-Änderungen
    * selbst mit (siehe `deleteCascade` in der Logik).
    */
