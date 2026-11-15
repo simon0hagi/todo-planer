@@ -1,0 +1,23 @@
+# Geheimnisse und lokale Einstellungen
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+local.properties
+
+# Abhängigkeiten und Build-Ausgaben
+node_modules/
+dist/
+build/
+.gradle/
+*.apk
+*.aab
+
+# Werkzeuge
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

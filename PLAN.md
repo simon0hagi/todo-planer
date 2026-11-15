@@ -1,0 +1,276 @@
+# ToDo-Planer – Projektplan
+
+Stand: 2026-11-15 (3. Fassung) · Arbeitstitel „ToDo-Planer“ (Name frei änderbar) ·
+Status: **Plan mit bestätigtem Funktionsumfang und bestätigter Architektur, noch kein Code**
+
+Aufgabenverwaltung nach dem Vorbild von Todoist mit Kalender-Planer, synchronisiert zwischen
+mehreren Android-Geräten und dem Browser. Dieses Dokument ist zugleich die Grundlage für die
+Beauftragung von Subagents. Der Orchestrator (Hauptsession) pflegt es fort.
+
+---
+
+## 1. Architektur-Entscheidungen
+
+| Thema | Entscheidung | Begründung / Folge |
+|---|---|---|
+| Android | **Native App in Kotlin** (Jetpack Compose, Room, WorkManager, AlarmManager) | Vom Nutzer gewählt: schlechte Erfahrung mit Web-Apps am Handy. Echte App-Oberfläche, offline mit lokaler SQLite-Datenbank. Verteilung als APK. |
+| Browser | **Eigene Website** (React + TypeScript + Vite, Tailwind, FullCalendar, als PWA offline-fähig) | Vom Nutzer gewählt. Klassische Website, im Browser automatisiert prüfbar. Keine Firefox-Erweiterung. |
+| Folge: zwei Codebasen | Logik (Wiederholungen, Erinnerungszeiten, Ansichten, Filter, Sync) entsteht doppelt in Kotlin und TypeScript | Gleichstand wird über **gemeinsame Testfälle** erzwungen (`spec/vectors/`, sprachneutrales JSON): beide Umsetzungen müssen dieselben Fälle bestehen. Etwa doppelter Aufwand bei Oberfläche und Logik. |
+| Server | **Google Apps Script** als Web-App, Daten in einer Google-Tabelle | Vom Nutzer gewählt: kein neues Konto, dauerhaft kostenlos, vom Zeitkonto bekannt. |
+| Server bleibt „dumm“ | Der Server speichert Datensätze als JSON mit laufender Nummer und kennt das Datenmodell nicht | Neue Felder/Funktionen brauchen keine neue Server-Bereitstellung. Das Modell lebt nur in `spec/` und den beiden Apps. |
+| Zugang | **Sync-Schlüssel** statt Login: Server-Adresse + langer Zufallsschlüssel, am Handy per QR-Code von der Website übernommen | Apps Script hat keine eigene Anmeldung für fremde Clients. Schlüssel liegt nur in den Script-Eigenschaften und lokal auf den Geräten, nie im Code, nie in einer Adresse. |
+| Abgleich | Abfrage statt Live-Meldung: sofort nach eigener Änderung, im Vordergrund alle 30 s, Android im Hintergrund etwa alle 15 min | Apps Script kann nicht von sich aus melden. Änderungen erscheinen auf anderen Geräten mit bis zu ~30 s Verzögerung. |
+| Benachrichtigungen Android | Lokal geplante exakte Alarme aus der lokalen Datenbank | Funktioniert ohne Netz. |
+| Benachrichtigungen Browser | Nur solange die Website in einem Tab/Fenster offen ist | Ohne Push-Dienst nicht anders möglich; vom Nutzer akzeptiert. |
+
+Geprüft und verworfen: Supabase (neues Konto), Flutter und Capacitor (eine Codebasis, aber nicht
+gewünscht), Kotlin Multiplatform für geteilte Logik (Werkzeugrisiko höher als der Nutzen).
+
+### Offene Entscheidungen
+
+- **E2 Web-Hosting:** statisch, z. B. GitHub Pages oder Cloudflare Pages – erst in Phase 4.
+- ~~E3 Git~~ – am 2026-11-15 freigegeben: lokales Repo, ein Commit pro abgenommenem Arbeitspaket
+  (durch den Orchestrator; Subagents committen nicht). Kein Push ohne ausdrücklichen Auftrag.
+
+---
+
+## 2. Funktionsumfang
+
+Legende: **K** = Kern (fest) · **S** = Standard (drin, solange du nicht widersprichst) ·
+**O** = optional. Alles gilt für Android **und** Website, sofern nicht anders vermerkt.
+
+### Kern
+
+| ID | Funktion |
+|---|---|
+| K1 | Aufgaben mit Titel, Beschreibung, Priorität P1–P4 (farbig) |
+| K2 | Kategorien: Projekte (mit Farbe, eine Aufgabe gehört zu genau einem) + Labels (beliebig viele, quer über Projekte) |
+| K3 | Deadline: Datum, optional Uhrzeit; überfällige Aufgaben hervorgehoben |
+| K4 | Erinnerungen: mehrere pro Aufgabe, fester Zeitpunkt oder relativ („30 min vor Deadline“ / „10 min vor geplantem Block“) |
+| K5 | Planer: Tages- und Wochenkalender; Aufgaben per Drag & Drop als Zeitblock einplanen, verschieben, Dauer ziehen; eine Aufgabe kann mehrere Blöcke haben |
+| K6 | Sync zwischen mehreren Android-Geräten und Website, offline benutzbar |
+| K7 | Gerät koppeln über Sync-Schlüssel (QR-Code oder Einfügen) |
+
+Wichtig fürs Modell: **Deadline** (bis wann muss es fertig sein) und **geplanter Zeitblock**
+(wann mache ich es) sind getrennt. „Heute“ zeigt beides: heute fällig/überfällig oder heute eingeplant.
+
+### Standard
+
+| ID | Funktion |
+|---|---|
+| S1 | Ansichten Eingang / Heute / Demnächst / Projekt / Label |
+| S2 | Unteraufgaben und Abschnitte innerhalb von Projekten |
+| S3 | Wiederkehrende Aufgaben (täglich, werktags, jeden Mo, alle 2 Wochen, monatlich …) |
+| S4 | Benachrichtigungs-Aktionen „Erledigt“ und „Später (1 h)“ direkt in der Android-Benachrichtigung |
+| S5 | Suche über alle Aufgaben |
+| S6 | Heller und dunkler Modus |
+| S7 | Rückgängig nach Erledigen/Löschen |
+| S8 | Export/Backup als JSON-Datei (zusätzlich liegen die Daten ohnehin in deiner Google-Tabelle) |
+| S9 | Reihenfolge per Drag & Drop, Sortierung nach Priorität/Deadline |
+
+### Optional (Auswahl vom 2026-11-15)
+
+| ID | Funktion | Status |
+|---|---|---|
+| O2 | Dauer-Schätzung pro Aufgabe + Tageskapazität im Planer (Warnung bei Überbuchung) | **bestätigt** |
+| O4 | Externe Kalender (Proton Calendar) im Planer einblenden, nur lesend | zurückgestellt (siehe unten) |
+| O5 | Kanban-Board als alternative Projektansicht | **bestätigt** |
+| O6 | Gespeicherte Filter („P1 diese Woche“, „ohne Deadline“) | **bestätigt** |
+| O10 | Android „Teilen an“: Text/Link aus anderen Apps als Aufgabe anlegen | **bestätigt** |
+| O15 | Vorlagen für wiederkehrende Projekte/Checklisten | **bestätigt** |
+| O16 | Tastaturkürzel + Befehlspalette (nur Website) | **bestätigt** |
+| O1 | Natürliche Schnelleingabe | abgelehnt |
+| O3 | Automatisch einplanen | abgelehnt |
+| O7 | Tägliche Zusammenfassung | abgelehnt |
+| O8 | Firefox-Erweiterung | abgelehnt |
+| O9 | Startbildschirm-Widget | abgelehnt |
+| O11 | Statistik | abgelehnt |
+| O12 | Import aus Todoist | abgelehnt |
+| O13 | Projekte mit anderen teilen | abgelehnt |
+| O14 | Fokus-Timer | abgelehnt |
+
+Zu O4: Der Nutzer verwendet Proton Calendar, nicht Google, und stuft die Funktion als wenig
+wichtig ein. Sie wird deshalb erst nach Phase 3 entschieden. Möglicher Weg dann: Proton gibt den
+Kalender als ICS-Link frei (Verfügbarkeit im Tarif prüfen), der Server ruft ihn ab und wandelt ihn
+einmalig in Termine um, sodass die Apps keinen eigenen ICS-Parser brauchen.
+
+Nicht vorgesehen: iOS, Play-Store-Veröffentlichung, Ende-zu-Ende-Verschlüsselung, Standort-Erinnerungen.
+
+---
+
+## 3. Projektstruktur (Zuständigkeiten = Ordner)
+
+```
+todo-planer/
+  PLAN.md               dieses Dokument (Orchestrator)
+  docs/                 DATENMODELL.md, SYNC.md, UI-LEITFADEN.md (Orchestrator)
+  spec/
+    schema/             Datenmodell als JSON Schema (Orchestrator)
+    vectors/            gemeinsame Testfälle: Eingabe → erwartete Ausgabe (Orchestrator)
+  server/
+    src/                Apps-Script-Quellen (reine Logik getrennt von Google-Diensten)
+    dev/                lokaler Testserver (Node) mit derselben Logik
+    tests/
+  web/
+    src/core/           Logik in TypeScript, ohne UI und ohne Netz
+    src/sync/           lokale Datenbank (Dexie), Outbox, Abgleich
+    src/features/…      Oberfläche je Bereich
+  android/
+    core/               reine Kotlin-Logik (JVM-Modul ohne Android-Abhängigkeit)
+    data/               Room, Outbox, Abgleich, Schlüsselablage
+    app/                Compose-Oberfläche, Alarme, Teilen
+```
+
+Regel: Zwei Subagents schreiben nie gleichzeitig in denselben Ordner. `docs/` und `spec/` ändert
+nur der Orchestrator; wer dort etwas braucht, meldet es.
+
+---
+
+## 4. Verträge (werden in Phase 0 ausformuliert)
+
+### Datenmodell (Kurzfassung)
+
+Jeder Datensatz: `id` (UUID, vom Client erzeugt), `updatedAt`, `deleted` (Löschen = markieren).
+Beide Apps müssen Felder, die sie nicht kennen, beim Zurückschreiben unverändert erhalten.
+
+- `project` – name, color, sortOrder, archived, viewMode (Liste/Board)
+- `section` – projectId, name, sortOrder
+- `task` – projectId, sectionId, parentId, title, description, priority (1–4), deadlineDate,
+  deadlineTime (optional), durationMin, recurrence, completedAt, sortOrder, labelIds
+- `label` – name, color
+- `reminder` – taskId, kind (`absolute` | `beforeDeadline` | `beforeBlock`), at / offsetMin
+- `timeBlock` – taskId, startAt, endAt (die Zuordnung im Planer)
+- `completion` – taskId, completedAt (Verlauf, auch für wiederkehrende Aufgaben)
+- `filter` – name, Kriterien (O6) · `template` – name, Inhalt (O15) · `settings` – Tageskapazität,
+  Standard-Blocklänge, Wochenbeginn (O2)
+
+Zeit: Zeitpunkte als UTC (ISO 8601); Deadlines als Datum + optionale lokale Uhrzeit.
+
+Wiederholung: eigenes kleines Format statt RRULE (`freq`, `interval`, `weekdays`, `monthDay`,
+Bezug Deadline oder Erledigung) – so hängen die beiden Umsetzungen nicht an zwei verschiedenen
+Bibliotheken, sondern nur an den gemeinsamen Testfällen.
+
+### Server-Schnittstelle
+
+Ein einziger Aufruf per POST (Schlüssel im Rumpf, nie in der Adresse):
+
+- `sync` – sendet Stand-Nummer + eigene Änderungen, erhält alle Änderungen seit dieser Nummer + neue Nummer
+- `ping` – Verbindung und Schlüssel prüfen
+
+Speicher: eine Tabelle mit Spalten `art`, `id`, `nummer`, `gelöscht`, `json`. Der Server vergibt
+bei jeder Änderung eine fortlaufende Nummer (unter Sperre). Falscher Schlüssel → Ablehnung, nach
+mehreren Fehlversuchen Wartezeit.
+
+### Sync (in beiden Apps gleich)
+
+1. Jede Änderung geht zuerst in die lokale Datenbank und in eine Outbox.
+2. Ein Abgleich = ein Aufruf: Outbox hochladen, Änderungen seit der gemerkten Nummer abholen.
+3. Abgeholte Zeilen werden angewendet, außer es liegt für dieselbe `id` noch etwas in der Outbox.
+4. Konflikt: Die zuletzt beim Server angekommene Änderung gewinnt, pro Datensatz.
+5. Auslöser: 2 s nach eigener Änderung, App/Tab kommt in den Vordergrund, alle 30 s im
+   Vordergrund, Android im Hintergrund etwa alle 15 min.
+
+### Benachrichtigungen
+
+Eine Funktion `computeNotifications(daten, jetzt, horizont)` je Sprache, abgesichert über die
+gemeinsamen Testfälle. Android plant daraus die nächsten ~60 Alarme (30 Tage) neu, sobald sich
+Daten ändern, auch nach Neustart. Die Website zeigt Benachrichtigungen, solange sie offen ist.
+
+Bekannte Grenze: Eine am Laptop angelegte Erinnerung kennt das Handy erst nach dem nächsten
+Abgleich (App-Start oder Hintergrund-Abgleich etwa alle 15 min).
+
+---
+
+## 5. Phasen und Arbeitspakete
+
+Modell je Paket (am 2026-11-15 auf Wunsch eine Stufe angehoben): **opus** für klar umrissene
+Umsetzung, **fable** für heikle Logik, **sonnet** für Fleißarbeit. Haiku wird nicht eingesetzt.
+
+### Phase 0 – Fundament (Orchestrator selbst)
+
+- Ordnerstruktur, `docs/DATENMODELL.md`, `docs/SYNC.md`, `docs/UI-LEITFADEN.md` (gemeinsame Farben,
+  Prioritätsfarben, Begriffe – damit sich beide Apps gleich anfühlen)
+- `spec/schema/` und erste `spec/vectors/` (Wiederholungen, Erinnerungszeiten, Ansichten, Sync-Zusammenführung)
+- Leeres Web-Projekt und leeres Android-Projekt, die beide bauen und je einen Test ausführen
+  (Android-Werkzeuge wie beim Zeitkonto: JBR von Android Studio, SDK, Gradle-Wrapper)
+
+Fertig, wenn: Verträge liegen vor; `npm test` und `gradlew test` laufen grün durch.
+
+### Phase 1 – Grundgerüst (parallel)
+
+| AP | Inhalt | Ordner | Modell | Fertig, wenn |
+|---|---|---|---|---|
+| AP1 Server | `sync`/`ping`, Tabellen-Speicher hinter einer Schnittstelle, Nummernvergabe unter Sperre, Schlüsselprüfung mit Wartezeit, lokaler Testserver mit derselben Logik | `server/` | opus | Node-Tests grün (gleichzeitige Aufrufe, falscher Schlüssel, Wiederholung desselben Uploads); Testserver läuft |
+| AP2 Web-Logik | Wiederholungen, `computeNotifications`, Ansichts-Abfragen, Sortierung | `web/src/core/` | opus | besteht alle `spec/vectors` |
+| AP3 Web-Sync | Dexie-Schema, Outbox, Abgleich, Schnittstelle `Repository` für die Oberfläche | `web/src/sync/` | fable | Test mit zwei simulierten Geräten gegen den Testserver: Offline-Änderung, gleichzeitige Änderung, Löschen |
+| AP4 Web-Oberfläche | Rahmen, Navigation, Kopplung (Adresse + Schlüssel, QR anzeigen), Listenansichten, Aufgaben-Editor, Projekte/Labels, S2/S5/S6/S7/S9 | `web/src/features/`, `web/src/app/` | opus | läuft gegen In-Memory-`Repository`; im Browser schmal und breit geprüft |
+| AP5 Android-Logik | dasselbe wie AP2 in Kotlin | `android/core/` | opus | besteht alle `spec/vectors` |
+| AP6 Android-Daten | Room-Schema, Outbox, Abgleich, Hintergrund-Abgleich (WorkManager), Schlüssel im Android-Keystore | `android/data/` | fable | dieselben Sync-Szenarien wie AP3 gegen den Testserver |
+| AP7 Android-Oberfläche | Compose: Navigation, Kopplung per QR-Scan/Einfügen, Listenansichten, Editor, Projekte/Labels, S2/S5/S6/S7/S9 | `android/app/` | opus | im Emulator geprüft (Handy- und Tablet-Format) |
+
+Danach verbindet der Orchestrator alles und prüft den Durchstich: Aufgabe im Browser anlegen →
+erscheint im Emulator und umgekehrt.
+
+**Früher Echt-Test:** Sobald AP1 steht, stellst du das Script einmal in deinem Google-Konto
+bereit (Anleitung kommt mit). So zeigt sich früh, ob der Aufruf aus dem Browser und die
+Antwortzeiten in der Praxis passen.
+
+### Phase 2 – Planer und Benachrichtigungen
+
+| AP | Inhalt | Ordner | Modell | Fertig, wenn |
+|---|---|---|---|---|
+| AP8 Web-Planer | Tages-/Wochenansicht, Aufgabenliste zum Hineinziehen, Block verschieben/Dauer ziehen/entfernen, Deadlines als Markierung | `web/src/features/planner/` | opus | per Maus im Browser geprüft; Blöcke erscheinen im Emulator |
+| AP9 Android-Planer | Eigene Zeitleiste in Compose (Handy: Tag/3 Tage, Tablet: Woche), Aufgabe hineinziehen, verschieben, Dauer ziehen | `android/app/…/planner/` | fable | per Touch im Emulator geprüft; Blöcke erscheinen im Browser |
+| AP10 Android-Benachrichtigungen | Exakte Alarme inkl. Berechtigungen, Aktionen S4, Neuplanen nach Neustart und Datenänderung | `android/app/…/notify/` | opus | im Emulator: Erinnerung feuert bei geschlossener App pünktlich; „Erledigt“ wirkt und synchronisiert |
+| AP11 Web-Benachrichtigungen | Berechtigung, Auslösen bei offener Seite, Einstellungen | `web/src/features/notify/` | sonnet | Erinnerung erscheint in Firefox bei offenem Tab im Hintergrund |
+
+### Phase 3 – bestätigte optionale Funktionen
+
+Jedes Paket hat einen Web- und einen Android-Teil, die parallel an zwei Subagents gehen.
+(AP13 war der externe Kalender, O4 – zurückgestellt, Nummer bleibt frei.)
+
+| AP | Inhalt | Modell | Fertig, wenn |
+|---|---|---|---|
+| AP12 Dauer + Kapazität (O2) | Dauer im Editor, Standard-Blocklänge, Tageskapazität, Summe und Warnung je Tag im Planer | sonnet | Summen in gemeinsamen Testfällen; Warnung in beiden Apps sichtbar |
+| AP14 Kanban (O5) | Board je Projekt, Spalten = Abschnitte, Karten ziehen | opus | Ziehen ändert Abschnitt und Reihenfolge und synchronisiert |
+| AP15 Filter (O6) | Auswertung in beiden Logik-Modulen, Filter-Editor | opus | gemeinsame Testfälle für alle Kriterien grün |
+| AP16 Vorlagen (O15) | Projekt als Vorlage speichern und daraus neu anlegen | sonnet | Rundlauf ergibt gleiche Struktur, auch geräteübergreifend |
+| AP17 Tastatur (O16, nur Web) | Kürzel, Befehlspalette, Kürzel-Übersicht | sonnet | Kürzel greifen nicht in Textfeldern |
+| AP18 Teilen an (O10, nur Android) | Text/Link empfangen, Schnelleingabe vorbefüllt | opus | Link aus dem Emulator-Browser legt eine Aufgabe an |
+
+### Phase 4 – Inbetriebnahme
+
+- Endgültige Script-Bereitstellung, Sync-Schlüssel erzeugen (machst du in deinem Google-Konto)
+- Website veröffentlichen, signierte Release-APK (Schlüsseldatei sicher verwahren)
+- Test auf echten Geräten (Pixel 8, Tab S8, Firefox-Laptop) – Samsung-Akkusparen gezielt prüfen
+- `ANLEITUNG.md` für Einrichtung und Bedienung
+
+---
+
+## 6. Regeln für jeden Subagent-Auftrag
+
+Jeder Auftrag enthält: Ziel, eigener Ordner, zu lesende Verträge (`docs/…`, `spec/…`),
+Abnahmekriterium, verlangte Tests – und diese festen Regeln:
+
+- Nur im eigenen Ordner schreiben; Vertragsänderungen nicht selbst vornehmen, sondern melden.
+- Keine Geheimnisse in Dateien oder Ausgaben. Der Sync-Schlüssel wird nur zur Laufzeit eingegeben, nie protokolliert und nie in eine Adresse geschrieben.
+- Eingaben prüfen (Web: Zod, Android: beim Einlesen, Server: jede Anfrage); Datenbankzugriff nur parametrisiert (Room/Dexie); Nutzertext nie als HTML einsetzen.
+- Kein `rm -rf`, kein `sudo`, kein `--no-verify`, keine neuen MCP-Server oder Hooks.
+- Oberflächentexte auf Deutsch, Code und Bezeichner auf Englisch.
+- Keine Abhängigkeit hinzufügen, ohne sie im Bericht zu nennen (Name, Zweck, Lizenz).
+- Abschlussbericht: geänderte Dateien, ausgeführte Tests mit Ergebnis, **was nicht getestet wurde**, offene Fragen.
+
+Der Orchestrator nimmt jedes Paket selbst ab: Tests, Blick in den Browser bzw. Emulator,
+Durchsicht auf Sicherheit. Erst danach gilt es als fertig.
+
+---
+
+## 7. Risiken
+
+- **Zwei Apps laufen auseinander:** Gegenmittel sind `spec/vectors`, der UI-Leitfaden und die Regel, dass jede Funktion in beiden Apps im selben Paket entsteht.
+- **Apps Script aus dem Browser:** Aufruf über Weiterleitung und ohne Vorab-Anfrage muss in echtem Firefox funktionieren → früher Echt-Test nach AP1.
+- **Antwortzeit und Kontingente von Apps Script:** Abfragen nur im Vordergrund und sparsam; „nichts Neues“ wird beantwortet, ohne die Tabelle zu öffnen.
+- **Planer in Compose (AP9):** kein fertiger Baustein, Eigenbau – größtes Einzelpaket.
+- **Exakte Alarme auf Android:** Hersteller-Akkusparen (v. a. Samsung) kann Alarme verzögern → auf dem Tab S8 testen.
+- **Sync-Schlüssel im Browser:** liegt im Browser-Speicher des jeweiligen Rechners; nur auf eigenen Geräten koppeln. Schlüssel lässt sich am Server neu erzeugen.
+- **Tabelle wächst:** Gelöschtes bleibt als Markierung liegen → Aufräum-Funktion später.
