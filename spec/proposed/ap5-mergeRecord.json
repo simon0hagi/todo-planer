@@ -1,0 +1,612 @@
+{
+  "area": "codec",
+  "function": "mergeRecord",
+  "description": "Vorschlag AP5. Eingabe: raw = gespeicherte Rohfassung (vollstaendiges JSON-Objekt) oder null, record = der neue Datensatz als vollstaendiges JSON (wird mit parseRecord gelesen und muss gueltig sein). Ergebnis: das neue rohe JSON-Objekt (Schluessel-Reihenfolge egal, Zahlen nach Wert verglichen). Annahmen: Auch innerhalb von recurrence und criteria bleiben unbekannte Felder erhalten, wenn beide Fassungen dort ein Objekt haben; bekannte optionale Felder, die der Datensatz nicht hat (Einstellungsfelder = Vorgabe, Filterkriterien = keine Einschraenkung), werden aus der Rohfassung entfernt.",
+  "cases": [
+    {
+      "name": "ohne Rohfassung: genau die bekannten Felder",
+      "input": {
+        "raw": null,
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": null,
+          "sortOrder": 1536.5
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:05.123Z",
+        "deleted": false,
+        "title": "Einkaufen",
+        "description": "Milch\nBrot",
+        "priority": 2,
+        "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+        "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+        "parentId": null,
+        "labelIds": [
+          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+        ],
+        "deadlineDate": "2026-11-20",
+        "deadlineTime": "18:30",
+        "durationMin": 45,
+        "recurrence": {
+          "freq": "weekly",
+          "interval": 2,
+          "weekdays": [
+            1,
+            4
+          ],
+          "monthDay": null,
+          "basis": "deadline"
+        },
+        "completedAt": null,
+        "sortOrder": 1536.5
+      }
+    },
+    {
+      "name": "bekannte Felder werden ueberschrieben, unbekannte bleiben unveraendert",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Alt",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": null,
+          "sortOrder": 1536.5,
+          "zukunft": {
+            "x": 1
+          },
+          "spaeter": null
+        },
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-16T08:00:00.000Z",
+          "deleted": false,
+          "title": "Neu",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": null,
+          "sortOrder": 1536.5
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-16T08:00:00.000Z",
+        "deleted": false,
+        "title": "Neu",
+        "description": "Milch\nBrot",
+        "priority": 2,
+        "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+        "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+        "parentId": null,
+        "labelIds": [
+          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+        ],
+        "deadlineDate": "2026-11-20",
+        "deadlineTime": "18:30",
+        "durationMin": 45,
+        "recurrence": {
+          "freq": "weekly",
+          "interval": 2,
+          "weekdays": [
+            1,
+            4
+          ],
+          "monthDay": null,
+          "basis": "deadline"
+        },
+        "completedAt": null,
+        "sortOrder": 1536.5,
+        "zukunft": {
+          "x": 1
+        },
+        "spaeter": null
+      }
+    },
+    {
+      "name": "unbekannte Felder in recurrence bleiben erhalten",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline",
+            "until": "2027-01-01"
+          },
+          "completedAt": null,
+          "sortOrder": 1536.5
+        },
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 3,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": null,
+          "sortOrder": 1536.5
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:05.123Z",
+        "deleted": false,
+        "title": "Einkaufen",
+        "description": "Milch\nBrot",
+        "priority": 2,
+        "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+        "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+        "parentId": null,
+        "labelIds": [
+          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+        ],
+        "deadlineDate": "2026-11-20",
+        "deadlineTime": "18:30",
+        "durationMin": 45,
+        "recurrence": {
+          "freq": "weekly",
+          "interval": 3,
+          "weekdays": [
+            1,
+            4
+          ],
+          "monthDay": null,
+          "basis": "deadline",
+          "until": "2027-01-01"
+        },
+        "completedAt": null,
+        "sortOrder": 1536.5
+      }
+    },
+    {
+      "name": "recurrence wird null: das ganze Objekt faellt weg",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline",
+            "until": "2027-01-01"
+          },
+          "completedAt": null,
+          "sortOrder": 1536.5
+        },
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1536.5
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:05.123Z",
+        "deleted": false,
+        "title": "Einkaufen",
+        "description": "Milch\nBrot",
+        "priority": 2,
+        "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+        "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+        "parentId": null,
+        "labelIds": [
+          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+        ],
+        "deadlineDate": "2026-11-20",
+        "deadlineTime": "18:30",
+        "durationMin": 45,
+        "recurrence": null,
+        "completedAt": null,
+        "sortOrder": 1536.5
+      }
+    },
+    {
+      "name": "Rohfassung ohne recurrence-Objekt: neues Objekt wird gesetzt",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1536.5,
+          "extra": true
+        },
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "Milch\nBrot",
+          "priority": 2,
+          "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+          "parentId": null,
+          "labelIds": [
+            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "18:30",
+          "durationMin": 45,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": null,
+          "sortOrder": 1536.5
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:05.123Z",
+        "deleted": false,
+        "title": "Einkaufen",
+        "description": "Milch\nBrot",
+        "priority": 2,
+        "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+        "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
+        "parentId": null,
+        "labelIds": [
+          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
+        ],
+        "deadlineDate": "2026-11-20",
+        "deadlineTime": "18:30",
+        "durationMin": 45,
+        "recurrence": {
+          "freq": "weekly",
+          "interval": 2,
+          "weekdays": [
+            1,
+            4
+          ],
+          "monthDay": null,
+          "basis": "deadline"
+        },
+        "completedAt": null,
+        "sortOrder": 1536.5,
+        "extra": true
+      }
+    },
+    {
+      "name": "Einstellungen: entferntes Feld verschwindet, unbekanntes bleibt",
+      "input": {
+        "raw": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "weekStart": 7,
+          "defaultReminderTime": "07:30",
+          "defaultBlockMin": 30,
+          "theme": "dunkel"
+        },
+        "record": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "weekStart": 1
+        }
+      },
+      "expected": {
+        "type": "settings",
+        "id": "settings",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:05.123Z",
+        "deleted": false,
+        "weekStart": 1,
+        "theme": "dunkel"
+      }
+    },
+    {
+      "name": "Filter: entferntes Kriterium verschwindet, unbekanntes Kriterium bleibt",
+      "input": {
+        "raw": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "violet",
+          "sortOrder": 0,
+          "criteria": {
+            "priorities": [
+              1
+            ],
+            "labelMode": "all",
+            "dueSoon": true
+          }
+        },
+        "record": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "violet",
+          "sortOrder": 0,
+          "criteria": {
+            "priorities": [
+              1,
+              2
+            ]
+          }
+        }
+      },
+      "expected": {
+        "type": "filter",
+        "id": "f1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:05.123Z",
+        "deleted": false,
+        "name": "P1 diese Woche",
+        "color": "violet",
+        "sortOrder": 0,
+        "criteria": {
+          "priorities": [
+            1,
+            2
+          ],
+          "dueSoon": true
+        }
+      }
+    },
+    {
+      "name": "Zeitpunkte immer mit Millisekunden, auch bei glatten Sekunden",
+      "input": {
+        "raw": {
+          "type": "label",
+          "id": "l1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "name": "dringend",
+          "color": "red",
+          "x": 1
+        },
+        "record": {
+          "type": "label",
+          "id": "l1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:00.000Z",
+          "deleted": false,
+          "name": "dringend",
+          "color": "red"
+        }
+      },
+      "expected": {
+        "type": "label",
+        "id": "l1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:00.000Z",
+        "deleted": false,
+        "name": "dringend",
+        "color": "red",
+        "x": 1
+      }
+    },
+    {
+      "name": "Loeschen: deleted wird true, unbekannte Felder bleiben",
+      "input": {
+        "raw": {
+          "type": "timeBlock",
+          "id": "b1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": false,
+          "taskId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "startAt": "2026-11-18T09:00:00.000Z",
+          "endAt": "2026-11-18T10:30:00.000Z",
+          "farbe": "gruen"
+        },
+        "record": {
+          "type": "timeBlock",
+          "id": "b1",
+          "createdAt": "2026-11-15T14:30:00.000Z",
+          "updatedAt": "2026-11-15T14:31:05.123Z",
+          "deleted": true,
+          "taskId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+          "startAt": "2026-11-18T09:00:00.000Z",
+          "endAt": "2026-11-18T10:30:00.000Z"
+        }
+      },
+      "expected": {
+        "type": "timeBlock",
+        "id": "b1",
+        "createdAt": "2026-11-15T14:30:00.000Z",
+        "updatedAt": "2026-11-15T14:31:05.123Z",
+        "deleted": true,
+        "taskId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
+        "startAt": "2026-11-18T09:00:00.000Z",
+        "endAt": "2026-11-18T10:30:00.000Z",
+        "farbe": "gruen"
+      }
+    }
+  ]
+}
