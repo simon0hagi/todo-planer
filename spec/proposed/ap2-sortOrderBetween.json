@@ -1,0 +1,14 @@
+{
+  "area": "order",
+  "function": "sortOrderBetween",
+  "description": "Vorschlag AP2. Eingabe: before, after (Zahl oder null = kein Nachbar). Ergebnis: Zahl. Nur exakt darstellbare Werte, damit beide Sprachen gleich rechnen.",
+  "cases": [
+    { "name": "kein Nachbar", "input": { "before": null, "after": null }, "expected": 1024 },
+    { "name": "nur davor: ans Ende", "input": { "before": 2048, "after": null }, "expected": 3072 },
+    { "name": "nur danach: an den Anfang", "input": { "before": null, "after": 1024 }, "expected": 0 },
+    { "name": "nur danach, negativ", "input": { "before": null, "after": -512 }, "expected": -1536 },
+    { "name": "zwischen zwei: Mittelwert", "input": { "before": 1024, "after": 2048 }, "expected": 1536 },
+    { "name": "zwischen negativen", "input": { "before": -1024, "after": 0 }, "expected": -512 },
+    { "name": "Bruchteile", "input": { "before": 0.5, "after": 0.75 }, "expected": 0.625 }
+  ]
+}

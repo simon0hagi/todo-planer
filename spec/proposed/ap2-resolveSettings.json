@@ -1,0 +1,42 @@
+{
+  "area": "settings",
+  "function": "resolveSettings",
+  "description": "Vorschlag AP2. Eingabe: settings = null (kein Datensatz) oder verkuerzter Einstellungs-Datensatz (fehlende Felder = Vorgabe; type/id/createdAt/updatedAt/deleted werden aufgefuellt). Ergebnis: SettingsValues mit allen fuenf Feldern. Annahmen: ungueltige Feldwerte (ausserhalb des Schemas) gelten wie fehlende; ein geloeschter Datensatz gilt wie keiner.",
+  "cases": [
+    {
+      "name": "kein Datensatz: alle Vorgaben",
+      "input": { "settings": null },
+      "expected": { "dailyCapacityMin": 480, "defaultBlockMin": 60, "weekStart": 1, "defaultReminderTime": "09:00", "plannerStartHour": 6 }
+    },
+    {
+      "name": "leerer Datensatz: alle Vorgaben",
+      "input": { "settings": {} },
+      "expected": { "dailyCapacityMin": 480, "defaultBlockMin": 60, "weekStart": 1, "defaultReminderTime": "09:00", "plannerStartHour": 6 }
+    },
+    {
+      "name": "einzelne Felder gesetzt",
+      "input": { "settings": { "dailyCapacityMin": 300, "weekStart": 7, "defaultReminderTime": "07:30" } },
+      "expected": { "dailyCapacityMin": 300, "defaultBlockMin": 60, "weekStart": 7, "defaultReminderTime": "07:30", "plannerStartHour": 6 }
+    },
+    {
+      "name": "Grenzwerte werden uebernommen",
+      "input": { "settings": { "dailyCapacityMin": 0, "defaultBlockMin": 1440, "plannerStartHour": 23, "defaultReminderTime": "00:00" } },
+      "expected": { "dailyCapacityMin": 0, "defaultBlockMin": 1440, "weekStart": 1, "defaultReminderTime": "00:00", "plannerStartHour": 23 }
+    },
+    {
+      "name": "ungueltige Werte: Vorgabe",
+      "input": { "settings": { "dailyCapacityMin": 1.5, "defaultBlockMin": 4, "weekStart": 3, "defaultReminderTime": "24:00", "plannerStartHour": 24 } },
+      "expected": { "dailyCapacityMin": 480, "defaultBlockMin": 60, "weekStart": 1, "defaultReminderTime": "09:00", "plannerStartHour": 6 }
+    },
+    {
+      "name": "falscher Typ: Vorgabe",
+      "input": { "settings": { "dailyCapacityMin": "300", "weekStart": "7", "defaultReminderTime": 9 } },
+      "expected": { "dailyCapacityMin": 480, "defaultBlockMin": 60, "weekStart": 1, "defaultReminderTime": "09:00", "plannerStartHour": 6 }
+    },
+    {
+      "name": "geloeschter Datensatz: alle Vorgaben",
+      "input": { "settings": { "deleted": true, "dailyCapacityMin": 300 } },
+      "expected": { "dailyCapacityMin": 480, "defaultBlockMin": 60, "weekStart": 1, "defaultReminderTime": "09:00", "plannerStartHour": 6 }
+    }
+  ]
+}

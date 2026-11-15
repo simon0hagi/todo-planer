@@ -1,0 +1,2081 @@
+{
+  "area": "codec",
+  "function": "parseRecord",
+  "description": "Vorschlag AP2. Eingabe: raw (beliebiger JSON-Wert). Ergebnis: { status: \"valid\", record } | { status: \"unknown\", type } | { status: \"invalid\" } (Fehlertexte werden nicht verglichen). Keine Auffuellung: Datensaetze sind vollstaendig angegeben. record enthaelt genau die bekannten Felder der Art (unbekannte Felder oberster Ebene fallen weg; mergeRecord erhaelt sie). Geprueft wird nach spec/schema/records.schema.json ausser dem UUID-Format von id und Verweisen; Textlaengen zaehlen in Unicode-Codepunkten wie JSON Schema; Zeitpunkte/Daten nur nach Muster.",
+  "cases": [
+    {
+      "name": "Aufgabe mit Vorgabewerten (kurze id erlaubt)",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      }
+    },
+    {
+      "name": "Aufgabe mit allen Feldern",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      }
+    },
+    {
+      "name": "unbekannte Felder werden im Datensatz nicht mitgeliefert",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024,
+          "zukunft": 1,
+          "extra": {
+            "a": [
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      }
+    },
+    {
+      "name": "Projekt",
+      "input": {
+        "raw": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Uni",
+          "color": "blue",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "board"
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Uni",
+          "color": "blue",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "board"
+        }
+      }
+    },
+    {
+      "name": "Abschnitt",
+      "input": {
+        "raw": {
+          "type": "section",
+          "id": "s1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "projectId": "p1",
+          "name": "Woche 1",
+          "sortOrder": 0
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "section",
+          "id": "s1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "projectId": "p1",
+          "name": "Woche 1",
+          "sortOrder": 0
+        }
+      }
+    },
+    {
+      "name": "Label mit unbekannter Farbe (nur Laenge geprueft)",
+      "input": {
+        "raw": {
+          "type": "label",
+          "id": "l1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Telefon",
+          "color": "unbekannte-farbe"
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "label",
+          "id": "l1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Telefon",
+          "color": "unbekannte-farbe"
+        }
+      }
+    },
+    {
+      "name": "Erinnerung",
+      "input": {
+        "raw": {
+          "type": "reminder",
+          "id": "r1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "kind": "beforeDeadline",
+          "at": null,
+          "offsetMin": 40320
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "reminder",
+          "id": "r1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "kind": "beforeDeadline",
+          "at": null,
+          "offsetMin": 40320
+        }
+      }
+    },
+    {
+      "name": "Zeitblock",
+      "input": {
+        "raw": {
+          "type": "timeBlock",
+          "id": "b1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "startAt": "2026-11-15T10:00:00.000Z",
+          "endAt": "2026-11-15T11:00:00.000Z"
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "timeBlock",
+          "id": "b1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "startAt": "2026-11-15T10:00:00.000Z",
+          "endAt": "2026-11-15T11:00:00.000Z"
+        }
+      }
+    },
+    {
+      "name": "Verlaufseintrag",
+      "input": {
+        "raw": {
+          "type": "completion",
+          "id": "c1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "deadlineDate": null
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "completion",
+          "id": "c1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "deadlineDate": null
+        }
+      }
+    },
+    {
+      "name": "Filter",
+      "input": {
+        "raw": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0,
+          "criteria": {
+            "priorities": [
+              1
+            ],
+            "projectIds": [
+              "inbox",
+              "p1"
+            ],
+            "labelMode": "all",
+            "deadline": "next7",
+            "scheduled": "no"
+          }
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0,
+          "criteria": {
+            "priorities": [
+              1
+            ],
+            "projectIds": [
+              "inbox",
+              "p1"
+            ],
+            "labelMode": "all",
+            "deadline": "next7",
+            "scheduled": "no"
+          }
+        }
+      }
+    },
+    {
+      "name": "Filter ohne Kriterien",
+      "input": {
+        "raw": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0,
+          "criteria": {}
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0,
+          "criteria": {}
+        }
+      }
+    },
+    {
+      "name": "Vorlage",
+      "input": {
+        "raw": {
+          "type": "template",
+          "id": "v1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Umzug",
+          "content": {
+            "tasks": [
+              {
+                "title": "Kisten"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "template",
+          "id": "v1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Umzug",
+          "content": {
+            "tasks": [
+              {
+                "title": "Kisten"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Einstellungen ohne Felder",
+      "input": {
+        "raw": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false
+        }
+      }
+    },
+    {
+      "name": "Einstellungen mit Grenzwerten",
+      "input": {
+        "raw": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "dailyCapacityMin": 0,
+          "defaultBlockMin": 5,
+          "weekStart": 7,
+          "defaultReminderTime": "00:00",
+          "plannerStartHour": 23
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "dailyCapacityMin": 0,
+          "defaultBlockMin": 5,
+          "weekStart": 7,
+          "defaultReminderTime": "00:00",
+          "plannerStartHour": 23
+        }
+      }
+    },
+    {
+      "name": "Titel mit 500 Emoji (Laenge in Codepunkten)",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      }
+    },
+    {
+      "name": "Uhrzeit ohne Datum: Schema prueft keine Feldabhaengigkeiten",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": "08:00",
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": "08:00",
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      }
+    },
+    {
+      "name": "Zeitpunkt wird nur nach Muster geprueft",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": "2026-13-45T25:61:00.000Z",
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": "2026-13-45T25:61:00.000Z",
+          "sortOrder": 1024
+        }
+      }
+    },
+    {
+      "name": "geloescht",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": true,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "valid",
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": true,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      }
+    },
+    {
+      "name": "unbekannte Art",
+      "input": {
+        "raw": {
+          "type": "kommentar",
+          "id": "k1",
+          "text": "hallo"
+        }
+      },
+      "expected": {
+        "status": "unknown",
+        "type": "kommentar"
+      }
+    },
+    {
+      "name": "kein Objekt: Liste",
+      "input": {
+        "raw": [
+          {
+            "type": "task",
+            "id": "t1",
+            "createdAt": "2026-11-15T10:00:00.000Z",
+            "updatedAt": "2026-11-15T11:00:00.000Z",
+            "deleted": false,
+            "title": "Einkaufen",
+            "description": "",
+            "priority": 4,
+            "projectId": null,
+            "sectionId": null,
+            "parentId": null,
+            "labelIds": [],
+            "deadlineDate": null,
+            "deadlineTime": null,
+            "durationMin": null,
+            "recurrence": null,
+            "completedAt": null,
+            "sortOrder": 1024
+          }
+        ]
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "kein Objekt: Text",
+      "input": {
+        "raw": "task"
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "kein Objekt: null",
+      "input": {
+        "raw": null
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "type fehlt",
+      "input": {
+        "raw": {
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "type ist keine Zeichenkette",
+      "input": {
+        "raw": {
+          "type": 3,
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "id fehlt",
+      "input": {
+        "raw": {
+          "type": "task",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "id ist keine Zeichenkette",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": 7,
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "createdAt ohne Millisekunden",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "updatedAt fehlt",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "deleted als Text",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": "false",
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Pflichtfeld fehlt (labelIds)",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Pflichtfeld fehlt (recurrence)",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Titel leer",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Titel mit 501 Zeichen",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Titel mit 501 Emoji",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Prioritaet 0",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 0,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Prioritaet 5",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 5,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Prioritaet keine Ganzzahl",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 2.5,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Datum im falschen Format",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": "20.11.2026",
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Uhrzeit 24:00",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": "24:00",
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Uhrzeit ohne fuehrende Null",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": "8:00",
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "21 Labels",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [
+            "l0",
+            "l1",
+            "l2",
+            "l3",
+            "l4",
+            "l5",
+            "l6",
+            "l7",
+            "l8",
+            "l9",
+            "l10",
+            "l11",
+            "l12",
+            "l13",
+            "l14",
+            "l15",
+            "l16",
+            "l17",
+            "l18",
+            "l19",
+            "l20"
+          ],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Dauer 4 Minuten",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": 4,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Dauer 1441 Minuten",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": 1441,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "sortOrder als Text",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": "1"
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Wiederholung: doppelte Wochentage",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              1
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Wiederholung: Wochentag 0",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              0
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Wiederholung: Intervall 0",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 0,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Wiederholung: Intervall 366",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 366,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Wiederholung: monthDay 32",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": 32,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Wiederholung: basis fehlt",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Wiederholung: unbekannte freq",
+      "input": {
+        "raw": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 1,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "parentId": "p",
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": "23:59",
+          "durationMin": 1440,
+          "recurrence": {
+            "freq": "hourly",
+            "interval": 2,
+            "weekdays": [
+              1,
+              4
+            ],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "completedAt": "2026-11-15T11:00:00.000Z",
+          "sortOrder": -0.5
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Projekt: Name mit 121 Zeichen",
+      "input": {
+        "raw": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "color": "blue",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "board"
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Projekt: unbekannter viewMode",
+      "input": {
+        "raw": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Uni",
+          "color": "blue",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "calendar"
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Projekt: Farbe leer",
+      "input": {
+        "raw": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Uni",
+          "color": "",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "board"
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Projekt: Farbe mit 21 Zeichen",
+      "input": {
+        "raw": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Uni",
+          "color": "xxxxxxxxxxxxxxxxxxxxx",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "board"
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Abschnitt ohne projectId",
+      "input": {
+        "raw": {
+          "type": "section",
+          "id": "s1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Woche 1",
+          "sortOrder": 0
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Label: Name mit 61 Zeichen",
+      "input": {
+        "raw": {
+          "type": "label",
+          "id": "l1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "color": "unbekannte-farbe"
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Erinnerung: unbekannte Art",
+      "input": {
+        "raw": {
+          "type": "reminder",
+          "id": "r1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "kind": "location",
+          "at": null,
+          "offsetMin": 40320
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Erinnerung: offsetMin zu gross",
+      "input": {
+        "raw": {
+          "type": "reminder",
+          "id": "r1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "kind": "beforeDeadline",
+          "at": null,
+          "offsetMin": 40321
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Erinnerung: offsetMin negativ",
+      "input": {
+        "raw": {
+          "type": "reminder",
+          "id": "r1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "kind": "beforeDeadline",
+          "at": null,
+          "offsetMin": -1
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Zeitblock ohne endAt",
+      "input": {
+        "raw": {
+          "type": "timeBlock",
+          "id": "b1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "startAt": "2026-11-15T10:00:00.000Z"
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Verlaufseintrag: completedAt null",
+      "input": {
+        "raw": {
+          "type": "completion",
+          "id": "c1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "taskId": "t1",
+          "completedAt": null,
+          "deadlineDate": null
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Filter: Prioritaet 5",
+      "input": {
+        "raw": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0,
+          "criteria": {
+            "priorities": [
+              5
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Filter: doppelte Prioritaeten",
+      "input": {
+        "raw": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0,
+          "criteria": {
+            "priorities": [
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Filter: unbekannte Deadline-Angabe",
+      "input": {
+        "raw": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0,
+          "criteria": {
+            "deadline": "tomorrow"
+          }
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Filter: Kriterien fehlen",
+      "input": {
+        "raw": {
+          "type": "filter",
+          "id": "f1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "P1 diese Woche",
+          "color": "red",
+          "sortOrder": 0
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Vorlage: content ist eine Liste",
+      "input": {
+        "raw": {
+          "type": "template",
+          "id": "v1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Umzug",
+          "content": []
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Vorlage: content null",
+      "input": {
+        "raw": {
+          "type": "template",
+          "id": "v1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Umzug",
+          "content": null
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Einstellungen: andere id",
+      "input": {
+        "raw": {
+          "type": "settings",
+          "id": "settings2",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Einstellungen: weekStart 2",
+      "input": {
+        "raw": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "weekStart": 2
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Einstellungen: plannerStartHour 24",
+      "input": {
+        "raw": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "plannerStartHour": 24
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    },
+    {
+      "name": "Einstellungen: defaultBlockMin 4",
+      "input": {
+        "raw": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "defaultBlockMin": 4
+        }
+      },
+      "expected": {
+        "status": "invalid"
+      }
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "area": "mutations",
+  "function": "deleteCascade",
+  "description": "Vorschlag AP2. Eingabe: Datensatz-Listen (projects, sections, tasks, labels, reminders, timeBlocks, completions, ...) plus id. Ergebnis-Format wie ap2-completeTask.json: Liste der geaenderten Datensaetze in neuer Fassung (verkuerzt, mit type), sortiert nach type, dann id. Annahmen: schon geloeschte Datensaetze werden weder geliefert noch weiter geaendert (auch kein Aufraeumen von sectionId/labelIds); completion-Eintraege bleiben unberuehrt; Unteraufgaben einer geloeschten Aufgabe werden mit ihren Folgen geloescht, auch wenn ihr projectId abweicht.",
+  "cases": [
+    {
+      "name": "Aufgabe: Unteraufgaben, Erinnerungen und Zeitbloecke mit",
+      "input": {
+        "id": "t1",
+        "tasks": [
+          { "id": "t1" },
+          { "id": "t2" },
+          { "id": "s1", "parentId": "t1" },
+          { "id": "s2", "parentId": "t1", "deleted": true },
+          { "id": "s3", "parentId": "t1" }
+        ],
+        "reminders": [
+          { "id": "r1", "taskId": "t1", "kind": "absolute", "at": "2026-11-16T07:00:00.000Z" },
+          { "id": "r2", "taskId": "t1", "kind": "absolute", "at": "2026-11-16T07:00:00.000Z", "deleted": true },
+          { "id": "r3", "taskId": "s3", "kind": "beforeBlock", "offsetMin": 10 },
+          { "id": "rx", "taskId": "t2", "kind": "absolute", "at": "2026-11-16T07:00:00.000Z" }
+        ],
+        "timeBlocks": [
+          { "id": "b1", "taskId": "t1", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z" },
+          { "id": "b3", "taskId": "s3", "startAt": "2026-11-16T10:00:00.000Z", "endAt": "2026-11-16T11:00:00.000Z" }
+        ],
+        "completions": [
+          { "id": "c1", "taskId": "t1", "completedAt": "2026-11-10T08:00:00.000Z", "deadlineDate": "2026-11-10" }
+        ]
+      },
+      "expected": [
+        { "type": "reminder", "id": "r1", "taskId": "t1", "kind": "absolute", "at": "2026-11-16T07:00:00.000Z", "deleted": true },
+        { "type": "reminder", "id": "r3", "taskId": "s3", "kind": "beforeBlock", "offsetMin": 10, "deleted": true },
+        { "type": "task", "id": "s1", "parentId": "t1", "deleted": true },
+        { "type": "task", "id": "s3", "parentId": "t1", "deleted": true },
+        { "type": "task", "id": "t1", "deleted": true },
+        { "type": "timeBlock", "id": "b1", "taskId": "t1", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z", "deleted": true },
+        { "type": "timeBlock", "id": "b3", "taskId": "s3", "startAt": "2026-11-16T10:00:00.000Z", "endAt": "2026-11-16T11:00:00.000Z", "deleted": true }
+      ]
+    },
+    {
+      "name": "Unteraufgabe allein: Elternaufgabe bleibt",
+      "input": {
+        "id": "s1",
+        "tasks": [{ "id": "t1" }, { "id": "s1", "parentId": "t1" }],
+        "timeBlocks": [
+          { "id": "b1", "taskId": "s1", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z" }
+        ]
+      },
+      "expected": [
+        { "type": "task", "id": "s1", "parentId": "t1", "deleted": true },
+        { "type": "timeBlock", "id": "b1", "taskId": "s1", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z", "deleted": true }
+      ]
+    },
+    {
+      "name": "Projekt: Abschnitte und Aufgaben mit deren Folgen",
+      "input": {
+        "id": "p1",
+        "projects": [{ "id": "p1" }, { "id": "p2" }],
+        "sections": [
+          { "id": "s1", "projectId": "p1" },
+          { "id": "s2", "projectId": "p1", "deleted": true },
+          { "id": "s3", "projectId": "p2" }
+        ],
+        "tasks": [
+          { "id": "a", "projectId": "p1", "sectionId": "s1" },
+          { "id": "b", "projectId": "p1" },
+          { "id": "c", "projectId": "p1", "parentId": "b" },
+          { "id": "d", "projectId": "p2", "parentId": "b" },
+          { "id": "e", "projectId": "p2", "sectionId": "s3" },
+          { "id": "f", "projectId": "p1", "deleted": true }
+        ],
+        "reminders": [
+          { "id": "ra", "taskId": "a", "kind": "beforeDeadline", "offsetMin": 30 },
+          { "id": "rf", "taskId": "f", "kind": "beforeDeadline", "offsetMin": 30 }
+        ]
+      },
+      "expected": [
+        { "type": "project", "id": "p1", "deleted": true },
+        { "type": "reminder", "id": "ra", "taskId": "a", "kind": "beforeDeadline", "offsetMin": 30, "deleted": true },
+        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true },
+        { "type": "task", "id": "a", "projectId": "p1", "sectionId": "s1", "deleted": true },
+        { "type": "task", "id": "b", "projectId": "p1", "deleted": true },
+        { "type": "task", "id": "c", "projectId": "p1", "parentId": "b", "deleted": true },
+        { "type": "task", "id": "d", "projectId": "p2", "parentId": "b", "deleted": true }
+      ]
+    },
+    {
+      "name": "Abschnitt: Aufgaben verlieren den Abschnitt, bleiben aber",
+      "input": {
+        "id": "s1",
+        "projects": [{ "id": "p1" }],
+        "sections": [{ "id": "s1", "projectId": "p1" }, { "id": "s2", "projectId": "p1" }],
+        "tasks": [
+          { "id": "a", "projectId": "p1", "sectionId": "s1" },
+          { "id": "b", "projectId": "p1", "sectionId": "s1", "deleted": true },
+          { "id": "c", "projectId": "p1", "sectionId": "s2" }
+        ]
+      },
+      "expected": [
+        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true },
+        { "type": "task", "id": "a", "projectId": "p1", "sectionId": null }
+      ]
+    },
+    {
+      "name": "Label: id wird aus labelIds entfernt",
+      "input": {
+        "id": "l1",
+        "labels": [{ "id": "l1" }, { "id": "l2" }],
+        "tasks": [
+          { "id": "a", "labelIds": ["l1", "l2"] },
+          { "id": "b", "labelIds": ["l2"] },
+          { "id": "c", "labelIds": ["l1"], "deleted": true },
+          { "id": "d", "labelIds": ["l1"] }
+        ]
+      },
+      "expected": [
+        { "type": "label", "id": "l1", "deleted": true },
+        { "type": "task", "id": "a", "labelIds": ["l2"] },
+        { "type": "task", "id": "d", "labelIds": [] }
+      ]
+    },
+    {
+      "name": "Erinnerung: nur sie selbst",
+      "input": {
+        "id": "r1",
+        "tasks": [{ "id": "t1" }],
+        "reminders": [{ "id": "r1", "taskId": "t1", "kind": "absolute", "at": "2026-11-16T07:00:00.000Z" }]
+      },
+      "expected": [
+        { "type": "reminder", "id": "r1", "taskId": "t1", "kind": "absolute", "at": "2026-11-16T07:00:00.000Z", "deleted": true }
+      ]
+    },
+    {
+      "name": "unbekannte id: leere Liste",
+      "input": { "id": "gibt-es-nicht", "tasks": [{ "id": "t1" }] },
+      "expected": []
+    },
+    {
+      "name": "schon geloescht: leere Liste",
+      "input": {
+        "id": "t1",
+        "tasks": [{ "id": "t1", "deleted": true }, { "id": "s1", "parentId": "t1" }]
+      },
+      "expected": []
+    },
+    {
+      "name": "leerer Datenbestand",
+      "input": { "id": "t1" },
+      "expected": []
+    }
+  ]
+}

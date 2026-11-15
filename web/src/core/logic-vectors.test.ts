@@ -30,7 +30,7 @@ for (const { source, files } of SOURCES) {
         it.each(file.cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
           if (!adapter) throw new Error(`keine Umsetzung für ${file.function}`);
           const expected = adapter.expected ? adapter.expected(c.expected) : c.expected;
-          expect(adapter.run(c.input)).toEqual(expected);
+          expect(adapter.run(c.input)).toStrictEqual(expected);
         });
       });
     }
