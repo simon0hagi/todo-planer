@@ -11,6 +11,8 @@ import { nextOccurrence } from '../recurrence';
 import { resolveSettings } from '../settings';
 import { localDate } from '../time';
 import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
+import { applySyncResponse, type ApplyState, type RecordStamp } from '../../sync/apply';
+import { parseSyncResponse, type ServerRecord } from '../../sync/protocol';
 import { fillRecord, fillTyped, snapshotFrom } from './fill';
 
 type Raw = Record<string, unknown>;
@@ -80,4 +82,18 @@ export const ADAPTERS: Record<string, Adapter> = {
     },
   },
   mergeRecord: { run: (i) => mergeRecord(i.stored ?? null, i.record as AppRecord) },
+  // sync-client.json: Umsetzung in web/src/sync (AP3). Die Antwort läuft durch dieselbe Prüfung
+  // wie im Betrieb; verglichen werden `cursor`, `epoch`, `restart` und `records`.
+  applySyncResponse: {
+    run: (i) => {
+      const response = parseSyncResponse(i.response);
+      if (!response.ok) throw new Error('Antwort im Testfall ist keine gültige sync-Antwort');
+      const { cursor, epoch, restart, records } = applySyncResponse(
+        i.state as ApplyState<ServerRecord>,
+        i.sent as RecordStamp[],
+        response,
+      );
+      return { cursor, epoch, restart, records };
+    },
+  },
 };
