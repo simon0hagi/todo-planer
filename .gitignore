@@ -22,3 +22,6 @@ build/
 *.log
 .DS_Store
 Thumbs.db
+
+# Worktrees der Subagents
+.claude/

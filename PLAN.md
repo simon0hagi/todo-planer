@@ -30,7 +30,7 @@ gewünscht), Kotlin Multiplatform für geteilte Logik (Werkzeugrisiko höher als
 
 - **E2 Web-Hosting:** statisch, z. B. GitHub Pages oder Cloudflare Pages – erst in Phase 4.
 - ~~E3 Git~~ – am 2026-11-15 freigegeben: lokales Repo, ein Commit pro abgenommenem Arbeitspaket
-  (durch den Orchestrator; Subagents committen nicht). Kein Push ohne ausdrücklichen Auftrag.
+  (Subagents committen auf ihrem eigenen Zweig, der Orchestrator führt nach Abnahme in `main` zusammen). Kein Push ohne ausdrücklichen Auftrag.
 
 ---
 
@@ -157,7 +157,7 @@ Ein einziger Aufruf per POST (Schlüssel im Rumpf, nie in der Adresse):
 - `sync` – sendet Stand-Nummer + eigene Änderungen, erhält alle Änderungen seit dieser Nummer + neue Nummer
 - `ping` – Verbindung und Schlüssel prüfen
 
-Speicher: eine Tabelle mit Spalten `art`, `id`, `nummer`, `gelöscht`, `json`. Der Server vergibt
+Speicher: eine Tabelle mit Spalten `id`, `type`, `nummer`, `updatedAt`, `deleted`, `json` (maßgeblich ist `json`). Der Server vergibt
 bei jeder Änderung eine fortlaufende Nummer (unter Sperre). Falscher Schlüssel → Ablehnung. Eine
 Sperre nach Fehlversuchen gibt es bewusst nicht (256-Bit-Schlüssel; eine Sperre würde nur
 ermöglichen, den Besitzer auszusperren). Verbindlich: `docs/SYNC.md`.

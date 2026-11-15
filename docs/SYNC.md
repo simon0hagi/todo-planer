@@ -64,7 +64,9 @@ Unter einer Sperre (nur ein Abgleich gleichzeitig):
 1. Schlüssel prüfen (Vergleich über SHA-256; in den Script-Eigenschaften liegt nur der Hash).
    Es gibt keine Sperre nach Fehlversuchen: Der Schlüssel hat 256 Bit Zufall, und eine Sperre
    würde nur ermöglichen, den Besitzer auszusperren.
-2. Anfrage prüfen: `changes` höchstens 200; je Datensatz `id` (1–64 Zeichen), `type`
+2. Anfrage prüfen: Rumpf höchstens 8 MiB (UTF-8, wird schon vor dem Schlüssel geprüft), Rumpf muss
+   ein JSON-Objekt sein (`[]`, `42`, `null` → `bad_request`); `deviceId` optional, sonst 1–128 Zeichen;
+   `updatedAt` streng im Format `JJJJ-MM-TTThh:mm:ss.sssZ`; `changes` höchstens 200; je Datensatz `id` (1–64 Zeichen), `type`
    (1–32 Buchstaben), `updatedAt` (Zeitpunkt), `deleted` (Wahrheitswert), JSON höchstens 32 KB.
    Ein ungültiger Datensatz macht die ganze Anfrage zu `bad_request`.
 3. Je eingehendem Datensatz:
@@ -78,6 +80,10 @@ Unter einer Sperre (nur ein Abgleich gleichzeitig):
    Datensätze oberhalb des neuen `cursor`.
 
 Die eigenen, gerade hochgeladenen Datensätze kommen in derselben Antwort zurück. Das ist gewollt.
+Wird derselbe Datensatz erneut gesendet (gleiches `updatedAt`), bekommt er wegen „≥“ eine neue
+Nummer; andere Geräte laden ihn dann noch einmal. Das ist harmlos.
+
+Die Apps teilen große Uploads so auf, dass ein Rumpf unter 8 MiB bleibt.
 
 `epoch` ist eine Zufallskennung, die bei der Einrichtung des Servers einmal erzeugt wird. Sie
 ändert sich nur, wenn der Datenbestand des Servers neu aufgesetzt wurde.
