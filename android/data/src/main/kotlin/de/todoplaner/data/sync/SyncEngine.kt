@@ -83,12 +83,14 @@ internal class SyncEngine(
             val response = when (val reply = parseSyncReply(text)) {
                 is SyncReply.Ok -> reply.response
                 is SyncReply.Failed -> return fail(reply.error)
-                // Keine Antwort nach Protokoll (z. B. eine Fehlerseite): wie ein Serverfehler.
+                // Kein JSON (Fehler- oder Anmeldeseite, falsche Adresse) zählt wie „nicht erreichbar“.
+                SyncReply.NotJson -> return fail(SyncErrorCode.NETWORK)
                 SyncReply.Malformed -> return fail(SyncErrorCode.SERVER)
             }
 
             // Schritte 3–6 in einer Transaktion; Schritt 7: weiter, solange etwas offen ist.
-            val outcome = store.applySync(sent, response, clock())
+            // Hat sich der Stand seit dem Senden geändert, wird die Antwort verworfen (null).
+            val outcome = store.applySync(sent, response, clock(), meta.cursor, meta.epoch) ?: return@repeat
             if (!outcome.restart && !response.more && outcome.pendingCount == 0) return SyncOutcome.Success
         }
         // Sollte nie erreicht werden; schützt vor einer Endlosschleife bei einem fehlerhaften Server.

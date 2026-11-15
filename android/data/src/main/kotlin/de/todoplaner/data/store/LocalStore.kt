@@ -164,10 +164,21 @@ internal class LocalStore(
      * Schritte 3–6 in einer Transaktion: Antwort über [applySyncResponse] auf die betroffenen
      * Datensätze anwenden und `cursor`/`epoch` merken. Bei Erfolg (kein Neustart) wird auch
      * [syncedAt] als letzter erfolgreicher Abgleich gemerkt und der letzte Fehler gelöscht.
+     *
+     * [sentCursor]/[sentEpoch] sind die Werte, mit denen die Anfrage gebaut wurde. Stimmen sie
+     * nicht mehr mit dem gemerkten Stand überein (neu gekoppelt, zurückgesetzt), passt die Antwort
+     * nicht mehr dazu: Sie wird verworfen und `null` geliefert.
      */
-    suspend fun applySync(sent: List<SentRecord>, response: SyncResponse, syncedAt: Instant): ApplyOutcome =
+    suspend fun applySync(
+        sent: List<SentRecord>,
+        response: SyncResponse,
+        syncedAt: Instant,
+        sentCursor: Long,
+        sentEpoch: String?,
+    ): ApplyOutcome? =
         mutex.withLock {
             loadLocked()
+            if (meta.cursor != sentCursor || meta.epoch != sentEpoch) return@withLock null
             val changed = ArrayList<RecordEntity>()
             var newMeta = meta
             var restart = false

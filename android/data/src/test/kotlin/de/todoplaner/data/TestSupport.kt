@@ -79,10 +79,15 @@ internal class RecordingTransport(private val delegate: SyncTransport) : SyncTra
     val bodies = CopyOnWriteArrayList<String>()
     val urls = CopyOnWriteArrayList<String>()
 
+    /** Läuft vor jedem Aufruf, der wirklich hinausgeht (z. B. um währenddessen lokal zu ändern). */
+    @Volatile
+    var beforeCall: suspend () -> Unit = {}
+
     override suspend fun post(url: String, body: String): String {
         if (!online) throw SyncTransportException(SyncErrorCode.NETWORK)
         bodies += body
         urls += url
+        beforeCall()
         return delegate.post(url, body)
     }
 

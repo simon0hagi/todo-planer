@@ -40,7 +40,10 @@ sealed interface SyncReply {
     /** `ok: false` mit einem Fehler aus der Tabelle in SYNC.md (unbekannte Werte → `SERVER`). */
     data class Failed(val error: SyncErrorCode) : SyncReply
 
-    /** Kein JSON oder nicht die erwartete Form (z. B. eine Fehlerseite). */
+    /** Kein JSON (z. B. eine Fehler- oder Anmeldeseite: falsche Adresse) → `NETWORK`. */
+    data object NotJson : SyncReply
+
+    /** JSON, aber nicht der erwartete Aufbau → `SERVER`. */
     data object Malformed : SyncReply
 }
 
@@ -48,6 +51,7 @@ sealed interface SyncReply {
 sealed interface PingReply {
     data class Ok(val epoch: String) : PingReply
     data class Failed(val error: SyncErrorCode) : PingReply
+    data object NotJson : PingReply
     data object Malformed : PingReply
 }
 
@@ -118,8 +122,13 @@ fun uploadBatchSize(
     return count
 }
 
-private fun parseObject(text: String): JsonObject? = try {
-    Json.parseToJsonElement(text) as? JsonObject
+/** JSON-Wert oder `null`, wenn [text] kein JSON ist. */
+private fun parseJsonOrNull(text: String): JsonElement? = try {
+    // Der Parser nimmt auch nackte Wörter (`abc`) an; die sind kein JSON.
+    Json.parseToJsonElement(text).takeUnless {
+        it is JsonPrimitive && it !is JsonNull && !it.isString &&
+            it.content != "true" && it.content != "false" && it.content.toDoubleOrNull() == null
+    }
 } catch (e: SerializationException) {
     null
 } catch (e: IllegalArgumentException) {
@@ -165,7 +174,7 @@ fun isStorableRecord(raw: JsonObject): Boolean {
 
 /** Prüft die Antwort auf `sync`. Wirft nie. Einträge in `changes`, die kein Datensatz sind, entfallen. */
 fun parseSyncReply(text: String): SyncReply {
-    val obj = parseObject(text) ?: return SyncReply.Malformed
+    val obj = (parseJsonOrNull(text) ?: return SyncReply.NotJson) as? JsonObject ?: return SyncReply.Malformed
     return when (obj["ok"].asBooleanOrNull()) {
         null -> SyncReply.Malformed
         false -> SyncReply.Failed(errorCode(obj["error"].asStringOrNull()))
@@ -188,7 +197,7 @@ fun parseSyncReply(text: String): SyncReply {
 
 /** Prüft die Antwort auf `ping`. Wirft nie. */
 fun parsePingReply(text: String): PingReply {
-    val obj = parseObject(text) ?: return PingReply.Malformed
+    val obj = (parseJsonOrNull(text) ?: return PingReply.NotJson) as? JsonObject ?: return PingReply.Malformed
     return when (obj["ok"].asBooleanOrNull()) {
         null -> PingReply.Malformed
         false -> PingReply.Failed(errorCode(obj["error"].asStringOrNull()))

@@ -17,7 +17,8 @@ fun interface SyncTransport {
 
 /**
  * Der Aufruf ist gescheitert. [code] ist `NETWORK` (nicht erreichbar, Zeitlimit, Adresse
- * unbrauchbar) oder `SERVER` (unerwartete HTTP-Antwort). Enthält bewusst keine Ursache und keinen
+ * unbrauchbar, HTTP 4xx) oder `SERVER` (HTTP 5xx, unbrauchbare Weiterleitung, Antwort zu groß).
+ * Enthält bewusst keine Ursache und keinen
  * Text der Laufzeit: Deren Meldungen nennen Adresse oder Rechnernamen.
  */
 class SyncTransportException(val code: SyncErrorCode) : Exception("sync request failed: $code")
@@ -93,6 +94,9 @@ class HttpSyncTransport(
                         current = next
                         post = false
                     }
+                    // 4xx: unter dieser Adresse gibt es den Dienst nicht (falsche Adresse).
+                    in 400..499 -> throw SyncTransportException(SyncErrorCode.NETWORK)
+                    // 5xx, 307/308 und alles Übrige
                     else -> throw SyncTransportException(SyncErrorCode.SERVER)
                 }
             } finally {

@@ -64,12 +64,12 @@ internal class SyncScheduler(
 
     fun onForeground() {
         synchronized(lock) {
-            if (tickerJob == null) {
-                tickerJob = scope.launch {
-                    while (true) {
-                        delay(timing.foregroundPeriodMs)
-                        if (synchronized(lock) { !stalled && retryJob == null }) start()
-                    }
+            // Schon im Vordergrund: doppelte Meldung, nichts zu tun.
+            if (tickerJob != null) return
+            tickerJob = scope.launch {
+                while (true) {
+                    delay(timing.foregroundPeriodMs)
+                    if (synchronized(lock) { !stalled && retryJob == null }) start()
                 }
             }
         }

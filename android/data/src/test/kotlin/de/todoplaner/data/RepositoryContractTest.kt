@@ -100,7 +100,7 @@ class RepositoryContractTest {
         device.graph.store.applySync(
             emptyList(),
             SyncResponse("e1", 1, false, listOf(serverTask("a", formatInstant(future)))),
-            T0,
+            T0, 0, null,
         )
         device.clock.now = T0
         device.repository.write(listOf(device.repository.snapshot.value.tasks.single().copy(title = "lokal")))
@@ -159,7 +159,7 @@ class RepositoryContractTest {
                "recurrence":{"freq":"weekly","interval":1,"weekdays":[1],"monthDay":null,"basis":"deadline","ausnahmen":["2026-12-24"]},
                "completedAt":null,"sortOrder":1024,"zukunft":7,"anhang":{"tief":[1,2,{"x":null}]}}""",
         )
-        device.graph.store.applySync(emptyList(), SyncResponse("e1", 1, false, listOf(fromServer)), T0)
+        device.graph.store.applySync(emptyList(), SyncResponse("e1", 1, false, listOf(fromServer)), T0, 0, null)
         assertEquals(fromServer, device.rawRecords().getValue("a"))
         assertFalse(row("a").dirty)
 
@@ -199,7 +199,7 @@ class RepositoryContractTest {
         device.graph.store.applySync(
             emptyList(),
             SyncResponse("e1", 3, false, listOf(unknownType, invalidTask, good)),
-            T0,
+            T0, 0, null,
         )
         assertEquals(setOf("x", "kaputt", "gut"), device.rawRecords().keys)
         assertEquals(unknownType, device.rawRecords().getValue("x"))
