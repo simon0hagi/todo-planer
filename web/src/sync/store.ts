@@ -204,7 +204,7 @@ export function createSyncedStore(options: SyncedStoreOptions = {}): SyncedStore
   let closed = false;
   let status: SyncStatus = { state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null };
 
-  /** `version`/`bad_request`: bis zu einem ausdrücklichen Anstoß oder Neustart nicht wiederholen. */
+  /** `version`/`bad_request`: bis zu einem ausdrücklichen Anstoß, einer neuen lokalen Änderung oder Neustart nicht wiederholen. */
   let sessionHalt = false;
   let failures = 0;
   let notBefore = 0;
@@ -486,6 +486,8 @@ export function createSyncedStore(options: SyncedStoreOptions = {}): SyncedStore
       });
       await reload(ids);
       announce(ids);
+      // Nach `version`/`bad_request` ist eine neue lokale Änderung Anlass für genau einen neuen Versuch.
+      sessionHalt = false;
       schedule(CHANGE_DELAY_MS);
     },
   };

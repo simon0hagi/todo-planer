@@ -81,6 +81,7 @@ describe('Kopplung', () => {
 
     // Diese Fälle werden gar nicht erst gesendet.
     expect(await d.store.sync.pair(s.url, '   ')).toEqual({ ok: false, error: 'auth' });
+    expect(await d.store.sync.pair(s.url, 'k'.repeat(513))).toEqual({ ok: false, error: 'auth' });
     expect(await d.store.sync.pair('keine adresse', TEST_KEY)).toEqual({ ok: false, error: 'network' });
     expect(await d.store.sync.pair('http://example.com/exec', TEST_KEY)).toEqual({ ok: false, error: 'network' });
     expect(await d.store.sync.pair('https://user:pw@example.com/', TEST_KEY)).toEqual({ ok: false, error: 'network' });
@@ -90,6 +91,15 @@ describe('Kopplung', () => {
     expect(status(d).state).toBe('unpaired');
     expect(await d.store.sync.getPairing()).toBeNull();
     expect(d.clock.pending()).toEqual([]);
+  });
+
+  it('sendet einen Schlüssel mit genau 512 Zeichen, einen längeren nicht', async () => {
+    const s = await server();
+    const d = device();
+    expect(await d.store.sync.pair(s.url, 'k'.repeat(512))).toEqual({ ok: false, error: 'auth' });
+    expect(d.requests).toHaveLength(1);
+    expect(await d.store.sync.pair(s.url, 'k'.repeat(513))).toEqual({ ok: false, error: 'auth' });
+    expect(d.requests).toHaveLength(1);
   });
 
   it('meldet einen nicht erreichbaren Server als network', async () => {
@@ -511,14 +521,25 @@ describe('Fehler', () => {
     await vi.waitFor(() => expect(status(d)).toMatchObject({ state: 'error', lastError: error, pendingCount: 1 }));
     await vi.waitFor(() => expect(d.clock.pending()).toEqual([]));
     const sent = d.requests.length;
-    await d.store.repository.write([makeTask('b')]);
+    // Weder der Takt noch das Sichtbarwerden lösen einen neuen Versuch aus.
     d.clock.advance(3_600_000);
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(d.requests).toHaveLength(sent);
 
+    // Eine neue lokale Änderung versucht es genau einmal, 2 s später (SYNC.md, Festlegungen).
+    await d.store.repository.write([makeTask('b')]);
+    expect(d.clock.pending()).toEqual([2_000]);
+    d.clock.advance(2_000);
+    await vi.waitFor(() => expect(d.requests).toHaveLength(sent + 1));
+    await vi.waitFor(() => expect(status(d)).toMatchObject({ state: 'error', lastError: error, pendingCount: 2 }));
+    await vi.waitFor(() => expect(d.clock.pending()).toEqual([]));
+    d.clock.advance(3_600_000);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(d.requests).toHaveLength(sent + 1);
+
     // Ausdrücklicher Anstoß versucht es genau einmal.
     await d.store.syncNow();
-    expect(d.requests).toHaveLength(sent + 1);
+    expect(d.requests).toHaveLength(sent + 2);
     expect(d.clock.pending()).toEqual([]);
 
     broken = false;
