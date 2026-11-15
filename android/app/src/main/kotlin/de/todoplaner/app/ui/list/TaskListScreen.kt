@@ -1,0 +1,569 @@
+package de.todoplaner.app.ui.list
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.todoplaner.app.R
+import de.todoplaner.app.domain.Limits
+import de.todoplaner.app.domain.SortMode
+import de.todoplaner.app.ui.LocalSnackbarHost
+import de.todoplaner.app.ui.SyncIndicator
+import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ConfirmDialog
+import de.todoplaner.app.ui.common.DeadlinePickerDialog
+import de.todoplaner.app.ui.common.LocalEditorOpener
+import de.todoplaner.app.ui.common.NameColorDialog
+import de.todoplaner.app.ui.common.appViewModel
+import de.todoplaner.app.ui.common.dateWords
+import de.todoplaner.app.ui.format.formatRelativeDate
+import de.todoplaner.app.ui.format.formatShortDate
+import de.todoplaner.app.ui.nav.EditorRoute
+import de.todoplaner.app.ui.theme.AppTheme
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/** Kopfzeile, Liste und „+“ für alle Aufgabenlisten. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TaskListScreen(
+    spec: ListSpec,
+    onBack: (() -> Unit)?,
+    onOpenSettings: () -> Unit,
+) {
+    val vm = appViewModel(key = "list-$spec") { ListViewModel(spec, it) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val editor = LocalEditorOpener.current
+
+    var deadlineFor by remember { mutableStateOf<TaskRowUi?>(null) }
+    var sectionDialog by remember { mutableStateOf<SectionDialog?>(null) }
+    var editProject by rememberSaveable { mutableStateOf(false) }
+    var editLabel by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteProject by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteLabel by rememberSaveable { mutableStateOf(false) }
+
+    val newTaskRoute: EditorRoute? = when (spec) {
+        ListSpec.Today -> EditorRoute(deadline = state.today.toString())
+        ListSpec.Inbox, is ListSpec.Upcoming -> EditorRoute()
+        is ListSpec.Project -> if (state.missing) null else EditorRoute(projectId = spec.projectId)
+        is ListSpec.Label -> if (state.missing) null else EditorRoute(labelId = spec.labelId)
+        ListSpec.Search -> null
+    }
+
+    val callbacks = RowCallbacks(
+        onOpen = { editor.open(EditorRoute(taskId = it)) },
+        onToggleComplete = vm::toggleComplete,
+        onPickDeadline = { deadlineFor = it },
+        onMove = vm::moveBy,
+        onDelete = vm::delete,
+        onToggleCollapsed = vm::toggleCollapsed,
+        onAddSubtask = { row -> editor.open(EditorRoute(parentId = row.id, nonce = System.nanoTime())) },
+    )
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { ListTitle(spec, state, vm::setQuery) },
+                navigationIcon = {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        }
+                    }
+                },
+                actions = {
+                    if (spec == ListSpec.Today || spec == ListSpec.Inbox) SyncIndicator(onClick = onOpenSettings)
+                    if (spec.supportsSorting && !state.missing) SortMenu(state.sortMode, vm::setSortMode)
+                    if (spec is ListSpec.Project && state.project != null) {
+                        ProjectMenu(
+                            archived = state.project?.archived == true,
+                            onAddSection = { sectionDialog = SectionDialog(null, "") },
+                            onEdit = { editProject = true },
+                            onArchive = { vm.setArchived(!(state.project?.archived ?: false)) },
+                            onDelete = {
+                                if (vm.projectHasContent()) confirmDeleteProject = true
+                                else { vm.deleteProject(); onBack?.invoke() }
+                            },
+                        )
+                    }
+                    if (spec is ListSpec.Label && state.label != null) {
+                        LabelMenu(onEdit = { editLabel = true }, onDelete = { confirmDeleteLabel = true })
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            if (newTaskRoute != null) {
+                FloatingActionButton(onClick = { editor.open(newTaskRoute.copy(nonce = System.nanoTime())) }) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_task))
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(LocalSnackbarHost.current) },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            if (state.missing) {
+                EmptyHint(stringResource(if (spec is ListSpec.Label) R.string.empty_label_missing else R.string.empty_project_missing))
+            } else {
+                TaskList(
+                    state = state,
+                    callbacks = callbacks,
+                    onDrop = vm::dropInGroup,
+                    onToggleCollapsed = vm::toggleCollapsed,
+                    onSectionAction = { header, action ->
+                        when (action) {
+                            SectionAction.ADD_TASK -> editor.open(
+                                EditorRoute(projectId = (spec as ListSpec.Project).projectId, sectionId = header.sectionId, nonce = System.nanoTime()),
+                            )
+                            SectionAction.RENAME -> sectionDialog = SectionDialog(header.sectionId, header.name.orEmpty())
+                            SectionAction.UP -> vm.moveSection(header.sectionId!!, -1)
+                            SectionAction.DOWN -> vm.moveSection(header.sectionId!!, 1)
+                            SectionAction.DELETE -> vm.deleteSection(header.sectionId!!)
+                        }
+                    },
+                    onAddSection = { sectionDialog = SectionDialog(null, "") },
+                )
+            }
+        }
+    }
+
+    deadlineFor?.let { row ->
+        DeadlinePickerDialog(
+            initialDate = row.deadlineDate,
+            initialTime = row.deadlineTime,
+            today = state.today,
+            weekStart = state.weekStart,
+            onConfirm = { date, time -> vm.setDeadline(row.id, date, time); deadlineFor = null },
+            onDismiss = { deadlineFor = null },
+        )
+    }
+
+    sectionDialog?.let { dialog ->
+        NameColorDialog(
+            title = stringResource(if (dialog.sectionId == null) R.string.section_new else R.string.section_rename),
+            initialName = dialog.name,
+            initialColor = null,
+            maxLength = Limits.SECTION_NAME,
+            confirmLabel = stringResource(R.string.action_save),
+            onConfirm = { name, _ ->
+                if (dialog.sectionId == null) vm.addSection(name) else vm.renameSection(dialog.sectionId, name)
+                sectionDialog = null
+            },
+            onDismiss = { sectionDialog = null },
+        )
+    }
+
+    val project = state.project
+    if (editProject && project != null) {
+        NameColorDialog(
+            title = stringResource(R.string.project_edit),
+            initialName = project.name,
+            initialColor = project.color,
+            maxLength = Limits.PROJECT_NAME,
+            confirmLabel = stringResource(R.string.action_save),
+            onConfirm = { name, color -> vm.renameProject(name, color); editProject = false },
+            onDismiss = { editProject = false },
+        )
+    }
+    if (confirmDeleteProject && project != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.project_delete_title),
+            text = stringResource(R.string.project_delete_text, project.name),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = { confirmDeleteProject = false; vm.deleteProject(); onBack?.invoke() },
+            onDismiss = { confirmDeleteProject = false },
+        )
+    }
+    val label = state.label
+    if (editLabel && label != null) {
+        NameColorDialog(
+            title = stringResource(R.string.label_edit),
+            initialName = label.name,
+            initialColor = label.color,
+            maxLength = Limits.LABEL_NAME,
+            confirmLabel = stringResource(R.string.action_save),
+            onConfirm = { name, color -> vm.updateLabel(name, color); editLabel = false },
+            onDismiss = { editLabel = false },
+        )
+    }
+    if (confirmDeleteLabel && label != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.label_delete_title),
+            text = stringResource(R.string.label_delete_text, label.name),
+            confirmLabel = stringResource(R.string.action_delete),
+            onConfirm = { confirmDeleteLabel = false; vm.deleteLabel(); onBack?.invoke() },
+            onDismiss = { confirmDeleteLabel = false },
+        )
+    }
+}
+
+private data class SectionDialog(val sectionId: String?, val name: String)
+
+enum class SectionAction { ADD_TASK, RENAME, UP, DOWN, DELETE }
+
+@Composable
+private fun ListTitle(spec: ListSpec, state: ListUiState, onQuery: (String) -> Unit) {
+    when (spec) {
+        ListSpec.Today -> Column {
+            Text(stringResource(R.string.nav_today), maxLines = 1)
+            Text(
+                formatShortDate(state.today, state.today),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.muted,
+            )
+        }
+        ListSpec.Inbox -> Text(stringResource(R.string.nav_inbox))
+        is ListSpec.Upcoming -> Text(stringResource(R.string.nav_upcoming))
+        is ListSpec.Project -> Row(verticalAlignment = Alignment.CenterVertically) {
+            state.project?.let {
+                ColorDot(it.color, size = 12.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                state.project?.name ?: stringResource(R.string.project),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (state.project?.archived == true) {
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.project_archived_tag), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
+            }
+        }
+        is ListSpec.Label -> Row(verticalAlignment = Alignment.CenterVertically) {
+            state.label?.let {
+                ColorDot(it.color, size = 12.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(state.label?.name ?: stringResource(R.string.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        ListSpec.Search -> {
+            val focus = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            TextField(
+                value = state.query,
+                onValueChange = onQuery,
+                placeholder = { Text(stringResource(R.string.search_hint)) },
+                singleLine = true,
+                trailingIcon = {
+                    if (state.query.isNotEmpty()) {
+                        IconButton(onClick = { onQuery("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_clear_search))
+                        }
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                ),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SortMenu(mode: SortMode, onSelect: (SortMode) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(R.string.sort_title))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            listOf(
+                SortMode.MANUAL to R.string.sort_manual,
+                SortMode.PRIORITY to R.string.sort_priority,
+                SortMode.DEADLINE to R.string.sort_deadline,
+            ).forEach { (value, label) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { RadioButton(selected = mode == value, onClick = null) },
+                    onClick = { onSelect(value); open = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProjectMenu(archived: Boolean, onAddSection: () -> Unit, onEdit: () -> Unit, onArchive: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_project_menu))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.section_new)) }, onClick = { open = false; onAddSection() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.project_edit)) }, onClick = { open = false; onEdit() })
+            DropdownMenuItem(
+                text = { Text(stringResource(if (archived) R.string.action_unarchive else R.string.action_archive)) },
+                onClick = { open = false; onArchive() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; onDelete() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LabelMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_label_menu))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.label_edit)) }, onClick = { open = false; onEdit() })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; onDelete() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun TaskList(
+    state: ListUiState,
+    callbacks: RowCallbacks,
+    onDrop: (String, List<String>) -> Unit,
+    onToggleCollapsed: (String) -> Unit,
+    onSectionAction: (ListItem.Header, SectionAction) -> Unit,
+    onAddSection: () -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val drag = rememberDragReorderState(listState, onDrop)
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(state.items) { drag.reset() }
+    val items = drag.items ?: state.items
+    val canDrag = state.spec.supportsManualOrder && state.sortMode == SortMode.MANUAL
+    val currentItems by rememberUpdatedState(state.items)
+
+    LazyColumn(
+        state = listState,
+        contentPadding = PaddingValues(bottom = 96.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (canDrag) {
+                    Modifier.pointerInput(state.spec) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { offset ->
+                                if (drag.start(offset.y, currentItems)) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDrag = { change, amount ->
+                                if (drag.draggingKey != null) {
+                                    change.consume()
+                                    drag.drag(amount.y)
+                                }
+                            },
+                            onDragEnd = drag::end,
+                            onDragCancel = drag::cancel,
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        if (state.isEmpty) {
+            item(key = "empty") { EmptyHint(emptyText(state)) }
+        }
+        items(items, key = { it.key }, contentType = { it::class }) { item ->
+            when (item) {
+                is ListItem.Header -> HeaderRow(item, state.today, onToggleCollapsed, onSectionAction)
+                is ListItem.Row -> {
+                    val dragging = item.key == drag.draggingKey
+                    TaskRow(
+                        row = item.task,
+                        today = state.today,
+                        callbacks = callbacks,
+                        modifier = if (dragging) {
+                            Modifier
+                                .zIndex(1f)
+                                .graphicsLayer {
+                                    translationY = drag.translation
+                                    shadowElevation = 8.dp.toPx()
+                                }
+                        } else {
+                            Modifier.animateItem()
+                        },
+                    )
+                }
+                ListItem.AddSection -> TextButton(
+                    onClick = onAddSection,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp).heightIn(min = 48.dp),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.section_new))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun emptyText(state: ListUiState): String = when (val spec = state.spec) {
+    ListSpec.Today -> stringResource(R.string.empty_today)
+    ListSpec.Inbox -> stringResource(R.string.empty_inbox)
+    is ListSpec.Upcoming -> stringResource(R.string.empty_upcoming, spec.days)
+    is ListSpec.Project -> stringResource(R.string.empty_project)
+    is ListSpec.Label -> stringResource(R.string.empty_label)
+    ListSpec.Search -> stringResource(if (state.query.isBlank()) R.string.empty_search_start else R.string.empty_search)
+}
+
+@Composable
+fun EmptyHint(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = AppTheme.colors.muted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
+    )
+}
+
+@Composable
+private fun HeaderRow(
+    header: ListItem.Header,
+    today: LocalDate,
+    onToggleCollapsed: (String) -> Unit,
+    onSectionAction: (ListItem.Header, SectionAction) -> Unit,
+) {
+    val words = dateWords()
+    val title = when (header.kind) {
+        HeaderKind.OVERDUE -> stringResource(R.string.header_overdue)
+        HeaderKind.TODAY -> stringResource(R.string.date_today) + " · " + formatShortDate(today, today)
+        HeaderKind.DAY -> {
+            val date = header.date!!
+            val days = ChronoUnit.DAYS.between(today, date)
+            if (days in 0..6) formatRelativeDate(date, today, words) + " · " + formatShortDate(date, today)
+            else formatShortDate(date, today)
+        }
+        HeaderKind.SECTION -> header.name.orEmpty()
+    }
+    val color = when (header.kind) {
+        HeaderKind.OVERDUE -> AppTheme.colors.overdue
+        else -> MaterialTheme.colorScheme.onBackground
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .then(
+                if (header.kind == HeaderKind.SECTION) Modifier.clickable { onToggleCollapsed("s:${header.sectionId}") } else Modifier,
+            )
+            .padding(start = 16.dp, top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = color,
+            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (header.count > 0 || header.kind == HeaderKind.SECTION) {
+            Text(header.count.toString(), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
+        }
+        Spacer(Modifier.weight(1f))
+        if (header.kind == HeaderKind.SECTION) {
+            Icon(
+                if (header.collapsed) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
+                contentDescription = stringResource(if (header.collapsed) R.string.action_expand else R.string.action_collapse),
+            )
+            SectionMenu(header, onSectionAction)
+        }
+    }
+}
+
+@Composable
+private fun SectionMenu(header: ListItem.Header, onAction: (ListItem.Header, SectionAction) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_section_menu, header.name.orEmpty()))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.action_new_task)) }, onClick = { open = false; onAction(header, SectionAction.ADD_TASK) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.section_rename)) }, onClick = { open = false; onAction(header, SectionAction.RENAME) })
+            if (header.canMoveUp) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.action_move_up)) }, onClick = { open = false; onAction(header, SectionAction.UP) })
+            }
+            if (header.canMoveDown) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.action_move_down)) }, onClick = { open = false; onAction(header, SectionAction.DOWN) })
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; onAction(header, SectionAction.DELETE) },
+            )
+        }
+    }
+}

@@ -1,0 +1,134 @@
+package de.todoplaner.app.ui.list
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.todoplaner.app.AppContainer
+import de.todoplaner.app.domain.SortMode
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * Eine Aufgabenliste (Heute, Eingang, Demnächst, Projekt, Label, Suche). Der Zustand wird bei
+ * jeder Datenänderung und nach Mitternacht aus `Repository.snapshot` und der Logik neu berechnet.
+ */
+class ListViewModel(
+    val spec: ListSpec,
+    private val container: AppContainer,
+) : ViewModel() {
+
+    private val sortMode = MutableStateFlow(SortMode.MANUAL)
+    private val collapsed = MutableStateFlow<Set<String>>(emptySet())
+    private val query = MutableStateFlow("")
+
+    private fun build(
+        data: de.todoplaner.core.model.DataSnapshot,
+        today: LocalDate,
+        sort: SortMode,
+        closed: Set<String>,
+        q: String,
+    ) = buildListState(spec, data, today, container.clock.zone(), container.clock.now(), sort, closed, q)
+
+    val state: StateFlow<ListUiState> =
+        combine(container.repository.snapshot, container.clock.today, sortMode, collapsed, query, ::build)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                build(container.repository.snapshot.value, container.clock.today.value, sortMode.value, collapsed.value, query.value),
+            )
+
+    fun setQuery(text: String) {
+        query.value = text
+    }
+
+    fun setSortMode(mode: SortMode) {
+        sortMode.value = mode
+    }
+
+    /** Klappt Unteraufgaben (Schlüssel = Aufgaben-id) oder einen Abschnitt (`s:<id>`) auf/zu. */
+    fun toggleCollapsed(key: String) {
+        collapsed.update { if (key in it) it - key else it + key }
+    }
+
+    fun toggleComplete(taskId: String) {
+        viewModelScope.launch { container.taskActions.toggleComplete(taskId) }
+    }
+
+    fun setDeadline(taskId: String, date: LocalDate?, time: LocalTime?) {
+        viewModelScope.launch { container.taskActions.setDeadline(taskId, date, time) }
+    }
+
+    fun delete(taskId: String) {
+        viewModelScope.launch { container.taskActions.delete(taskId) }
+    }
+
+    fun moveBy(taskId: String, delta: Int) {
+        viewModelScope.launch { container.taskActions.moveBy(taskId, delta) }
+    }
+
+    /** Nach dem Ziehen: [orderedIds] ist die neue Reihenfolge der Gruppe, wie angezeigt. */
+    fun dropInGroup(taskId: String, orderedIds: List<String>) {
+        val target = orderedIds.indexOf(taskId)
+        if (target < 0) return
+        val current = state.value.items.filterIsInstance<ListItem.Row>()
+            .map { it.task }
+            .filter { row -> row.id in orderedIds }
+            .map { it.id }
+        viewModelScope.launch { container.taskActions.moveTo(taskId, current, target) }
+    }
+
+    // Projekt- und Abschnittsaktionen der Projektansicht
+
+    fun renameProject(name: String, color: String) {
+        val id = (spec as? ListSpec.Project)?.projectId ?: return
+        viewModelScope.launch { container.catalogActions.updateProject(id, name, color) }
+    }
+
+    fun setArchived(archived: Boolean) {
+        val id = (spec as? ListSpec.Project)?.projectId ?: return
+        viewModelScope.launch { container.catalogActions.setArchived(id, archived) }
+    }
+
+    fun projectHasContent(): Boolean {
+        val id = (spec as? ListSpec.Project)?.projectId ?: return false
+        return container.catalogActions.projectHasContent(id)
+    }
+
+    fun deleteProject() {
+        val id = (spec as? ListSpec.Project)?.projectId ?: return
+        container.appScope.launch { container.catalogActions.deleteProject(id) }
+    }
+
+    fun addSection(name: String) {
+        val id = (spec as? ListSpec.Project)?.projectId ?: return
+        viewModelScope.launch { container.catalogActions.createSection(id, name) }
+    }
+
+    fun renameSection(sectionId: String, name: String) {
+        viewModelScope.launch { container.catalogActions.renameSection(sectionId, name) }
+    }
+
+    fun moveSection(sectionId: String, delta: Int) {
+        viewModelScope.launch { container.catalogActions.moveSection(sectionId, delta) }
+    }
+
+    fun deleteSection(sectionId: String) {
+        viewModelScope.launch { container.catalogActions.deleteSection(sectionId) }
+    }
+
+    fun updateLabel(name: String, color: String) {
+        val id = (spec as? ListSpec.Label)?.labelId ?: return
+        viewModelScope.launch { container.catalogActions.updateLabel(id, name, color) }
+    }
+
+    fun deleteLabel() {
+        val id = (spec as? ListSpec.Label)?.labelId ?: return
+        container.appScope.launch { container.catalogActions.deleteLabel(id) }
+    }
+}

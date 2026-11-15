@@ -1,0 +1,326 @@
+package de.todoplaner.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import de.todoplaner.app.AppContainer
+import de.todoplaner.app.R
+import de.todoplaner.app.domain.UndoKind
+import de.todoplaner.app.ui.common.EditorOpener
+import de.todoplaner.app.ui.common.LocalAppContainer
+import de.todoplaner.app.ui.common.LocalEditorOpener
+import de.todoplaner.app.ui.editor.EditorScreen
+import de.todoplaner.app.ui.list.EmptyHint
+import de.todoplaner.app.ui.list.ListSpec
+import de.todoplaner.app.ui.list.TaskListScreen
+import de.todoplaner.app.ui.manage.LabelsScreen
+import de.todoplaner.app.ui.manage.ProjectsScreen
+import de.todoplaner.app.ui.more.MoreScreen
+import de.todoplaner.app.ui.nav.EditorRoute
+import de.todoplaner.app.ui.nav.InboxRoute
+import de.todoplaner.app.ui.nav.LabelRoute
+import de.todoplaner.app.ui.nav.LabelsRoute
+import de.todoplaner.app.ui.nav.MoreRoute
+import de.todoplaner.app.ui.nav.PlannerRoute
+import de.todoplaner.app.ui.nav.ProjectRoute
+import de.todoplaner.app.ui.nav.ProjectsRoute
+import de.todoplaner.app.ui.nav.SearchRoute
+import de.todoplaner.app.ui.nav.SettingsRoute
+import de.todoplaner.app.ui.nav.TodayRoute
+import de.todoplaner.app.ui.nav.UpcomingRoute
+import de.todoplaner.app.ui.theme.AppTheme
+import de.todoplaner.core.repo.SyncErrorCode
+import de.todoplaner.core.repo.SyncState
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.ZoneId
+import kotlin.reflect.KClass
+
+/** Eine gemeinsame Leiste für „… · Rückgängig“; jede Seite zeigt sie in ihrem eigenen Scaffold. */
+val LocalSnackbarHost = staticCompositionLocalOf { SnackbarHostState() }
+
+/** Zeitzone des Geräts für die Anzeige. */
+val LocalAppZone = staticCompositionLocalOf<ZoneId> { ZoneId.systemDefault() }
+
+/** Ab dieser Breite: Navigationsleiste links. */
+private const val RAIL_MIN_WIDTH_DP = 600
+
+/** Ab dieser Breite: Liste und Editor nebeneinander. */
+private const val TWO_PANE_MIN_WIDTH_DP = 840
+
+private data class TopLevel(val route: Any, val routeClass: KClass<*>, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
+
+private val TOP_LEVEL = listOf(
+    TopLevel(TodayRoute, TodayRoute::class, R.string.nav_today, Icons.Outlined.Today, Icons.Filled.Today),
+    TopLevel(InboxRoute, InboxRoute::class, R.string.nav_inbox, Icons.Outlined.Inbox, Icons.Filled.Inbox),
+    TopLevel(PlannerRoute, PlannerRoute::class, R.string.nav_planner, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
+    TopLevel(MoreRoute, MoreRoute::class, R.string.nav_more, Icons.Outlined.Menu, Icons.Filled.Menu),
+)
+
+private val editorRouteSaver = Saver<EditorRoute?, String>(
+    save = { it?.encode() ?: "" },
+    restore = { if (it.isEmpty()) null else EditorRoute.decode(it) },
+)
+
+@Composable
+fun AppRoot(container: AppContainer) {
+    val navController = rememberNavController()
+    val snackbar = remember { SnackbarHostState() }
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    val useRail = widthDp >= RAIL_MIN_WIDTH_DP
+    val twoPane = widthDp >= TWO_PANE_MIN_WIDTH_DP
+    var paneEditor by rememberSaveable(stateSaver = editorRouteSaver) { mutableStateOf<EditorRoute?>(null) }
+    val zone = remember(container.clock.today.collectAsStateWithLifecycle().value) { container.clock.zone() }
+
+    val opener = remember(twoPane) {
+        EditorOpener { route ->
+            if (twoPane) paneEditor = route else navController.navigate(route)
+        }
+    }
+
+    UndoSnackbarEffect(container, snackbar)
+
+    CompositionLocalProvider(
+        LocalAppContainer provides container,
+        LocalSnackbarHost provides snackbar,
+        LocalEditorOpener provides opener,
+        LocalAppZone provides zone,
+    ) {
+        val backStack by navController.currentBackStackEntryAsState()
+        // Im Editor bleibt der Bereich markiert, aus dem er geöffnet wurde.
+        val destination = backStack?.destination?.let { current ->
+            if (current.hasRoute(EditorRoute::class)) navController.previousBackStackEntry?.destination else current
+        }
+        fun isSelected(item: TopLevel): Boolean {
+            val d = destination ?: return false
+            if (d.hasRoute(item.routeClass)) return true
+            // Unterseiten von „Mehr“: alles, was kein Hauptbereich ist
+            return item.route == MoreRoute && TOP_LEVEL.none { d.hasRoute(it.routeClass) }
+        }
+        val navigateTop: (TopLevel) -> Unit = { item ->
+            navController.navigate(item.route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+
+        if (useRail) {
+            Row(Modifier.fillMaxSize()) {
+                NavigationRail {
+                    TOP_LEVEL.forEach { item ->
+                        val selected = isSelected(item)
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = { navigateTop(item) },
+                            icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
+                            label = { Text(stringResource(item.label)) },
+                        )
+                    }
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    AppNavHost(navController, Modifier.fillMaxSize())
+                }
+                val editor = paneEditor
+                if (twoPane && editor != null) {
+                    BackHandler { paneEditor = null }
+                    VerticalDivider(color = AppTheme.colors.divider)
+                    Box(Modifier.width((widthDp * 0.42f).coerceIn(360f, 560f).dp).fillMaxHeight()) {
+                        EditorScreen(route = editor, onClose = { paneEditor = null })
+                    }
+                }
+            }
+        } else {
+            Scaffold(
+                contentWindowInsets = WindowInsets(0),
+                bottomBar = {
+                    NavigationBar {
+                        TOP_LEVEL.forEach { item ->
+                            val selected = isSelected(item)
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateTop(item) },
+                                icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
+                                label = { Text(stringResource(item.label)) },
+                            )
+                        }
+                    }
+                },
+            ) { padding ->
+                AppNavHost(navController, Modifier.padding(padding).consumeWindowInsets(padding))
+            }
+        }
+        // Wechsel vom Tablet- ins Handy-Format mit offenem Editor: als eigene Seite weiterzeigen.
+        LaunchedEffect(twoPane) {
+            val editor = paneEditor
+            if (!twoPane && editor != null) {
+                paneEditor = null
+                navController.navigate(editor)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
+    val back: () -> Unit = { navController.popBackStack() }
+    val toSettings: () -> Unit = { navController.navigate(SettingsRoute) { launchSingleTop = true } }
+    NavHost(navController = navController, startDestination = TodayRoute, modifier = modifier) {
+        composable<TodayRoute> { TaskListScreen(ListSpec.Today, onBack = null, onOpenSettings = toSettings) }
+        composable<InboxRoute> { TaskListScreen(ListSpec.Inbox, onBack = null, onOpenSettings = toSettings) }
+        composable<PlannerRoute> { PlannerPlaceholder() }
+        composable<MoreRoute> {
+            MoreScreen(
+                onUpcoming = { navController.navigate(UpcomingRoute) },
+                onSearch = { navController.navigate(SearchRoute) },
+                onProject = { navController.navigate(ProjectRoute(it)) },
+                onManageProjects = { navController.navigate(ProjectsRoute) },
+                onLabel = { navController.navigate(LabelRoute(it)) },
+                onManageLabels = { navController.navigate(LabelsRoute) },
+                onSettings = toSettings,
+            )
+        }
+        composable<UpcomingRoute> { TaskListScreen(ListSpec.Upcoming(), onBack = back, onOpenSettings = toSettings) }
+        composable<SearchRoute> { TaskListScreen(ListSpec.Search, onBack = back, onOpenSettings = toSettings) }
+        composable<ProjectRoute> { entry ->
+            TaskListScreen(ListSpec.Project(entry.toRoute<ProjectRoute>().id), onBack = back, onOpenSettings = toSettings)
+        }
+        composable<LabelRoute> { entry ->
+            TaskListScreen(ListSpec.Label(entry.toRoute<LabelRoute>().id), onBack = back, onOpenSettings = toSettings)
+        }
+        composable<ProjectsRoute> { ProjectsScreen(onBack = back, onOpenProject = { navController.navigate(ProjectRoute(it)) }) }
+        composable<LabelsRoute> { LabelsScreen(onBack = back, onOpenLabel = { navController.navigate(LabelRoute(it)) }) }
+        composable<SettingsRoute> { de.todoplaner.app.ui.settings.SettingsScreen(onBack = back) }
+        composable<EditorRoute> { entry -> EditorScreen(route = entry.toRoute(), onClose = back) }
+    }
+}
+
+/** Zeigt „Erledigt · Rückgängig“ usw. für 5 s; eine neue Aktion ersetzt die alte Leiste. */
+@Composable
+private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostState) {
+    val messages = mapOf(
+        UndoKind.COMPLETED to stringResource(R.string.undo_completed),
+        UndoKind.REOPENED to stringResource(R.string.undo_reopened),
+        UndoKind.TASK_DELETED to stringResource(R.string.undo_task_deleted),
+        UndoKind.PROJECT_DELETED to stringResource(R.string.undo_project_deleted),
+        UndoKind.SECTION_DELETED to stringResource(R.string.undo_section_deleted),
+        UndoKind.LABEL_DELETED to stringResource(R.string.undo_label_deleted),
+    )
+    val action = stringResource(R.string.action_undo)
+    LaunchedEffect(container) {
+        container.undo.events.collectLatest { event ->
+            val result = withTimeoutOrNull(5_000) {
+                snackbar.showSnackbar(
+                    message = messages.getValue(event.kind),
+                    actionLabel = action,
+                    duration = androidx.compose.material3.SnackbarDuration.Indefinite,
+                )
+            }
+            if (result == SnackbarResult.ActionPerformed) {
+                container.appScope.launch { container.undo.undo(event) }
+            }
+        }
+    }
+}
+
+/** Unauffälliges Sync-Symbol; Tippen öffnet die Einstellungen. */
+@Composable
+fun SyncIndicator(onClick: () -> Unit) {
+    val container = LocalAppContainer.current
+    val status by container.syncControl.status.collectAsStateWithLifecycle()
+    val (icon, description) = when (status.state) {
+        SyncState.UNPAIRED -> Icons.Outlined.CloudOff to stringResource(R.string.sync_state_unpaired)
+        SyncState.IDLE -> Icons.Outlined.CloudDone to stringResource(R.string.sync_state_idle)
+        SyncState.SYNCING -> Icons.Outlined.CloudSync to stringResource(R.string.sync_state_syncing)
+        SyncState.ERROR -> Icons.Outlined.Cloud to stringResource(R.string.sync_state_error)
+    }
+    IconButton(onClick = onClick) {
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = if (status.state == SyncState.ERROR) AppTheme.colors.overdue else AppTheme.colors.muted,
+        )
+    }
+}
+
+@Composable
+fun syncErrorText(error: SyncErrorCode?): String = when (error) {
+    SyncErrorCode.NETWORK -> stringResource(R.string.sync_error_network)
+    SyncErrorCode.AUTH -> stringResource(R.string.sync_error_auth)
+    SyncErrorCode.VERSION -> stringResource(R.string.sync_error_version)
+    SyncErrorCode.BAD_REQUEST -> stringResource(R.string.sync_error_bad_request)
+    SyncErrorCode.BUSY -> stringResource(R.string.sync_error_busy)
+    SyncErrorCode.SERVER -> stringResource(R.string.sync_error_server)
+    null -> stringResource(R.string.sync_state_error)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlannerPlaceholder() {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_planner)) }) },
+        snackbarHost = { SnackbarHost(LocalSnackbarHost.current) },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            EmptyHint(stringResource(R.string.planner_placeholder))
+        }
+    }
+}

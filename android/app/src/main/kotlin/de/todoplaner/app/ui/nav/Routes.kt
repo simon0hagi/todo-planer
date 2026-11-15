@@ -1,0 +1,39 @@
+package de.todoplaner.app.ui.nav
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+@Serializable data object TodayRoute
+@Serializable data object InboxRoute
+@Serializable data object PlannerRoute
+@Serializable data object MoreRoute
+@Serializable data object UpcomingRoute
+@Serializable data object SearchRoute
+@Serializable data object SettingsRoute
+@Serializable data object ProjectsRoute
+@Serializable data object LabelsRoute
+@Serializable data class ProjectRoute(val id: String)
+@Serializable data class LabelRoute(val id: String)
+
+/**
+ * Editor für eine bestehende ([taskId]) oder neue Aufgabe mit Vorbelegung aus der Ansicht.
+ * [deadline] im Format `JJJJ-MM-TT`.
+ */
+@Serializable
+data class EditorRoute(
+    val taskId: String? = null,
+    val projectId: String? = null,
+    val sectionId: String? = null,
+    val parentId: String? = null,
+    val labelId: String? = null,
+    val deadline: String? = null,
+    /** Unterscheidet mehrfaches Öffnen mit denselben Angaben (eigenes ViewModel je Öffnen). */
+    val nonce: Long = 0,
+) {
+    /** Schlüssel für das ViewModel; eine neue Aufgabe bekommt bei jedem Öffnen eine eigene Nummer. */
+    fun encode(): String = Json.encodeToString(serializer(), this)
+
+    companion object {
+        fun decode(text: String): EditorRoute? = runCatching { Json.decodeFromString(serializer(), text) }.getOrNull()
+    }
+}
