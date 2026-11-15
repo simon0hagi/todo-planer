@@ -22,8 +22,8 @@ fun localDate(instant: Instant, zone: ZoneId): LocalDate = instant.atZone(zone).
 /**
  * Wirksame Einstellungen: fehlender Datensatz oder fehlendes Feld → Vorgabe aus DATENMODELL.md.
  *
- * Annahmen (im Vertrag nicht geregelt): Ein gelöschter Datensatz zählt wie ein fehlender.
- * Werte außerhalb des erlaubten Bereichs (nur durch schemawidrige Daten möglich) → Vorgabe.
+ * LOGIK.md Abschnitt 9: Ein gelöschter Datensatz zählt wie ein fehlender. Werte außerhalb des
+ * erlaubten Bereichs (nur durch schemawidrige Daten möglich) → Vorgabe.
  */
 fun resolveSettings(settings: Settings?): SettingsValues {
     val defaults = SettingsValues()

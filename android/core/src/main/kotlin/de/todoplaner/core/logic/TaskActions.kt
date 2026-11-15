@@ -25,7 +25,7 @@ import java.time.ZoneId
  *   der bisherigen Deadline und der id aus [newId].
  * - Ist [task] eine Unteraufgabe (`parentId` gesetzt), betrifft es nur sie selbst.
  *
- * Annahmen (im Vertrag nicht geregelt):
+ * Festlegungen aus LOGIK.md Abschnitt 9:
  * - Ist [task] nicht offen (gelöscht oder schon erledigt), ändert sich nichts → leere Liste.
  * - Eine Wiederholung ohne `deadlineDate` (schemawidrig) wird wie „ohne Wiederholung“ behandelt.
  * - Aus [subtasks] zählen nur nicht gelöschte Aufgaben mit `parentId == task.id`; unverändert

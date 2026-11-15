@@ -1,7 +1,7 @@
 {
-  "area": "mutations",
+  "area": "tasks",
   "function": "completeTask",
-  "description": "Vorschlag AP2. Eingabe: task (verkuerzte Aufgabe), subtasks (Liste verkuerzter Aufgaben, darf fremde/geloeschte enthalten; beruecksichtigt werden nur nicht geloeschte mit parentId = task.id), now, zone. Der Erzeuger fuer neue ids liefert nacheinander n1, n2, ... Ergebnis: Liste der geaenderten Datensaetze in neuer Fassung, sortiert nach type, dann id (Codeeinheiten). Erwartete Datensaetze sind verkuerzt wie die Eingabe (mit type-Feld) und werden mit denselben Vorgaben aufgefuellt; fehlende createdAt/updatedAt = 2026-01-01T00:00:00.000Z. updatedAt wird nicht veraendert; der neue completion-Datensatz hat createdAt = updatedAt = now.",
+  "description": "Eingabe: task (verkuerzte Aufgabe), subtasks (verkuerzte Unteraufgaben), now (Zeitpunkt), zone, newIds (ids, die der Erzeuger fuer neue Datensaetze nacheinander liefert). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIK.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Der neue completion-Datensatz hat createdAt = updatedAt = now. Schon erledigte oder geloeschte Aufgabe: leere Liste; unveraenderte und geloeschte Unteraufgaben werden nicht geliefert.",
   "cases": [
     {
       "name": "einmalig: Aufgabe und offene Unteraufgaben werden erledigt",
@@ -14,11 +14,17 @@
           { "id": "s4", "parentId": "anders" }
         ],
         "now": "2026-11-15T10:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": []
       },
       "expected": [
         { "type": "task", "id": "s1", "parentId": "t1", "completedAt": "2026-11-15T10:00:00.000Z" },
-        { "type": "task", "id": "t1", "deadlineDate": "2026-11-15", "completedAt": "2026-11-15T10:00:00.000Z" }
+        {
+          "type": "task",
+          "id": "t1",
+          "deadlineDate": "2026-11-15",
+          "completedAt": "2026-11-15T10:00:00.000Z"
+        }
       ]
     },
     {
@@ -27,7 +33,8 @@
         "task": { "id": "t1", "completedAt": "2026-11-14T08:00:00.000Z" },
         "subtasks": [{ "id": "s1", "parentId": "t1" }],
         "now": "2026-11-15T10:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": []
       },
       "expected": []
     },
@@ -37,7 +44,8 @@
         "task": { "id": "s1", "parentId": "t1" },
         "subtasks": [{ "id": "s2", "parentId": "s1" }],
         "now": "2026-11-15T10:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": []
       },
       "expected": [{ "type": "task", "id": "s1", "parentId": "t1", "completedAt": "2026-11-15T10:00:00.000Z" }]
     },
@@ -56,7 +64,8 @@
           { "id": "s3", "parentId": "t1", "completedAt": "2026-11-10T07:00:00.000Z", "deleted": true }
         ],
         "now": "2026-11-15T10:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": ["n1"]
       },
       "expected": [
         {
@@ -88,7 +97,8 @@
         },
         "subtasks": [],
         "now": "2026-11-15T23:30:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": ["n1"]
       },
       "expected": [
         {
@@ -118,7 +128,8 @@
         },
         "subtasks": [],
         "now": "2026-11-16T03:00:00.000Z",
-        "zone": "America/New_York"
+        "zone": "America/New_York",
+        "newIds": ["n1"]
       },
       "expected": [
         {
@@ -148,7 +159,8 @@
         },
         "subtasks": [],
         "now": "2027-01-31T12:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": ["n1"]
       },
       "expected": [
         {
@@ -178,7 +190,8 @@
         },
         "subtasks": [],
         "now": "2028-02-29T12:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": ["n1"]
       },
       "expected": [
         {
@@ -208,7 +221,8 @@
         },
         "subtasks": [],
         "now": "2026-10-25T00:30:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": ["n1"]
       },
       "expected": [
         {
@@ -237,7 +251,8 @@
         },
         "subtasks": [],
         "now": "2026-11-15T10:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": []
       },
       "expected": [
         {
@@ -254,7 +269,8 @@
         "task": { "id": "t1", "createdAt": "2026-11-01T00:00:00.000Z", "updatedAt": "2026-11-14T09:00:00.000Z" },
         "subtasks": [],
         "now": "2026-11-15T10:00:00.000Z",
-        "zone": "Europe/Berlin"
+        "zone": "Europe/Berlin",
+        "newIds": []
       },
       "expected": [
         {
@@ -265,6 +281,203 @@
           "completedAt": "2026-11-15T10:00:00.000Z"
         }
       ]
+    },
+    {
+      "name": "ohne Wiederholung: Aufgabe und offene Unteraufgaben werden erledigt",
+      "input": {
+        "task": { "id": "t1", "deadlineDate": "2026-11-15" },
+        "subtasks": [
+          { "id": "s1", "parentId": "t1" },
+          { "id": "s2", "parentId": "t1", "completedAt": "2026-11-14T08:00:00.000Z" },
+          { "id": "s3", "parentId": "t1", "deleted": true }
+        ],
+        "now": "2026-11-15T10:00:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": []
+      },
+      "expected": [
+        { "type": "task", "id": "s1", "parentId": "t1", "completedAt": "2026-11-15T10:00:00.000Z" },
+        {
+          "type": "task",
+          "id": "t1",
+          "deadlineDate": "2026-11-15",
+          "completedAt": "2026-11-15T10:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "name": "ohne Wiederholung und ohne Deadline",
+      "input": {
+        "task": { "id": "t1", "priority": 1 },
+        "subtasks": [],
+        "now": "2026-11-15T10:00:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": []
+      },
+      "expected": [{ "type": "task", "id": "t1", "priority": 1, "completedAt": "2026-11-15T10:00:00.000Z" }]
+    },
+    {
+      "name": "mit Wiederholung: neue Deadline, Uhrzeit bleibt, Unteraufgaben wieder offen, Verlaufseintrag",
+      "input": {
+        "task": {
+          "id": "t1",
+          "deadlineDate": "2026-11-10",
+          "deadlineTime": "08:00",
+          "recurrence": { "freq": "daily", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }
+        },
+        "subtasks": [
+          { "id": "s1", "parentId": "t1", "completedAt": "2026-11-14T08:00:00.000Z" },
+          { "id": "s2", "parentId": "t1" }
+        ],
+        "now": "2026-11-15T10:00:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": ["c1"]
+      },
+      "expected": [
+        {
+          "type": "completion",
+          "id": "c1",
+          "taskId": "t1",
+          "completedAt": "2026-11-15T10:00:00.000Z",
+          "deadlineDate": "2026-11-10",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T10:00:00.000Z"
+        },
+        { "type": "task", "id": "s1", "parentId": "t1" },
+        {
+          "type": "task",
+          "id": "t1",
+          "deadlineDate": "2026-11-16",
+          "deadlineTime": "08:00",
+          "recurrence": { "freq": "daily", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }
+        }
+      ]
+    },
+    {
+      "name": "Erledigungstag ist das lokale Datum in der Zone (kurz nach Mitternacht)",
+      "input": {
+        "task": {
+          "id": "t1",
+          "deadlineDate": "2026-11-15",
+          "recurrence": { "freq": "daily", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }
+        },
+        "subtasks": [],
+        "now": "2026-11-15T23:30:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": ["c1"]
+      },
+      "expected": [
+        {
+          "type": "completion",
+          "id": "c1",
+          "taskId": "t1",
+          "completedAt": "2026-11-15T23:30:00.000Z",
+          "deadlineDate": "2026-11-15",
+          "createdAt": "2026-11-15T23:30:00.000Z",
+          "updatedAt": "2026-11-15T23:30:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "t1",
+          "deadlineDate": "2026-11-17",
+          "recurrence": { "freq": "daily", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }
+        }
+      ]
+    },
+    {
+      "name": "Sommerzeit-Nacht: 00:30 lokal am 28.03. zaehlt als 28.03.",
+      "input": {
+        "task": {
+          "id": "t1",
+          "deadlineDate": "2027-03-21",
+          "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }
+        },
+        "subtasks": [],
+        "now": "2027-03-27T23:30:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": ["c1"]
+      },
+      "expected": [
+        {
+          "type": "completion",
+          "id": "c1",
+          "taskId": "t1",
+          "completedAt": "2027-03-27T23:30:00.000Z",
+          "deadlineDate": "2027-03-21",
+          "createdAt": "2027-03-27T23:30:00.000Z",
+          "updatedAt": "2027-03-27T23:30:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "t1",
+          "deadlineDate": "2027-04-04",
+          "recurrence": { "freq": "weekly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "deadline" }
+        }
+      ]
+    },
+    {
+      "name": "ab Erledigung monatlich vom 31.01. im Schaltjahr: 29.02.",
+      "input": {
+        "task": {
+          "id": "t1",
+          "deadlineDate": "2028-01-20",
+          "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "completion" }
+        },
+        "subtasks": [],
+        "now": "2028-01-31T12:00:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": ["c1"]
+      },
+      "expected": [
+        {
+          "type": "completion",
+          "id": "c1",
+          "taskId": "t1",
+          "completedAt": "2028-01-31T12:00:00.000Z",
+          "deadlineDate": "2028-01-20",
+          "createdAt": "2028-01-31T12:00:00.000Z",
+          "updatedAt": "2028-01-31T12:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "t1",
+          "deadlineDate": "2028-02-29",
+          "recurrence": { "freq": "monthly", "interval": 1, "weekdays": [], "monthDay": null, "basis": "completion" }
+        }
+      ]
+    },
+    {
+      "name": "Unteraufgabe erledigen betrifft nur sie selbst",
+      "input": {
+        "task": { "id": "s1", "parentId": "t1" },
+        "subtasks": [],
+        "now": "2026-11-15T10:00:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": []
+      },
+      "expected": [{ "type": "task", "id": "s1", "parentId": "t1", "completedAt": "2026-11-15T10:00:00.000Z" }]
+    },
+    {
+      "name": "schon erledigt: keine Aenderung",
+      "input": {
+        "task": { "id": "t1", "completedAt": "2026-11-14T10:00:00.000Z" },
+        "subtasks": [{ "id": "s1", "parentId": "t1" }],
+        "now": "2026-11-15T10:00:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": []
+      },
+      "expected": []
+    },
+    {
+      "name": "geloescht: keine Aenderung",
+      "input": {
+        "task": { "id": "t1", "deleted": true },
+        "subtasks": [],
+        "now": "2026-11-15T10:00:00.000Z",
+        "zone": "Europe/Berlin",
+        "newIds": []
+      },
+      "expected": []
     }
   ]
 }

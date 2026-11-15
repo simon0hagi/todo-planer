@@ -359,6 +359,8 @@ private fun asInt(e: JsonElement, min: Int, max: Int, where: String): Int {
 private fun asInstant(e: JsonElement, where: String): Instant {
     val s = asString(e, where)
     if (!INSTANT_PATTERN.matches(s)) fail("$where ist kein Zeitpunkt")
+    // Instant.parse nähme die Schaltsekunde 23:59:60 an; wie in TypeScript gilt nur 00–59.
+    if (s.substring(17, 19).toInt() > 59) fail("$where ist kein gültiger Zeitpunkt")
     return try {
         Instant.parse(s)
     } catch (e: java.time.DateTimeException) {

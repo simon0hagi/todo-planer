@@ -7,6 +7,7 @@ import de.todoplaner.core.model.ProjectViewTask
 import de.todoplaner.core.model.Task
 import de.todoplaner.core.model.TodayView
 import de.todoplaner.core.model.UpcomingDay
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -58,13 +59,15 @@ fun dayView(data: DataSnapshot, day: LocalDate, zone: ZoneId): List<String> =
     dayViewOf(TaskIndex(data.tasks), data, day, zone)
 
 private fun dayViewOf(index: TaskIndex, data: DataSnapshot, day: LocalDate, zone: ZoneId): List<String> {
-    val blockTimes = HashMap<String, LocalTime>()
+    // LOGIK.md 9: Von mehreren Blöcken am Tag zählt der früheste nach Zeitpunkt; verglichen wird
+    // dann dessen lokale Uhrzeit (doppelte Herbststunde: gleiche Uhrzeit gilt als gleich).
+    val firstBlockStart = HashMap<String, Instant>()
     for (block in data.timeBlocks) {
         if (block.deleted) continue
-        val local = block.startAt.atZone(zone)
-        if (local.toLocalDate() != day) continue
-        blockTimes.merge(block.taskId, local.toLocalTime(), ::minOf)
+        if (block.startAt.atZone(zone).toLocalDate() != day) continue
+        firstBlockStart.merge(block.taskId, block.startAt, ::minOf)
     }
+    val blockTimes: Map<String, LocalTime> = firstBlockStart.mapValues { it.value.atZone(zone).toLocalTime() }
 
     data class Entry(val task: Task, val time: LocalTime?)
 

@@ -9,15 +9,19 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Phase 0: prüft nur, dass die gemeinsamen Testfälle lesbar und wohlgeformt sind.
- * Die eigentlichen Prüfungen der Logik gegen diese Fälle entstehen in AP5 und AP6.
+ * Prüft, dass die gemeinsamen Testfälle lesbar und wohlgeformt sind. Ausgeführt werden sie in
+ * logic/SharedVectorsTest.kt (Logik) bzw. server/tests (sync-server).
  */
 class VectorsTest {
     @Test
-    fun `Dateien aus Phase 0 sind vorhanden`() {
+    fun `Dateien aus Phase 0 und dem Abgleich nach Welle 1 sind vorhanden`() {
         val expected = listOf(
+            // Phase 0
             "notifications", "recurrence", "sync-client", "sync-server",
             "views-inbox", "views-today", "views-upcoming",
+            // Abgleich AP2/AP5
+            "completeTask", "dayView", "deleteCascade", "localDate", "mergeRecord", "needsRenumber",
+            "parseRecord", "projectView", "renumber", "reopenTask", "resolveSettings", "sortOrderBetween",
         )
         assertTrue(Vectors.list().containsAll(expected), "gefunden: ${Vectors.list()}")
     }

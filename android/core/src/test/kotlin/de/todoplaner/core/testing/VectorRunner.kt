@@ -31,6 +31,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
@@ -38,9 +39,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.junit.jupiter.api.DynamicContainer
+import org.junit.jupiter.api.DynamicNode
 import org.junit.jupiter.api.DynamicTest
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /*
@@ -68,13 +72,36 @@ private fun recordList(records: List<Record>): JsonArray =
 private fun expectedRecordList(expected: JsonElement): JsonArray =
     JsonArray(expected.jsonArray.map { encodeRecord(typedRecordOf(it.jsonObject)) })
 
+/** Format aus LOGIK.md 9: `{ status: "valid", record }`, `{ status: "unknown", type }`, `{ status: "invalid" }`. */
 private fun parseResultJson(result: ParseResult): JsonObject = when (result) {
     is ParseResult.Valid -> buildJsonObject {
-        put("result", "valid")
+        put("status", "valid")
         put("record", encodeRecord(result.record))
     }
-    is ParseResult.Unknown -> buildJsonObject { put("result", "unknown") }
-    is ParseResult.Invalid -> buildJsonObject { put("result", "invalid") }
+    is ParseResult.Unknown -> buildJsonObject {
+        put("status", "unknown")
+        put("type", result.type)
+    }
+    is ParseResult.Invalid -> buildJsonObject { put("status", "invalid") }
+}
+
+/**
+ * Einstellungs-Datensatz direkt aus dem aufgefüllten JSON, ohne [parseRecord]: So lassen sich auch
+ * schemawidrige Ganzzahlen (z. B. `weekStart` 3) an [resolveSettings] geben (LOGIK.md 9).
+ */
+private fun settingsOf(short: JsonObject): Settings {
+    val full = fillRecord(Settings.TYPE, short)
+    fun int(key: String): Int? = full[key]?.jsonPrimitive?.int
+    return Settings(
+        createdAt = full.instant("createdAt"),
+        updatedAt = full.instant("updatedAt"),
+        deleted = full.getValue("deleted").jsonPrimitive.boolean,
+        dailyCapacityMin = int("dailyCapacityMin"),
+        defaultBlockMin = int("defaultBlockMin"),
+        weekStart = int("weekStart"),
+        defaultReminderTime = full["defaultReminderTime"]?.let { LocalTime.parse(it.jsonPrimitive.content) },
+        plannerStartHour = int("plannerStartHour"),
+    )
 }
 
 /** Alle Funktionen, für die es einen Läufer gibt. */
@@ -94,7 +121,7 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
         Outcome(actual, expected)
     },
     "dayView" to { input, expected ->
-        Outcome(ids(dayView(snapshotOf(input), input.date("day"), input.zone())), expected)
+        Outcome(ids(dayView(snapshotOf(input), input.date("date"), input.zone())), expected)
     },
     "todayView" to { input, expected ->
         val v = todayView(snapshotOf(input), input.date("today"), input.zone())
@@ -161,7 +188,7 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
         Outcome(buildJsonArray { renumber(n).forEach { add(JsonPrimitive(it)) } }, expected)
     },
     "resolveSettings" to { input, expected ->
-        val s = input["settings"]?.takeIf { it !is JsonNull }?.let { recordOf(Settings.TYPE, it.jsonObject) as Settings }
+        val s = input["settings"]?.takeIf { it !is JsonNull }?.let { settingsOf(it.jsonObject) }
         val v = resolveSettings(s)
         val actual = buildJsonObject {
             put("dailyCapacityMin", v.dailyCapacityMin)
@@ -179,12 +206,26 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
         Outcome(parseResultJson(parseRecord(input.getValue("raw").jsonObject)), expected)
     },
     "mergeRecord" to { input, expected ->
-        val raw = input["raw"]?.takeIf { it !is JsonNull }?.jsonObject
+        val raw = input["stored"]?.takeIf { it !is JsonNull }?.jsonObject
         val parsed = parseRecord(input.getValue("record").jsonObject)
         val record = (parsed as? ParseResult.Valid)?.record ?: error("record im Testfall ungültig: $parsed")
         Outcome(mergeRecord(raw, record), expected)
     },
 )
+
+/**
+ * Alle Fälle der Datei [name] als Gruppe. Gibt es für ihre Funktion keinen Läufer, entsteht
+ * stattdessen ein Test, der fehlschlägt.
+ */
+fun vectorFileNode(name: String, file: JsonObject): DynamicNode {
+    val function = file.str("function")
+    if (function !in RUNNERS) {
+        return DynamicTest.dynamicTest("$name.json: kein Läufer für $function") {
+            throw AssertionError("spec/vectors/$name.json: kein Läufer für Funktion $function")
+        }
+    }
+    return DynamicContainer.dynamicContainer("$name.json ($function)", dynamicTests("spec/vectors/$name.json", file))
+}
 
 /** Ein dynamischer Test je Fall der Testfall-Datei [file]; [label] erscheint in Meldungen. */
 fun dynamicTests(label: String, file: JsonObject): List<DynamicTest> {

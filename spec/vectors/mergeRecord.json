@@ -1,12 +1,268 @@
 {
   "area": "codec",
   "function": "mergeRecord",
-  "description": "Vorschlag AP5. Eingabe: raw = gespeicherte Rohfassung (vollstaendiges JSON-Objekt) oder null, record = der neue Datensatz als vollstaendiges JSON (wird mit parseRecord gelesen und muss gueltig sein). Ergebnis: das neue rohe JSON-Objekt (Schluessel-Reihenfolge egal, Zahlen nach Wert verglichen). Annahmen: Auch innerhalb von recurrence und criteria bleiben unbekannte Felder erhalten, wenn beide Fassungen dort ein Objekt haben; bekannte optionale Felder, die der Datensatz nicht hat (Einstellungsfelder = Vorgabe, Filterkriterien = keine Einschraenkung), werden aus der Rohfassung entfernt.",
+  "description": "Eingabe: stored = gespeicherte Rohfassung (JSON-Objekt) oder null, record = der Datensatz als vollstaendiges JSON (keine Auffuellung; gueltig nach parseRecord). Ergebnis: das neue rohe JSON-Objekt (Schluesselreihenfolge egal, Zahlen nach Wert verglichen). Bekannte Felder kommen aus record; ein bekanntes optionales Feld, das record nicht hat, fehlt auch im Ergebnis; unbekannte Felder von stored bleiben, auch innerhalb von recurrence, criteria und content (LOGIK.md 9).",
   "cases": [
+    {
+      "name": "keine Rohfassung: nur der Datensatz",
+      "input": {
+        "stored": null,
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T10:00:00.000Z",
+        "updatedAt": "2026-11-15T11:00:00.000Z",
+        "deleted": false,
+        "title": "Einkaufen",
+        "description": "",
+        "priority": 4,
+        "projectId": null,
+        "sectionId": null,
+        "parentId": null,
+        "labelIds": [],
+        "deadlineDate": null,
+        "deadlineTime": null,
+        "durationMin": null,
+        "recurrence": null,
+        "completedAt": null,
+        "sortOrder": 1024
+      }
+    },
+    {
+      "name": "unbekannte Felder bleiben, bekannte werden ueberschrieben",
+      "input": {
+        "stored": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "alt",
+          "description": "",
+          "priority": 2,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024,
+          "zukunft": "x",
+          "verschachtelt": { "a": [1, 2] }
+        },
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "neu",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T10:00:00.000Z",
+        "updatedAt": "2026-11-15T11:00:00.000Z",
+        "deleted": false,
+        "title": "neu",
+        "description": "",
+        "priority": 4,
+        "projectId": null,
+        "sectionId": null,
+        "parentId": null,
+        "labelIds": [],
+        "deadlineDate": null,
+        "deadlineTime": null,
+        "durationMin": null,
+        "recurrence": null,
+        "completedAt": null,
+        "sortOrder": 1024,
+        "zukunft": "x",
+        "verschachtelt": { "a": [1, 2] }
+      }
+    },
+    {
+      "name": "null im Datensatz ueberschreibt einen Wert der Rohfassung",
+      "input": {
+        "stored": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": "2026-11-20",
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024,
+          "zukunft": 1
+        },
+        "record": {
+          "type": "task",
+          "id": "t1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "title": "Einkaufen",
+          "description": "",
+          "priority": 4,
+          "projectId": null,
+          "sectionId": null,
+          "parentId": null,
+          "labelIds": [],
+          "deadlineDate": null,
+          "deadlineTime": null,
+          "durationMin": null,
+          "recurrence": null,
+          "completedAt": null,
+          "sortOrder": 1024
+        }
+      },
+      "expected": {
+        "type": "task",
+        "id": "t1",
+        "createdAt": "2026-11-15T10:00:00.000Z",
+        "updatedAt": "2026-11-15T11:00:00.000Z",
+        "deleted": false,
+        "title": "Einkaufen",
+        "description": "",
+        "priority": 4,
+        "projectId": null,
+        "sectionId": null,
+        "parentId": null,
+        "labelIds": [],
+        "deadlineDate": null,
+        "deadlineTime": null,
+        "durationMin": null,
+        "recurrence": null,
+        "completedAt": null,
+        "sortOrder": 1024,
+        "zukunft": 1
+      }
+    },
+    {
+      "name": "Einstellungen: im Datensatz fehlendes bekanntes Feld faellt weg, unbekanntes bleibt",
+      "input": {
+        "stored": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "dailyCapacityMin": 300,
+          "theme": "dark"
+        },
+        "record": {
+          "type": "settings",
+          "id": "settings",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "weekStart": 7
+        }
+      },
+      "expected": {
+        "type": "settings",
+        "id": "settings",
+        "createdAt": "2026-11-15T10:00:00.000Z",
+        "updatedAt": "2026-11-15T11:00:00.000Z",
+        "deleted": false,
+        "weekStart": 7,
+        "theme": "dark"
+      }
+    },
+    {
+      "name": "Feld einer anderen Art gilt als unbekannt und bleibt",
+      "input": {
+        "stored": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Uni",
+          "color": "blue",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "board",
+          "title": "x"
+        },
+        "record": {
+          "type": "project",
+          "id": "p1",
+          "createdAt": "2026-11-15T10:00:00.000Z",
+          "updatedAt": "2026-11-15T11:00:00.000Z",
+          "deleted": false,
+          "name": "Uni",
+          "color": "blue",
+          "sortOrder": 1024,
+          "archived": false,
+          "viewMode": "board"
+        }
+      },
+      "expected": {
+        "type": "project",
+        "id": "p1",
+        "createdAt": "2026-11-15T10:00:00.000Z",
+        "updatedAt": "2026-11-15T11:00:00.000Z",
+        "deleted": false,
+        "name": "Uni",
+        "color": "blue",
+        "sortOrder": 1024,
+        "archived": false,
+        "viewMode": "board",
+        "title": "x"
+      }
+    },
     {
       "name": "ohne Rohfassung: genau die bekannten Felder",
       "input": {
-        "raw": null,
+        "stored": null,
         "record": {
           "type": "task",
           "id": "t1",
@@ -19,22 +275,11 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
-          "recurrence": {
-            "freq": "weekly",
-            "interval": 2,
-            "weekdays": [
-              1,
-              4
-            ],
-            "monthDay": null,
-            "basis": "deadline"
-          },
+          "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
           "completedAt": null,
           "sortOrder": 1536.5
         }
@@ -51,22 +296,11 @@
         "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
         "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
         "parentId": null,
-        "labelIds": [
-          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-        ],
+        "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
         "deadlineDate": "2026-11-20",
         "deadlineTime": "18:30",
         "durationMin": 45,
-        "recurrence": {
-          "freq": "weekly",
-          "interval": 2,
-          "weekdays": [
-            1,
-            4
-          ],
-          "monthDay": null,
-          "basis": "deadline"
-        },
+        "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
         "completedAt": null,
         "sortOrder": 1536.5
       }
@@ -74,7 +308,7 @@
     {
       "name": "bekannte Felder werden ueberschrieben, unbekannte bleiben unveraendert",
       "input": {
-        "raw": {
+        "stored": {
           "type": "task",
           "id": "t1",
           "createdAt": "2026-11-15T14:30:00.000Z",
@@ -86,27 +320,14 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
-          "recurrence": {
-            "freq": "weekly",
-            "interval": 2,
-            "weekdays": [
-              1,
-              4
-            ],
-            "monthDay": null,
-            "basis": "deadline"
-          },
+          "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
           "completedAt": null,
           "sortOrder": 1536.5,
-          "zukunft": {
-            "x": 1
-          },
+          "zukunft": { "x": 1 },
           "spaeter": null
         },
         "record": {
@@ -121,22 +342,11 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
-          "recurrence": {
-            "freq": "weekly",
-            "interval": 2,
-            "weekdays": [
-              1,
-              4
-            ],
-            "monthDay": null,
-            "basis": "deadline"
-          },
+          "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
           "completedAt": null,
           "sortOrder": 1536.5
         }
@@ -153,34 +363,21 @@
         "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
         "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
         "parentId": null,
-        "labelIds": [
-          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-        ],
+        "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
         "deadlineDate": "2026-11-20",
         "deadlineTime": "18:30",
         "durationMin": 45,
-        "recurrence": {
-          "freq": "weekly",
-          "interval": 2,
-          "weekdays": [
-            1,
-            4
-          ],
-          "monthDay": null,
-          "basis": "deadline"
-        },
+        "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
         "completedAt": null,
         "sortOrder": 1536.5,
-        "zukunft": {
-          "x": 1
-        },
+        "zukunft": { "x": 1 },
         "spaeter": null
       }
     },
     {
       "name": "unbekannte Felder in recurrence bleiben erhalten",
       "input": {
-        "raw": {
+        "stored": {
           "type": "task",
           "id": "t1",
           "createdAt": "2026-11-15T14:30:00.000Z",
@@ -192,19 +389,14 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
           "recurrence": {
             "freq": "weekly",
             "interval": 2,
-            "weekdays": [
-              1,
-              4
-            ],
+            "weekdays": [1, 4],
             "monthDay": null,
             "basis": "deadline",
             "until": "2027-01-01"
@@ -224,22 +416,11 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
-          "recurrence": {
-            "freq": "weekly",
-            "interval": 3,
-            "weekdays": [
-              1,
-              4
-            ],
-            "monthDay": null,
-            "basis": "deadline"
-          },
+          "recurrence": { "freq": "weekly", "interval": 3, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
           "completedAt": null,
           "sortOrder": 1536.5
         }
@@ -256,19 +437,14 @@
         "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
         "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
         "parentId": null,
-        "labelIds": [
-          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-        ],
+        "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
         "deadlineDate": "2026-11-20",
         "deadlineTime": "18:30",
         "durationMin": 45,
         "recurrence": {
           "freq": "weekly",
           "interval": 3,
-          "weekdays": [
-            1,
-            4
-          ],
+          "weekdays": [1, 4],
           "monthDay": null,
           "basis": "deadline",
           "until": "2027-01-01"
@@ -280,7 +456,7 @@
     {
       "name": "recurrence wird null: das ganze Objekt faellt weg",
       "input": {
-        "raw": {
+        "stored": {
           "type": "task",
           "id": "t1",
           "createdAt": "2026-11-15T14:30:00.000Z",
@@ -292,19 +468,14 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
           "recurrence": {
             "freq": "weekly",
             "interval": 2,
-            "weekdays": [
-              1,
-              4
-            ],
+            "weekdays": [1, 4],
             "monthDay": null,
             "basis": "deadline",
             "until": "2027-01-01"
@@ -324,9 +495,7 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
@@ -347,9 +516,7 @@
         "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
         "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
         "parentId": null,
-        "labelIds": [
-          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-        ],
+        "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
         "deadlineDate": "2026-11-20",
         "deadlineTime": "18:30",
         "durationMin": 45,
@@ -361,7 +528,7 @@
     {
       "name": "Rohfassung ohne recurrence-Objekt: neues Objekt wird gesetzt",
       "input": {
-        "raw": {
+        "stored": {
           "type": "task",
           "id": "t1",
           "createdAt": "2026-11-15T14:30:00.000Z",
@@ -373,9 +540,7 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
@@ -396,22 +561,11 @@
           "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
           "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
           "parentId": null,
-          "labelIds": [
-            "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-          ],
+          "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
           "deadlineDate": "2026-11-20",
           "deadlineTime": "18:30",
           "durationMin": 45,
-          "recurrence": {
-            "freq": "weekly",
-            "interval": 2,
-            "weekdays": [
-              1,
-              4
-            ],
-            "monthDay": null,
-            "basis": "deadline"
-          },
+          "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
           "completedAt": null,
           "sortOrder": 1536.5
         }
@@ -428,22 +582,11 @@
         "projectId": "0b6c5a4e-3f2d-4c1b-9a8e-7d6c5b4a3f21",
         "sectionId": "1c7d6b5f-4e3a-4d2c-8b9f-8e7d6c5b4a32",
         "parentId": null,
-        "labelIds": [
-          "2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"
-        ],
+        "labelIds": ["2d8e7c60-5f4b-4e3d-9caf-9f8e7d6c5b43"],
         "deadlineDate": "2026-11-20",
         "deadlineTime": "18:30",
         "durationMin": 45,
-        "recurrence": {
-          "freq": "weekly",
-          "interval": 2,
-          "weekdays": [
-            1,
-            4
-          ],
-          "monthDay": null,
-          "basis": "deadline"
-        },
+        "recurrence": { "freq": "weekly", "interval": 2, "weekdays": [1, 4], "monthDay": null, "basis": "deadline" },
         "completedAt": null,
         "sortOrder": 1536.5,
         "extra": true
@@ -452,7 +595,7 @@
     {
       "name": "Einstellungen: entferntes Feld verschwindet, unbekanntes bleibt",
       "input": {
-        "raw": {
+        "stored": {
           "type": "settings",
           "id": "settings",
           "createdAt": "2026-11-15T14:30:00.000Z",
@@ -485,7 +628,7 @@
     {
       "name": "Filter: entferntes Kriterium verschwindet, unbekanntes Kriterium bleibt",
       "input": {
-        "raw": {
+        "stored": {
           "type": "filter",
           "id": "f1",
           "createdAt": "2026-11-15T14:30:00.000Z",
@@ -494,13 +637,7 @@
           "name": "P1 diese Woche",
           "color": "violet",
           "sortOrder": 0,
-          "criteria": {
-            "priorities": [
-              1
-            ],
-            "labelMode": "all",
-            "dueSoon": true
-          }
+          "criteria": { "priorities": [1], "labelMode": "all", "dueSoon": true }
         },
         "record": {
           "type": "filter",
@@ -511,12 +648,7 @@
           "name": "P1 diese Woche",
           "color": "violet",
           "sortOrder": 0,
-          "criteria": {
-            "priorities": [
-              1,
-              2
-            ]
-          }
+          "criteria": { "priorities": [1, 2] }
         }
       },
       "expected": {
@@ -528,19 +660,13 @@
         "name": "P1 diese Woche",
         "color": "violet",
         "sortOrder": 0,
-        "criteria": {
-          "priorities": [
-            1,
-            2
-          ],
-          "dueSoon": true
-        }
+        "criteria": { "priorities": [1, 2], "dueSoon": true }
       }
     },
     {
       "name": "Zeitpunkte immer mit Millisekunden, auch bei glatten Sekunden",
       "input": {
-        "raw": {
+        "stored": {
           "type": "label",
           "id": "l1",
           "createdAt": "2026-11-15T14:30:00.000Z",
@@ -574,7 +700,7 @@
     {
       "name": "Loeschen: deleted wird true, unbekannte Felder bleiben",
       "input": {
-        "raw": {
+        "stored": {
           "type": "timeBlock",
           "id": "b1",
           "createdAt": "2026-11-15T14:30:00.000Z",
