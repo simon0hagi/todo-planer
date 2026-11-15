@@ -218,8 +218,20 @@ Web: React 19, Vite 8, TypeScript 6, Vitest 5, Tailwind 4.
 | AP6 Android-Daten | Room-Schema, Outbox, Abgleich, Hintergrund-Abgleich (WorkManager), Schlüssel im Android-Keystore | `android/data/` | fable | dieselben Sync-Szenarien wie AP3 gegen den Testserver |
 | AP7 Android-Oberfläche | Compose: Navigation, Kopplung per QR-Scan/Einfügen, Listenansichten, Editor, Projekte/Labels, S2/S5/S6/S7/S9 | `android/app/` | opus | im Emulator geprüft (Handy- und Tablet-Format) |
 
-Reihenfolge: AP1, AP2, AP4, AP5, AP7 starten gleichzeitig (sie hängen nur an den Verträgen).
-AP3 und AP6 starten, sobald AP1 abgenommen ist, weil sie gegen dessen Testserver prüfen.
+Reihenfolge (am 2026-11-15 angepasst; Nutzer: erst alles ohne Fable):
+
+1. **Welle 1:** AP1, AP2, AP5 gleichzeitig (Server und beide Logik-Module).
+2. **Welle 2:** AP4, AP7 gleichzeitig (beide Oberflächen). Sie bauen auf der fertigen Logik auf,
+   statt Ansichten und Regeln vorläufig selbst nachzubauen.
+3. **Welle 3:** AP3, AP6 (Sync, Fable) – brauchen den Testserver aus AP1.
+
+Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
+dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
+Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
+
+Gemeinsame Typen und die Schnittstelle zur Datenhaltung hat der Orchestrator vorab festgelegt:
+`web/src/core/model.ts`, `web/src/core/repository.ts`,
+`android/core/…/model/Records.kt`, `android/core/…/repo/Repository.kt`.
 
 Danach verbindet der Orchestrator alles und prüft den Durchstich: Aufgabe im Browser anlegen →
 erscheint im Emulator und umgekehrt.

@@ -97,7 +97,50 @@ Projekt, ohne Unteraufgaben, sortiert nach `sortOrder`, `id`.
 Abschnitt“) die Aufgaben ohne Elternaufgabe nach `sortOrder`, `id`; Unteraufgaben unter ihrer
 Elternaufgabe, ebenfalls nach `sortOrder`, `id`.
 
-## 5. Format der Testfälle
+## 5. Löschen mit Folgen: `deleteCascade(daten, id) → geänderte Datensätze`
+
+Liefert alle Datensätze, die sich durch das Löschen des Datensatzes `id` ändern, in ihrer neuen
+Fassung (Regeln: Tabelle „Löschen mit Folgen“ in `DATENMODELL.md`). Enthält den Datensatz selbst
+mit `deleted: true`. Schon gelöschte Datensätze werden nicht erneut geliefert. Unbekannte `id` →
+leere Liste. Die Oberfläche merkt sich für „Rückgängig“ die vorherigen Fassungen und schreibt
+sie zurück.
+
+## 6. Reihenfolge: `sortOrderBetween(davor, danach) → Zahl`
+
+`davor`/`danach` sind die `sortOrder`-Werte der Nachbarn oder „keiner“. Kein Nachbar → 1024;
+nur `davor` → `davor` + 1024; nur `danach` → `danach` − 1024; beide → Mittelwert.
+`needsRenumber(davor, danach)` ist wahr, wenn beide vorhanden sind und ihr Abstand kleiner als
+0,000001 ist; dann nummeriert der Aufrufer die Liste mit `renumber(n) → 1024, 2048, …` neu.
+
+## 7. Schnittstelle im Code
+
+Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.ts` bzw.
+`android/core/…/model/Records.kt` (nur der Orchestrator ändert sie).
+
+| Funktion | Eingabe → Ergebnis |
+|---|---|
+| `nextOccurrence` | Wiederholung, Deadline, Erledigungstag → Datum |
+| `completeTask` | Aufgabe, ihre Unteraufgaben, jetzt, Zone, Erzeuger für neue ids → geänderte Datensätze |
+| `reopenTask` | Aufgabe → geänderte Datensätze |
+| `computeNotifications` | Daten, jetzt, Horizont in Tagen, Zone → Liste `NotificationEntry` |
+| `dayView` | Daten, Datum, Zone → ids |
+| `todayView` | Daten, heute, Zone → `TodayView` |
+| `upcomingView` | Daten, von, Anzahl Tage, Zone → Liste `UpcomingDay` |
+| `inboxView` | Daten → ids |
+| `projectView` | Daten, Projekt-id → `ProjectView` |
+| `deleteCascade` | Daten, id → geänderte Datensätze |
+| `sortOrderBetween`, `needsRenumber`, `renumber` | siehe Abschnitt 6 |
+| `resolveSettings` | Einstellungs-Datensatz oder keiner → `SettingsValues` |
+| `localDate` | Zeitpunkt, Zone → Datum |
+| `parseRecord` | rohes JSON-Objekt → Datensatz oder „ungültig/unbekannt“ (prüft nach `spec/schema`, außer dem Format der `id`) |
+| `mergeRecord` | gespeicherte Rohfassung (oder keine), Datensatz → rohes JSON-Objekt; bekannte Felder überschreiben, unbekannte bleiben |
+
+„Daten“ ist `DataSnapshot`. Funktionen, die Datensätze ändern, setzen `updatedAt` **nicht** – das
+macht die Datenhaltung beim Speichern. Zeitzone: IANA-Name (`Europe/Berlin`); TypeScript als Text,
+Kotlin als `ZoneId`. Zeitpunkte/Daten: TypeScript als Text im Format des Datenmodells, Kotlin als
+`Instant`/`LocalDate`/`LocalTime`.
+
+## 8. Format der Testfälle
 
 Jede Datei in `spec/vectors/` hat die Form
 `{ "area": "…", "function": "…", "cases": [ { "name": "…", "input": {…}, "expected": … } ] }`.

@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import java.io.File
 
-/** Zugriff auf die gemeinsamen Testfälle in spec/vectors (docs/LOGIK.md, Abschnitt 5). */
+/** Zugriff auf die gemeinsamen Testfälle in spec/vectors (docs/LOGIK.md, Abschnitt 8). */
 object Vectors {
     private val dir: File by lazy {
         val specDir = System.getProperty("specDir")

@@ -1,0 +1,288 @@
+package de.todoplaner.core.model
+
+import kotlinx.serialization.json.JsonObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+/*
+ * Verbindliche Typen zum Datenmodell (docs/DATENMODELL.md, spec/schema/records.schema.json).
+ * Gegenstück zu web/src/core/model.ts. Änderungen nur durch den Orchestrator.
+ *
+ * JSON-Namen stehen in docs/DATENMODELL.md; das Lesen und Schreiben von JSON (mit Erhalt
+ * unbekannter Felder) ist Aufgabe des Codecs aus AP5, nicht dieser Klassen.
+ */
+
+/** Gemeinsame Felder jedes Datensatzes. [type] ist der JSON-Wert des Feldes `type`. */
+sealed interface Record {
+    val type: String
+    val id: String
+    val createdAt: Instant
+    val updatedAt: Instant
+    val deleted: Boolean
+}
+
+/** Farbschlüssel aus docs/UI-LEITFADEN.md. Unbekannte Werte werden wie `gray` dargestellt. */
+val COLOR_KEYS: List<String> =
+    listOf("red", "orange", "yellow", "green", "teal", "blue", "violet", "pink", "gray")
+
+enum class ViewMode(val json: String) { LIST("list"), BOARD("board") }
+
+data class Project(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val name: String,
+    val color: String,
+    val sortOrder: Double,
+    val archived: Boolean = false,
+    val viewMode: ViewMode = ViewMode.LIST,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "project"
+    }
+}
+
+data class Section(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val projectId: String,
+    val name: String,
+    val sortOrder: Double,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "section"
+    }
+}
+
+enum class Freq(val json: String) { DAILY("daily"), WEEKLY("weekly"), MONTHLY("monthly"), YEARLY("yearly") }
+
+enum class RecurrenceBasis(val json: String) { DEADLINE("deadline"), COMPLETION("completion") }
+
+data class Recurrence(
+    val freq: Freq,
+    val interval: Int,
+    /** 1 = Montag … 7 = Sonntag; nur bei [Freq.WEEKLY]. */
+    val weekdays: List<Int> = emptyList(),
+    val monthDay: Int? = null,
+    val basis: RecurrenceBasis,
+)
+
+data class Task(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val title: String,
+    val description: String = "",
+    /** 1 ist die höchste Priorität, 4 der Normalfall. */
+    val priority: Int = 4,
+    /** `null` = Eingang. */
+    val projectId: String? = null,
+    val sectionId: String? = null,
+    /** Unteraufgabe von …; nur eine Ebene. */
+    val parentId: String? = null,
+    val labelIds: List<String> = emptyList(),
+    val deadlineDate: LocalDate? = null,
+    val deadlineTime: LocalTime? = null,
+    val durationMin: Int? = null,
+    val recurrence: Recurrence? = null,
+    val completedAt: Instant? = null,
+    val sortOrder: Double = 0.0,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "task"
+    }
+}
+
+data class Label(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val name: String,
+    val color: String,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "label"
+    }
+}
+
+enum class ReminderKind(val json: String) {
+    ABSOLUTE("absolute"),
+    BEFORE_DEADLINE("beforeDeadline"),
+    BEFORE_BLOCK("beforeBlock"),
+}
+
+data class Reminder(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val taskId: String,
+    val kind: ReminderKind,
+    val at: Instant? = null,
+    val offsetMin: Int? = null,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "reminder"
+    }
+}
+
+data class TimeBlock(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val taskId: String,
+    val startAt: Instant,
+    val endAt: Instant,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "timeBlock"
+    }
+}
+
+data class Completion(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val taskId: String,
+    val completedAt: Instant,
+    val deadlineDate: LocalDate? = null,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "completion"
+    }
+}
+
+enum class LabelMode(val json: String) { ANY("any"), ALL("all") }
+
+enum class DeadlineCriterion(val json: String) {
+    NONE("none"), OVERDUE("overdue"), TODAY("today"), NEXT7("next7"), NEXT30("next30"), ANY("any"),
+}
+
+enum class ScheduledCriterion(val json: String) { YES("yes"), NO("no") }
+
+/** `null` bedeutet jeweils „keine Einschränkung“. */
+data class FilterCriteria(
+    val priorities: List<Int>? = null,
+    /** Projekt-ids; der Text `inbox` steht für den Eingang. */
+    val projectIds: List<String>? = null,
+    val labelIds: List<String>? = null,
+    val labelMode: LabelMode? = null,
+    val deadline: DeadlineCriterion? = null,
+    val scheduled: ScheduledCriterion? = null,
+)
+
+data class Filter(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val name: String,
+    val color: String,
+    val sortOrder: Double,
+    val criteria: FilterCriteria = FilterCriteria(),
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "filter"
+    }
+}
+
+data class Template(
+    override val id: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val name: String,
+    val content: JsonObject,
+) : Record {
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "template"
+    }
+}
+
+/** Die tatsächlich wirksamen Einstellungen (Vorgaben eingesetzt). */
+data class SettingsValues(
+    val dailyCapacityMin: Int = 480,
+    val defaultBlockMin: Int = 60,
+    /** 1 = Montag, 7 = Sonntag. */
+    val weekStart: Int = 1,
+    val defaultReminderTime: LocalTime = LocalTime.of(9, 0),
+    val plannerStartHour: Int = 6,
+)
+
+/** Der eine Einstellungs-Datensatz (id ist immer [ID]); `null` bedeutet „Vorgabe“. */
+data class Settings(
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+    override val deleted: Boolean = false,
+    val dailyCapacityMin: Int? = null,
+    val defaultBlockMin: Int? = null,
+    val weekStart: Int? = null,
+    val defaultReminderTime: LocalTime? = null,
+    val plannerStartHour: Int? = null,
+) : Record {
+    override val id: String get() = ID
+    override val type: String get() = TYPE
+
+    companion object {
+        const val TYPE = "settings"
+        const val ID = "settings"
+    }
+}
+
+/**
+ * Der gesamte Datenbestand im Arbeitsspeicher, **einschließlich gelöschter Datensätze**
+ * (`deleted = true`) – die Logik filtert selbst. [settings] ist `null`, solange es den Datensatz
+ * nicht gibt.
+ */
+data class DataSnapshot(
+    val projects: List<Project> = emptyList(),
+    val sections: List<Section> = emptyList(),
+    val tasks: List<Task> = emptyList(),
+    val labels: List<Label> = emptyList(),
+    val reminders: List<Reminder> = emptyList(),
+    val timeBlocks: List<TimeBlock> = emptyList(),
+    val completions: List<Completion> = emptyList(),
+    val filters: List<Filter> = emptyList(),
+    val templates: List<Template> = emptyList(),
+    val settings: Settings? = null,
+)
+
+/** Ergebnis von `computeNotifications`. */
+data class NotificationEntry(val key: String, val taskId: String, val fireAt: Instant)
+
+data class TodayView(val overdue: List<String>, val today: List<String>)
+
+data class UpcomingDay(val date: LocalDate, val taskIds: List<String>)
+
+data class ProjectViewTask(val taskId: String, val subtaskIds: List<String>)
+
+/** [sectionId] `null` = Aufgaben ohne Abschnitt (steht immer an erster Stelle, auch wenn leer). */
+data class ProjectViewSection(val sectionId: String?, val tasks: List<ProjectViewTask>)
+
+data class ProjectView(val sections: List<ProjectViewSection>)
