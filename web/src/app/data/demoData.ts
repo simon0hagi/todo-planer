@@ -1,0 +1,100 @@
+/** Demo-Daten zum Ausprobieren (Einstellungen → Entwicklung). */
+import { addDays, localToInstant } from '../../core/time';
+import type { AppRecord, Instant, Label, LocalDate, Project, Section, Task } from '../../core';
+import { newId } from '../../features/shared/ids';
+
+export function buildDemoData(now: Instant, today: LocalDate, zone: string): AppRecord[] {
+  const base = { createdAt: now, updatedAt: now, deleted: false } as const;
+  const project = (name: string, color: string, sortOrder: number): Project => ({
+    ...base,
+    type: 'project',
+    id: newId(),
+    name,
+    color,
+    sortOrder,
+    archived: false,
+    viewMode: 'list',
+  });
+  const section = (projectId: string, name: string, sortOrder: number): Section => ({
+    ...base,
+    type: 'section',
+    id: newId(),
+    projectId,
+    name,
+    sortOrder,
+  });
+  const label = (name: string, color: string): Label => ({ ...base, type: 'label', id: newId(), name, color });
+  let order = 0;
+  const task = (title: string, patch: Partial<Task> = {}): Task => {
+    order += 1024;
+    return {
+      ...base,
+      type: 'task',
+      id: newId(),
+      title,
+      description: '',
+      priority: 4,
+      projectId: null,
+      sectionId: null,
+      parentId: null,
+      labelIds: [],
+      deadlineDate: null,
+      deadlineTime: null,
+      durationMin: null,
+      recurrence: null,
+      completedAt: null,
+      sortOrder: order,
+      ...patch,
+    };
+  };
+
+  const home = project('Haushalt', 'green', 1024);
+  const work = project('Arbeit', 'blue', 2048);
+  const kitchen = section(home.id, 'Küche', 1024);
+  const garden = section(home.id, 'Garten', 2048);
+  const shopping = label('Einkauf', 'orange');
+  const phone = label('Telefon', 'violet');
+
+  const report = task('Quartalsbericht abschließen', {
+    projectId: work.id,
+    priority: 1,
+    deadlineDate: addDays(today, 2),
+    deadlineTime: '17:00',
+    durationMin: 120,
+    description: 'Zahlen aus der Tabelle übernehmen und an das Team schicken.',
+  });
+  const records: AppRecord[] = [
+    home,
+    work,
+    kitchen,
+    garden,
+    shopping,
+    phone,
+    task('Rechnung bezahlen', { priority: 2, deadlineDate: addDays(today, -1) }),
+    task('Zahnarzt anrufen', { labelIds: [phone.id], deadlineDate: today, deadlineTime: '10:30' }),
+    task('Milch und Brot', { labelIds: [shopping.id], deadlineDate: today }),
+    task('Idee für das Wochenende'),
+    task('Pflanzen gießen', {
+      projectId: home.id,
+      sectionId: garden.id,
+      deadlineDate: today,
+      recurrence: { freq: 'weekly', interval: 1, weekdays: [], monthDay: null, basis: 'deadline' },
+    }),
+    task('Kühlschrank abtauen', { projectId: home.id, sectionId: kitchen.id, priority: 3, deadlineDate: addDays(today, 5) }),
+    report,
+    task('Tabelle prüfen', { projectId: work.id, parentId: report.id }),
+    task('Text schreiben', { projectId: work.id, parentId: report.id }),
+    task('Besprechung vorbereiten', { projectId: work.id, priority: 3, deadlineDate: addDays(today, 1), durationMin: 45 }),
+  ];
+  const meeting = records[records.length - 1] as Task;
+  records.push({
+    ...base,
+    type: 'timeBlock',
+    id: newId(),
+    taskId: meeting.id,
+    startAt: localToInstant(today, '15:00', zone),
+    endAt: localToInstant(today, '15:45', zone),
+  });
+  records.push({ ...base, type: 'reminder', id: newId(), taskId: report.id, kind: 'beforeDeadline', at: null, offsetMin: 60 });
+  return records;
+}
