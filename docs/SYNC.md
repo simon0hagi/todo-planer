@@ -150,3 +150,25 @@ dirty-Datensätze, letzter Fehler.
 `server/dev/` startet dieselbe Logik als HTTP-Server auf `localhost` (vom Emulator aus
 `10.0.2.2`), Schlüssel aus der Umgebungsvariable `TODO_DEV_KEY`. Unverschlüsseltes HTTP ist in der
 Android-App nur im Debug-Build und nur für diese Adresse erlaubt.
+
+## Festlegungen nach AP3/AP6 (2026-11-16)
+
+- **Sammeln:** „2 s nach einer lokalen Änderung“ = 2 s nach der ersten Änderung; weitere Änderungen
+  in dieser Zeit gehen mit. Während einer Wartezeit nach Fehlern lösen Takt und lokale Änderungen
+  nichts aus; „Netz wieder da“, `requestSync`, Neukopplung und Vordergrund gehen vor.
+- **`version`/`bad_request`:** kein selbsttätiges Wiederholen; ein neuer Versuch nur auf
+  ausdrücklichen Anlass (`requestSync`, Neukopplung, App-Start/Vordergrund, neue lokale Änderung).
+- **Kopplung:** Schlüssel muss 1–512 Zeichen haben, sonst `auth` ohne Netzaufruf. `http:` nur für
+  `localhost`, `127.0.0.1`, `[::1]` und (Android-Emulator) `10.0.2.2`; keine Zugangsdaten oder
+  `#…` in der Adresse. Scheitert die lokale Ablage (Android Keystore), meldet `pair` vorerst
+  `server` (eigener Fehlercode später).
+- **Weiterleitung:** 301/302/303 werden per `GET` ohne Rumpf abgeholt (der Schlüssel geht nie an
+  die zweite Adresse); nie von `https` zurück auf `http`; höchstens 5 Sprünge. Android lehnt
+  307/308 ab, der Browser folgt ihnen selbst; Apps Script verwendet 302.
+- **Abweichung bewusst offen:** Die Website versucht nach `version`/`bad_request` erst bei
+  `requestSync`, Neukopplung oder Neustart erneut (nicht bei neuer lokaler Änderung). Beim
+  Verdrahten (Website) angleichen.
+- **Android:** Die App ruft `DataModule.get(context)` in `Application.onCreate` auf, sonst fehlen
+  Vordergrund- und Netz-Auslöser. Unverschlüsseltes HTTP zu `10.0.2.2` nur im Debug-Build über die
+  Netzwerk-Sicherheitskonfiguration der App.
+

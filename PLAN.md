@@ -230,6 +230,10 @@ Stand 2026-11-15 abends: Welle 1 und der Abgleich Web/Android (296 gemeinsame Te
 ihren Worktree-Zweigen `worktree-agent-a99b99fc993c68916` bzw. `worktree-agent-a2f6d51d6e794bd0a`,
 dort per SendMessage fortsetzen). AP3 und AP6 laufen mit Fable vorgezogen.
 
+Stand 2026-11-16: AP3 (Web-Sync, 437 Web-Tests) und AP6 (Android-Daten/Sync, 397 Android-Tests)
+sind abgenommen und in `main`. Offen in Phase 1: AP4 und AP7 fortsetzen, danach Verdrahtung
+(Oberflächen an `createSyncedStore` bzw. `DataModule`) und Durchstich Browser ↔ Emulator.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
