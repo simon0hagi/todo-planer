@@ -1,0 +1,79 @@
+/**
+ * Übersetzt Testfälle (sprachneutrales JSON) in Aufrufe der Logik. Je `function`-Name einer
+ * Testfall-Datei: wie die Eingabe aufgerufen und wie das erwartete Ergebnis aufbereitet wird.
+ */
+import type { AppRecord, Recurrence, Settings, Task } from '../model';
+import { mergeRecord, parseRecord } from '../codec';
+import { completeTask, deleteCascade, reopenTask } from '../mutations';
+import { computeNotifications } from '../notifications';
+import { needsRenumber, renumber, sortOrderBetween } from '../order';
+import { nextOccurrence } from '../recurrence';
+import { resolveSettings } from '../settings';
+import { localDate } from '../time';
+import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
+import { fillRecord, fillTyped, snapshotFrom } from './fill';
+
+type Raw = Record<string, unknown>;
+
+export interface Adapter {
+  run(input: Raw): unknown;
+  /** Bereitet `expected` auf (z. B. verkürzte Datensätze auffüllen). Vorgabe: unverändert. */
+  expected?(expected: unknown): unknown;
+}
+
+const s = (v: unknown): string => v as string;
+const n = (v: unknown): number => v as number;
+const fillList = (expected: unknown): AppRecord[] => (expected as Raw[]).map(fillTyped);
+
+/** Erzeuger für neue ids im Test: `n1`, `n2`, … */
+export function sequentialIds(): () => string {
+  let i = 0;
+  return () => `n${++i}`;
+}
+
+export const ADAPTERS: Record<string, Adapter> = {
+  nextOccurrence: {
+    run: (i) => nextOccurrence(i.recurrence as Recurrence, s(i.deadlineDate), s(i.completionDate)),
+  },
+  computeNotifications: {
+    run: (i) => computeNotifications(snapshotFrom(i), s(i.now), n(i.horizonDays), s(i.zone)),
+  },
+  dayView: { run: (i) => dayView(snapshotFrom(i), s(i.date), s(i.zone)) },
+  todayView: { run: (i) => todayView(snapshotFrom(i), s(i.today), s(i.zone)) },
+  upcomingView: { run: (i) => upcomingView(snapshotFrom(i), s(i.from), n(i.days), s(i.zone)) },
+  inboxView: { run: (i) => inboxView(snapshotFrom(i)) },
+  projectView: { run: (i) => projectView(snapshotFrom(i), s(i.projectId)) },
+  completeTask: {
+    run: (i) =>
+      completeTask(
+        fillRecord<Task>('task', i.task as Raw),
+        ((i.subtasks as Raw[] | undefined) ?? []).map((t) => fillRecord<Task>('task', t)),
+        s(i.now),
+        s(i.zone),
+        sequentialIds(),
+      ),
+    expected: fillList,
+  },
+  reopenTask: { run: (i) => reopenTask(fillRecord<Task>('task', i.task as Raw)), expected: fillList },
+  deleteCascade: { run: (i) => deleteCascade(snapshotFrom(i), s(i.id)), expected: fillList },
+  sortOrderBetween: { run: (i) => sortOrderBetween(i.before as number | null, i.after as number | null) },
+  needsRenumber: { run: (i) => needsRenumber(i.before as number | null, i.after as number | null) },
+  renumber: { run: (i) => renumber(n(i.n)) },
+  resolveSettings: {
+    run: (i) => {
+      const raw = i.settings as Raw | null;
+      return resolveSettings(raw === null ? null : fillRecord<Settings>('settings', raw));
+    },
+  },
+  localDate: { run: (i) => localDate(s(i.instant), s(i.zone)) },
+  parseRecord: {
+    // Sprachneutral verglichen werden nur `status`, bei „unknown“ der `type`, bei „valid“ der Datensatz.
+    run: (i) => {
+      const r = parseRecord(i.raw);
+      if (r.status === 'valid') return { status: 'valid', record: r.record };
+      if (r.status === 'unknown') return { status: 'unknown', type: r.type };
+      return { status: 'invalid' };
+    },
+  },
+  mergeRecord: { run: (i) => mergeRecord(i.stored ?? null, i.record as AppRecord) },
+};

@@ -1,0 +1,15 @@
+{
+  "area": "order",
+  "function": "needsRenumber",
+  "description": "Vorschlag AP2. Eingabe: before, after (Zahl oder null). Ergebnis: true, wenn beide vorhanden und |after - before| < 0.000001. Grenzwerte so gewaehlt, dass keine Rundung der Differenz entscheidet.",
+  "cases": [
+    { "name": "kein Nachbar", "input": { "before": null, "after": null }, "expected": false },
+    { "name": "nur davor", "input": { "before": 1, "after": null }, "expected": false },
+    { "name": "nur danach", "input": { "before": null, "after": 1 }, "expected": false },
+    { "name": "gleiche Werte", "input": { "before": 5, "after": 5 }, "expected": true },
+    { "name": "sehr dicht", "input": { "before": 0, "after": 0.0000005 }, "expected": true },
+    { "name": "Abstand genau 0.000001: nicht kleiner", "input": { "before": 0, "after": 0.000001 }, "expected": false },
+    { "name": "vertauscht, sehr dicht: Betrag zaehlt", "input": { "before": 0.0000005, "after": 0 }, "expected": true },
+    { "name": "normaler Abstand", "input": { "before": 1024, "after": 2048 }, "expected": false }
+  ]
+}

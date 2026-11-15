@@ -1,0 +1,165 @@
+{
+  "area": "views",
+  "function": "dayView",
+  "description": "Vorschlag AP2. Eingabe: Datensatz-Listen wie in views-today.json plus date (Datum) und zone. Ergebnis: ids. Uhrzeit eines Blocks = lokale Wanduhr-Zeit (HH:mm:ss.SSS) seines Beginns; bei mehreren Bloecken am Tag zaehlt der frueheste nach Zeitpunkt (Annahme, siehe Fall 'Herbst').",
+  "cases": [
+    {
+      "name": "Herbst: Wanduhr-Zeit entscheidet, fruehester Block nach Zeitpunkt",
+      "input": {
+        "date": "2026-10-25",
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "t1" },
+          { "id": "t2" },
+          { "id": "t3", "deadlineDate": "2026-10-25", "deadlineTime": "02:20" },
+          { "id": "t4" }
+        ],
+        "timeBlocks": [
+          { "id": "b1", "taskId": "t1", "startAt": "2026-10-25T00:30:00.000Z", "endAt": "2026-10-25T01:00:00.000Z" },
+          { "id": "b2", "taskId": "t2", "startAt": "2026-10-25T01:15:00.000Z", "endAt": "2026-10-25T01:45:00.000Z" },
+          { "id": "b4a", "taskId": "t4", "startAt": "2026-10-25T00:45:00.000Z", "endAt": "2026-10-25T00:55:00.000Z" },
+          { "id": "b4b", "taskId": "t4", "startAt": "2026-10-25T01:05:00.000Z", "endAt": "2026-10-25T01:10:00.000Z" }
+        ]
+      },
+      "expected": ["t2", "t3", "t1", "t4"]
+    },
+    {
+      "name": "Fruehjahr: Block vor und nach der Luecke, Deadline-Uhrzeit in der Luecke",
+      "input": {
+        "date": "2027-03-28",
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "t1" },
+          { "id": "t2", "deadlineDate": "2027-03-28", "deadlineTime": "03:00" },
+          { "id": "t3" },
+          { "id": "t4", "deadlineDate": "2027-03-28", "deadlineTime": "02:30" }
+        ],
+        "timeBlocks": [
+          { "id": "b1", "taskId": "t1", "startAt": "2027-03-28T01:30:00.000Z", "endAt": "2027-03-28T02:00:00.000Z" },
+          { "id": "b3", "taskId": "t3", "startAt": "2027-03-27T23:30:00.000Z", "endAt": "2027-03-28T00:00:00.000Z" }
+        ]
+      },
+      "expected": ["t3", "t4", "t2", "t1"]
+    },
+    {
+      "name": "Tagesgrenze lokal, nicht UTC",
+      "input": {
+        "date": "2026-11-16",
+        "zone": "Europe/Berlin",
+        "tasks": [{ "id": "k" }, { "id": "l" }, { "id": "m" }],
+        "timeBlocks": [
+          { "id": "bk", "taskId": "k", "startAt": "2026-11-15T23:30:00.000Z", "endAt": "2026-11-16T00:30:00.000Z" },
+          { "id": "bl", "taskId": "l", "startAt": "2026-11-16T23:30:00.000Z", "endAt": "2026-11-17T00:30:00.000Z" },
+          { "id": "bm", "taskId": "m", "startAt": "2026-11-16T22:59:00.000Z", "endAt": "2026-11-16T23:30:00.000Z" }
+        ]
+      },
+      "expected": ["k", "m"]
+    },
+    {
+      "name": "andere Zeitzone: Block am Abend des Vortags in New York",
+      "input": {
+        "date": "2026-11-15",
+        "zone": "America/New_York",
+        "tasks": [{ "id": "t1" }, { "id": "t2", "deadlineDate": "2026-11-16" }, { "id": "t3", "deadlineDate": "2026-11-15" }],
+        "timeBlocks": [
+          { "id": "b1", "taskId": "t1", "startAt": "2026-11-16T03:00:00.000Z", "endAt": "2026-11-16T04:00:00.000Z" },
+          { "id": "b2", "taskId": "t2", "startAt": "2026-11-16T12:00:00.000Z", "endAt": "2026-11-16T13:00:00.000Z" }
+        ]
+      },
+      "expected": ["t1", "t3"]
+    },
+    {
+      "name": "fruehester Block zaehlt; Deadline-Uhrzeit nur am Deadline-Tag; Uhrzeit ohne Datum zaehlt nicht",
+      "input": {
+        "date": "2026-11-16",
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "t1", "deadlineDate": "2026-11-16", "deadlineTime": "08:00" },
+          { "id": "t2", "deadlineDate": "2026-11-17", "deadlineTime": "09:00" },
+          { "id": "t3", "deadlineDate": "2026-11-16", "deadlineTime": "10:00" },
+          { "id": "t4", "deadlineTime": "09:00" }
+        ],
+        "timeBlocks": [
+          { "id": "b1a", "taskId": "t1", "startAt": "2026-11-16T12:00:00.000Z", "endAt": "2026-11-16T13:00:00.000Z" },
+          { "id": "b1b", "taskId": "t1", "startAt": "2026-11-16T06:00:00.000Z", "endAt": "2026-11-16T07:00:00.000Z" },
+          { "id": "b2", "taskId": "t2", "startAt": "2026-11-16T10:00:00.000Z", "endAt": "2026-11-16T11:00:00.000Z" }
+        ]
+      },
+      "expected": ["t1", "t3", "t2"]
+    },
+    {
+      "name": "Block und Deadline-Uhrzeit gleich: dann Prioritaet",
+      "input": {
+        "date": "2026-11-16",
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "u2", "priority": 3 },
+          { "id": "u1", "deadlineDate": "2026-11-16", "deadlineTime": "08:00", "priority": 2 }
+        ],
+        "timeBlocks": [
+          { "id": "b", "taskId": "u2", "startAt": "2026-11-16T07:00:00.000Z", "endAt": "2026-11-16T08:00:00.000Z" }
+        ]
+      },
+      "expected": ["u1", "u2"]
+    },
+    {
+      "name": "ohne Uhrzeit: Prioritaet, sortOrder, id; mit Uhrzeit davor",
+      "input": {
+        "date": "2026-11-16",
+        "zone": "Europe/Berlin",
+        "tasks": [
+          { "id": "p1", "deadlineDate": "2026-11-16", "priority": 1, "sortOrder": 5 },
+          { "id": "p2", "deadlineDate": "2026-11-16", "priority": 1, "sortOrder": 1 },
+          { "id": "p3", "deadlineDate": "2026-11-16", "priority": 3 },
+          { "id": "p4", "deadlineDate": "2026-11-16", "priority": 3, "sortOrder": -1 },
+          { "id": "q", "deadlineDate": "2026-11-16", "deadlineTime": "23:59" }
+        ],
+        "timeBlocks": []
+      },
+      "expected": ["q", "p2", "p1", "p4", "p3"]
+    },
+    {
+      "name": "geloeschte und unbekannte Verweise, Unteraufgaben",
+      "input": {
+        "date": "2026-11-16",
+        "zone": "Europe/Berlin",
+        "projects": [{ "id": "pd", "deleted": true }],
+        "tasks": [
+          { "id": "a", "deadlineDate": "2026-11-16", "projectId": "pd" },
+          { "id": "b", "deadlineDate": "2026-11-16", "parentId": "a" },
+          { "id": "c", "deadlineDate": "2026-11-16", "parentId": "zz" },
+          { "id": "d", "deadlineDate": "2026-11-16", "parentId": "e" },
+          { "id": "e", "deadlineDate": "2026-11-16", "completedAt": "2026-11-15T10:00:00.000Z" },
+          { "id": "f" },
+          { "id": "g", "completedAt": "2026-11-15T10:00:00.000Z" },
+          { "id": "h", "deadlineDate": "2026-11-16", "deleted": true }
+        ],
+        "timeBlocks": [
+          { "id": "bz", "taskId": "zz", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z" },
+          { "id": "bf", "taskId": "f", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z", "deleted": true },
+          { "id": "bg", "taskId": "g", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z" },
+          { "id": "bc", "taskId": "c", "startAt": "2026-11-16T08:00:00.000Z", "endAt": "2026-11-16T09:00:00.000Z" }
+        ]
+      },
+      "expected": ["a", "b"]
+    },
+    {
+      "name": "Schaltjahr: 29.02. lokal",
+      "input": {
+        "date": "2028-02-29",
+        "zone": "Europe/Berlin",
+        "tasks": [{ "id": "t1", "deadlineDate": "2028-02-29" }, { "id": "t2" }, { "id": "t3" }],
+        "timeBlocks": [
+          { "id": "b2", "taskId": "t2", "startAt": "2028-02-29T23:30:00.000Z", "endAt": "2028-03-01T00:00:00.000Z" },
+          { "id": "b3", "taskId": "t3", "startAt": "2028-02-28T23:00:00.000Z", "endAt": "2028-02-28T23:30:00.000Z" }
+        ]
+      },
+      "expected": ["t3", "t1"]
+    },
+    {
+      "name": "leer",
+      "input": { "date": "2026-11-16", "zone": "Europe/Berlin", "tasks": [], "timeBlocks": [] },
+      "expected": []
+    }
+  ]
+}

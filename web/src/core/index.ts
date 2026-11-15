@@ -1,0 +1,11 @@
+/** Öffentliche Schnittstelle der Web-Logik (docs/LOGIK.md Abschnitt 7). */
+export * from './model';
+export type { Repository, SyncControl, SyncStatus, SyncState, SyncErrorCode, PairResult } from './repository';
+export { nextOccurrence } from './recurrence';
+export { completeTask, reopenTask, deleteCascade } from './mutations';
+export { computeNotifications } from './notifications';
+export { dayView, todayView, upcomingView, inboxView, projectView, isOpen, isVisible } from './views';
+export { sortOrderBetween, needsRenumber, renumber, SORT_STEP, RENUMBER_THRESHOLD } from './order';
+export { resolveSettings } from './settings';
+export { localDate, localToInstant } from './time';
+export { parseRecord, mergeRecord, type ParseResult } from './codec';
