@@ -1,0 +1,467 @@
+package de.todoplaner.data
+
+import de.todoplaner.core.repo.PairResult
+import de.todoplaner.core.repo.Pairing
+import de.todoplaner.core.repo.SyncErrorCode
+import de.todoplaner.core.repo.SyncState
+import de.todoplaner.core.sync.utf8Length
+import de.todoplaner.data.sync.HttpSyncTransport
+import de.todoplaner.data.sync.SyncOutcome
+import de.todoplaner.data.sync.SyncTiming
+import de.todoplaner.data.sync.UploadLimits
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.net.ServerSocket
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * Abgleich gegen den echten Testserver (`node server/dev/server.js` als Kindprozess) mit
+ * simulierten Geräten: je Gerät eine eigene Room-Datenbank, eigene Uhr, eigene Schlüsselablage.
+ * HTTP geht über den echten [HttpSyncTransport].
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class SyncIntegrationTest {
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
+    private val devices = ArrayList<TestDevice>()
+    private lateinit var server: TestServer
+
+    @Before
+    fun startServer() {
+        server = TestServer.start()
+    }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        server.stop()
+        devices.forEach { it.db.close() }
+    }
+
+    private fun test(block: suspend () -> Unit) = runBlocking { withTimeout(120_000) { block() } }
+
+    private fun newDevice(timing: SyncTiming = QUIET_TIMING, limits: UploadLimits = UploadLimits()): TestDevice =
+        TestDevice(HttpSyncTransport(Dispatchers.IO, connectTimeoutMs = 2_000, readTimeoutMs = 20_000), scope, timing, limits)
+            .also { devices += it }
+
+    /** Wartet, bis der von `pair`/`requestSync` angestoßene Abgleich fertig ist. */
+    private suspend fun TestDevice.settle() = control.status.first { it.state != SyncState.SYNCING }
+
+    private suspend fun pairedDevice(timing: SyncTiming = QUIET_TIMING, limits: UploadLimits = UploadLimits()): TestDevice {
+        val device = newDevice(timing, limits)
+        device.graph.load()
+        assertEquals(PairResult.Ok, device.control.pair(server.url, TEST_KEY))
+        device.settle()
+        return device
+    }
+
+    private suspend fun TestDevice.sync() = assertEquals(SyncOutcome.Success, graph.syncNow())
+
+    private fun TestDevice.titles(): Map<String, String> = repository.snapshot.value.tasks.associate { it.id to it.title }
+
+    // ------------------------------------------------------------------------------------------
+    // Kopplung
+
+    @Test
+    fun `Kopplung prueft per ping, speichert und gleicht ab`() = test {
+        val a = newDevice()
+        a.graph.load()
+        assertEquals(SyncState.UNPAIRED, a.control.status.value.state)
+        assertNull(a.control.pairing())
+
+        // Adresse und Schlüssel mit Leerraum, wie beim Einfügen aus der Zwischenablage
+        assertEquals(PairResult.Ok, a.control.pair("  ${server.url} ", " $TEST_KEY\n"))
+        assertEquals(Pairing(server.url, TEST_KEY), a.control.pairing())
+        val status = a.settle()
+        assertEquals(SyncState.IDLE, status.state)
+        assertNotNull(status.lastSyncAt)
+        assertNull(status.lastError)
+        // Der Schlüssel steht nie in der Adresse.
+        assertTrue(a.transport.urls.all { it == server.url })
+    }
+
+    @Test
+    fun `Kopplung mit falschem Schluessel scheitert mit AUTH und speichert nichts`() = test {
+        val a = newDevice()
+        a.graph.load()
+        assertEquals(PairResult.Failed(SyncErrorCode.AUTH), a.control.pair(server.url, OTHER_TEST_KEY))
+        assertNull(a.control.pairing())
+        assertEquals(SyncState.UNPAIRED, a.control.status.value.state)
+        assertEquals(SyncOutcome.Unpaired, a.graph.syncNow())
+        assertEquals("nur der ping ging hinaus", 1, a.transport.bodies.size)
+    }
+
+    @Test
+    fun `Kopplung mit unbrauchbarer Adresse oder leerem Schluessel sendet nichts`() = test {
+        val a = newDevice()
+        a.graph.load()
+        val unusable = listOf(
+            "", "kein url", "ftp://example.test/x", "https://nutzer:pw@example.test/", "https:///pfad",
+            "https://example.test/exec#teil",
+            // unverschlüsselt nur zum lokalen Testserver
+            "http://example.test/exec", "http://192.168.1.20:8787/",
+        )
+        for (url in unusable) {
+            assertEquals(url, PairResult.Failed(SyncErrorCode.NETWORK), a.control.pair(url, TEST_KEY))
+        }
+        assertEquals(PairResult.Failed(SyncErrorCode.AUTH), a.control.pair(server.url, "   "))
+        assertEquals(PairResult.Failed(SyncErrorCode.AUTH), a.control.pair(server.url, "k".repeat(513)))
+        assertEquals(0, a.transport.bodies.size)
+        assertNull(a.control.pairing())
+    }
+
+    @Test
+    fun `Kopplung an nicht erreichbare Adresse scheitert mit NETWORK`() = test {
+        val closedPort = ServerSocket(0).use { it.localPort }
+        val a = newDevice()
+        a.graph.load()
+        assertEquals(PairResult.Failed(SyncErrorCode.NETWORK), a.control.pair("http://127.0.0.1:$closedPort/", TEST_KEY))
+        assertNull(a.control.pairing())
+    }
+
+    @Test
+    fun `scheitert die Ablage des Schluessels, gilt das Geraet nicht als gekoppelt`() = test {
+        val a = newDevice()
+        a.graph.load()
+        a.pairingStore.failOnSave = true
+        assertEquals(PairResult.Failed(SyncErrorCode.SERVER), a.control.pair(server.url, TEST_KEY))
+        assertNull(a.control.pairing())
+        assertEquals(SyncState.UNPAIRED, a.control.status.value.state)
+    }
+
+    @Test
+    fun `unpair behaelt die lokalen Daten und haelt den Abgleich an`() = test {
+        val a = pairedDevice()
+        a.repository.write(listOf(task("a1")))
+        a.sync()
+        a.repository.write(listOf(task("a2")))
+
+        a.control.unpair()
+        assertNull(a.control.pairing())
+        assertEquals(SyncState.UNPAIRED, a.control.status.value.state)
+        assertEquals(setOf("a1", "a2"), a.titles().keys)
+        assertEquals(1, a.control.status.value.pendingCount)
+        val requests = a.transport.bodies.size
+        assertEquals(SyncOutcome.Unpaired, a.graph.syncNow())
+        assertEquals(requests, a.transport.bodies.size)
+
+        // Erneut mit demselben Server gekoppelt: Es geht dort weiter, wo es aufgehört hat.
+        val cursor = a.graph.store.meta().cursor
+        assertEquals(PairResult.Ok, a.control.pair(server.url, TEST_KEY))
+        a.settle()
+        a.sync()
+        assertEquals(0, a.control.status.value.pendingCount)
+        assertTrue(a.graph.store.meta().cursor > cursor)
+        val b = pairedDevice()
+        b.sync()
+        assertEquals(setOf("a1", "a2"), b.titles().keys)
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Szenarien mit zwei Geräten
+
+    @Test
+    fun `Aenderung offline wird spaeter hochgeladen`() = test {
+        val a = pairedDevice()
+        val b = pairedDevice()
+
+        a.transport.online = false
+        a.repository.write(listOf(task("t1", "offline angelegt")))
+        assertEquals(1, a.control.status.value.pendingCount)
+        assertEquals(SyncOutcome.Failed(SyncErrorCode.NETWORK), a.graph.syncNow())
+        var status = a.control.status.value
+        assertEquals(SyncState.ERROR, status.state)
+        assertEquals(SyncErrorCode.NETWORK, status.lastError)
+        assertEquals(1, status.pendingCount)
+        // Die Oberfläche zeigt die Änderung sofort, auch ohne Netz.
+        assertEquals(mapOf("t1" to "offline angelegt"), a.titles())
+        b.sync()
+        assertEquals(emptyMap<String, String>(), b.titles())
+
+        a.transport.online = true
+        a.sync()
+        status = a.control.status.value
+        assertEquals(SyncState.IDLE, status.state)
+        assertNull(status.lastError)
+        assertEquals(0, status.pendingCount)
+
+        b.sync()
+        assertEquals(mapOf("t1" to "offline angelegt"), b.titles())
+        assertEquals(a.rawRecords(), b.rawRecords())
+    }
+
+    private suspend fun conflictSetup(): Pair<TestDevice, TestDevice> {
+        val a = pairedDevice()
+        val b = pairedDevice()
+        a.repository.write(listOf(task("t", "Ausgangsfassung")))
+        a.sync()
+        b.sync()
+        assertEquals(mapOf("t" to "Ausgangsfassung"), b.titles())
+        // Beide ändern denselben Datensatz, ohne voneinander zu wissen; B ändert später.
+        a.clock.now = T0.plusSeconds(10)
+        a.repository.write(listOf(a.repository.snapshot.value.tasks.single().copy(title = "von A (älter)")))
+        b.clock.now = T0.plusSeconds(20)
+        b.repository.write(listOf(b.repository.snapshot.value.tasks.single().copy(title = "von B (jünger)")))
+        return a to b
+    }
+
+    private suspend fun assertBothEndWithYounger(a: TestDevice, b: TestDevice) {
+        assertEquals(mapOf("t" to "von B (jünger)"), a.titles())
+        assertEquals(mapOf("t" to "von B (jünger)"), b.titles())
+        assertEquals(a.rawRecords(), b.rawRecords())
+        assertEquals(0, a.control.status.value.pendingCount)
+        assertEquals(0, b.control.status.value.pendingCount)
+        assertFalse(a.db.records().all().single().dirty)
+    }
+
+    @Test
+    fun `gleichzeitige Aenderung - aeltere wird zuerst hochgeladen, juengere gewinnt`() = test {
+        val (a, b) = conflictSetup()
+        a.sync()
+        b.sync()
+        a.sync()
+        assertBothEndWithYounger(a, b)
+    }
+
+    @Test
+    fun `gleichzeitige Aenderung - juengere liegt schon am Server, aelterer Upload wird abgelehnt`() = test {
+        val (a, b) = conflictSetup()
+        b.sync()
+        // A lädt die ältere Fassung hoch, der Server lehnt ab und liefert den Gewinner mit.
+        a.sync()
+        assertBothEndWithYounger(a, b)
+        b.sync()
+        assertBothEndWithYounger(a, b)
+    }
+
+    @Test
+    fun `Loeschen kommt auf dem anderen Geraet an`() = test {
+        val a = pairedDevice()
+        val b = pairedDevice()
+        a.repository.write(listOf(task("t1"), task("t2")))
+        a.sync()
+        b.sync()
+        assertEquals(setOf("t1", "t2"), b.titles().keys)
+
+        b.clock.advance(5_000)
+        b.repository.write(listOf(b.repository.snapshot.value.tasks.single { it.id == "t1" }.copy(deleted = true)))
+        b.sync()
+        a.sync()
+
+        val onA = a.repository.snapshot.value.tasks.associateBy { it.id }
+        assertTrue("gelöscht = markiert, nicht entfernt", onA.getValue("t1").deleted)
+        assertFalse(onA.getValue("t2").deleted)
+        assertTrue(a.db.records().all().single { it.id == "t1" }.deleted)
+        assertEquals(a.rawRecords(), b.rawRecords())
+    }
+
+    @Test
+    fun `mehr als 500 Datensaetze - Upload in Teilen zu 200, Abholen in Seiten mit more`() = test {
+        val a = pairedDevice()
+        val b = pairedDevice()
+        val total = 1203
+        a.repository.write((1..total).map { task("t%04d".format(it), "Aufgabe $it") })
+        assertEquals(total, a.control.status.value.pendingCount)
+
+        val aBefore = a.transport.uploadCounts().size
+        a.sync()
+        val uploads = a.transport.uploadCounts().drop(aBefore)
+        assertEquals(listOf(200, 200, 200, 200, 200, 200, 3), uploads)
+        assertEquals(0, a.control.status.value.pendingCount)
+
+        val bBefore = b.transport.uploadCounts().size
+        b.sync()
+        assertEquals("drei Seiten: 500 + 500 + 203", 3, b.transport.uploadCounts().size - bBefore)
+        assertEquals(total, b.repository.snapshot.value.tasks.size)
+        assertEquals(a.rawRecords(), b.rawRecords())
+        assertEquals(a.graph.store.meta().cursor, b.graph.store.meta().cursor)
+    }
+
+    @Test
+    fun `Upload bleibt unter dem Limit fuer den Rumpf`() = test {
+        val maxBody = 20_000
+        val a = pairedDevice(limits = UploadLimits(maxBodyBytes = maxBody))
+        val b = pairedDevice()
+        a.repository.write((1..40).map { task("t%02d".format(it)).copy(description = "ä".repeat(600)) })
+        val before = a.transport.bodies.size
+        a.sync()
+        val bodies = a.transport.bodies.drop(before)
+        assertTrue("mehrere Teile erwartet, waren ${bodies.size}", bodies.size > 2)
+        assertTrue(bodies.all { utf8Length(it) < maxBody })
+        b.sync()
+        assertEquals(40, b.repository.snapshot.value.tasks.size)
+        assertEquals(a.rawRecords(), b.rawRecords())
+    }
+
+    @Test
+    fun `Server neu aufgesetzt - neue epoch, alles wird erneut hochgeladen`() = test {
+        val a = pairedDevice()
+        val b = pairedDevice()
+        a.repository.write((1..5).map { task("a$it") })
+        a.sync()
+        b.sync()
+        b.repository.write(listOf(task("b1"))) // noch nicht hochgeladen
+        val oldEpoch = a.graph.store.meta().epoch
+        assertTrue(a.graph.store.meta().cursor > 0)
+
+        // Neuer, leerer Datenbestand unter derselben Adresse.
+        val port = server.port
+        server.stop()
+        server = TestServer.restartOn(port)
+
+        val c = pairedDevice()
+        c.sync()
+        assertEquals("der neue Server ist leer", 0, c.repository.snapshot.value.tasks.size)
+
+        val before = a.transport.uploadCounts().size
+        a.sync()
+        assertEquals("erst die verworfene Antwort, dann alles erneut", listOf(0, 5), a.transport.uploadCounts().drop(before))
+        assertNotEquals(oldEpoch, a.graph.store.meta().epoch)
+        assertEquals(0, a.control.status.value.pendingCount)
+        assertEquals(SyncState.IDLE, a.control.status.value.state)
+
+        c.sync()
+        assertEquals((1..5).map { "a$it" }.toSet(), c.titles().keys)
+
+        b.sync()
+        a.sync()
+        c.sync()
+        val all = (1..5).map { "a$it" }.toSet() + "b1"
+        assertEquals(all, a.titles().keys)
+        assertEquals(all, b.titles().keys)
+        assertEquals(a.rawRecords(), b.rawRecords())
+        assertEquals(a.rawRecords(), c.rawRecords())
+    }
+
+    @Test
+    fun `Kopplung mit einem anderen Server setzt den Stand zurueck`() = test {
+        val a = pairedDevice()
+        a.repository.write(listOf(task("a1"), task("a2")))
+        a.sync()
+        assertEquals(0, a.control.status.value.pendingCount)
+
+        val other = TestServer.start()
+        try {
+            assertEquals(PairResult.Ok, a.control.pair(other.url, TEST_KEY))
+            assertEquals(Pairing(other.url, TEST_KEY), a.control.pairing())
+            a.settle()
+            a.sync()
+            assertEquals(0, a.control.status.value.pendingCount)
+            // Ein frisches Gerät am zweiten Server bekommt die Daten von A.
+            val b = newDevice()
+            b.graph.load()
+            assertEquals(PairResult.Ok, b.control.pair(other.url, TEST_KEY))
+            b.settle()
+            b.sync()
+            assertEquals(setOf("a1", "a2"), b.titles().keys)
+        } finally {
+            other.stop()
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Fehler
+
+    @Test
+    fun `falscher Schluessel nach der Kopplung - ERROR AUTH, kein weiteres Senden bis zur neuen Kopplung`() = test {
+        // Schnelle Zeiten und Vordergrund: Jede selbsttätige Wiederholung fiele sofort auf.
+        val quick = SyncTiming(changeDelayMs = 20, foregroundPeriodMs = 40, backoffMs = listOf(20))
+        val a = pairedDevice(timing = quick)
+        a.repository.write(listOf(task("t1")))
+        a.control.status.first { it.pendingCount == 0 && it.state == SyncState.IDLE }
+
+        // Der Server bekommt einen neuen Schlüssel (derselbe Port).
+        val port = server.port
+        server.stop()
+        server = TestServer.restartOn(port, OTHER_TEST_KEY)
+
+        a.graph.scheduler.onForeground()
+        a.repository.write(listOf(task("t2")))
+        val failed = a.control.status.first { it.lastError == SyncErrorCode.AUTH && it.state == SyncState.ERROR }
+        assertEquals(1, failed.pendingCount)
+
+        val requests = a.transport.bodies.size
+        delay(600) // 15 Takte von 40 ms
+        a.repository.write(listOf(task("t3")))
+        a.control.requestSync()
+        delay(300)
+        assertEquals("nach AUTH geht nichts mehr hinaus", requests, a.transport.bodies.size)
+        assertEquals(SyncOutcome.Halted, a.graph.syncNow())
+        assertEquals(SyncState.ERROR, a.control.status.value.state)
+        // Die Kopplung selbst bleibt gespeichert, die Oberfläche verlangt eine neue.
+        assertEquals(Pairing(server.url, TEST_KEY), a.control.pairing())
+
+        // Neu gekoppelt mit dem richtigen Schlüssel: Es geht weiter, alles wird hochgeladen.
+        assertEquals(PairResult.Ok, a.control.pair(server.url, OTHER_TEST_KEY))
+        val ok = a.control.status.first { it.pendingCount == 0 && it.state == SyncState.IDLE }
+        assertNull(ok.lastError)
+        a.graph.scheduler.onBackground()
+
+        val b = newDevice()
+        b.graph.load()
+        assertEquals(PairResult.Ok, b.control.pair(server.url, OTHER_TEST_KEY))
+        b.settle()
+        b.sync()
+        assertEquals(setOf("t1", "t2", "t3"), b.titles().keys)
+    }
+
+    @Test
+    fun `Server nicht erreichbar - Wartezeiten 5 s, 15 s, 60 s, dann 5 min, danach Erfolg`() = runTest {
+        val port = ServerSocket(0).use { it.localPort } // dort hört niemand
+        val attempts = CopyOnWriteArrayList<Long>()
+        val sixFailed = CompletableDeferred<Unit>()
+
+        // Planer mit den echten Wartezeiten auf der Test-Uhr; Datenbank und HTTP sind echt.
+        val a = TestDevice(
+            HttpSyncTransport(Dispatchers.IO, connectTimeoutMs = 1_000, readTimeoutMs = 20_000),
+            backgroundScope,
+            timing = SyncTiming(),
+        ).also { devices += it }
+        a.pairingStore.value = Pairing("http://127.0.0.1:$port/", TEST_KEY)
+        a.graph.load()
+        a.transport.beforeCall = {
+            attempts += testScheduler.currentTime
+            if (attempts.size == 6) sixFailed.complete(Unit)
+        }
+        a.repository.write(listOf(task("t1")))
+        a.control.requestSync()
+
+        sixFailed.await()
+        assertEquals(listOf(0L, 5_000, 20_000, 80_000, 380_000, 680_000), attempts.toList().take(6))
+        val failed = a.control.status.first { it.state == SyncState.ERROR }
+        assertEquals(SyncErrorCode.NETWORK, failed.lastError)
+        assertEquals(1, failed.pendingCount)
+        assertNull(failed.lastSyncAt)
+
+        // Der Server ist wieder da: „Netz wieder da“ gleicht sofort ab, ohne die Wartezeit abzusitzen.
+        val revived = withContext(Dispatchers.IO) { TestServer.restartOn(port) }
+        try {
+            a.graph.scheduler.onNetworkAvailable()
+            val ok = a.control.status.first { it.state == SyncState.IDLE && it.pendingCount == 0 }
+            assertNull(ok.lastError)
+            assertNotNull(ok.lastSyncAt)
+        } finally {
+            revived.stop()
+        }
+    }
+}
