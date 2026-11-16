@@ -262,18 +262,27 @@ fun PlannerGrid(
 
         // Beim Öffnen (und bei „Heute“) zur aktuellen Uhrzeit scrollen: „jetzt“ im oberen Drittel.
         var scrolledFor by rememberSaveable { mutableStateOf(-1) }
+        // Ändert sich die erste Rasterstunde (z. B. ein früher Block kommt dazu), bleibt dieselbe
+        // Uhrzeit oben sichtbar, statt dass der Inhalt um Stunden springt.
+        var shownStartHour by rememberSaveable { mutableStateOf(geometry.startHour) }
         LaunchedEffect(scrollToNow, geometry.startHour) {
             if (scrolledFor != scrollToNow) {
                 scrolledFor = scrollToNow
+                shownStartHour = geometry.startHour
                 scrollState.scrollTo((geometry.minuteToY(state.nowMinute) - viewportHeight / 3f).roundToInt().coerceAtLeast(0))
+            } else if (shownStartHour != geometry.startHour) {
+                val shift = (shownStartHour - geometry.startHour) * geometry.hourHeight
+                shownStartHour = geometry.startHour
+                scrollState.scrollTo((scrollState.value + shift).roundToInt().coerceAtLeast(0))
             }
         }
 
-        // Am oberen/unteren Rand scrollt das Raster beim Ziehen mit.
+        // Am oberen/unteren Rand scrollt das Raster beim Ziehen mit (Randzone höchstens 1/6 der Höhe,
+        // damit im Querformat die Mitte frei bleibt).
         val dragging = drag.source != null
         LaunchedEffect(dragging) {
             if (!dragging) return@LaunchedEffect
-            val edge = with(density) { AutoScrollEdge.toPx() }
+            val edge = minOf(with(density) { AutoScrollEdge.toPx() }, viewportHeight / 6f)
             while (true) {
                 withFrameNanos { }
                 val bounds = drag.gridBounds
@@ -414,8 +423,9 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (height >= 40.dp) {
+                    val narrow = with(density) { rect.width.toDp() } < 100.dp
                     Text(
-                        formatMinuteRange(segment.startMin, segment.endMin),
+                        if (narrow) formatMinute(segment.startMin) else formatMinuteRange(segment.startMin, segment.endMin),
                         style = MaterialTheme.typography.labelSmall,
                         color = AppTheme.colors.muted,
                         maxLines = 1,
