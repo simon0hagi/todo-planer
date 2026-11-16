@@ -1,0 +1,490 @@
+/**
+ * Aufgaben-Editor: breit als Seitenfenster rechts, schmal als Blatt von unten (UI-LEITFADEN).
+ * Hängt an der Adresse (`?edit=…`), damit „Zurück“ ihn schließt.
+ */
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { resolveSettings, type Id, type Task } from '../../../core';
+import { addDays } from '../../../core/time';
+import { nowInstant, useClock, useToday } from '../../../app/data/context';
+import { useLocation } from '../../../app/router';
+import { useWriter } from '../../../app/undo';
+import { Icon } from '../../../app/ui/Icon';
+import { Modal } from '../../../app/ui/Modal';
+import { btnDanger, btnPrimary, btnSecondary, chip, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
+import { formatCount, formatDuration } from '../../shared/format';
+import { newId } from '../../shared/ids';
+import { editorTarget, useEditorNav, type EditorTarget, type NewTaskPrefill } from '../editorNav';
+import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
+import { useTaskActions } from '../useTaskActions';
+import { DeadlineField, describeRecurrence, FieldError, PriorityField, RecurrenceField, RemindersField } from './fields';
+import {
+  codePointLength,
+  draftToRecords,
+  emptyDraft,
+  estimateTaskBytes,
+  formatKib,
+  isRealDate,
+  LIMITS,
+  RECORD_SAVE_LIMIT_BYTES,
+  RECORD_WARN_BYTES,
+  taskToDraft,
+  validateDraft,
+  type DraftErrors,
+  type TaskDraft,
+} from './validation';
+
+/** Zeigt den Editor, wenn die Adresse es verlangt. */
+export function TaskEditorHost() {
+  const { params } = useLocation();
+  const target = editorTarget(params);
+  if (target === null) return null;
+  const key = target.mode === 'edit' ? `edit:${target.id}` : `new:${params.toString()}`;
+  return <TaskEditor key={key} target={target} />;
+}
+
+function prefillDraft(prefill: NewTaskPrefill, index: TaskIndex): TaskDraft {
+  const project = prefill.projectId ? index.projects.get(prefill.projectId) : undefined;
+  const section = prefill.sectionId ? index.sections.get(prefill.sectionId) : undefined;
+  const parent = prefill.parentId ? index.tasks.get(prefill.parentId) : undefined;
+  const label = prefill.labelId ? index.labels.get(prefill.labelId) : undefined;
+  const validParent = parent && parent.parentId === null ? parent : undefined;
+  return emptyDraft({
+    projectId: validParent ? validParent.projectId : (project?.id ?? null),
+    sectionId: validParent ? validParent.sectionId : section && section.projectId === project?.id ? section.id : null,
+    parentId: validParent?.id ?? null,
+    deadlineDate: prefill.deadlineDate && isRealDate(prefill.deadlineDate) ? prefill.deadlineDate : '',
+    labelIds: label ? [label.id] : [],
+  });
+}
+
+const FIELD_ORDER: (keyof DraftErrors)[] = ['title', 'description', 'deadline', 'recurrence', 'labels', 'duration', 'reminders', 'subtasks'];
+
+function TaskEditor({ target }: { target: NonNullable<EditorTarget> }) {
+  const index = useTaskIndex();
+  const editor = useEditorNav();
+  const existing = target.mode === 'edit' ? index.tasks.get(target.id) : undefined;
+  if (target.mode === 'edit' && !existing) {
+    return (
+      <Modal title="Aufgabe" onClose={editor.close} variant="panel">
+        <p className="text-muted">Diese Aufgabe gibt es nicht mehr. Vielleicht wurde sie gelöscht.</p>
+      </Modal>
+    );
+  }
+  return <EditorForm existing={existing ?? null} prefill={target.mode === 'new' ? target.prefill : {}} index={index} />;
+}
+
+function EditorForm({ existing, prefill, index }: { existing: Task | null; prefill: NewTaskPrefill; index: TaskIndex }) {
+  const clock = useClock();
+  const today = useToday();
+  const editor = useEditorNav();
+  const writer = useWriter();
+  const actions = useTaskActions();
+  const settings = resolveSettings(index.snapshot.settings);
+  const [draft, setDraft] = useState<TaskDraft>(() =>
+    existing ? taskToDraft(existing, index.reminders.get(existing.id) ?? [], clock.zone) : prefillDraft(prefill, index),
+  );
+  const [errors, setErrors] = useState<DraftErrors>({});
+  const [tried, setTried] = useState(false);
+  const [subtaskText, setSubtaskText] = useState('');
+  const titleRef = useRef<HTMLInputElement>(null);
+  const formId = useId();
+  const ids = {
+    title: useId(),
+    description: useId(),
+    project: useId(),
+    section: useId(),
+    duration: useId(),
+    subtask: useId(),
+    err: useId(),
+  };
+
+  const set = (patch: Partial<TaskDraft>) => {
+    const next = { ...draft, ...patch };
+    setDraft(next);
+    if (tried) setErrors(validateDraft(next, existing));
+  };
+
+  const parent = draft.parentId !== null ? index.tasks.get(draft.parentId) : undefined;
+  const isSubtask = draft.parentId !== null;
+  const projectOptions = index.activeProjects.slice();
+  const currentProject = draft.projectId !== null ? index.projects.get(draft.projectId) : undefined;
+  if (currentProject && currentProject.archived) projectOptions.push(currentProject);
+  const sections = [...index.sections.values()]
+    .filter((s) => s.projectId === draft.projectId)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const existingSubtasks = existing && existing.parentId === null ? (index.subtasks.get(existing.id) ?? []) : [];
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const pending = subtaskText.trim() !== '' ? { ...draft, newSubtasks: [...draft.newSubtasks, subtaskText] } : draft;
+    const found = validateDraft(pending, existing);
+    setTried(true);
+    setErrors(found);
+    const first = FIELD_ORDER.find((f) => found[f]);
+    if (first) {
+      document.querySelector<HTMLElement>(`[data-field="${first}"] input, [data-field="${first}"] textarea, [data-field="${first}"] select`)?.focus();
+      return;
+    }
+    const snapshot = index.snapshot;
+    const records = draftToRecords(pending, {
+      existing,
+      tasks: snapshot.tasks,
+      existingReminders: existing ? (index.reminders.get(existing.id) ?? []) : [],
+      now: nowInstant(clock),
+      zone: clock.zone,
+      newId,
+    });
+    const ok = await writer.write(records);
+    if (!ok) return;
+    if (!existing) writer.notify(isSubtask ? 'Unteraufgabe angelegt' : 'Aufgabe angelegt');
+    editor.close();
+  };
+
+  const addSubtask = () => {
+    if (subtaskText.trim() === '') return;
+    set({ newSubtasks: [...draft.newSubtasks, subtaskText] });
+    setSubtaskText('');
+  };
+
+  const onSubtaskKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addSubtask();
+    }
+  };
+
+  const errorCount = Object.keys(errors).length;
+  const descriptionLength = codePointLength(draft.description);
+  const descriptionOver = descriptionLength > LIMITS.description;
+  const recordBytes = estimateTaskBytes(draft, existing);
+  const sizeWarning = recordBytes >= RECORD_WARN_BYTES;
+  const sizeOver = recordBytes > RECORD_SAVE_LIMIT_BYTES;
+  const title = existing ? (isSubtask ? 'Unteraufgabe bearbeiten' : 'Aufgabe bearbeiten') : isSubtask ? 'Neue Unteraufgabe' : 'Neue Aufgabe';
+
+  return (
+    <Modal
+      title={title}
+      onClose={editor.close}
+      variant="panel"
+      initialFocus={titleRef}
+      footer={
+        <>
+          {existing ? (
+            <button
+              type="button"
+              className={`${btnDanger} mr-auto`}
+              onClick={() => {
+                editor.close();
+                void actions.remove(existing.id);
+              }}
+            >
+              <Icon name="trash" size={18} />
+              Löschen
+            </button>
+          ) : null}
+          <button type="button" className={btnSecondary} onClick={editor.close}>
+            Abbrechen
+          </button>
+          <button type="submit" form={formId} className={btnPrimary}>
+            {existing ? 'Speichern' : 'Anlegen'}
+          </button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-5">
+        {errorCount > 0 ? (
+          <p role="alert" className={errorText}>
+            Bitte prüf die markierten Felder.
+          </p>
+        ) : null}
+
+        {isSubtask ? (
+          <p className="text-sm text-muted">
+            Unteraufgabe von „{parent?.title ?? 'unbekannt'}“
+          </p>
+        ) : null}
+
+        <div data-field="title">
+          <label htmlFor={ids.title} className={labelClass}>
+            Titel
+          </label>
+          <input
+            ref={titleRef}
+            id={ids.title}
+            className={`${input} mt-1`}
+            value={draft.title}
+            required
+            aria-invalid={errors.title ? true : undefined}
+            aria-describedby={errors.title ? `${ids.err}-title` : undefined}
+            onChange={(e) => set({ title: e.target.value })}
+          />
+          <FieldError id={`${ids.err}-title`} text={errors.title} />
+        </div>
+
+        <div data-field="description">
+          <label htmlFor={ids.description} className={labelClass}>
+            Beschreibung
+          </label>
+          <textarea
+            id={ids.description}
+            className={`${input} mt-1 min-h-20`}
+            rows={3}
+            value={draft.description}
+            aria-invalid={errors.description || descriptionOver || sizeOver ? true : undefined}
+            aria-describedby={`${ids.description}-count${errors.description ? ` ${ids.err}-description` : ''}`}
+            onChange={(e) => set({ description: e.target.value })}
+          />
+          <p id={`${ids.description}-count`} className={`mt-1 text-right text-xs ${descriptionOver ? 'text-danger' : 'text-muted'}`}>
+            {formatCount(descriptionLength)} / {formatCount(LIMITS.description)} Zeichen
+            {descriptionOver ? ' – zu lang' : ''}
+          </p>
+          {sizeWarning && !errors.description ? (
+            <p role="status" className={`mt-1 text-sm ${sizeOver ? 'text-danger' : 'text-text'}`}>
+              <Icon name="alert" size={16} className="mr-1 inline" />
+              {sizeOver
+                ? `Die Aufgabe ist mit ${formatKib(recordBytes)} KiB zu groß zum Speichern (höchstens 32 KiB). Kürz die Beschreibung.`
+                : `Die Aufgabe belegt ${formatKib(recordBytes)} von 32 KiB. Wird sie größer, lässt sie sich nicht mehr speichern. Sonderzeichen und Emojis zählen mehrfach.`}
+            </p>
+          ) : null}
+          <FieldError id={`${ids.err}-description`} text={errors.description} />
+        </div>
+
+        <div data-field="deadline">
+          <DeadlineField
+            date={draft.deadlineDate}
+            time={draft.deadlineTime}
+            today={today}
+            weekStart={settings.weekStart}
+            error={errors.deadline}
+            onChange={(deadlineDate, deadlineTime) => set({ deadlineDate, deadlineTime })}
+          />
+        </div>
+
+        <PriorityField value={draft.priority} onChange={(priority) => set({ priority })} />
+
+        {!isSubtask ? (
+          <div className="flex flex-wrap gap-3">
+            <div className="min-w-40 flex-1">
+              <label htmlFor={ids.project} className={labelClass}>
+                Projekt
+              </label>
+              <select
+                id={ids.project}
+                className={`${input} mt-1`}
+                value={draft.projectId ?? ''}
+                onChange={(e) => set({ projectId: e.target.value === '' ? null : e.target.value, sectionId: null })}
+              >
+                <option value="">Eingang</option>
+                {projectOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.archived ? ' (archiviert)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {sections.length > 0 ? (
+              <div className="min-w-40 flex-1">
+                <label htmlFor={ids.section} className={labelClass}>
+                  Abschnitt
+                </label>
+                <select
+                  id={ids.section}
+                  className={`${input} mt-1`}
+                  value={draft.sectionId ?? ''}
+                  onChange={(e) => set({ sectionId: e.target.value === '' ? null : e.target.value })}
+                >
+                  <option value="">Ohne Abschnitt</option>
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <fieldset data-field="labels" aria-describedby={errors.labels ? `${ids.err}-labels` : undefined}>
+          <legend className={labelClass}>Labels</legend>
+          {index.activeLabels.length === 0 ? (
+            <p className={`${hint} mt-1`}>Noch keine Labels. Du kannst sie unter „Labels“ anlegen.</p>
+          ) : (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {index.activeLabels.map((l) => {
+                const on = draft.labelIds.includes(l.id);
+                return (
+                  <label
+                    key={l.id}
+                    className={`${chip} cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${on ? 'border-accent' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4"
+                      checked={on}
+                      onChange={() => set({ labelIds: on ? draft.labelIds.filter((x) => x !== l.id) : [...draft.labelIds, l.id] })}
+                    />
+                    <span className="inline-flex" style={{ color: colorVar(l.color) }}>
+                      <Icon name="tag" size={14} />
+                    </span>
+                    {l.name}
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          <FieldError id={`${ids.err}-labels`} text={errors.labels} />
+        </fieldset>
+
+        <div data-field="duration">
+          <label htmlFor={ids.duration} className={labelClass}>
+            Dauer in Minuten (optional)
+          </label>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <input
+              id={ids.duration}
+              type="number"
+              inputMode="numeric"
+              min={LIMITS.durationMin}
+              max={LIMITS.durationMax}
+              step={5}
+              className={`${input} w-28`}
+              value={draft.durationMin}
+              aria-invalid={errors.duration ? true : undefined}
+              aria-describedby={errors.duration ? `${ids.err}-duration` : undefined}
+              onChange={(e) => set({ durationMin: e.target.value })}
+            />
+            {[15, 30, 60, 90].map((m) => (
+              <button key={m} type="button" className={chip} onClick={() => set({ durationMin: String(m) })}>
+                {formatDuration(m)}
+              </button>
+            ))}
+            {draft.durationMin !== '' ? (
+              <button type="button" className={chip} onClick={() => set({ durationMin: '' })}>
+                Keine
+              </button>
+            ) : null}
+          </div>
+          <FieldError id={`${ids.err}-duration`} text={errors.duration} />
+        </div>
+
+        <details className="rounded-lg border border-line p-3" open={draft.recurrence !== null || errors.recurrence !== undefined}>
+          <summary className="cursor-pointer text-sm font-medium">
+            <Icon name="repeat" size={16} className="mr-1 inline" />
+            Wiederholung: {describeRecurrence(draft.recurrence)}
+          </summary>
+          <div className="mt-3" data-field="recurrence">
+            <RecurrenceField
+              value={draft.recurrence}
+              deadlineDate={draft.deadlineDate}
+              error={errors.recurrence}
+              onChange={(recurrence) => {
+                // Wiederholung ohne Deadline geht nicht: dann Deadline auf heute vorschlagen.
+                const deadlineDate = recurrence !== null && draft.deadlineDate === '' ? today : draft.deadlineDate;
+                set({ recurrence, deadlineDate });
+              }}
+            />
+          </div>
+        </details>
+
+        <details className="rounded-lg border border-line p-3" open={draft.reminders.length > 0 || errors.reminders !== undefined}>
+          <summary className="cursor-pointer text-sm font-medium">
+            <Icon name="bell" size={16} className="mr-1 inline" />
+            Erinnerungen: {draft.reminders.length === 0 ? 'keine' : draft.reminders.length}
+          </summary>
+          <div className="mt-3" data-field="reminders">
+            <RemindersField
+              value={draft.reminders}
+              hasDeadline={draft.deadlineDate !== ''}
+              defaultAt={`${addDays(today, 1)}T${settings.defaultReminderTime}`}
+              error={errors.reminders}
+              onChange={(reminders) => set({ reminders })}
+            />
+          </div>
+        </details>
+
+        {!isSubtask ? (
+          <section aria-labelledby={`${ids.subtask}-h`} data-field="subtasks">
+            <h3 id={`${ids.subtask}-h`} className={labelClass}>
+              Unteraufgaben
+            </h3>
+            <SubtaskList subtasks={existingSubtasks} />
+            {draft.newSubtasks.length > 0 ? (
+              <ul className="mt-1 flex flex-col" aria-label="Neue Unteraufgaben">
+                {draft.newSubtasks.map((t, i) => (
+                  <li key={`${i}-${t}`} className="flex items-center gap-2 border-b border-line py-1 text-sm">
+                    <span className="flex-1 break-words">{t}</span>
+                    <span className={hint}>neu</span>
+                    <button
+                      type="button"
+                      className={iconBtn}
+                      aria-label={`Neue Unteraufgabe ${t} entfernen`}
+                      onClick={() => set({ newSubtasks: draft.newSubtasks.filter((_, k) => k !== i) })}
+                    >
+                      <Icon name="close" size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="mt-2 flex gap-2">
+              <label htmlFor={ids.subtask} className="sr-only">
+                Neue Unteraufgabe
+              </label>
+              <input
+                id={ids.subtask}
+                className={input}
+                placeholder="Neue Unteraufgabe"
+                value={subtaskText}
+                onChange={(e) => setSubtaskText(e.target.value)}
+                onKeyDown={onSubtaskKey}
+              />
+              <button type="button" className={btnSecondary} onClick={addSubtask} disabled={subtaskText.trim() === ''}>
+                Hinzufügen
+              </button>
+            </div>
+            <FieldError id={`${ids.err}-subtasks`} text={errors.subtasks} />
+          </section>
+        ) : null}
+      </form>
+    </Modal>
+  );
+}
+
+/** Vorhandene Unteraufgaben im Editor: abhaken oder öffnen wirkt sofort. */
+function SubtaskList({ subtasks }: { subtasks: readonly Task[] }) {
+  const actions = useTaskActions();
+  const editor = useEditorNav();
+  if (subtasks.length === 0) return null;
+  return (
+    <ul className="mt-1 flex flex-col" aria-label="Vorhandene Unteraufgaben">
+      {subtasks.map((s) => (
+        <SubtaskItem
+          key={s.id}
+          task={s}
+          onToggle={() => void (s.completedAt === null ? actions.complete(s) : actions.reopen(s))}
+          onOpen={(id) => editor.openTask(id)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function SubtaskItem({ task, onToggle, onOpen }: { task: Task; onToggle: () => void; onOpen: (id: Id) => void }) {
+  const done = task.completedAt !== null;
+  return (
+    <li className="flex items-center gap-2 border-b border-line py-1 text-sm">
+      <input
+        type="checkbox"
+        className="size-4"
+        checked={done}
+        onChange={onToggle}
+        aria-label={done ? `Wieder öffnen: ${task.title}` : `Erledigen: ${task.title}`}
+      />
+      <button type="button" className={`flex-1 break-words text-left ${done ? 'text-muted line-through' : ''}`} onClick={() => onOpen(task.id)}>
+        {task.title}
+      </button>
+    </li>
+  );
+}
