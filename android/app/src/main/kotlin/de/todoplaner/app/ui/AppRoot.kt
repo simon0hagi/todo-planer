@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -30,11 +29,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -67,7 +64,6 @@ import de.todoplaner.app.ui.common.EditorOpener
 import de.todoplaner.app.ui.common.LocalAppContainer
 import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.editor.EditorScreen
-import de.todoplaner.app.ui.list.EmptyHint
 import de.todoplaner.app.ui.list.ListSpec
 import de.todoplaner.app.ui.list.TaskListScreen
 import de.todoplaner.app.ui.manage.LabelsScreen
@@ -85,6 +81,7 @@ import de.todoplaner.app.ui.nav.SearchRoute
 import de.todoplaner.app.ui.nav.SettingsRoute
 import de.todoplaner.app.ui.nav.TodayRoute
 import de.todoplaner.app.ui.nav.UpcomingRoute
+import de.todoplaner.app.ui.planner.PlannerScreen
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.repo.SyncErrorCode
 import de.todoplaner.core.repo.SyncState
@@ -226,7 +223,7 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
     NavHost(navController = navController, startDestination = TodayRoute, modifier = modifier) {
         composable<TodayRoute> { TaskListScreen(ListSpec.Today, onBack = null, onOpenSettings = toSettings) }
         composable<InboxRoute> { TaskListScreen(ListSpec.Inbox, onBack = null, onOpenSettings = toSettings) }
-        composable<PlannerRoute> { PlannerPlaceholder() }
+        composable<PlannerRoute> { PlannerScreen() }
         composable<MoreRoute> {
             MoreScreen(
                 onUpcoming = { navController.navigate(UpcomingRoute) },
@@ -263,6 +260,9 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
         UndoKind.PROJECT_DELETED to stringResource(R.string.undo_project_deleted),
         UndoKind.SECTION_DELETED to stringResource(R.string.undo_section_deleted),
         UndoKind.LABEL_DELETED to stringResource(R.string.undo_label_deleted),
+        UndoKind.BLOCK_SCHEDULED to stringResource(R.string.undo_block_scheduled),
+        UndoKind.BLOCK_MOVED to stringResource(R.string.undo_block_moved),
+        UndoKind.BLOCK_REMOVED to stringResource(R.string.undo_block_removed),
     )
     val action = stringResource(R.string.action_undo)
     LaunchedEffect(container) {
@@ -310,17 +310,4 @@ fun syncErrorText(error: SyncErrorCode?): String = when (error) {
     SyncErrorCode.BUSY -> stringResource(R.string.sync_error_busy)
     SyncErrorCode.SERVER -> stringResource(R.string.sync_error_server)
     null -> stringResource(R.string.sync_state_error)
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlannerPlaceholder() {
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_planner)) }) },
-        snackbarHost = { SnackbarHost(LocalSnackbarHost.current) },
-    ) { padding ->
-        Box(Modifier.padding(padding)) {
-            EmptyHint(stringResource(R.string.planner_placeholder))
-        }
-    }
 }

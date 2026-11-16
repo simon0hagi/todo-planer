@@ -82,6 +82,8 @@ class RowCallbacks(
     val onDelete: (String) -> Unit,
     val onToggleCollapsed: (String) -> Unit,
     val onAddSubtask: ((TaskRowUi) -> Unit)?,
+    /** „Einplanen …“: Zeitblock ohne Ziehen anlegen; `null` = Eintrag nicht zeigen. */
+    val onSchedule: ((String) -> Unit)? = null,
 )
 
 /** Erledigt-Kreis in Prioritätsfarbe; 48 dp Tippfläche. */
@@ -155,6 +157,8 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
 
     val actionComplete = stringResource(if (row.completed) R.string.action_reopen else R.string.action_complete)
     val actionDeadline = stringResource(R.string.action_pick_deadline)
+    val actionSchedule = stringResource(R.string.planner_schedule)
+    val schedule = callbacks.onSchedule?.takeIf { !row.completed }
     val actionUp = stringResource(R.string.action_move_up)
     val actionDown = stringResource(R.string.action_move_down)
     val actionDelete = stringResource(R.string.action_delete)
@@ -179,6 +183,7 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                         customActions = buildList {
                             add(CustomAccessibilityAction(actionComplete) { callbacks.onToggleComplete(row.id); true })
                             add(CustomAccessibilityAction(actionDeadline) { callbacks.onPickDeadline(row); true })
+                            if (schedule != null) add(CustomAccessibilityAction(actionSchedule) { schedule(row.id); true })
                             if (row.canMoveUp) add(CustomAccessibilityAction(actionUp) { callbacks.onMove(row.id, -1); true })
                             if (row.canMoveDown) add(CustomAccessibilityAction(actionDown) { callbacks.onMove(row.id, 1); true })
                             if (row.hasChildren) add(CustomAccessibilityAction(actionExpand) { callbacks.onToggleCollapsed(row.id); true })
@@ -212,6 +217,9 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(text = { Text(actionComplete) }, onClick = { menuOpen = false; callbacks.onToggleComplete(row.id) })
                     DropdownMenuItem(text = { Text(actionDeadline) }, onClick = { menuOpen = false; callbacks.onPickDeadline(row) })
+                    if (schedule != null) {
+                        DropdownMenuItem(text = { Text(actionSchedule) }, onClick = { menuOpen = false; schedule(row.id) })
+                    }
                     DropdownMenuItem(text = { Text(stringResource(R.string.action_edit)) }, onClick = { menuOpen = false; callbacks.onOpen(row.id) })
                     val addSubtask = callbacks.onAddSubtask
                     if (addSubtask != null && !row.isSubtask) {
