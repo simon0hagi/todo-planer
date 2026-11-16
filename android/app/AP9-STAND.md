@@ -18,7 +18,7 @@
 3. ERLEDIGT (PlannerActionsTest 14 grün): „Einplanen …“/„Verschieben …“, Entfernen, Erledigen, Rückgängig:
    Code vorhanden (`TaskActions.scheduleBlock/moveBlock/removeBlock`, `ScheduleDialog.kt`),
    Tests `PlannerActionsTest` schreiben/grün machen.
-4. Ziehen: Code vorhanden (`PlannerDrag.kt`), Tests `PlannerDragTest`; Prüfung im Emulator.
+4. Ziehen: Code vorhanden (`PlannerDrag.kt`), `PlannerDragTest` 8 grün; Prüfung im Emulator offen.
 5. Emulator + Abgleich mit lokalem Testserver.
 
 ## Bauen
