@@ -234,6 +234,9 @@ Stand 2026-11-16: AP3 (Web-Sync, 437 Web-Tests) und AP6 (Android-Daten/Sync, 397
 sind abgenommen und in `main`. Offen in Phase 1: AP4 und AP7 fortsetzen, danach Verdrahtung
 (Oberflächen an `createSyncedStore` bzw. `DataModule`) und Durchstich Browser ↔ Emulator.
 
+Stand 2026-11-16 nachmittags: AP4 (Website-Oberfläche, mit Sync verdrahtet, 484 Web-Tests) ist
+abgenommen (im Browser schmal/breit, hell/dunkel geprüft) und in `main`. AP7 läuft (Fable).
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.

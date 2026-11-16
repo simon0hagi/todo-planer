@@ -131,3 +131,10 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - Alles per Tastatur (Website) bzw. TalkBack (Android) bedienbar; jede Schaltfläche hat eine
   Beschriftung.
 - Ziehen hat immer eine Alternative ohne Ziehen (z. B. „Einplanen …“ im Menü der Aufgabe).
+
+## Festlegungen nach AP4 (2026-11-16)
+
+- **Größengrenze im Editor:** Der Zähler warnt ab 32 KiB − 512 Byte (Reserve für Felder, die beim
+  Speichern dazukommen); darüber ist Speichern gesperrt. Gezählt wird die JSON-Fassung in UTF-8.
+- **Importe (Website):** Oberflächencode darf Logikmodule direkt einbinden
+  (`core/time`, `core/views` …), nicht nur über `core/index.ts`.

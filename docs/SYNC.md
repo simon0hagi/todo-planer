@@ -165,10 +165,18 @@ Android-App nur im Debug-Build und nur für diese Adresse erlaubt.
 - **Weiterleitung:** 301/302/303 werden per `GET` ohne Rumpf abgeholt (der Schlüssel geht nie an
   die zweite Adresse); nie von `https` zurück auf `http`; höchstens 5 Sprünge. Android lehnt
   307/308 ab, der Browser folgt ihnen selbst; Apps Script verwendet 302.
-- **Abweichung bewusst offen:** Die Website versucht nach `version`/`bad_request` erst bei
-  `requestSync`, Neukopplung oder Neustart erneut (nicht bei neuer lokaler Änderung). Beim
-  Verdrahten (Website) angleichen.
+- **Abweichung behoben (AP4):** Auch die Website versucht nach `version`/`bad_request` bei einer
+  neuen lokalen Änderung genau einmal erneut. Sichtbarwerden des Tabs ist dort *kein* Anlass
+  (nur `requestSync`, Neukopplung, neue lokale Änderung, Neuladen der Seite).
 - **Android:** Die App ruft `DataModule.get(context)` in `Application.onCreate` auf, sonst fehlen
   Vordergrund- und Netz-Auslöser. Unverschlüsseltes HTTP zu `10.0.2.2` nur im Debug-Build über die
   Netzwerk-Sicherheitskonfiguration der App.
 
+## Festlegungen nach AP4 (2026-11-16)
+
+- **Kopplung:** `pair` entfernt Leerraum am Anfang und Ende von Adresse und Schlüssel, bevor es
+  prüft (beide Apps; eingefügte Schlüssel enthalten oft einen Zeilenumbruch).
+- **Sichere Umgebung:** Die Website braucht `crypto.randomUUID` und `navigator.locks`, also HTTPS
+  oder `localhost`. Hosting in Phase 4 nur über HTTPS.
+- **Export (Website):** enthält den aktuellen Bestand (`getSnapshot`), keine gelöschten Datensätze
+  und keine unbekannten Typen. Er ist eine Sicherung zum Lesen, kein Abgleichsformat.
