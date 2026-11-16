@@ -9,14 +9,16 @@
   - Sommerzeit-Regel („Wanduhr-Raster“) steht im Kopf von `PlannerLogic.kt`.
   - Segmente je Tag (über Mitternacht), Spalten für Überlappungen, Einrasten, Verschieben,
     Dauer ziehen (`resolveEnd`), Einplan-Liste (`planningCandidates`), Zeit↔Pixel und Treffer-Test.
+- **Schritt 2 – Anzeige** (2. Agent): WIP-Oberfläche des Vorgängers übernommen; sie kompiliert
+  ohne Änderung. `PlannerViewModelTest` (12 Tests) grün; gesamt app 132 / data 77 / core 319 grün,
+  `:app:assembleDebug` erfolgreich.
 
 ## Offen (Reihenfolge)
 
-2. Anzeige: `ui/planner/` (Screen, Raster, Kopf, Liste), ViewModel + Tests, Platzhalter in
-   `AppRoot.kt` ersetzen.
-3. „Einplanen …“/„Verschieben …“ (Dialog), Block entfernen, Erledigen – mit Rückgängig
-   (`TaskActions.scheduleBlock/moveBlock/removeBlock`, neue `UndoKind`-Werte).
-4. Ziehen: Aufgabe hinein, Block verschieben, Dauer ziehen.
+3. „Einplanen …“/„Verschieben …“ (Dialog), Block entfernen, Erledigen – mit Rückgängig:
+   Code vorhanden (`TaskActions.scheduleBlock/moveBlock/removeBlock`, `ScheduleDialog.kt`),
+   Tests `PlannerActionsTest` schreiben/grün machen.
+4. Ziehen: Code vorhanden (`PlannerDrag.kt`), Tests `PlannerDragTest`; Prüfung im Emulator.
 5. Emulator + Abgleich mit lokalem Testserver.
 
 ## Bauen
