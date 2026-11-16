@@ -79,6 +79,7 @@ import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.common.recurrenceWords
+import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.describeRecurrence
 import de.todoplaner.app.ui.format.formatDeadline
 import de.todoplaner.app.ui.format.formatDuration
@@ -202,9 +203,10 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
             )
         }
         val titleError = state.errors[EditorField.TITLE]
+        val titleInput = rememberTextInput(draft.title)
         OutlinedTextField(
-            value = draft.title,
-            onValueChange = vm::setTitle,
+            value = titleInput.text,
+            onValueChange = { vm.setTitle(titleInput.input(it)) },
             label = { Text(stringResource(R.string.field_title)) },
             isError = titleError != null,
             supportingText = titleError?.let { { Text(fieldErrorText(it, max = Limits.TASK_TITLE)) } },
@@ -212,9 +214,10 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
             modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
         )
         val descriptionError = state.errors[EditorField.DESCRIPTION]
+        val descriptionInput = rememberTextInput(draft.description)
         OutlinedTextField(
-            value = draft.description,
-            onValueChange = vm::setDescription,
+            value = descriptionInput.text,
+            onValueChange = { vm.setDescription(descriptionInput.input(it)) },
             label = { Text(stringResource(R.string.field_description)) },
             minLines = 2,
             maxLines = 8,

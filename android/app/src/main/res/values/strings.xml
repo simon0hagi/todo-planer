@@ -32,6 +32,8 @@
     <string name="action_close">Schließen</string>
     <string name="action_collapse">Unteraufgaben zuklappen</string>
     <string name="action_expand">Unteraufgaben aufklappen</string>
+    <string name="action_collapse_section">Abschnitt zuklappen</string>
+    <string name="action_expand_section">Abschnitt aufklappen</string>
     <string name="action_complete">Erledigen</string>
     <string name="action_reopen">Wieder öffnen</string>
     <string name="action_delete">Löschen</string>
@@ -134,7 +136,7 @@
     <string name="error_record_too_large">Die Aufgabe ist zu groß zum Speichern. Kürze die Beschreibung.</string>
     <string name="description_counter">%1$d / %2$d</string>
     <string name="description_length_warning">Noch %1$d Zeichen frei.</string>
-    <string name="description_size_warning">Fast voll: %1$d von %2$d KiB. Viel länger darf der Text nicht werden.</string>
+    <string name="description_size_warning">Fast voll: %1$d von %2$d KiB. Länger darf der Text nicht werden.</string>
     <string name="description_too_large">Zu groß zum Speichern: %1$d von %2$d KiB. Kürze die Beschreibung.</string>
     <string name="editor_save_failed">Die Aufgabe konnte nicht gespeichert werden, weil sie zu groß ist. Kürze die Beschreibung und speichere erneut.</string>
     <string name="start_loading">Aufgaben werden geladen</string>

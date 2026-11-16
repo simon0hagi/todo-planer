@@ -61,6 +61,7 @@ import de.todoplaner.app.ui.common.TimePickerDialog
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.fieldErrorText
+import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.formatDeadline
 import de.todoplaner.app.ui.format.formatDuration
 import de.todoplaner.app.ui.format.formatTime
@@ -121,9 +122,10 @@ private fun PlanningSection(state: SettingsUiState, vm: SettingsViewModel) {
     var pickTime by remember { mutableStateOf(false) }
     SectionTitle(stringResource(R.string.settings_planning))
     Text(stringResource(R.string.settings_planning_hint), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
+    val capacityInput = rememberTextInput(state.form.capacityText)
     OutlinedTextField(
-        value = state.form.capacityText,
-        onValueChange = vm::setCapacity,
+        value = capacityInput.text,
+        onValueChange = { vm.setCapacity(capacityInput.input(it, SettingsViewModel::cleanMinutes)) },
         label = { Text(stringResource(R.string.settings_capacity)) },
         suffix = { Text("min") },
         singleLine = true,
@@ -136,9 +138,10 @@ private fun PlanningSection(state: SettingsUiState, vm: SettingsViewModel) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
+    val blockInput = rememberTextInput(state.form.blockText)
     OutlinedTextField(
-        value = state.form.blockText,
-        onValueChange = vm::setBlock,
+        value = blockInput.text,
+        onValueChange = { vm.setBlock(blockInput.input(it, SettingsViewModel::cleanMinutes)) },
         label = { Text(stringResource(R.string.settings_block)) },
         suffix = { Text("min") },
         singleLine = true,
@@ -212,9 +215,11 @@ private fun PairingSection(state: SettingsUiState, vm: SettingsViewModel) {
             Icon(Icons.Outlined.QrCodeScanner, contentDescription = null)
             Text(stringResource(R.string.pair_scan), modifier = Modifier.padding(start = 8.dp))
         }
+        val urlInput = rememberTextInput(state.pair.url)
+        val keyInput = rememberTextInput(state.pair.key)
         OutlinedTextField(
-            value = state.pair.url,
-            onValueChange = vm::setUrl,
+            value = urlInput.text,
+            onValueChange = { vm.setUrl(urlInput.input(it, SettingsViewModel::cleanUrl)) },
             label = { Text(stringResource(R.string.pair_url)) },
             placeholder = { Text("https://script.google.com/…") },
             singleLine = true,
@@ -224,8 +229,8 @@ private fun PairingSection(state: SettingsUiState, vm: SettingsViewModel) {
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = state.pair.key,
-            onValueChange = vm::setKey,
+            value = keyInput.text,
+            onValueChange = { vm.setKey(keyInput.input(it, SettingsViewModel::cleanKey)) },
             label = { Text(stringResource(R.string.pair_key)) },
             singleLine = true,
             isError = state.keyError != null,

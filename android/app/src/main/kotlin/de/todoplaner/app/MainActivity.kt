@@ -1,5 +1,7 @@
 package de.todoplaner.app
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,9 +16,21 @@ import de.todoplaner.app.data.ThemeMode
 import de.todoplaner.app.ui.AppRoot
 import de.todoplaner.app.ui.StartScreen
 import de.todoplaner.app.ui.theme.TodoTheme
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val container: AppContainer get() = (application as TodoApp).container
+
+    /**
+     * Die App ist durchgehend deutsch (strings.xml). Damit auch die Bausteine von Material 3
+     * (Kalender, Uhrzeit: Monatsnamen, Ansagen, Woche ab Montag) dazu passen, läuft die
+     * Oberfläche unabhängig von der Gerätesprache mit deutscher Sprachregion.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(Locale.GERMANY)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -33,8 +33,8 @@ object Limits {
     /** Ein Datensatz als JSON in UTF-8 (DATENMODELL.md, Grundregeln). */
     const val RECORD_BYTES = 32 * 1024
 
-    /** Ab dieser Größe warnt der Editor, bevor die Grenze erreicht ist. */
-    const val RECORD_BYTES_WARN = 24 * 1024
+    /** Ab hier warnt der Editor (UI-LEITFADEN, Festlegungen nach AP4: 32 KiB − 512 Byte Reserve). */
+    const val RECORD_BYTES_WARN = RECORD_BYTES - 512
 
     /** Ab so vielen Zeichen zeigt der Zähler der Beschreibung die Warnfarbe. */
     const val TASK_DESCRIPTION_WARN = 9_000

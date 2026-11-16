@@ -73,7 +73,11 @@ class DragReorderState(
         if (target != null) {
             val from = list.indexOfFirst { it.key == key }
             val to = list.indexOfFirst { it.key == target.key }
-            if (from >= 0 && to >= 0) {
+            // Mehrere Bewegungen können zwischen zwei Bildern eintreffen. Solange die Liste nach dem
+            // letzten Tausch noch nicht neu angeordnet ist, zeigt layoutInfo die alten Plätze; ein
+            // weiterer Tausch würde den ersten nur zurückdrehen.
+            val layoutIsCurrent = info.index == from && target.index == to
+            if (from >= 0 && to >= 0 && layoutIsCurrent) {
                 val firstVisible = listState.firstVisibleItemIndex
                 val firstOffset = listState.firstVisibleItemScrollOffset
                 items = list.toMutableList().apply { add(to, removeAt(from)) }

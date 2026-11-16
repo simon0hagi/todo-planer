@@ -71,6 +71,7 @@ import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.domain.SortMode
 import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.SyncIndicator
+import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
@@ -301,9 +302,10 @@ private fun ListTitle(spec: ListSpec, state: ListUiState, onQuery: (String) -> U
         ListSpec.Search -> {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
+            val queryInput = rememberTextInput(state.query)
             TextField(
-                value = state.query,
-                onValueChange = onQuery,
+                value = queryInput.text,
+                onValueChange = { onQuery(queryInput.input(it)) },
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 singleLine = true,
                 trailingIcon = {
@@ -522,22 +524,30 @@ private fun HeaderRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = color,
-            modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (header.count > 0 || header.kind == HeaderKind.SECTION) {
-            Text(header.count.toString(), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
+        // Titel und Zähler teilen sich den Platz links; die Schaltflächen stehen am rechten Rand.
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (header.count > 0 || header.kind == HeaderKind.SECTION) {
+                Text(header.count.toString(), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
+            }
         }
-        Spacer(Modifier.weight(1f))
         if (header.kind == HeaderKind.SECTION) {
             Icon(
                 if (header.collapsed) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
-                contentDescription = stringResource(if (header.collapsed) R.string.action_expand else R.string.action_collapse),
+                contentDescription = stringResource(
+                    if (header.collapsed) R.string.action_expand_section else R.string.action_collapse_section,
+                ),
             )
             SectionMenu(header, onSectionAction)
         }

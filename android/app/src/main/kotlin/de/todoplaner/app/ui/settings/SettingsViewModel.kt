@@ -140,8 +140,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     // Synchronisierte Einstellungen
 
-    fun setCapacity(text: String) = editForm { it.copy(capacityText = text.filter(Char::isDigit).take(4)) }
-    fun setBlock(text: String) = editForm { it.copy(blockText = text.filter(Char::isDigit).take(4)) }
+    fun setCapacity(text: String) = editForm { it.copy(capacityText = cleanMinutes(text)) }
+    fun setBlock(text: String) = editForm { it.copy(blockText = cleanMinutes(text)) }
     fun setWeekStart(day: Int) = editForm { it.copy(weekStart = if (day == 7) 7 else 1) }
     fun setReminderTime(time: LocalTime) = editForm { it.copy(reminderTime = time) }
 
@@ -181,8 +181,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     // Koppeln
 
-    fun setUrl(text: String) = pairForm.update { it.copy(url = text.trim().take(2048), message = null) }
-    fun setKey(text: String) = pairForm.update { it.copy(key = text.trim().take(1024), message = null) }
+    fun setUrl(text: String) = pairForm.update { it.copy(url = cleanUrl(text), message = null) }
+    fun setKey(text: String) = pairForm.update { it.copy(key = cleanKey(text), message = null) }
 
     fun pair() {
         val current = pairForm.value
@@ -192,7 +192,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
         pairForm.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
-            val result = container.syncControl.pair(current.url, current.key)
+            // Leerraum (z. B. ein mitkopierter Zeilenumbruch) zählt nicht zu Adresse und Schlüssel (SYNC.md).
+            val result = container.syncControl.pair(current.url.trim(), current.key.trim())
             if (result is PairResult.Ok) {
                 pairForm.value = PairForm(message = PairMessage.Paired)
                 refreshPairing()
@@ -229,5 +230,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     override fun onCleared() {
         // Schlüssel nicht länger als nötig im Speicher halten.
         pairForm.value = PairForm()
+    }
+
+    companion object {
+        /** Bereinigung der Eingaben; das Feld wendet dieselbe Regel an, bevor es den Text zeigt. */
+        fun cleanMinutes(text: String): String = text.filter(Char::isDigit).take(4)
+        fun cleanUrl(text: String): String = text.trim().take(2048)
+        fun cleanKey(text: String): String = text.trim().take(1024)
     }
 }
