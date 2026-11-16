@@ -18,7 +18,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /** Wofür die Leiste „… · Rückgängig“ gezeigt wird. */
-enum class UndoKind { COMPLETED, REOPENED, TASK_DELETED, PROJECT_DELETED, SECTION_DELETED, LABEL_DELETED }
+enum class UndoKind {
+    COMPLETED, REOPENED, TASK_DELETED, PROJECT_DELETED, SECTION_DELETED, LABEL_DELETED,
+    BLOCK_SCHEDULED, BLOCK_MOVED, BLOCK_REMOVED,
+}
 
 /** Eine rückgängig machbare Aktion: [revert] stellt den Zustand davor wieder her. */
 class UndoEvent(val kind: UndoKind, val revert: List<Record>)

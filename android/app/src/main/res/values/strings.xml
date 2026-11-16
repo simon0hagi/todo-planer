@@ -56,6 +56,9 @@
     <string name="undo_project_deleted">Projekt gelöscht</string>
     <string name="undo_section_deleted">Abschnitt gelöscht</string>
     <string name="undo_label_deleted">Label gelöscht</string>
+    <string name="undo_block_scheduled">Eingeplant</string>
+    <string name="undo_block_moved">Zeitblock geändert</string>
+    <string name="undo_block_removed">Zeitblock entfernt</string>
 
     <!-- Leere Ansichten -->
     <string name="empty_today">Nichts für heute geplant</string>
@@ -277,4 +280,31 @@
     <string name="sync_error_bad_request">Der Server hat die Anfrage abgelehnt. Versuche es später noch einmal.</string>
     <string name="sync_error_busy">Der Server ist gerade ausgelastet. Der Abgleich wird später wiederholt.</string>
     <string name="sync_error_server">Auf dem Server ist ein Fehler aufgetreten. Versuche es später noch einmal.</string>
+    <!-- Planer -->
+    <string name="planner_previous">Früherer Zeitraum</string>
+    <string name="planner_next">Späterer Zeitraum</string>
+    <string name="planner_show_day">Tagesansicht</string>
+    <string name="planner_show_three_days">3-Tage-Ansicht</string>
+    <string name="planner_tray_title">Einplanen (%1$d)</string>
+    <string name="planner_tray_hint">Lange drücken und ins Raster ziehen, oder antippen</string>
+    <string name="planner_tray_empty">Keine offenen Aufgaben zum Einplanen</string>
+    <string name="planner_tray_expand">Aufgabenliste öffnen</string>
+    <string name="planner_tray_collapse">Aufgabenliste schließen</string>
+    <string name="planner_schedule">Einplanen …</string>
+    <string name="planner_move">Verschieben …</string>
+    <string name="planner_remove_block">Block entfernen</string>
+    <string name="planner_open_task">Aufgabe öffnen</string>
+    <string name="planner_schedule_title">Einplanen</string>
+    <string name="planner_move_title">Zeitblock verschieben</string>
+    <string name="planner_schedule_confirm">Einplanen</string>
+    <string name="planner_field_date">Datum</string>
+    <string name="planner_field_start">Beginn</string>
+    <string name="planner_field_duration">Dauer in Minuten</string>
+    <string name="cd_planner_block_time">Zeitblock %1$s bis %2$s</string>
+    <string name="cd_planner_block_length">Blocklänge %1$s</string>
+    <string name="cd_planner_deadline_timed">Deadline %1$s: %2$s</string>
+    <plurals name="cd_planner_day_deadlines">
+        <item quantity="one">%1$d Deadline ohne Uhrzeit</item>
+        <item quantity="other">%1$d Deadlines ohne Uhrzeit</item>
+    </plurals>
 </resources>

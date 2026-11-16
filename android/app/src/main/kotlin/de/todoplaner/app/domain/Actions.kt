@@ -9,7 +9,10 @@ import de.todoplaner.core.model.Project
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Section
 import de.todoplaner.core.model.Task
+import de.todoplaner.core.model.TimeBlock
 import de.todoplaner.core.repo.Repository
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -53,6 +56,40 @@ class TaskActions(
         undo.perform(UndoKind.TASK_DELETED, deleteCascade(repository.snapshot.value, id))
     }
 
+    // --- Zeitblöcke (Planer) ---
+
+    private fun block(id: String): TimeBlock? =
+        repository.snapshot.value.timeBlocks.firstOrNull { it.id == id && !it.deleted }
+
+    /**
+     * Legt einen Zeitblock für die Aufgabe an (eine Aufgabe kann mehrere haben), mit Rückgängig.
+     * Liefert die id des Blocks oder `null`, wenn es die Aufgabe nicht gibt oder der Bereich
+     * ungültig ist (`endAt` nach `startAt`, höchstens 24 h).
+     */
+    suspend fun scheduleBlock(taskId: String, startAt: Instant, endAt: Instant): String? {
+        task(taskId) ?: return null
+        if (!isValidBlockRange(startAt, endAt)) return null
+        val now = clock.now()
+        val id = newId()
+        val block = TimeBlock(id = id, createdAt = now, updatedAt = now, taskId = taskId, startAt = startAt, endAt = endAt)
+        undo.perform(UndoKind.BLOCK_SCHEDULED, listOf(block))
+        return id
+    }
+
+    /** Verschiebt einen Block oder ändert seine Dauer, mit Rückgängig. */
+    suspend fun moveBlock(blockId: String, startAt: Instant, endAt: Instant) {
+        val block = block(blockId) ?: return
+        if (!isValidBlockRange(startAt, endAt)) return
+        if (block.startAt == startAt && block.endAt == endAt) return
+        undo.perform(UndoKind.BLOCK_MOVED, listOf(block.copy(startAt = startAt, endAt = endAt)))
+    }
+
+    /** Entfernt einen Block (die Aufgabe bleibt), mit Rückgängig. */
+    suspend fun removeBlock(blockId: String) {
+        val block = block(blockId) ?: return
+        undo.perform(UndoKind.BLOCK_REMOVED, listOf(block.copy(deleted = true)))
+    }
+
     /** Verschiebt eine Aufgabe in ihrer Geschwisterliste um [delta] Plätze (Menü „nach oben/unten“). */
     suspend fun moveBy(id: String, delta: Int) {
         val data = repository.snapshot.value
@@ -76,6 +113,10 @@ class TaskActions(
         repository.write(changes.map { (taskId, order) -> byId.getValue(taskId).copy(sortOrder = order) })
     }
 }
+
+/** DATENMODELL `timeBlock`: `endAt` nach `startAt`, höchstens 24 h später. */
+fun isValidBlockRange(startAt: Instant, endAt: Instant): Boolean =
+    endAt.isAfter(startAt) && !endAt.isAfter(startAt.plus(Duration.ofHours(24)))
 
 fun de.todoplaner.core.model.Freq.isMonthBased(): Boolean =
     this == de.todoplaner.core.model.Freq.MONTHLY || this == de.todoplaner.core.model.Freq.YEARLY
