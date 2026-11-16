@@ -17,7 +17,7 @@ import {
   type Task,
 } from '../../../core';
 import { daysInMonth, isoWeekday, parseDate } from '../../../core/time';
-import { formatTimeOfInstant } from '../../shared/format';
+import { formatCount, formatTimeOfInstant } from '../../shared/format';
 import { sortOrderAtEnd } from '../ordering';
 
 export function codePointLength(s: string): number {
@@ -106,7 +106,7 @@ const draftSchema = z
     description: z
       .string()
       .refine((s) => codePointLength(s) <= LIMITS.description, {
-        message: `Die Beschreibung darf höchstens ${LIMITS.description.toLocaleString('de')} Zeichen lang sein.`,
+        message: `Die Beschreibung darf höchstens ${formatCount(LIMITS.description)} Zeichen lang sein.`,
       }),
     labelIds: z.array(z.string()).max(LIMITS.labels, { message: `Höchstens ${LIMITS.labels} Labels pro Aufgabe.` }),
     deadlineDate: z.string().refine((s) => s === '' || isRealDate(s), { message: 'Das Datum ist ungültig.' }),
@@ -151,7 +151,7 @@ const draftSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['reminders', i],
-          message: `Der Abstand muss zwischen 0 und ${LIMITS.offsetMax.toLocaleString('de')} Minuten liegen.`,
+          message: `Der Abstand muss zwischen 0 und ${formatCount(LIMITS.offsetMax)} Minuten liegen.`,
         });
       }
     });
@@ -204,7 +204,8 @@ export function estimateTaskBytes(draft: TaskDraft, existing: Task | null = null
 
 /** `27,4` für 28 057 Bytes. */
 export function formatKib(bytes: number): string {
-  return (bytes / 1024).toLocaleString('de', { maximumFractionDigits: 1 });
+  const tenths = Math.round((bytes / 1024) * 10);
+  return tenths % 10 === 0 ? String(tenths / 10) : `${Math.floor(tenths / 10)},${tenths % 10}`;
 }
 
 export function validateDraft(draft: TaskDraft, existing: Task | null = null): DraftErrors {

@@ -52,6 +52,11 @@ export function formatInstant(instant: Instant, today: LocalDate, zone: string):
   return `${formatRelativeDate(localDate(instant, zone), today)} ${formatTimeOfInstant(instant, zone)}`;
 }
 
+/** Ganze Zahl mit Tausenderpunkt (`10.000`), unabhängig von den Sprachdaten des Browsers. */
+export function formatCount(n: number): string {
+  return String(Math.trunc(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+}
+
 /** `45 min`, `1 h 30 min`, `2 h`. */
 export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60);

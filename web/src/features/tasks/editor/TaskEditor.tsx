@@ -11,7 +11,7 @@ import { useWriter } from '../../../app/undo';
 import { Icon } from '../../../app/ui/Icon';
 import { Modal } from '../../../app/ui/Modal';
 import { btnDanger, btnPrimary, btnSecondary, chip, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
-import { formatDuration } from '../../shared/format';
+import { formatCount, formatDuration } from '../../shared/format';
 import { newId } from '../../shared/ids';
 import { editorTarget, useEditorNav, type EditorTarget, type NewTaskPrefill } from '../editorNav';
 import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
@@ -235,7 +235,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
             onChange={(e) => set({ description: e.target.value })}
           />
           <p id={`${ids.description}-count`} className={`mt-1 text-right text-xs ${descriptionOver ? 'text-danger' : 'text-muted'}`}>
-            {descriptionLength.toLocaleString('de')} / {LIMITS.description.toLocaleString('de')} Zeichen
+            {formatCount(descriptionLength)} / {formatCount(LIMITS.description)} Zeichen
             {descriptionOver ? ' – zu lang' : ''}
           </p>
           {sizeWarning && !errors.description ? (
