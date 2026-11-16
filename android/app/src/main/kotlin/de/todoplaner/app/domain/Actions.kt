@@ -1,0 +1,171 @@
+package de.todoplaner.app.domain
+
+import de.todoplaner.app.data.AppClock
+import de.todoplaner.core.logic.completeTask
+import de.todoplaner.core.logic.deleteCascade
+import de.todoplaner.core.logic.reopenTask
+import de.todoplaner.core.model.Label
+import de.todoplaner.core.model.Project
+import de.todoplaner.core.model.Record
+import de.todoplaner.core.model.Section
+import de.todoplaner.core.model.Task
+import de.todoplaner.core.repo.Repository
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** Aktionen auf Aufgaben, die mehrere Ansichten und der Editor gemeinsam nutzen. */
+class TaskActions(
+    private val repository: Repository,
+    private val undo: UndoController,
+    private val clock: AppClock,
+    private val newId: () -> String,
+) {
+    private fun task(id: String): Task? = repository.snapshot.value.tasks.firstOrNull { it.id == id && !it.deleted }
+
+    /** Erledigt eine offene Aufgabe (bzw. öffnet eine erledigte wieder), mit Rückgängig. */
+    suspend fun toggleComplete(id: String) {
+        val data = repository.snapshot.value
+        val task = task(id) ?: return
+        if (task.completedAt != null) {
+            undo.perform(UndoKind.REOPENED, reopenTask(task))
+        } else {
+            val subtasks = data.tasks.filter { it.parentId == id }
+            undo.perform(UndoKind.COMPLETED, completeTask(task, subtasks, clock.now(), clock.zone(), newId))
+        }
+    }
+
+    /** Neue Deadline; ohne Datum fallen Uhrzeit und Wiederholung weg (nur zusammen gültig). */
+    suspend fun setDeadline(id: String, date: LocalDate?, time: LocalTime?) {
+        val task = task(id) ?: return
+        val updated = if (date == null) {
+            task.copy(deadlineDate = null, deadlineTime = null, recurrence = null)
+        } else {
+            val recurrence = task.recurrence?.let { r ->
+                // monthDay folgt der neuen Deadline (UI-LEITFADEN: bei monatlich/jährlich immer setzen).
+                if (r.freq.isMonthBased()) r.copy(monthDay = date.dayOfMonth) else r
+            }
+            task.copy(deadlineDate = date, deadlineTime = time, recurrence = recurrence)
+        }
+        if (updated != task) repository.write(listOf(updated))
+    }
+
+    suspend fun delete(id: String) {
+        undo.perform(UndoKind.TASK_DELETED, deleteCascade(repository.snapshot.value, id))
+    }
+
+    /** Verschiebt eine Aufgabe in ihrer Geschwisterliste um [delta] Plätze (Menü „nach oben/unten“). */
+    suspend fun moveBy(id: String, delta: Int) {
+        val data = repository.snapshot.value
+        val task = task(id) ?: return
+        val siblings = siblingsOf(data, task)
+        val index = siblings.indexOfFirst { it.id == id }
+        if (index < 0) return
+        moveTo(id, siblings.map { it.id }, index + delta)
+    }
+
+    /**
+     * Setzt [id] an Position [toIndex] der Geschwisterliste [orderedIds] (Reihenfolge wie gerade
+     * angezeigt, enthält [id]).
+     */
+    suspend fun moveTo(id: String, orderedIds: List<String>, toIndex: Int) {
+        val data = repository.snapshot.value
+        val byId = data.tasks.associateBy { it.id }
+        val siblings = orderedIds.mapNotNull { byId[it] }
+        val changes = reorder(siblings.map { Ordered(it.id, it.sortOrder) }, id, toIndex)
+        if (changes.isEmpty()) return
+        repository.write(changes.map { (taskId, order) -> byId.getValue(taskId).copy(sortOrder = order) })
+    }
+}
+
+fun de.todoplaner.core.model.Freq.isMonthBased(): Boolean =
+    this == de.todoplaner.core.model.Freq.MONTHLY || this == de.todoplaner.core.model.Freq.YEARLY
+
+/** Projekte, Abschnitte und Labels anlegen, ändern, archivieren, löschen. */
+class CatalogActions(
+    private val repository: Repository,
+    private val undo: UndoController,
+    private val clock: AppClock,
+    private val newId: () -> String,
+) {
+    private val data get() = repository.snapshot.value
+
+    suspend fun createProject(name: String, color: String): String {
+        val now = clock.now()
+        val id = newId()
+        val order = sortOrderAtEnd(data.projects.filter { !it.deleted }.map { it.sortOrder })
+        repository.write(listOf(Project(id = id, createdAt = now, updatedAt = now, name = name.trim(), color = color, sortOrder = order)))
+        return id
+    }
+
+    suspend fun updateProject(id: String, name: String, color: String) {
+        val project = data.projects.firstOrNull { it.id == id && !it.deleted } ?: return
+        repository.write(listOf(project.copy(name = name.trim(), color = color)))
+    }
+
+    suspend fun setArchived(id: String, archived: Boolean) {
+        val project = data.projects.firstOrNull { it.id == id && !it.deleted } ?: return
+        if (project.archived != archived) repository.write(listOf(project.copy(archived = archived)))
+    }
+
+    /** Hat das Projekt Abschnitte oder (auch erledigte) Aufgaben? Dann fragt die Oberfläche nach. */
+    fun projectHasContent(id: String): Boolean =
+        data.sections.any { !it.deleted && it.projectId == id } || data.tasks.any { !it.deleted && it.projectId == id }
+
+    suspend fun deleteProject(id: String) =
+        undo.perform(UndoKind.PROJECT_DELETED, deleteCascade(data, id))
+
+    suspend fun moveProject(id: String, delta: Int) {
+        val projects = data.projects.filter { !it.deleted }
+            .sortedWith(compareBy<Project> { it.sortOrder }.thenBy { it.id })
+        writeOrder(projects.map { Ordered(it.id, it.sortOrder) }, id, delta) { pid, order ->
+            projects.first { it.id == pid }.copy(sortOrder = order)
+        }
+    }
+
+    suspend fun createSection(projectId: String, name: String): String {
+        val now = clock.now()
+        val id = newId()
+        val order = sortOrderAtEnd(data.sections.filter { !it.deleted && it.projectId == projectId }.map { it.sortOrder })
+        repository.write(listOf(Section(id = id, createdAt = now, updatedAt = now, projectId = projectId, name = name.trim(), sortOrder = order)))
+        return id
+    }
+
+    suspend fun renameSection(id: String, name: String) {
+        val section = data.sections.firstOrNull { it.id == id && !it.deleted } ?: return
+        repository.write(listOf(section.copy(name = name.trim())))
+    }
+
+    suspend fun deleteSection(id: String) =
+        undo.perform(UndoKind.SECTION_DELETED, deleteCascade(data, id))
+
+    suspend fun moveSection(id: String, delta: Int) {
+        val section = data.sections.firstOrNull { it.id == id && !it.deleted } ?: return
+        val sections = data.sections.filter { !it.deleted && it.projectId == section.projectId }
+            .sortedWith(compareBy<Section> { it.sortOrder }.thenBy { it.id })
+        writeOrder(sections.map { Ordered(it.id, it.sortOrder) }, id, delta) { sid, order ->
+            sections.first { it.id == sid }.copy(sortOrder = order)
+        }
+    }
+
+    suspend fun createLabel(name: String, color: String): String {
+        val now = clock.now()
+        val id = newId()
+        repository.write(listOf(Label(id = id, createdAt = now, updatedAt = now, name = name.trim(), color = color)))
+        return id
+    }
+
+    suspend fun updateLabel(id: String, name: String, color: String) {
+        val label = data.labels.firstOrNull { it.id == id && !it.deleted } ?: return
+        repository.write(listOf(label.copy(name = name.trim(), color = color)))
+    }
+
+    suspend fun deleteLabel(id: String) =
+        undo.perform(UndoKind.LABEL_DELETED, deleteCascade(data, id))
+
+    private suspend fun writeOrder(items: List<Ordered>, id: String, delta: Int, copy: (String, Double) -> Record) {
+        val index = items.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val changes = reorder(items, id, index + delta)
+        if (changes.isNotEmpty()) repository.write(changes.map { (itemId, order) -> copy(itemId, order) })
+    }
+}

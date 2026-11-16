@@ -1,43 +1,73 @@
 package de.todoplaner.app
 
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.todoplaner.app.data.ThemeMode
+import de.todoplaner.app.ui.AppRoot
+import de.todoplaner.app.ui.StartScreen
+import de.todoplaner.app.ui.theme.TodoTheme
+import java.util.Locale
 
-/** Platzhalter aus Phase 0. Wird in AP7 durch den App-Rahmen ersetzt. */
 class MainActivity : ComponentActivity() {
+    private val container: AppContainer get() = (application as TodoApp).container
+
+    /**
+     * Die App ist durchgehend deutsch (strings.xml). Damit auch die Bausteine von Material 3
+     * (Kalender, Uhrzeit: Monatsnamen, Ansagen, Woche ab Montag) dazu passen, läuft die
+     * Oberfläche unabhängig von der Gerätesprache mit deutscher Sprachregion.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(Locale.GERMANY)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier
-                            .safeDrawingPadding()
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp, alignment = androidx.compose.ui.Alignment.CenterVertically),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                        Text(text = stringResource(R.string.placeholder_text))
-                    }
+            val mode by container.devicePrefs.themeMode.collectAsStateWithLifecycle()
+            val dark = when (mode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                )
+                onDispose { }
+            }
+            TodoTheme(darkTheme = dark) {
+                val load by container.loadState.collectAsStateWithLifecycle()
+                when (load) {
+                    LoadState.READY -> AppRoot(container)
+                    LoadState.LOADING -> StartScreen(failed = false)
+                    LoadState.FAILED -> StartScreen(failed = true)
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // „Heute“ nach Mitternacht oder Zeitzonenwechsel sofort richtig zeigen.
+        container.clock.refresh()
+    }
+
+    private companion object {
+        val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }
