@@ -231,15 +231,15 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun `size warning from 32 KiB minus 512 bytes, saving still works`() {
+    fun `size warning from 80 percent of 32 KiB, saving still works`() {
         val vm = EditorViewModel(EditorRoute(), c)
         vm.setTitle("x")
         val base = vm.state.value.recordBytes
-        // 4 Byte je Zeichen: Zielgröße knapp unter 32 KiB.
-        vm.setDescription("\uD83D\uDE00".repeat((32 * 1024 - 200 - base) / 4))
+        // 4 Byte je Zeichen: Zielgröße knapp unter der Speichergrenze (32 KiB − 512 Byte).
+        vm.setDescription("\uD83D\uDE00".repeat((32 * 1024 - 512 - 100 - base) / 4))
         val state = vm.state.value
         assertTrue(state.descriptionLength < 10_000)
-        assertTrue(state.recordBytes in (32 * 1024 - 512)..(32 * 1024))
+        assertTrue(state.recordBytes in (32 * 1024 * 8 / 10)..(32 * 1024 - 512))
         assertEquals(SizeLevel.WARN, state.sizeLevel)
         assertNull(state.errors[EditorField.DESCRIPTION])
         assertTrue(vm.save())

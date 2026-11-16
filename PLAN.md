@@ -235,7 +235,9 @@ sind abgenommen und in `main`. Offen in Phase 1: AP4 und AP7 fortsetzen, danach 
 (Oberflächen an `createSyncedStore` bzw. `DataModule`) und Durchstich Browser ↔ Emulator.
 
 Stand 2026-11-16 nachmittags: AP4 (Website-Oberfläche, mit Sync verdrahtet, 484 Web-Tests) ist
-abgenommen (im Browser schmal/breit, hell/dunkel geprüft) und in `main`. AP7 läuft (Fable).
+abgenommen (im Browser schmal/breit, hell/dunkel geprüft) und in `main`. AP7 (Android-Oberfläche,
+472 Android-Tests) ist abgenommen und in `main`. Durchstich gelungen: Aufgaben aus dem Browser
+erscheinen im Emulator und umgekehrt (lokaler Testserver). **Phase 1 ist damit fertig.**
 
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele

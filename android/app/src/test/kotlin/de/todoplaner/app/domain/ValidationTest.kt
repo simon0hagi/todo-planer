@@ -67,10 +67,10 @@ class ValidationTest {
     }
 
     @Test
-    fun `size warning starts 512 bytes below 32 KiB and saving is blocked above 32 KiB`() {
-        assertEquals(SizeLevel.OK, sizeLevel(32 * 1024 - 513))
+    fun `size warning starts at 80 percent and saving is blocked above 32 KiB minus 512 bytes`() {
+        assertEquals(SizeLevel.OK, sizeLevel(26_213))
+        assertEquals(SizeLevel.WARN, sizeLevel(26_214))
         assertEquals(SizeLevel.WARN, sizeLevel(32 * 1024 - 512))
-        assertEquals(SizeLevel.WARN, sizeLevel(32 * 1024))
-        assertEquals(SizeLevel.TOO_LARGE, sizeLevel(32 * 1024 + 1))
+        assertEquals(SizeLevel.TOO_LARGE, sizeLevel(32 * 1024 - 511))
     }
 }

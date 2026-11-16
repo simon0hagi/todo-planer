@@ -33,8 +33,11 @@ object Limits {
     /** Ein Datensatz als JSON in UTF-8 (DATENMODELL.md, Grundregeln). */
     const val RECORD_BYTES = 32 * 1024
 
-    /** Ab hier warnt der Editor (UI-LEITFADEN, Festlegungen nach AP4: 32 KiB − 512 Byte Reserve). */
-    const val RECORD_BYTES_WARN = RECORD_BYTES - 512
+    /** Höchstgröße beim Speichern aus dem Editor: 512 Byte Reserve (UI-LEITFADEN, Festlegungen nach AP4). */
+    const val RECORD_BYTES_SAVE = RECORD_BYTES - 512
+
+    /** Ab hier warnt der Editor: 80 % von 32 KiB (wie die Website). */
+    const val RECORD_BYTES_WARN = RECORD_BYTES * 8 / 10
 
     /** Ab so vielen Zeichen zeigt der Zähler der Beschreibung die Warnfarbe. */
     const val TASK_DESCRIPTION_WARN = 9_000
@@ -44,7 +47,7 @@ object Limits {
 enum class SizeLevel { OK, WARN, TOO_LARGE }
 
 fun sizeLevel(bytes: Int): SizeLevel = when {
-    bytes > Limits.RECORD_BYTES -> SizeLevel.TOO_LARGE
+    bytes > Limits.RECORD_BYTES_SAVE -> SizeLevel.TOO_LARGE
     bytes >= Limits.RECORD_BYTES_WARN -> SizeLevel.WARN
     else -> SizeLevel.OK
 }

@@ -134,7 +134,20 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 
 ## Festlegungen nach AP4 (2026-11-16)
 
-- **Größengrenze im Editor:** Der Zähler warnt ab 32 KiB − 512 Byte (Reserve für Felder, die beim
-  Speichern dazukommen); darüber ist Speichern gesperrt. Gezählt wird die JSON-Fassung in UTF-8.
+- **Größengrenze im Editor:** Gezählt wird die JSON-Fassung in UTF-8. Warnung ab 80 % von 32 KiB
+  (26 214 Byte); Speichern gesperrt über 32 KiB − 512 Byte (32 256 Byte). Die Reserve deckt Felder
+  ab, die der Editor nicht kennt (neuere Versionen). Lehnt `write` trotzdem ab, bleibt der Editor
+  offen und zeigt eine Meldung.
 - **Importe (Website):** Oberflächencode darf Logikmodule direkt einbinden
   (`core/time`, `core/views` …), nicht nur über `core/index.ts`.
+
+## Festlegungen nach AP7 (2026-11-16)
+
+- **Sprache:** Die Android-App läuft fest mit deutscher Sprachregion, damit Datums- und
+  Uhrzeitwahl zu den Texten passen.
+- **Wochenbeginn:** wirkt auf „Nächste Woche“ und den Planer; das Raster der Material-Datumsauswahl
+  bleibt bei Montag (bekannte Einschränkung).
+- **Label-Ansicht und Suche:** ohne gewählte Sortierung nach `sortOrder`, dann `id`, quer über
+  Projekte. Beide Apps prüfen das spätestens mit AP15 (Filter) gegeneinander.
+- **Erinnerungs-Dialog:** Der Hinweis „Benachrichtigungen werden in dieser Version noch nicht
+  ausgelöst“ entfällt mit AP10/AP11.
