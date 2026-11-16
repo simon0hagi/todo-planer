@@ -1,0 +1,251 @@
+package de.todoplaner.app.ui.planner
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DragIndicator
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.todoplaner.app.R
+import de.todoplaner.app.domain.planner.CandidateGroup
+import de.todoplaner.app.ui.common.dateWords
+import de.todoplaner.app.ui.common.rememberTextInput
+import de.todoplaner.app.ui.format.formatDeadline
+import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.app.ui.theme.AppTheme
+import java.time.LocalDate
+
+/**
+ * Einplan-Liste: Aufgaben zum Hineinziehen (langes Drücken) oder zum Einplanen über das Menü.
+ * [expanded] `false` zeigt nur die Kopfzeile.
+ */
+@Composable
+fun PlannerTray(
+    state: PlannerUiState,
+    drag: PlannerDragState,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
+    onQuery: (String) -> Unit,
+    onSchedule: (String) -> Unit,
+    onOpenTask: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var searching by rememberSaveable { mutableStateOf(false) }
+    SideEffect { drag.candidates = state.candidates }
+
+    Column(modifier.background(MaterialTheme.colorScheme.surface)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (searching && expanded) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                val input = rememberTextInput(state.query)
+                TextField(
+                    value = input.text,
+                    onValueChange = { onQuery(input.input(it)) },
+                    placeholder = { Text(stringResource(R.string.search_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.weight(1f).focusRequester(focus),
+                )
+                IconButton(onClick = { searching = false; onQuery("") }) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_clear_search))
+                }
+            } else {
+                Text(
+                    stringResource(R.string.planner_tray_title, state.candidates.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (expanded) {
+                    IconButton(onClick = { searching = true }) {
+                        Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search_hint))
+                    }
+                }
+            }
+            IconButton(onClick = onToggleExpanded) {
+                Icon(
+                    if (expanded) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
+                    contentDescription = stringResource(if (expanded) R.string.planner_tray_collapse else R.string.planner_tray_expand),
+                )
+            }
+        }
+        if (expanded) {
+            Box(Modifier.fillMaxSize().onGloballyPositioned { drag.trayBounds = it.boundsInRoot() }) {
+                if (state.candidates.isEmpty()) {
+                    Text(
+                        stringResource(if (state.query.isBlank()) R.string.planner_tray_empty else R.string.empty_search),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AppTheme.colors.muted,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                } else {
+                    val draggedId = (drag.source as? DragSource.NewTask)?.candidate?.taskId
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        item(key = "hint") {
+                            Text(
+                                stringResource(R.string.planner_tray_hint),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = AppTheme.colors.muted,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                            )
+                        }
+                        items(state.candidates, key = { it.taskId }) { candidate ->
+                            CandidateRow(
+                                candidate = candidate,
+                                today = state.today,
+                                lifted = candidate.taskId == draggedId,
+                                drag = drag,
+                                onSchedule = onSchedule,
+                                onOpenTask = onOpenTask,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            SideEffect { drag.trayBounds = androidx.compose.ui.geometry.Rect.Zero }
+        }
+    }
+}
+
+@Composable
+private fun CandidateRow(
+    candidate: CandidateUi,
+    today: LocalDate,
+    lifted: Boolean,
+    drag: PlannerDragState,
+    onSchedule: (String) -> Unit,
+    onOpenTask: (String) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val words = dateWords()
+    val actionSchedule = stringResource(R.string.planner_schedule)
+    val actionOpen = stringResource(R.string.planner_open_task)
+    val origin = when {
+        candidate.deadlineDate != null -> formatDeadline(candidate.deadlineDate, candidate.deadlineTime, today, words)
+        candidate.group == CandidateGroup.INBOX -> stringResource(R.string.nav_inbox)
+        else -> null
+    }
+    val detail = listOfNotNull(origin, formatDuration(candidate.blockMin)).joinToString(" · ")
+    val description = listOfNotNull(
+        candidate.title,
+        stringResource(R.string.cd_priority, candidate.priority),
+        candidate.deadlineDate?.let { stringResource(R.string.cd_deadline, formatDeadline(it, candidate.deadlineTime, today, words)) },
+        if (candidate.overdue) stringResource(R.string.cd_overdue) else null,
+        stringResource(R.string.cd_planner_block_length, formatDuration(candidate.blockMin)),
+    ).joinToString(". ")
+
+    DisposableEffect(candidate.taskId) {
+        onDispose { drag.rowBounds.remove(candidate.taskId) }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .onGloballyPositioned { drag.rowBounds[candidate.taskId] = it.boundsInRoot() }
+            .alpha(if (lifted) 0.4f else 1f)
+            .clickable(onClickLabel = actionSchedule) { onSchedule(candidate.taskId) }
+            .padding(start = 8.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                customActions = listOf(
+                    CustomAccessibilityAction(actionSchedule) { onSchedule(candidate.taskId); true },
+                    CustomAccessibilityAction(actionOpen) { onOpenTask(candidate.taskId); true },
+                )
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.DragIndicator, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(4.dp))
+        Box(Modifier.size(10.dp).background(AppTheme.colors.priority(candidate.priority), CircleShape))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f).padding(vertical = 6.dp).clearAndSetSemantics { }) {
+            Text(candidate.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (candidate.overdue) AppTheme.colors.overdue else AppTheme.colors.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_task_menu, candidate.title))
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(text = { Text(actionSchedule) }, onClick = { menuOpen = false; onSchedule(candidate.taskId) })
+                DropdownMenuItem(text = { Text(actionOpen) }, onClick = { menuOpen = false; onOpenTask(candidate.taskId) })
+            }
+        }
+    }
+}
+
+/** Zusammengeklappte Einplan-Liste am Rand der breiten Ansicht: nur die Schaltfläche zum Öffnen. */
+@Composable
+fun PlannerTrayRail(onExpand: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.background(MaterialTheme.colorScheme.surface).width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(4.dp))
+        IconButton(onClick = onExpand) {
+            Icon(Icons.Outlined.ExpandLess, contentDescription = stringResource(R.string.planner_tray_expand))
+        }
+    }
+}

@@ -82,6 +82,7 @@ import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.format.formatShortDate
 import de.todoplaner.app.ui.nav.EditorRoute
+import de.todoplaner.app.ui.planner.ScheduleBlockDialog
 import de.todoplaner.app.ui.theme.AppTheme
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -99,6 +100,7 @@ fun TaskListScreen(
     val editor = LocalEditorOpener.current
 
     var deadlineFor by remember { mutableStateOf<TaskRowUi?>(null) }
+    var scheduleTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     var sectionDialog by remember { mutableStateOf<SectionDialog?>(null) }
     var editProject by rememberSaveable { mutableStateOf(false) }
     var editLabel by rememberSaveable { mutableStateOf(false) }
@@ -121,6 +123,7 @@ fun TaskListScreen(
         onDelete = vm::delete,
         onToggleCollapsed = vm::toggleCollapsed,
         onAddSubtask = { row -> editor.open(EditorRoute(parentId = row.id, nonce = System.nanoTime())) },
+        onSchedule = { scheduleTaskId = it },
     )
 
     Scaffold(
@@ -199,6 +202,10 @@ fun TaskListScreen(
             onConfirm = { date, time -> vm.setDeadline(row.id, date, time); deadlineFor = null },
             onDismiss = { deadlineFor = null },
         )
+    }
+
+    scheduleTaskId?.let { taskId ->
+        ScheduleBlockDialog(taskId = taskId, blockId = null, defaultDate = null, onDismiss = { scheduleTaskId = null })
     }
 
     sectionDialog?.let { dialog ->

@@ -209,6 +209,17 @@ fun gridStartHour(plannerStartHour: Int, earliestMinutes: Iterable<Int>): Int {
     return minOf(plannerStartHour, earliest / 60).coerceIn(0, 23)
 }
 
+/**
+ * Vorschlag für den Beginn im Dialog „Einplanen …“: heute die nächste volle Viertelstunde
+ * (höchstens 23:45), sonst 9:00 bzw. die erste Stunde des Planers, wenn die später liegt.
+ */
+fun suggestedStartMinute(date: LocalDate, today: LocalDate, nowMinute: Int, plannerStartHour: Int): Int =
+    if (date == today) {
+        ((nowMinute + SNAP_MIN) / SNAP_MIN * SNAP_MIN).coerceAtMost(MINUTES_PER_DAY - SNAP_MIN)
+    } else {
+        maxOf(plannerStartHour, 9) * 60
+    }
+
 enum class CandidateGroup { OVERDUE, TODAY, DUE_IN_VIEW, INBOX, SEARCH }
 
 data class Candidate(val task: Task, val group: CandidateGroup)

@@ -77,3 +77,29 @@ data class PlannerGeometry(
         return if (segment.endsHere && y >= r.bottom - handle) GridHit.ResizeHandle(segment) else GridHit.Body(segment)
     }
 }
+
+/** Ziel beim Ziehen: Tagesspalte und Bereich in Minuten (lokale Uhrzeit, eingerastet). */
+data class GridTarget(val dayIndex: Int, val startMin: Int, val endMin: Int)
+
+/** Neue Aufgabe über (x, y): Beginn rastet ein, bleibt im Raster; Ende für die Vorschau bei 24:00 gekappt. */
+fun PlannerGeometry.newBlockTarget(x: Float, y: Float, durationMin: Int): GridTarget {
+    val start = snapMinutes(yToMinute(y)).coerceIn(startHour * 60, MINUTES_PER_DAY - SNAP_MIN)
+    return GridTarget(dayIndexAt(x), start, minOf(start + durationMin, MINUTES_PER_DAY))
+}
+
+/**
+ * Block verschieben: Der Finger ging von [fromX] nach [toX] und um [dy] nach unten (einschließlich
+ * dessen, was das Raster inzwischen gescrollt hat). Liefert Tagesversatz und neuen Beginn
+ * (eingerastet, zwischen erster Rasterstunde und 23:45; ein Block, der schon vor der ersten
+ * Rasterstunde beginnt, darf dort bleiben).
+ */
+fun PlannerGeometry.moveTarget(blockStartMin: Int, fromX: Float, toX: Float, dy: Float): Pair<Int, Int> {
+    val dayDelta = dayIndexAt(toX) - dayIndexAt(fromX)
+    val lowest = minOf(startHour * 60, snapMinutes(blockStartMin))
+    val start = snapMinutes(blockStartMin + pixelsToMinutes(dy)).coerceIn(lowest, MINUTES_PER_DAY - SNAP_MIN)
+    return dayDelta to start
+}
+
+/** Dauer ziehen: neues Ende unter y, mindestens [MIN_BLOCK_MIN] nach [segmentStartMin], höchstens 24:00. */
+fun PlannerGeometry.resizeTarget(segmentStartMin: Int, y: Float): Int =
+    snapMinutes(yToMinute(y)).coerceIn(minOf(segmentStartMin + MIN_BLOCK_MIN, MINUTES_PER_DAY), MINUTES_PER_DAY)
