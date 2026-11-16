@@ -2,24 +2,23 @@
 
 (Arbeitsdatei für eine mögliche Übergabe; der Orchestrator entfernt sie beim Zusammenführen.)
 
-## Fertig
+## Fertig (alle Schritte)
 
 - **Schritt 1 – reine Logik + Tests** (`domain/planner/PlannerLogic.kt`, `PlannerGeometry.kt`;
-  Tests `PlannerLogicTest` 36, `PlannerGeometryTest` 8, alle grün).
-  - Sommerzeit-Regel („Wanduhr-Raster“) steht im Kopf von `PlannerLogic.kt`.
-  - Segmente je Tag (über Mitternacht), Spalten für Überlappungen, Einrasten, Verschieben,
-    Dauer ziehen (`resolveEnd`), Einplan-Liste (`planningCandidates`), Zeit↔Pixel und Treffer-Test.
-- **Schritt 2 – Anzeige** (2. Agent): WIP-Oberfläche des Vorgängers übernommen; sie kompiliert
-  ohne Änderung. `PlannerViewModelTest` (12 Tests) grün; gesamt app 132 / data 77 / core 319 grün,
-  `:app:assembleDebug` erfolgreich.
+  `PlannerLogicTest` 36, `PlannerGeometryTest` 8). Sommerzeit-Regel („Wanduhr-Raster“) im Kopf
+  von `PlannerLogic.kt`.
+- **Schritt 2 – Anzeige:** WIP-Oberfläche des 1. Agenten übernommen, kompiliert ohne Änderung.
+  `PlannerViewModelTest` 12.
+- **Schritt 3 – Einplanen …/Verschieben …/Entfernen/Erledigen/Rückgängig:** `PlannerActionsTest` 14.
+- **Schritt 4 – Ziehen:** `PlannerDragTest` 8; Korrekturen am Raster nach Emulator-Test
+  (Scrollstand bei geänderter erster Stunde, Randzone fürs Mitscrollen höchstens 1/6 der Höhe,
+  schmale Blöcke zeigen nur den Beginn).
+- **Schritt 5 – Emulator + Abgleich:** per Touch geprüft (Hineinziehen, Verschieben auch auf
+  anderen Tag, Dauer ziehen, Menü, „Einplanen …“ aus Planer-Liste und Aufgabenzeile,
+  „Verschieben …“, Rückgängig, Erledigen, Überlappung, Mitternacht, Wischen, Querformat/Woche).
+  Abgleich mit lokalem Testserver: 5 `timeBlock`-Datensätze und eine Löschung kamen an.
 
-## Offen (Reihenfolge)
-
-3. ERLEDIGT (PlannerActionsTest 14 grün): „Einplanen …“/„Verschieben …“, Entfernen, Erledigen, Rückgängig:
-   Code vorhanden (`TaskActions.scheduleBlock/moveBlock/removeBlock`, `ScheduleDialog.kt`),
-   Tests `PlannerActionsTest` schreiben/grün machen.
-4. Ziehen: Code vorhanden (`PlannerDrag.kt`), `PlannerDragTest` 8 grün; Prüfung im Emulator offen.
-5. Emulator + Abgleich mit lokalem Testserver.
+Gesamt: app 154 / data 77 / core 319 Tests grün, `:app:assembleDebug` erfolgreich.
 
 ## Bauen
 
