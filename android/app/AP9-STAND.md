@@ -15,7 +15,7 @@
 
 ## Offen (Reihenfolge)
 
-3. „Einplanen …“/„Verschieben …“ (Dialog), Block entfernen, Erledigen – mit Rückgängig:
+3. ERLEDIGT (PlannerActionsTest 14 grün): „Einplanen …“/„Verschieben …“, Entfernen, Erledigen, Rückgängig:
    Code vorhanden (`TaskActions.scheduleBlock/moveBlock/removeBlock`, `ScheduleDialog.kt`),
    Tests `PlannerActionsTest` schreiben/grün machen.
 4. Ziehen: Code vorhanden (`PlannerDrag.kt`), Tests `PlannerDragTest`; Prüfung im Emulator.
