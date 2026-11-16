@@ -238,6 +238,8 @@ Stand 2026-11-16 nachmittags: AP4 (Website-Oberfläche, mit Sync verdrahtet, 484
 abgenommen (im Browser schmal/breit, hell/dunkel geprüft) und in `main`. AP7 (Android-Oberfläche,
 472 Android-Tests) ist abgenommen und in `main`. Durchstich gelungen: Aufgaben aus dem Browser
 erscheinen im Emulator und umgekehrt (lokaler Testserver). **Phase 1 ist damit fertig.**
+Echt-Test am selben Tag: Der Nutzer hat den Apps-Script-Server eingerichtet und Firefox (Website
+über `localhost`) sowie das Pixel 8 (Debug-APK, selbst installiert) erfolgreich gekoppelt.
 
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
@@ -307,7 +309,7 @@ Durchsicht auf Sicherheit. Erst danach gilt es als fertig.
 ## 7. Risiken
 
 - **Zwei Apps laufen auseinander:** Gegenmittel sind `spec/vectors`, der UI-Leitfaden und die Regel, dass jede Funktion in beiden Apps im selben Paket entsteht.
-- **Apps Script aus dem Browser:** Aufruf über Weiterleitung und ohne Vorab-Anfrage muss in echtem Firefox funktionieren → früher Echt-Test nach AP1.
+- **Apps Script aus dem Browser:** Aufruf über Weiterleitung und ohne Vorab-Anfrage muss in echtem Firefox funktionieren → früher Echt-Test nach AP1. *Erledigt 2026-11-16: Kopplung aus Firefox funktioniert.*
 - **Antwortzeit und Kontingente von Apps Script:** Abfragen nur im Vordergrund und sparsam; „nichts Neues“ wird beantwortet, ohne die Tabelle zu öffnen.
 - **Planer in Compose (AP9):** kein fertiger Baustein, Eigenbau – größtes Einzelpaket.
 - **Exakte Alarme auf Android:** Hersteller-Akkusparen (v. a. Samsung) kann Alarme verzögern → auf dem Tab S8 testen.
