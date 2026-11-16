@@ -151,3 +151,21 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   Projekte. Beide Apps prüfen das spätestens mit AP15 (Filter) gegeneinander.
 - **Erinnerungs-Dialog:** Der Hinweis „Benachrichtigungen werden in dieser Version noch nicht
   ausgelöst“ entfällt mit AP10/AP11.
+
+## Festlegungen nach AP9 (2026-11-16) – gelten für beide Planer
+
+- **Erste Stunde:** Das Raster beginnt bei `plannerStartHour`, aber früher, wenn am angezeigten
+  Zeitraum ein Block früher liegt (auch der Teil nach Mitternacht eines Blocks vom Vortag). Ändert
+  sich die erste Stunde, bleibt dieselbe Uhrzeit im Blick (kein Springen).
+- **Sommerzeit:** Raster in lokaler Wanduhrzeit; die Regel steht im Kopf von
+  `android/app/.../domain/planner/PlannerLogic.kt` und gilt für die Website genauso.
+- **Über Mitternacht:** Ein Block erscheint am Starttag bis 24:00 und am Folgetag ab 0:00. Ob eine
+  Aufgabe „an diesem Tag schon eingeplant“ ist (Einplan-Liste), entscheidet nur der Starttag.
+- **Einrasten:** Der Beginn rastet immer auf 15 min. Die Länge ist `durationMin` bzw.
+  `defaultBlockMin` und muss kein Vielfaches von 15 sein; das Ende liegt dann zwischen den Linien.
+  Dauer ziehen rastet das Ende auf 15 min, Mindestlänge 15 min.
+- **Ohne Ziehen:** „Einplanen …“ (Datum, Start, Dauer) an jeder Aufgabe, „Verschieben …“ und
+  „Block entfernen“ am Block, jeweils mit Rückgängig.
+- **Offen:** Feld für `plannerStartHour` in den Android-Einstellungen fehlt (kommt mit AP12). Auf
+  dem Handy verdeckt die Rückgängig-Leiste die unteren Zeilen der Einplan-Liste (später glätten).
+

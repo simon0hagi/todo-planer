@@ -241,6 +241,10 @@ erscheinen im Emulator und umgekehrt (lokaler Testserver). **Phase 1 ist damit f
 Echt-Test am selben Tag: Der Nutzer hat den Apps-Script-Server eingerichtet und Firefox (Website
 über `localhost`) sowie das Pixel 8 (Debug-APK, selbst installiert) erfolgreich gekoppelt.
 
+Stand 2026-11-16 abends: AP9 (Android-Planer, Fable begonnen, Opus beendet; 550 Android-Tests)
+ist abgenommen und in `main`. AP12 übernimmt zusätzlich das Feld `plannerStartHour` in den
+Android-Einstellungen. Offen in Phase 2: AP8, AP10, AP11.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
