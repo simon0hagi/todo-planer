@@ -43,9 +43,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -195,8 +198,28 @@ private fun AppearanceSection(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
 private fun PairingSection(state: SettingsUiState, vm: SettingsViewModel) {
     val context = LocalContext.current
     var showKey by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     SectionTitle(stringResource(R.string.pair_title))
     SyncStatusText(state)
+    // Ergebnis der Kopplung direkt unter dem Status: dort bleibt es über der Tastatur sichtbar.
+    state.pair.message?.let { message ->
+        val text = when (message) {
+            PairMessage.Paired -> stringResource(R.string.pair_success)
+            PairMessage.Unpaired -> stringResource(R.string.pair_unpaired)
+            PairMessage.InvalidQr -> stringResource(R.string.pair_invalid_qr)
+            PairMessage.ScanUnavailable -> stringResource(R.string.pair_scan_unavailable)
+            is PairMessage.Failed -> syncErrorText(message.error)
+        }
+        val isError = message !is PairMessage.Paired && message !is PairMessage.Unpaired
+        Text(
+            text,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (message is PairMessage.Failed && !state.syncAvailable) {
+            Text(stringResource(R.string.pair_not_implemented), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
+        }
+    }
 
     val host = state.pairedHost
     if (host != null) {
@@ -247,21 +270,14 @@ private fun PairingSection(state: SettingsUiState, vm: SettingsViewModel) {
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        Button(onClick = vm::pair, enabled = !state.pair.busy) { Text(stringResource(R.string.pair_action)) }
-    }
-    state.pair.message?.let { message ->
-        val text = when (message) {
-            PairMessage.Paired -> stringResource(R.string.pair_success)
-            PairMessage.Unpaired -> stringResource(R.string.pair_unpaired)
-            PairMessage.InvalidQr -> stringResource(R.string.pair_invalid_qr)
-            PairMessage.ScanUnavailable -> stringResource(R.string.pair_scan_unavailable)
-            is PairMessage.Failed -> syncErrorText(message.error)
-        }
-        val isError = message !is PairMessage.Paired && message !is PairMessage.Unpaired
-        Text(text, color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground)
-        if (message is PairMessage.Failed && !state.syncAvailable) {
-            Text(stringResource(R.string.pair_not_implemented), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
-        }
+        Button(
+            onClick = {
+                // Tastatur schließen, damit Fehler an den Feldern und das Ergebnis zu sehen sind.
+                focusManager.clearFocus()
+                vm.pair()
+            },
+            enabled = !state.pair.busy,
+        ) { Text(stringResource(R.string.pair_action)) }
     }
 }
 

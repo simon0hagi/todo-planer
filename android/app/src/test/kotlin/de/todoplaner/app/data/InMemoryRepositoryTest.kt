@@ -24,6 +24,45 @@ class InMemoryRepositoryTest {
     private val clock = FakeClock(Instant.parse("2026-11-15T10:00:00.000Z"))
 
     @Test
+    fun `an invalid record is rejected and nothing is written`() = runTest {
+        val repo = InMemoryRepository(clock::now)
+        try {
+            // Titel muss 1 bis 500 Zeichen haben (DATENMODELL.md).
+            repo.write(listOf(task("ok"), task("bad", title = "")))
+            fail("expected IllegalArgumentException")
+        } catch (e: IllegalArgumentException) {
+            // erwartet
+        }
+        assertEquals(DataSnapshot(), repo.snapshot.value)
+        assertEquals(0, repo.pendingCount.value)
+    }
+
+    @Test
+    fun `a record larger than 32 KiB is rejected and nothing is written`() = runTest {
+        val repo = InMemoryRepository(clock::now)
+        // 9 000 Zeichen zu je 4 Byte: innerhalb der Zeichengrenze, aber über 32 KiB.
+        val big = task("big", description = "\uD83D\uDE00".repeat(9_000))
+        assertTrue(InMemoryRepository.recordJsonBytes(big) > 32 * 1024)
+        try {
+            repo.write(listOf(task("ok"), big))
+            fail("expected IllegalArgumentException")
+        } catch (e: IllegalArgumentException) {
+            // erwartet
+        }
+        assertEquals(DataSnapshot(), repo.snapshot.value)
+    }
+
+    @Test
+    fun `a record just below 32 KiB is accepted`() = runTest {
+        val repo = InMemoryRepository(clock::now)
+        val base = InMemoryRepository.recordJsonBytes(task("fits"))
+        val fits = task("fits", description = "\uD83D\uDE00".repeat((32 * 1024 - base) / 4))
+        assertTrue(InMemoryRepository.recordJsonBytes(fits) <= 32 * 1024)
+        repo.write(listOf(fits))
+        assertEquals(1, repo.snapshot.value.tasks.size)
+    }
+
+    @Test
     fun `write sets updatedAt to now`() = runTest {
         val repo = InMemoryRepository(clock::now)
         repo.write(listOf(task("t1")))

@@ -57,11 +57,12 @@ class FakeDevicePrefs : DevicePrefs {
 /** Container für Tests: alles im Arbeitsspeicher, ids `id-1`, `id-2`, … */
 class TestContainer(
     override val clock: FakeClock = FakeClock(Instant.parse("2026-11-15T09:00:00Z")),
+    sync: SyncControl? = null,
 ) : BaseAppContainer() {
     val memory = InMemoryRepository(clock = clock::now)
     override val repository get() = memory
     override val appScope: CoroutineScope = CoroutineScope(Dispatchers.Main)
-    override val syncControl: SyncControl = InMemorySyncControl(memory.pendingCount, appScope)
+    override val syncControl: SyncControl = sync ?: InMemorySyncControl(memory.pendingCount, appScope)
     override val devicePrefs = FakeDevicePrefs()
     override val syncAvailable = false
     override val dataIsVolatile = true
