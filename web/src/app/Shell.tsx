@@ -23,7 +23,7 @@ import {
   TodayPage,
   UpcomingPage,
 } from '../features/views/ListPages';
-import { useClock, useSyncStatus, useToday } from './data/context';
+import { useClock, useSnapshot, useSyncStatus, useToday } from './data/context';
 import { Link, labelPath, navigate, projectPath, useLocation, type Route } from './router';
 import { Icon, type IconName } from './ui/Icon';
 import { iconBtn } from './ui/styles';
@@ -76,6 +76,9 @@ export function Shell() {
   const { route } = useLocation();
   const today = useToday();
   const editor = useEditorNav();
+  const snapshot = useSnapshot();
+  const isBoard =
+    route.name === 'project' && snapshot.projects.some((p) => p.id === route.id && !p.deleted && p.viewMode === 'board');
 
   return (
     <div className="flex min-h-dvh">
@@ -97,7 +100,8 @@ export function Shell() {
         </main>
       ) : (
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 outline-none wide:px-8 wide:pb-10 wide:pt-6">
-          <div className="mx-auto max-w-3xl">
+          {/* Board (O5): volle Breite, die Spalten scrollen waagerecht. */}
+          <div className={isBoard ? '' : 'mx-auto max-w-3xl'}>
             <Page route={route} />
           </div>
         </main>

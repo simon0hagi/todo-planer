@@ -30,6 +30,7 @@ const PATHS = {
   arrowDown: 'M12 5v14M5 12l7 7 7-7',
   archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',
   link: 'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
 } as const;
 

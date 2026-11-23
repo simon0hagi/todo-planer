@@ -10,6 +10,8 @@ import { useLocalPref } from '../shared/useLocalPref';
 import { useEditorNav } from '../tasks/editorNav';
 import { sortTasks, type SortMode } from '../tasks/ordering';
 import { TaskList } from '../tasks/TaskList';
+import { ProjectBoard } from '../board/ProjectBoard';
+import { ViewModeToggle } from '../board/ViewModeToggle';
 import { colorVar, useTaskIndex, type TaskIndex } from '../tasks/taskIndex';
 import { NotFound } from '../views/ListPages';
 import { ConfirmDialog, NameColorDialog } from './dialogs';
@@ -113,7 +115,8 @@ export function ProjectPage({ id }: { id: Id }) {
         }
       >
         <Menu label={`Aktionen für Projekt ${project.name}`} items={projectMenu} />
-        <SortSelect value={sort} onChange={setSort} />
+        <ViewModeToggle value={project.viewMode} onChange={(viewMode) => void catalog.updateProject(project, { viewMode })} />
+        {project.viewMode === 'board' ? null : <SortSelect value={sort} onChange={setSort} />}
         <AddTaskButton onClick={() => editor.openNew({ projectId: id })} />
       </PageHeader>
 
@@ -127,6 +130,17 @@ export function ProjectPage({ id }: { id: Id }) {
         </div>
       ) : null}
 
+      {project.viewMode === 'board' ? (
+        <ProjectBoard
+          project={project}
+          index={index}
+          onNewSection={() => setDialog({ kind: 'newSection' })}
+          onRenameSection={(section) => setDialog({ kind: 'renameSection', section })}
+          onMoveSection={(list, sectionId, direction) => void catalog.moveSection(list, sectionId, direction)}
+          onDeleteSection={(sectionId) => void catalog.deleteSection(sectionId)}
+        />
+      ) : (
+        <>
       {total === 0 && sections.length === 0 ? <p className="py-6 text-center text-muted">Noch keine Aufgaben in diesem Projekt.</p> : null}
 
       <TaskList
@@ -203,6 +217,8 @@ export function ProjectPage({ id }: { id: Id }) {
           Abschnitt hinzufügen
         </button>
       </div>
+        </>
+      )}
 
       {dialog?.kind === 'editProject' ? (
         <NameColorDialog
