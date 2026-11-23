@@ -11,6 +11,10 @@
   Vorschau, Gruppe „Filter“ unter „Mehr“, Vorbelegung über `EditorRoute.priority`, Löschen mit
   Rückgängig, Nach oben/unten. Suche mit Sortierwahl (offene zuerst, darin `sortOrder`, `id`).
   645 Tests, assembleDebug grün.
+- Sync-Probe Website ↔ Emulator: Filter auf der Website angelegt, auf Android gleiches Ergebnis;
+  auf Android geändert, auf der Website sichtbar. Server-Kriterien ohne leere Listen.
+- Aufgeräumt: beide Seiten entkoppelt, Server, Vite, Vorschau und Emulator beendet,
+  Schlüssel- und Datendatei gelöscht.
 
 ## Als Nächstes
-- Sync-Probe Website ↔ Emulator, Aufräumen, Bericht.
+- Bericht an den Orchestrator; Review und Merge dort.
