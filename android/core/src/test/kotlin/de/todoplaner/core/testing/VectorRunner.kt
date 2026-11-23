@@ -7,6 +7,7 @@ import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.dayView
 import de.todoplaner.core.logic.deleteCascade
 import de.todoplaner.core.logic.encodeRecord
+import de.todoplaner.core.logic.filterView
 import de.todoplaner.core.logic.formatInstant
 import de.todoplaner.core.logic.formatTime
 import de.todoplaner.core.logic.inboxView
@@ -23,6 +24,7 @@ import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.logic.sortOrderBetween
 import de.todoplaner.core.logic.todayView
 import de.todoplaner.core.logic.upcomingView
+import de.todoplaner.core.model.Filter
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Settings
 import de.todoplaner.core.model.Task
@@ -183,6 +185,11 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
         Outcome(actual, expected)
     },
     "inboxView" to { input, expected -> Outcome(ids(inboxView(snapshotOf(input))), expected) },
+    "filterView" to { input, expected ->
+        // Die Kriterien laufen wie im Betrieb durch den Codec (als Feld eines Filter-Datensatzes).
+        val filter = recordOf(Filter.TYPE, buildJsonObject { put("id", "f"); put("criteria", input.getValue("criteria")) }) as Filter
+        Outcome(ids(filterView(snapshotOf(input), filter.criteria, input.date("today"), input.instant("now"))), expected)
+    },
     "projectView" to { input, expected ->
         val v = projectView(snapshotOf(input), input.str("projectId"))
         val actual = buildJsonObject {

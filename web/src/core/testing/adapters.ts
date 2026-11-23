@@ -2,7 +2,7 @@
  * Übersetzt Testfälle (sprachneutrales JSON) in Aufrufe der Logik. Je `function`-Name einer
  * Testfall-Datei: wie die Eingabe aufgerufen und wie das erwartete Ergebnis aufbereitet wird.
  */
-import type { AppRecord, Recurrence, Settings, Task } from '../model';
+import type { AppRecord, FilterCriteria, Recurrence, Settings, Task } from '../model';
 import { mergeRecord, parseRecord } from '../codec';
 import { completeTask, deleteCascade, reopenTask } from '../mutations';
 import { computeNotifications } from '../notifications';
@@ -10,6 +10,7 @@ import { needsRenumber, renumber, sortOrderBetween } from '../order';
 import { nextOccurrence } from '../recurrence';
 import { resolveSettings } from '../settings';
 import { dayLoad } from '../dayload';
+import { filterView } from '../filter';
 import { localDate } from '../time';
 import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
 import { applySyncResponse, type ApplyState, type RecordStamp } from '../../sync/apply';
@@ -51,6 +52,7 @@ export const ADAPTERS: Record<string, Adapter> = {
   upcomingView: { run: (i) => upcomingView(snapshotFrom(i), s(i.from), n(i.days), s(i.zone)) },
   inboxView: { run: (i) => inboxView(snapshotFrom(i)) },
   projectView: { run: (i) => projectView(snapshotFrom(i), s(i.projectId)) },
+  filterView: { run: (i) => filterView(snapshotFrom(i), i.criteria as FilterCriteria, s(i.today), s(i.now)) },
   completeTask: {
     run: (i) =>
       completeTask(

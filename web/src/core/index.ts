@@ -8,5 +8,6 @@ export { dayView, todayView, upcomingView, inboxView, projectView, isOpen, isVis
 export { sortOrderBetween, needsRenumber, renumber, SORT_STEP, RENUMBER_THRESHOLD } from './order';
 export { resolveSettings } from './settings';
 export { dayLoad, type DayLoad } from './dayload';
+export { filterView, INBOX_CRITERION } from './filter';
 export { localDate, localToInstant } from './time';
 export { parseRecord, mergeRecord, type ParseResult } from './codec';
