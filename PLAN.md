@@ -278,6 +278,11 @@ Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEIT
 Vertrag für AP16 festgelegt (Nutzer wünscht Opus statt Sonnet): Vorlagen-Aufbau Version 1,
 `templateFromProject` und `instantiateTemplate` in LOGIK.md 12 mit gemeinsamen Testfällen. Bis
 AP16 zusammengeführt ist, melden beide Testläufer „kein Läufer“ für diese beiden.
+AP16 (Vorlagen, Opus; 726 Web-, 663 Android-Tests) ist abgenommen und in `main`. Sync-Probe
+Website → Emulator bestanden: Vorlage auf der Website gespeichert, daraus in Android ein Projekt
+angelegt, gleiche Struktur auf beiden Seiten. Nachgetragen in LOGIK.md 12: Regeln für tolerantes
+Lesen und Vorwärtsverweise bei `parentKey`, mit einem vierten Testfall. Regeln in UI-LEITFADEN
+„Festlegungen nach AP16“.
 
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele

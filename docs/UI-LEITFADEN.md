@@ -245,3 +245,21 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - **Offen:** Die Suche auf Android zeigt erledigte Aufgaben immer mit an (offene zuerst), die
   Website nur mit „Erledigte einbeziehen“. Später angleichen.
 
+## Festlegungen nach AP16 (2026-11-23) – Vorlagen, gelten für beide Apps
+
+- **Als Vorlage speichern** im Projektmenü (nicht bei archivierten Projekten, siehe
+  Festlegungen nach AP14). Der Dialog nennt Name (vorbelegt mit dem Projektnamen), „Enthält n
+  Abschnitte · m Aufgaben“ und was nicht übernommen wird. Der Inhalt wird beim Öffnen des Dialogs
+  festgehalten. Größe: Warnung ab 80 %, über 32 KiB − 512 Byte wird nicht gespeichert (wie im
+  Editor). Danach Meldung „Vorlage gespeichert“ mit Rückgängig.
+- **Aus Vorlage anlegen:** Website über den Knopf „Aus Vorlage“ auf der Projekte-Seite, „Aus
+  Vorlage …“ im Dialog „Neues Projekt“ und im Vorlagen-Menü; Android über den Kopf des Abschnitts
+  „Vorlagen“ in der Projekt-Verwaltung, „Aus Vorlage …“ im Dialog „Projekt hinzufügen“ und im
+  Vorlagen-Menü. Auswahl der Vorlage plus Projektname; das neue Projekt kommt ans Ende der Liste und
+  öffnet sich. Rückgängig entfernt alles in einem Schritt. Vorlage einer anderen Version: „Diese
+  Vorlage kann diese Version nicht lesen.“
+- **Vorlagen-Verwaltung** unter den Projekten (Website: Projekte-Seite, Android:
+  Projekt-Verwaltung), nach Name sortiert, je Zeile „n Abschnitte · m Aufgaben“; Menü „Projekt
+  daraus anlegen“, Umbenennen, Löschen (ohne Rückfrage, mit Rückgängig). Den Inhalt einer Vorlage
+  bearbeitet man nicht direkt, sondern speichert das Projekt neu als Vorlage.
+

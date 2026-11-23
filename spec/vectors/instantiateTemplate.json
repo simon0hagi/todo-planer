@@ -379,6 +379,174 @@
         ]
       },
       "expected": []
+    },
+    {
+      "name": "Tolerantes Lesen: Vorwaerts- und Selbstverweis, uebersprungene Eintraege, Vorgabewerte",
+      "input": {
+        "content": {
+          "version": 1,
+          "project": {
+            "viewMode": "kanban"
+          },
+          "sections": [
+            {
+              "key": "s1",
+              "name": ""
+            },
+            {
+              "key": "s2",
+              "name": "Packen"
+            },
+            {
+              "key": "s2",
+              "name": "Doppelt"
+            },
+            "kaputt"
+          ],
+          "tasks": [
+            {
+              "key": "t1",
+              "sectionKey": "s2",
+              "parentKey": "t3",
+              "title": "Vorwaerts",
+              "description": 5,
+              "priority": 9,
+              "labelIds": [
+                "l1",
+                "l1",
+                "lx"
+              ],
+              "durationMin": 3
+            },
+            {
+              "key": "t2",
+              "sectionKey": "s1",
+              "parentKey": "t2",
+              "title": "Selbst"
+            },
+            {
+              "key": "t3",
+              "title": ""
+            },
+            {
+              "key": "t1",
+              "title": "Doppelt"
+            },
+            {
+              "key": "t4",
+              "sectionKey": "s9",
+              "parentKey": "t1",
+              "title": "Kind"
+            },
+            {
+              "key": "t5",
+              "sectionKey": "s2",
+              "parentKey": "t4",
+              "title": "Enkel"
+            }
+          ]
+        },
+        "name": "Vorlage kaputt",
+        "projectSortOrder": 1024,
+        "labels": [
+          {
+            "id": "l1"
+          }
+        ],
+        "now": "2026-11-23T18:00:00.000Z",
+        "newIds": [
+          "P",
+          "S1",
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ]
+      },
+      "expected": [
+        {
+          "type": "project",
+          "id": "P",
+          "name": "Vorlage kaputt",
+          "color": "gray",
+          "viewMode": "list",
+          "archived": false,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "section",
+          "id": "S1",
+          "projectId": "P",
+          "name": "Packen",
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T1",
+          "projectId": "P",
+          "sectionId": "S1",
+          "parentId": null,
+          "title": "Vorwaerts",
+          "description": "",
+          "priority": 4,
+          "labelIds": [
+            "l1"
+          ],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T2",
+          "projectId": "P",
+          "sectionId": null,
+          "parentId": null,
+          "title": "Selbst",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T3",
+          "projectId": "P",
+          "sectionId": "S1",
+          "parentId": "T1",
+          "title": "Kind",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T4",
+          "projectId": "P",
+          "sectionId": "S1",
+          "parentId": null,
+          "title": "Enkel",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 2048,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        }
+      ]
     }
   ]
 }

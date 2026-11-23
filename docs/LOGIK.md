@@ -293,11 +293,19 @@ Projekt → `null`)
 - Abschnitte: `sortOrder` 1024, 2048, … in Listenreihenfolge.
 - Aufgaben: `projectId` = neues Projekt. Ohne Elternaufgabe: `sectionId` aus `sectionKey`
   (unbekannter Schlüssel → `null`). Unteraufgabe: `parentId` aus `parentKey`, `sectionId` wie die
-  Elternaufgabe. Ein unbekannter `parentKey` oder einer, der selbst auf eine Unteraufgabe zeigt,
-  macht die Aufgabe zu einer ohne Elternaufgabe (`sectionKey` gilt dann). `sortOrder` 1024, 2048, …
+  Elternaufgabe. `parentKey` gilt nur, wenn er auf eine **frühere** Aufgabe ohne Elternaufgabe
+  zeigt; ein unbekannter, ein Vorwärts- oder Selbstverweis oder einer auf eine Unteraufgabe macht
+  die Aufgabe zu einer ohne Elternaufgabe (`sectionKey` gilt dann). `sortOrder` 1024, 2048, …
   je Geschwistergruppe (gleicher Abschnitt bzw. gleiche Elternaufgabe) in Listenreihenfolge.
-  `labelIds`: nur ids, die in `labels` vorhanden und nicht gelöscht sind, Reihenfolge bleibt.
+  `labelIds`: nur ids, die in `labels` vorhanden und nicht gelöscht sind, ohne Doppelte,
+  Reihenfolge bleibt, höchstens 20.
 - Neue Datensätze: `createdAt = updatedAt = jetzt`.
+- **Tolerantes Lesen** (`content` kann von einem anderen Gerät stammen): übersprungen werden
+  Einträge, die kein Objekt sind, Abschnitte ohne Schlüssel oder ohne gültigen Namen (1–120) und
+  Aufgaben ohne Schlüssel oder ohne gültigen Titel (1–500); übersprungene Einträge verbrauchen
+  keine id. Doppelter Schlüssel: der erste gilt, spätere werden übersprungen. Unpassende
+  Einzelwerte → Vorgabe: Farbe `gray`, `viewMode` `list`, Beschreibung `""`, Priorität 4, Dauer
+  außerhalb 5–1440 → `null`. `version` muss genau die Zahl 1 sein.
 - Die Oberflächen erzeugen `content` nur mit `templateFromProject`. Ist der Vorlagen-Datensatz
   größer als 32 KiB − 512 Byte, wird nicht gespeichert (Meldung wie im Editor, UI-LEITFADEN).
 
