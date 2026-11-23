@@ -275,6 +275,10 @@ Vertrag für AP15 festgelegt: `filterView` in LOGIK.md 11 mit `spec/vectors/filt
 Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEITFADEN
 „Festlegungen nach AP15“.
 
+Vertrag für AP16 festgelegt (Nutzer wünscht Opus statt Sonnet): Vorlagen-Aufbau Version 1,
+`templateFromProject` und `instantiateTemplate` in LOGIK.md 12 mit gemeinsamen Testfällen. Bis
+AP16 zusammengeführt ist, melden beide Testläufer „kein Läufer“ für diese beiden.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.

@@ -1,0 +1,253 @@
+{
+  "area": "templates",
+  "function": "templateFromProject",
+  "description": "Eingabe: projectId, projects, sections, tasks (verkuerzt). Ergebnis: content Version 1 oder null (LOGIK.md 12).",
+  "cases": [
+    {
+      "name": "Struktur: Abschnitte, offene Aufgaben und Unteraufgaben in Reihenfolge von projectView, ohne Deadline",
+      "input": {
+        "projectId": "p1",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Umzug",
+            "color": "teal",
+            "viewMode": "board"
+          },
+          {
+            "id": "p2",
+            "name": "Anderes"
+          }
+        ],
+        "sections": [
+          {
+            "id": "sB",
+            "projectId": "p1",
+            "name": "Packen",
+            "sortOrder": 2048
+          },
+          {
+            "id": "sA",
+            "projectId": "p1",
+            "name": "Planen",
+            "sortOrder": 1024
+          },
+          {
+            "id": "sX",
+            "projectId": "p1",
+            "name": "Weg",
+            "sortOrder": 500,
+            "deleted": true
+          },
+          {
+            "id": "so",
+            "projectId": "p2",
+            "name": "Fremd",
+            "sortOrder": 0
+          }
+        ],
+        "tasks": [
+          {
+            "id": "u1",
+            "projectId": "p1",
+            "title": "Kartons kaufen",
+            "description": "Baumarkt",
+            "priority": 2,
+            "labelIds": [
+              "l1"
+            ],
+            "durationMin": 30,
+            "deadlineDate": "2026-12-01",
+            "sortOrder": 1024
+          },
+          {
+            "id": "a2",
+            "projectId": "p1",
+            "sectionId": "sA",
+            "title": "Helfer fragen",
+            "sortOrder": 2048
+          },
+          {
+            "id": "a1",
+            "projectId": "p1",
+            "sectionId": "sA",
+            "title": "Termin festlegen",
+            "sortOrder": 1024
+          },
+          {
+            "id": "a1s",
+            "projectId": "p1",
+            "sectionId": "sA",
+            "parentId": "a1",
+            "title": "Kalender prüfen",
+            "sortOrder": 1024
+          },
+          {
+            "id": "a1d",
+            "projectId": "p1",
+            "sectionId": "sA",
+            "parentId": "a1",
+            "title": "Erledigt",
+            "sortOrder": 2048,
+            "completedAt": "2026-11-20T08:00:00.000Z"
+          },
+          {
+            "id": "b1",
+            "projectId": "p1",
+            "sectionId": "sB",
+            "title": "Bücher",
+            "sortOrder": 1024
+          },
+          {
+            "id": "b2",
+            "projectId": "p1",
+            "sectionId": "sB",
+            "title": "Schon fertig",
+            "sortOrder": 2048,
+            "completedAt": "2026-11-20T08:00:00.000Z"
+          },
+          {
+            "id": "b2s",
+            "projectId": "p1",
+            "sectionId": "sB",
+            "parentId": "b2",
+            "title": "Unter fertig",
+            "sortOrder": 1024
+          },
+          {
+            "id": "del",
+            "projectId": "p1",
+            "title": "Geloescht",
+            "sortOrder": 0,
+            "deleted": true
+          },
+          {
+            "id": "o",
+            "projectId": "p2",
+            "title": "Fremd",
+            "sortOrder": 0
+          }
+        ]
+      },
+      "expected": {
+        "version": 1,
+        "project": {
+          "color": "teal",
+          "viewMode": "board"
+        },
+        "sections": [
+          {
+            "key": "s1",
+            "name": "Planen"
+          },
+          {
+            "key": "s2",
+            "name": "Packen"
+          }
+        ],
+        "tasks": [
+          {
+            "key": "t1",
+            "sectionKey": null,
+            "parentKey": null,
+            "title": "Kartons kaufen",
+            "description": "Baumarkt",
+            "priority": 2,
+            "labelIds": [
+              "l1"
+            ],
+            "durationMin": 30
+          },
+          {
+            "key": "t2",
+            "sectionKey": "s1",
+            "parentKey": null,
+            "title": "Termin festlegen",
+            "description": "",
+            "priority": 4,
+            "labelIds": [],
+            "durationMin": null
+          },
+          {
+            "key": "t3",
+            "sectionKey": null,
+            "parentKey": "t2",
+            "title": "Kalender prüfen",
+            "description": "",
+            "priority": 4,
+            "labelIds": [],
+            "durationMin": null
+          },
+          {
+            "key": "t4",
+            "sectionKey": "s1",
+            "parentKey": null,
+            "title": "Helfer fragen",
+            "description": "",
+            "priority": 4,
+            "labelIds": [],
+            "durationMin": null
+          },
+          {
+            "key": "t5",
+            "sectionKey": "s2",
+            "parentKey": null,
+            "title": "Bücher",
+            "description": "",
+            "priority": 4,
+            "labelIds": [],
+            "durationMin": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "unbekanntes Projekt",
+      "input": {
+        "projectId": "gibt-es-nicht",
+        "projects": [],
+        "sections": [],
+        "tasks": []
+      },
+      "expected": null
+    },
+    {
+      "name": "geloeschtes Projekt",
+      "input": {
+        "projectId": "p1",
+        "projects": [
+          {
+            "id": "p1",
+            "deleted": true
+          }
+        ],
+        "sections": [],
+        "tasks": []
+      },
+      "expected": null
+    },
+    {
+      "name": "leeres Projekt",
+      "input": {
+        "projectId": "p1",
+        "projects": [
+          {
+            "id": "p1",
+            "color": "gray"
+          }
+        ],
+        "sections": [],
+        "tasks": []
+      },
+      "expected": {
+        "version": 1,
+        "project": {
+          "color": "gray",
+          "viewMode": "list"
+        },
+        "sections": [],
+        "tasks": []
+      }
+    }
+  ]
+}

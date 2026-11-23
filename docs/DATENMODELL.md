@@ -120,7 +120,7 @@ fehlend = keine Einschränkung; mehrere Felder werden mit UND verknüpft:
 | `scheduled` | Text | `yes` (hat künftigen oder laufenden Zeitblock, LOGIK.md 11) oder `no` |
 
 ### `template` (O15)
-`name` (1–120), `content` (Objekt; Aufbau wird mit AP16 festgelegt).
+`name` (1–120), `content` (Objekt; Aufbau in LOGIK.md 12, Version 1).
 
 ### `settings`
 Genau ein Datensatz mit `id: "settings"`.

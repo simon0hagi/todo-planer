@@ -131,6 +131,7 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `deleteCascade` | Daten, id → geänderte Datensätze |
 | `dayLoad` | Daten, Datum, Zone → `DayLoad` (Abschnitt 10) |
 | `filterView` | Daten, Kriterien, heute, jetzt → ids (Abschnitt 11) |
+| `templateFromProject`, `instantiateTemplate` | siehe Abschnitt 12 |
 | `sortOrderBetween`, `needsRenumber`, `renumber` | siehe Abschnitt 6 |
 | `resolveSettings` | Einstellungs-Datensatz oder keiner → `SettingsValues` |
 | `localDate` | Zeitpunkt, Zone → Datum |
@@ -256,3 +257,50 @@ der Zeitpunkt; eine Zone braucht die Funktion nicht.
 
 Testfälle: `spec/vectors/filterView.json`, Eingabe `{ criteria, today, now, projects, tasks,
 timeBlocks }`.
+
+## 12. Vorlagen (O15, AP16)
+
+**Aufbau von `template.content`, Version 1**
+
+```json
+{ "version": 1,
+  "project": { "color": "teal", "viewMode": "list" },
+  "sections": [ { "key": "s1", "name": "Planen" } ],
+  "tasks": [ { "key": "t1", "sectionKey": "s1", "parentKey": null, "title": "…", "description": "",
+               "priority": 4, "labelIds": [], "durationMin": null } ] }
+```
+
+Eine Vorlage hält nur die Struktur fest: Abschnitte, offene Aufgaben und ihre offenen
+Unteraufgaben mit Titel, Beschreibung, Priorität, Labels und Dauer. **Nicht** übernommen werden
+Deadlines, Wiederholungen, Erinnerungen, Zeitblöcke, Erledigtes und Gelöschtes.
+
+**`templateFromProject(daten, projectId) → content` oder `null`** (unbekanntes oder gelöschtes
+Projekt → `null`)
+- `sections`: nicht gelöschte Abschnitte des Projekts nach `sortOrder`, `id`; Schlüssel `s1`, `s2`, …
+  in dieser Reihenfolge.
+- `tasks` in der Reihenfolge von `projectView`: erst „ohne Abschnitt“, dann je Abschnitt; darin
+  sichtbare Aufgaben ohne Elternaufgabe nach `sortOrder`, `id`, jede direkt gefolgt von ihren
+  sichtbaren Unteraufgaben nach `sortOrder`, `id`. Schlüssel `t1`, `t2`, … in dieser Reihenfolge.
+- Aufgabe ohne Elternaufgabe: `sectionKey` = Schlüssel ihres Abschnitts oder `null`,
+  `parentKey: null`. Unteraufgabe: `sectionKey: null`, `parentKey` = Schlüssel der Elternaufgabe.
+- Alle Felder einer Aufgabe stehen immer da (auch leere Beschreibung, `[]`, `null`).
+
+**`instantiateTemplate(content, name, projectSortOrder, labels, jetzt, newIds) → neue Datensätze`**
+- `version` ≠ 1 → leere Liste (Oberfläche: „Diese Vorlage kann diese Version nicht lesen.“).
+- ids aus `newIds` nacheinander: Projekt, dann Abschnitte, dann Aufgaben in Listenreihenfolge.
+- Projekt: `name`, `color` und `viewMode` aus `content.project`, `archived: false`,
+  `sortOrder` = `projectSortOrder`.
+- Abschnitte: `sortOrder` 1024, 2048, … in Listenreihenfolge.
+- Aufgaben: `projectId` = neues Projekt. Ohne Elternaufgabe: `sectionId` aus `sectionKey`
+  (unbekannter Schlüssel → `null`). Unteraufgabe: `parentId` aus `parentKey`, `sectionId` wie die
+  Elternaufgabe. Ein unbekannter `parentKey` oder einer, der selbst auf eine Unteraufgabe zeigt,
+  macht die Aufgabe zu einer ohne Elternaufgabe (`sectionKey` gilt dann). `sortOrder` 1024, 2048, …
+  je Geschwistergruppe (gleicher Abschnitt bzw. gleiche Elternaufgabe) in Listenreihenfolge.
+  `labelIds`: nur ids, die in `labels` vorhanden und nicht gelöscht sind, Reihenfolge bleibt.
+- Neue Datensätze: `createdAt = updatedAt = jetzt`.
+- Die Oberflächen erzeugen `content` nur mit `templateFromProject`. Ist der Vorlagen-Datensatz
+  größer als 32 KiB − 512 Byte, wird nicht gespeichert (Meldung wie im Editor, UI-LEITFADEN).
+
+Testfälle: `spec/vectors/templateFromProject.json` (Eingabe `{ projectId, projects, sections,
+tasks }`) und `spec/vectors/instantiateTemplate.json` (Eingabe `{ content, name,
+projectSortOrder, labels, now, newIds }`; Ergebnis wie bei `completeTask`).

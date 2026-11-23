@@ -1,0 +1,384 @@
+{
+  "area": "templates",
+  "function": "instantiateTemplate",
+  "description": "Eingabe: content, name, projectSortOrder, labels (verkuerzt), now, newIds. Ergebnis: neue Datensaetze, sortiert nach type, dann id, verkuerzt (LOGIK.md 12).",
+  "cases": [
+    {
+      "name": "Projekt, Abschnitte, Aufgaben und Unteraufgaben",
+      "input": {
+        "content": {
+          "version": 1,
+          "project": {
+            "color": "teal",
+            "viewMode": "board"
+          },
+          "sections": [
+            {
+              "key": "s1",
+              "name": "Planen"
+            },
+            {
+              "key": "s2",
+              "name": "Packen"
+            }
+          ],
+          "tasks": [
+            {
+              "key": "t1",
+              "sectionKey": null,
+              "parentKey": null,
+              "title": "Kartons kaufen",
+              "description": "Baumarkt",
+              "priority": 2,
+              "labelIds": [
+                "l1"
+              ],
+              "durationMin": 30
+            },
+            {
+              "key": "t2",
+              "sectionKey": "s1",
+              "parentKey": null,
+              "title": "Termin festlegen",
+              "description": "",
+              "priority": 4,
+              "labelIds": [],
+              "durationMin": null
+            },
+            {
+              "key": "t3",
+              "sectionKey": null,
+              "parentKey": "t2",
+              "title": "Kalender prüfen",
+              "description": "",
+              "priority": 4,
+              "labelIds": [],
+              "durationMin": null
+            },
+            {
+              "key": "t4",
+              "sectionKey": "s1",
+              "parentKey": null,
+              "title": "Helfer fragen",
+              "description": "",
+              "priority": 4,
+              "labelIds": [],
+              "durationMin": null
+            },
+            {
+              "key": "t5",
+              "sectionKey": "s2",
+              "parentKey": null,
+              "title": "Bücher",
+              "description": "",
+              "priority": 4,
+              "labelIds": [],
+              "durationMin": null
+            }
+          ]
+        },
+        "name": "Umzug 2027",
+        "projectSortOrder": 4096,
+        "labels": [
+          {
+            "id": "l1"
+          }
+        ],
+        "now": "2026-11-23T18:00:00.000Z",
+        "newIds": [
+          "P",
+          "S1",
+          "S2",
+          "T1",
+          "T2",
+          "T3",
+          "T4",
+          "T5"
+        ]
+      },
+      "expected": [
+        {
+          "type": "project",
+          "id": "P",
+          "name": "Umzug 2027",
+          "color": "teal",
+          "viewMode": "board",
+          "archived": false,
+          "sortOrder": 4096,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "section",
+          "id": "S1",
+          "projectId": "P",
+          "name": "Planen",
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "section",
+          "id": "S2",
+          "projectId": "P",
+          "name": "Packen",
+          "sortOrder": 2048,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T1",
+          "projectId": "P",
+          "sectionId": null,
+          "parentId": null,
+          "title": "Kartons kaufen",
+          "description": "Baumarkt",
+          "priority": 2,
+          "labelIds": [
+            "l1"
+          ],
+          "durationMin": 30,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T2",
+          "projectId": "P",
+          "sectionId": "S1",
+          "parentId": null,
+          "title": "Termin festlegen",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T3",
+          "projectId": "P",
+          "sectionId": "S1",
+          "parentId": "T2",
+          "title": "Kalender prüfen",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T4",
+          "projectId": "P",
+          "sectionId": "S1",
+          "parentId": null,
+          "title": "Helfer fragen",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 2048,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T5",
+          "projectId": "P",
+          "sectionId": "S2",
+          "parentId": null,
+          "title": "Bücher",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "name": "unbekannte Labels, Abschnitte und Eltern; Enkel wird Aufgabe ohne Eltern",
+      "input": {
+        "content": {
+          "version": 1,
+          "project": {
+            "color": "red",
+            "viewMode": "list"
+          },
+          "sections": [],
+          "tasks": [
+            {
+              "key": "t1",
+              "sectionKey": "sx",
+              "parentKey": null,
+              "title": "A",
+              "description": "",
+              "priority": 1,
+              "labelIds": [
+                "l1",
+                "lgone",
+                "ldel"
+              ],
+              "durationMin": null
+            },
+            {
+              "key": "t2",
+              "sectionKey": null,
+              "parentKey": "tx",
+              "title": "B",
+              "description": "",
+              "priority": 4,
+              "labelIds": [],
+              "durationMin": null
+            },
+            {
+              "key": "t3",
+              "sectionKey": null,
+              "parentKey": "t1",
+              "title": "C",
+              "description": "",
+              "priority": 4,
+              "labelIds": [],
+              "durationMin": null
+            },
+            {
+              "key": "t4",
+              "sectionKey": null,
+              "parentKey": "t3",
+              "title": "D",
+              "description": "",
+              "priority": 4,
+              "labelIds": [],
+              "durationMin": null
+            }
+          ]
+        },
+        "name": "Neu",
+        "projectSortOrder": 1024,
+        "labels": [
+          {
+            "id": "l1"
+          },
+          {
+            "id": "ldel",
+            "deleted": true
+          }
+        ],
+        "now": "2026-11-23T18:00:00.000Z",
+        "newIds": [
+          "P",
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ]
+      },
+      "expected": [
+        {
+          "type": "project",
+          "id": "P",
+          "name": "Neu",
+          "color": "red",
+          "viewMode": "list",
+          "archived": false,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T1",
+          "projectId": "P",
+          "sectionId": null,
+          "parentId": null,
+          "title": "A",
+          "description": "",
+          "priority": 1,
+          "labelIds": [
+            "l1"
+          ],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T2",
+          "projectId": "P",
+          "sectionId": null,
+          "parentId": null,
+          "title": "B",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 2048,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T3",
+          "projectId": "P",
+          "sectionId": null,
+          "parentId": "T1",
+          "title": "C",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 1024,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "T4",
+          "projectId": "P",
+          "sectionId": null,
+          "parentId": null,
+          "title": "D",
+          "description": "",
+          "priority": 4,
+          "labelIds": [],
+          "durationMin": null,
+          "sortOrder": 3072,
+          "createdAt": "2026-11-23T18:00:00.000Z",
+          "updatedAt": "2026-11-23T18:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "name": "unbekannte Version: nichts",
+      "input": {
+        "content": {
+          "version": 2,
+          "project": {
+            "color": "red",
+            "viewMode": "list"
+          },
+          "sections": [],
+          "tasks": []
+        },
+        "name": "X",
+        "projectSortOrder": 1024,
+        "labels": [],
+        "now": "2026-11-23T18:00:00.000Z",
+        "newIds": [
+          "P"
+        ]
+      },
+      "expected": []
+    }
+  ]
+}
