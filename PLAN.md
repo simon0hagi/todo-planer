@@ -254,7 +254,12 @@ wählbar, die Maus zieht ohne langes Drücken.
 Stand 2026-11-23 nachmittags: AP10 (Android-Erinnerungen, Opus; 597 Android-Tests) ist
 abgenommen und in `main`. Im Emulator pünktlich (≤ 3 s) bei weggewischter App, im Doze-Modus und
 nach Neustart; „Erledigt“ aus der Benachrichtigung kommt beim Server an. Regeln in UI-LEITFADEN
-„Festlegungen nach AP10“. Offen in Phase 2: AP11.
+„Festlegungen nach AP10“.
+
+Stand 2026-11-23 abends: AP11 (Web-Benachrichtigungen, Opus; 630 Web-Tests) ist abgenommen und in
+`main`. Im eingebauten Browser mit nachgebildeter Notification-API geprüft (zwei Tabs, Klick,
+Schließen bei Erledigt/Gelöscht); Drosselung und Ruhezustand nur in Unit-Tests. Offen: echter
+Test in Firefox durch den Nutzer. Damit ist Phase 2 umgesetzt.
 
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele

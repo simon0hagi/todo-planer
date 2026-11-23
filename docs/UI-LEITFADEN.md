@@ -150,7 +150,7 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - **Label-Ansicht und Suche:** ohne gewählte Sortierung nach `sortOrder`, dann `id`, quer über
   Projekte. Beide Apps prüfen das spätestens mit AP15 (Filter) gegeneinander.
 - **Erinnerungs-Dialog:** Der Hinweis „Benachrichtigungen werden in dieser Version noch nicht
-  ausgelöst“ entfällt mit AP10/AP11.
+  ausgelöst“ ist mit AP10/AP11 entfallen.
 
 ## Festlegungen nach AP9 (2026-11-16) – gelten für beide Planer
 
@@ -190,3 +190,10 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   Datenänderung, App-Start, Neustart, Uhrzeit-/Zeitzonenwechsel, App-Update und täglich.
 - **Ungeprüft:** echte Geräte (Samsung-Akkusparen, Tab S8), Android ≤ 12, Uhrzeit-/Zeitzonenwechsel
   im Gerät → Phase 4.
+- **Nur Website (AP11):** Benachrichtigungen nur bei offenem Tab, ohne Aktionsknöpfe und ohne
+  Service Worker. Was beim Öffnen der Seite schon vorbei war, wird nicht nachgeholt; verpasste
+  Erinnerungen bei offenem Tab (Ruhezustand, Drosselung) bis 12 h. Geprüft wird per Zeitgeber, alle
+  30 s und bei Sichtbarkeit/Fokus. Mehrere Tabs: Anzeige unter `navigator.locks` mit geräte-lokaler
+  Merkliste (`key` + Zeitpunkt, 24 h), dazu `tag = key`. Klick öffnet die Aufgabe im Editor.
+- **Chrome auf Android** kann `new Notification()` nicht (nur mit Service Worker); die Seite fängt
+  das ab. Auf dem Handy ist die App zuständig, nicht die Website.
