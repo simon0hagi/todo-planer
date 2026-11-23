@@ -13,7 +13,14 @@
   (Einstellungen-Abschnitt, Editor-Hinweis), `context.tsx` (Provider, Hooks, Einmal-Abfrage).
 - Editor: „Erinnerung hinzufügen“ fragt einmal je Gerät; Hinweis mit „Erlauben“ unter den Erinnerungen.
 - Tests: `logic.test.ts`, `scheduler.test.ts`, `permission.test.tsx` (51 neue, gesamt 630).
+- Geprüft im eingebauten Browser-Fenster (Vite aus dem Worktree, Port 5181). Das Fenster meldet
+  `Notification.permission = "denied"` und lässt sich nicht erlauben; deshalb wurde `window.Notification`
+  per Skript durch eine mitschreibende Fassung ersetzt. Belegt: Einmal-Abfrage aus dem Klick,
+  pünktliches Auslösen (≤ 20 ms), nur ein Tab von zwei zeigt, verschobene Erinnerung erscheint neu,
+  Klick öffnet die Aufgabe, Erledigen im anderen Tab und Löschen schließen sie, Einstellungen zeigen
+  „Blockiert“ bzw. „Noch nicht erlaubt“.
 
-## Als Nächstes
-- Prüfung im eingebauten Browser-Fenster (Port 5181, Eintrag `todo-planer-web-ap11`).
-- Echter Test in Firefox macht der Nutzer.
+## Offen
+- Echter Test in Firefox (Hintergrund-Tab, echte Systembenachrichtigung) macht der Nutzer.
+- Das eingebaute Fenster meldet Hintergrund-Tabs als `visible`; Drosselung und Ruhezustand sind nur in
+  den Unit-Tests belegt.
