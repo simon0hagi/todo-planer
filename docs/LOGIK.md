@@ -218,3 +218,17 @@ Gelten für beide Umsetzungen; die gemeinsamen Testfälle bilden sie ab.
   `{ before, after }`; `renumber` `{ n }`; `localDate` `{ instant, zone }`;
   `resolveSettings` `{ settings }`. Ergebnisse mit Datensätzen: Liste, sortiert nach `type`, dann
   `id`, verkürzt und beim Vergleich wie die Eingabe aufgefüllt.
+
+## 10. Tagesauslastung: `dayLoad(daten, d, zone) → { plannedMin, capacityMin, over }` (O2, AP12)
+
+- `plannedMin`: Summe der Überlappung jedes Zeitblocks mit dem lokalen Tag d in `zone`
+  (`[d 00:00, d+1 00:00)`, an Sommerzeit-Tagen also 23 bzw. 25 h). Erst die Millisekunden aller
+  Blöcke addieren, dann einmal auf ganze Minuten abrunden.
+- Es zählen nur nicht gelöschte Blöcke mit `endAt > startAt`, deren Aufgabe existiert und nicht
+  gelöscht ist. Blöcke erledigter Aufgaben zählen mit (die Zeit war verplant). Überlappende Blöcke
+  werden einfach addiert. Ein Block über Mitternacht zählt an jedem Tag mit seinem Anteil
+  (anders als „eingeplant“ in der Einplan-Liste, das nur der Starttag entscheidet).
+- `capacityMin` = `dailyCapacityMin` aus `resolveSettings`.
+- `over` = `capacityMin > 0` und `plannedMin > capacityMin`. Kapazität 0 heißt: keine Warnung.
+- Testfälle: `spec/vectors/dayLoad.json`, Eingabe `{ date, zone, tasks, timeBlocks, settings }`
+  (`settings` wie bei `resolveSettings`: `null` oder verkürzter Datensatz).

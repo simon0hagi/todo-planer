@@ -261,6 +261,10 @@ Stand 2026-11-23 abends: AP11 (Web-Benachrichtigungen, Opus; 630 Web-Tests) ist 
 Schließen bei Erledigt/Gelöscht); Drosselung und Ruhezustand nur in Unit-Tests. Echter Test in
 Firefox durch den Nutzer bestanden (Benachrichtigung pünktlich). Phase 2 ist fertig.
 
+Stand 2026-11-23 (Phase 3): Vertrag für AP12 festgelegt – `dayLoad` in LOGIK.md 10 mit
+`spec/vectors/dayLoad.json` (10 Fälle). Bis AP12 zusammengeführt ist, melden beide Testläufer
+„kein Läufer für dayLoad“; das ist gewollt.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
