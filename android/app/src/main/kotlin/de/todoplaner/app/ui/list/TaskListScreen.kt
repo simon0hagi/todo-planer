@@ -474,10 +474,8 @@ private fun ProjectMenu(
                 DropdownMenuItem(text = { Text(stringResource(R.string.section_new)) }, onClick = { open = false; onAddSection() })
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.project_edit)) }, onClick = { open = false; onEdit() })
-            // UI-LEITFADEN „Festlegungen nach AP14“: archivierte Projekte nur Bearbeiten, Wiederherstellen, Löschen.
-            if (!archived) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.template_save)) }, onClick = { open = false; onSaveTemplate() })
-            }
+            // Auch bei archivierten Projekten: Speichern als Vorlage ändert das Projekt nicht (UI-LEITFADEN nach AP16).
+            DropdownMenuItem(text = { Text(stringResource(R.string.template_save)) }, onClick = { open = false; onSaveTemplate() })
             DropdownMenuItem(
                 text = { Text(stringResource(if (archived) R.string.action_unarchive else R.string.action_archive)) },
                 onClick = { open = false; onArchive() },

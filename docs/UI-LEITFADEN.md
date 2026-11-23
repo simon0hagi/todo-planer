@@ -225,7 +225,7 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - **Archivierte Projekte** (vom Nutzer am 2026-11-23 so entschieden): Projektseite in Liste und
   Board nur lesbar – kein Abhaken, Ziehen, Wischen, Hinzufügen, keine Abschnitts- oder
   ändernden Zeilenaktionen. Antippen öffnet den Editor; Ein-/Ausklappen und Anzeige-Sortierung
-  bleiben. Projektmenü: Bearbeiten, Wiederherstellen, Löschen; Hinweisbalken mit
+  bleiben. Projektmenü: Bearbeiten, Als Vorlage speichern (seit AP16), Wiederherstellen, Löschen; Hinweisbalken mit
   „Wiederherstellen“. Der Abhak-Kreis bleibt als Statusanzeige („Offen, nur lesbar“). Andere
   Ansichten (Heute, Suche, Planer …) bleiben bearbeitbar.
 
@@ -247,8 +247,8 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 
 ## Festlegungen nach AP16 (2026-11-23) – Vorlagen, gelten für beide Apps
 
-- **Als Vorlage speichern** im Projektmenü (nicht bei archivierten Projekten, siehe
-  Festlegungen nach AP14). Der Dialog nennt Name (vorbelegt mit dem Projektnamen), „Enthält n
+- **Als Vorlage speichern** im Projektmenü, auch bei archivierten Projekten (es ändert das
+  Projekt nicht). Der Dialog nennt Name (vorbelegt mit dem Projektnamen), „Enthält n
   Abschnitte · m Aufgaben“ und was nicht übernommen wird. Der Inhalt wird beim Öffnen des Dialogs
   festgehalten. Größe: Warnung ab 80 %, über 32 KiB − 512 Byte wird nicht gespeichert (wie im
   Editor). Danach Meldung „Vorlage gespeichert“ mit Rückgängig.

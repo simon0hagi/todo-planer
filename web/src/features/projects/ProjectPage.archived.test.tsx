@@ -51,7 +51,7 @@ describe('Archiviertes Projekt in der Liste', () => {
     await user.keyboard('{Escape}');
 
     await user.click(screen.getByRole('button', { name: 'Aktionen für Projekt Umzug' }));
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Projekt bearbeiten', 'Wiederherstellen', 'Projekt löschen']);
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Projekt bearbeiten', 'Als Vorlage speichern', 'Wiederherstellen', 'Projekt löschen']);
     await user.keyboard('{Escape}');
 
     await user.click(within(screen.getByRole('list', { name: 'Aufgaben in Offen' })).getByRole('button', { name: /^Kisten/ }));

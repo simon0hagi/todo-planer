@@ -90,11 +90,11 @@ export function ProjectPage({ id }: { id: Id }) {
   const projectMenu: MenuItem[] = [
     { label: 'Projekt bearbeiten', onSelect: () => setDialog({ kind: 'editProject' }) },
     ...(readOnly ? [] : [{ label: 'Abschnitt hinzufügen', icon: 'plus' as const, onSelect: () => setDialog({ kind: 'newSection' }) }]),
+    // Auch bei archivierten Projekten: Speichern als Vorlage ändert das Projekt nicht (UI-LEITFADEN nach AP16).
+    { label: 'Als Vorlage speichern', icon: 'folder', onSelect: () => setDialog({ kind: 'saveTemplate' }) },
     project.archived
       ? { label: 'Wiederherstellen', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: false }) }
       : { label: 'Archivieren', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: true }) },
-    // UI-LEITFADEN „Festlegungen nach AP14“: Menü archivierter Projekte nur Bearbeiten, Wiederherstellen, Löschen.
-    ...(readOnly ? [] : [{ label: 'Als Vorlage speichern', icon: 'folder' as const, onSelect: () => setDialog({ kind: 'saveTemplate' }) }]),
     { label: 'Projekt löschen', icon: 'trash', danger: true, onSelect: () => deleter.run(project) },
   ];
 
