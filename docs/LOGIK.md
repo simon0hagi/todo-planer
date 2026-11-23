@@ -232,3 +232,24 @@ Gelten für beide Umsetzungen; die gemeinsamen Testfälle bilden sie ab.
 - `over` = `capacityMin > 0` und `plannedMin > capacityMin`. Kapazität 0 heißt: keine Warnung.
 - Testfälle: `spec/vectors/dayLoad.json`, Eingabe `{ date, zone, tasks, timeBlocks, settings }`
   (`settings` wie bei `resolveSettings`: `null` oder verkürzter Datensatz).
+
+## 11. Filter: `filterView(daten, criteria, heute, jetzt) → ids` (O6, AP15)
+
+Kandidaten sind alle **sichtbaren** Aufgaben, auch Unteraufgaben und Aufgaben in archivierten
+Projekten. Jedes vorhandene Feld von `criteria` schränkt ein, alle mit UND (DATENMODELL `filter`).
+Ein fehlendes Feld und eine leere Liste schränken nicht ein.
+
+| Feld | Aufgabe passt, wenn … |
+|---|---|
+| `priorities` | `priority` in der Liste |
+| `projectIds` | `projectId` in der Liste; `inbox` passt auf Eingangs-Aufgaben wie bei `inboxView` (`projectId: null`, unbekanntes oder gelöschtes Projekt) |
+| `labelIds` + `labelMode` | `any` (Vorgabe): mindestens eine der ids in `labelIds` der Aufgabe; `all`: alle. ids werden wörtlich verglichen |
+| `deadline` | `none`: kein `deadlineDate`; `overdue`: `deadlineDate` < heute; `today`: = heute; `next7`: heute ≤ `deadlineDate` ≤ heute + 6 Tage; `next30`: heute … heute + 29 Tage; `any`: `deadlineDate` gesetzt. Überfälliges gehört nicht zu `next7`/`next30` |
+| `scheduled` | `yes`: Die Aufgabe hat einen nicht gelöschten Zeitblock mit `endAt` > jetzt (auch einen laufenden); `no`: keinen solchen |
+
+Ergebnis sortiert nach `sortOrder`, dann `id` (wie Label-Ansicht und Suche ohne gewählte
+Sortierung; die Oberfläche bietet dieselbe Sortierwahl an). `heute` ist das lokale Datum, `jetzt`
+der Zeitpunkt; eine Zone braucht die Funktion nicht.
+
+Testfälle: `spec/vectors/filterView.json`, Eingabe `{ criteria, today, now, projects, tasks,
+timeBlocks }`.

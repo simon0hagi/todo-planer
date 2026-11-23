@@ -1,0 +1,2637 @@
+{
+  "area": "views",
+  "function": "filterView",
+  "description": "Eingabe: criteria (Felder wie DATENMODELL filter), today (lokales Datum), now (Zeitpunkt), projects, tasks, timeBlocks (verkuerzt). Ergebnis: ids sichtbarer Aufgaben, die alle vorhandenen Kriterien erfuellen, nach sortOrder, dann id (LOGIK.md 11).",
+  "cases": [
+    {
+      "name": "leere Kriterien: alle sichtbaren, auch Unteraufgaben und archivierte Projekte",
+      "input": {
+        "criteria": {},
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "s",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g"
+      ]
+    },
+    {
+      "name": "leere Listen schraenken nicht ein",
+      "input": {
+        "criteria": {
+          "priorities": [],
+          "projectIds": [],
+          "labelIds": []
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "s",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f",
+        "g"
+      ]
+    },
+    {
+      "name": "Prioritaet 1 (erledigte und Unteraufgaben erledigter Eltern nicht)",
+      "input": {
+        "criteria": {
+          "priorities": [
+            1
+          ]
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "s",
+        "a",
+        "g"
+      ]
+    },
+    {
+      "name": "Eingang: ohne, unbekanntes oder geloeschtes Projekt",
+      "input": {
+        "criteria": {
+          "projectIds": [
+            "inbox"
+          ]
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "b",
+        "d",
+        "e"
+      ]
+    },
+    {
+      "name": "Projekte, auch archiviertes",
+      "input": {
+        "criteria": {
+          "projectIds": [
+            "p1",
+            "p2"
+          ]
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "s",
+        "a",
+        "c",
+        "f",
+        "g"
+      ]
+    },
+    {
+      "name": "Labels any",
+      "input": {
+        "criteria": {
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "labelMode": "any"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "s",
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "Labels ohne labelMode = any",
+      "input": {
+        "criteria": {
+          "labelIds": [
+            "l2"
+          ]
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "Labels all",
+      "input": {
+        "criteria": {
+          "labelIds": [
+            "l1",
+            "l2"
+          ],
+          "labelMode": "all"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "name": "ohne Deadline",
+      "input": {
+        "criteria": {
+          "deadline": "none"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "s",
+        "g"
+      ]
+    },
+    {
+      "name": "ueberfaellig",
+      "input": {
+        "criteria": {
+          "deadline": "overdue"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "name": "heute",
+      "input": {
+        "criteria": {
+          "deadline": "today"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "name": "naechste 7 Tage: heute bis heute+6, ohne Ueberfaelliges",
+      "input": {
+        "criteria": {
+          "deadline": "next7"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "b",
+        "c"
+      ]
+    },
+    {
+      "name": "naechste 30 Tage: heute bis heute+29",
+      "input": {
+        "criteria": {
+          "deadline": "next30"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "b",
+        "c",
+        "d",
+        "e"
+      ]
+    },
+    {
+      "name": "irgendeine Deadline",
+      "input": {
+        "criteria": {
+          "deadline": "any"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+        "f"
+      ]
+    },
+    {
+      "name": "eingeplant: kuenftiger oder laufender Block; geloeschter und gerade beendeter zaehlen nicht",
+      "input": {
+        "criteria": {
+          "scheduled": "yes"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "b",
+        "g"
+      ]
+    },
+    {
+      "name": "nicht eingeplant",
+      "input": {
+        "criteria": {
+          "scheduled": "no"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "s",
+        "a",
+        "c",
+        "d",
+        "e",
+        "f"
+      ]
+    },
+    {
+      "name": "mehrere Felder mit UND",
+      "input": {
+        "criteria": {
+          "priorities": [
+            1,
+            2
+          ],
+          "projectIds": [
+            "p1",
+            "inbox"
+          ],
+          "deadline": "any"
+        },
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Arbeit",
+            "archived": true
+          },
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "a",
+            "priority": 1,
+            "projectId": "p1",
+            "deadlineDate": "2026-11-20",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 1
+          },
+          {
+            "id": "b",
+            "priority": 2,
+            "deadlineDate": "2026-11-23",
+            "labelIds": [
+              "l1",
+              "l2"
+            ],
+            "sortOrder": 2
+          },
+          {
+            "id": "c",
+            "priority": 4,
+            "projectId": "p2",
+            "deadlineDate": "2026-11-29",
+            "labelIds": [
+              "l2"
+            ],
+            "sortOrder": 3
+          },
+          {
+            "id": "d",
+            "priority": 3,
+            "projectId": "pd",
+            "deadlineDate": "2026-11-30",
+            "sortOrder": 4
+          },
+          {
+            "id": "e",
+            "projectId": "gibt-es-nicht",
+            "deadlineDate": "2026-12-22",
+            "sortOrder": 5
+          },
+          {
+            "id": "f",
+            "projectId": "p1",
+            "deadlineDate": "2026-12-23",
+            "sortOrder": 6
+          },
+          {
+            "id": "g",
+            "priority": 1,
+            "projectId": "p1",
+            "sortOrder": 7
+          },
+          {
+            "id": "s",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "a",
+            "labelIds": [
+              "l1"
+            ],
+            "sortOrder": 0
+          },
+          {
+            "id": "x",
+            "priority": 1,
+            "projectId": "p1",
+            "completedAt": "2026-11-22T08:00:00.000Z",
+            "sortOrder": 8
+          },
+          {
+            "id": "y",
+            "priority": 1,
+            "deleted": true,
+            "sortOrder": 9
+          },
+          {
+            "id": "z",
+            "priority": 1,
+            "projectId": "p1",
+            "parentId": "x",
+            "sortOrder": 10
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "g",
+            "startAt": "2026-11-23T13:00:00.000Z",
+            "endAt": "2026-11-23T14:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "b",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:30:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "c",
+            "startAt": "2026-11-22T10:00:00.000Z",
+            "endAt": "2026-11-22T11:00:00.000Z"
+          },
+          {
+            "id": "b4",
+            "taskId": "d",
+            "startAt": "2026-11-24T10:00:00.000Z",
+            "endAt": "2026-11-24T11:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "id": "b5",
+            "taskId": "e",
+            "startAt": "2026-11-23T11:00:00.000Z",
+            "endAt": "2026-11-23T12:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "Gleichstand bei sortOrder: id entscheidet",
+      "input": {
+        "criteria": {},
+        "today": "2026-11-23",
+        "now": "2026-11-23T12:00:00.000Z",
+        "projects": [],
+        "tasks": [
+          {
+            "id": "q",
+            "sortOrder": 1
+          },
+          {
+            "id": "p",
+            "sortOrder": 1
+          },
+          {
+            "id": "r",
+            "sortOrder": 0
+          }
+        ],
+        "timeBlocks": []
+      },
+      "expected": [
+        "r",
+        "p",
+        "q"
+      ]
+    }
+  ]
+}

@@ -270,6 +270,9 @@ Stand 2026-11-23 abends: AP14 (Kanban, Opus; 665 Web-, 621 Android-Tests) ist ab
 `main`. Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEITFADEN
 „Festlegungen nach AP14“.
 
+Vertrag für AP15 festgelegt: `filterView` in LOGIK.md 11 mit `spec/vectors/filterView.json`
+(18 Fälle). Bis AP15 zusammengeführt ist, melden beide Testläufer „kein Läufer für filterView“.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
