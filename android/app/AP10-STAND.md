@@ -30,9 +30,14 @@
   Antippen öffnet den Editor; Einstellungen-Hinweis aus/an nach `pm revoke`/Erlauben.
   Kopplung mit server/dev auf 8798 ok.
 
+  Doze (force-idle): Erinnerung C 12:10:00.031 ausgelöst, sichtbar ≤ 12:10:03; „Erledigt“ aus der
+  Leiste → `completedAt` 12:10:22.713 in der Speicherdatei des Testservers, Benachrichtigung weg.
+  „Später“ von 11:45:23 feuerte nach Neustart 12:45:25 (Soll 12:45:23.656). Aufgabe in der App
+  erledigt → sichtbare Benachrichtigung entfernt. Danach entkoppelt, Server gestoppt, Emulator beendet.
+
 ## Offen
-- Schritt 4: Doze-Test (C, 12:10), „Erledigt“ aus der Leiste + Abgleich prüfen, entkoppeln, Server stoppen,
-  `adb emu kill`.
+- nichts aus dem Auftrag; nicht geprüft: echte Geräte (Samsung-Akkusparen), Android < 13,
+  Fallback ohne exakte Alarme im Gerät (nur Unit-Test), Zeitzonen-/Uhrzeitwechsel im Gerät.
 
 ## Probleme
 - keine
