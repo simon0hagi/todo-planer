@@ -47,7 +47,11 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
   }
 
   return (
-    <div className={`group flex items-start gap-1 py-1 ${done ? 'opacity-60' : ''}`}>
+    <div
+      data-task-id={task.id}
+      data-task-readonly={readOnly ? '' : undefined}
+      className={`group flex items-start gap-1 py-1 ${done ? 'opacity-60' : ''}`}
+    >
       {handle ? (
         <button
           type="button"
@@ -102,7 +106,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
         </button>
       )}
       <div className="min-w-0 flex-1 py-2">
-        <button type="button" className="block w-full text-left" onClick={() => onOpen(task)}>
+        <button type="button" data-task-open className="block w-full text-left" onClick={() => onOpen(task)}>
           <span className={`block break-words text-base ${done ? 'line-through' : ''}`}>{task.title}</span>
           <span className="sr-only">
             , Priorität {task.priority}

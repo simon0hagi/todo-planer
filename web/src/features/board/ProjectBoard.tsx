@@ -253,6 +253,8 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
   return (
     <li
       data-board-card={task.id}
+      data-task-id={task.id}
+      data-task-readonly={readOnly ? '' : undefined}
       onPointerDown={(e) => onPointerDown(e, task.id, task.title)}
       className={`flex select-none items-start gap-1 rounded-lg border border-line bg-bg py-1 pr-1 ${readOnly ? '' : 'cursor-grab'} ${dragged ? 'opacity-40' : ''}`}
       style={{ WebkitTouchCallout: 'none', borderLeft: `3px solid ${prioColor}` }}
@@ -275,7 +277,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
           </span>
         </button>
       )}
-      <button type="button" className="min-w-0 flex-1 py-2 text-left" onClick={() => onOpen(task)}>
+      <button type="button" data-task-open className="min-w-0 flex-1 py-2 text-left" onClick={() => onOpen(task)}>
         <span className="block break-words text-base">{task.title}</span>
         <span className="sr-only">
           , Priorität {task.priority}, Platz {position + 1} von {column.tasks.length} in {column.name}
