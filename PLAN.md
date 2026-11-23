@@ -258,8 +258,8 @@ nach Neustart; „Erledigt“ aus der Benachrichtigung kommt beim Server an. Reg
 
 Stand 2026-11-23 abends: AP11 (Web-Benachrichtigungen, Opus; 630 Web-Tests) ist abgenommen und in
 `main`. Im eingebauten Browser mit nachgebildeter Notification-API geprüft (zwei Tabs, Klick,
-Schließen bei Erledigt/Gelöscht); Drosselung und Ruhezustand nur in Unit-Tests. Offen: echter
-Test in Firefox durch den Nutzer. Damit ist Phase 2 umgesetzt.
+Schließen bei Erledigt/Gelöscht); Drosselung und Ruhezustand nur in Unit-Tests. Echter Test in
+Firefox durch den Nutzer bestanden (Benachrichtigung pünktlich). Phase 2 ist fertig.
 
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
