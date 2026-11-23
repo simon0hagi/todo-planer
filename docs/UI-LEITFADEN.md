@@ -206,3 +206,22 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - **Kapazität 0:** nur die Summe, keine Warnung.
 - Die Anzeige folgt Ziehen, Einplanen, Entfernen und Rückgängig sofort.
 - Android-Einstellungen haben jetzt „Planer beginnt um“ (`plannerStartHour`, 0–23).
+
+## Festlegungen nach AP14 (2026-11-23) – Board, gelten für beide Apps
+
+- **Umschalter** Liste/Board im Projektkopf, gespeichert in `project.viewMode` (synchronisiert).
+- **Spalte „Ohne Abschnitt“** steht vorne und erscheint, wenn sie Aufgaben hat, wenn das Projekt
+  keine Abschnitte hat oder während des Ziehens als Ablageziel.
+- **Karten:** offene Aufgaben ohne Elternaufgabe wie `projectView`; Unteraufgaben als „erledigt/alle“.
+- **Verschieben ohne Zielposition** („Verschieben nach …“): ans Ende der offenen Karten der
+  Zielspalte. Beim Spaltenwechsel wandern alle Unteraufgaben mit, auch erledigte; innerhalb der
+  Spalte ändert sich nur `sortOrder`.
+- **Ansage** beim Verschieben ist die Rückgängig-Meldung: „Verschoben nach „X“, Platz n von m“.
+- **Ziehen:** Web Maus ab 4 px, Touch nach 350 ms langem Drücken, Esc bricht ab; Android langes
+  Drücken; beide scrollen am Rand mit. Ohne Ziehen: Kartenmenü „Verschieben nach …“,
+  „Nach oben/unten“ (keine Pfeiltasten auf Karten).
+- **Layout:** Handy eine Spalte mit 85 % Breite und Einrasten; ab Web `sm` bzw. Android 600 dp
+  mehrere Spalten (Android 300 dp), freies Scrollen.
+- **Offen:** Das Board eines archivierten Projekts ist nur lesbar, die Liste aber nicht. Einheitlich
+  regeln (Vorschlag: archivierte Projekte in beiden Ansichten nur lesbar).
+

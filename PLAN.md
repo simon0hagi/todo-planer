@@ -266,6 +266,10 @@ Stand 2026-11-23 (Phase 3): Vertrag für AP12 festgelegt – `dayLoad` in LOGIK.
 in `main`: Tagesauslastung und Überbuchungs-Warnung in beiden Planern, `plannerStartHour` in den
 Android-Einstellungen. Dauer im Editor, Standard-Blocklänge und Kapazität gab es schon.
 
+Stand 2026-11-23 abends: AP14 (Kanban, Opus; 665 Web-, 621 Android-Tests) ist abgenommen und in
+`main`. Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEITFADEN
+„Festlegungen nach AP14“.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
