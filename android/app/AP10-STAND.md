@@ -23,8 +23,16 @@
   Wecker nicht erlaubt → Sprung in die Systemeinstellung; Akku-Hinweis), Hinweis im Editor unter den
   Erinnerungen, wenn Benachrichtigungen aus sind. Zustand wird bei ON_RESUME neu gelesen.
 
+- Schritt 4 (Emulator API 35, Zone GMT), bisher: Erinnerung A feuert bei weggewischter App
+  pünktlich (Alarm 11:45:00.021, Benachrichtigung sichtbar ≤ 11:45:02); Erlaubnis-Dialog beim ersten
+  Anlegen; Editor-Hinweis nach „Nicht erlauben“; „Später“ setzt Alarm +1 h und speichert ihn;
+  nach `adb reboot` werden Alarme (inkl. „Später“) neu gesetzt, Erinnerung B feuert 11:55:01;
+  Antippen öffnet den Editor; Einstellungen-Hinweis aus/an nach `pm revoke`/Erlauben.
+  Kopplung mit server/dev auf 8798 ok.
+
 ## Offen
-- Schritt 4: Emulator + Abgleich.
+- Schritt 4: Doze-Test (C, 12:10), „Erledigt“ aus der Leiste + Abgleich prüfen, entkoppeln, Server stoppen,
+  `adb emu kill`.
 
 ## Probleme
 - keine
