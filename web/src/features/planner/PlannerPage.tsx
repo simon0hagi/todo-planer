@@ -1,0 +1,204 @@
+/**
+ * Planer (wie PlannerScreen.kt): Zeitraster mit Tag / 3 Tagen / Woche und der Einplan-Liste.
+ * Breit (ab 900 px): Woche als Vorgabe, Liste rechts. Schmal: Tag oder 3 Tage, Liste unten.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { Id } from '../../core/model';
+import { localDate } from '../../core/time';
+import { useClock, useSnapshot } from '../../app/data/context';
+import { Icon } from '../../app/ui/Icon';
+import { iconBtn } from '../../app/ui/styles';
+import { readPref, writePref } from '../shared/useLocalPref';
+import { useEditorNav } from '../tasks/editorNav';
+import { formatDayRange } from './format';
+import { DAY_COUNT, type PlannerMode } from './logic/planner';
+import { buildPlannerState } from './logic/state';
+import { INITIAL_VIEW, availableModes, pageView, resetToToday, viewAnchor, viewMode, withMode, type NarrowMode, type PlannerView } from './logic/view';
+import { DayHeader, PlannerGrid, useGridGeometry, type GridCallbacks } from './PlannerGrid';
+import { PlannerTray } from './PlannerTray';
+import { ScheduleDialog } from './ScheduleDialog';
+import { usePlannerActions } from './usePlannerActions';
+import { usePlannerDrag } from './usePlannerDrag';
+
+const WIDE_QUERY = '(min-width: 56.25rem)';
+const NOW_TICK_MS = 30_000;
+
+const MODE_LABELS: Record<PlannerMode, string> = { day: 'Tag', threeDays: '3 Tage', week: 'Woche' };
+const MODES: PlannerMode[] = ['day', 'threeDays', 'week'];
+
+function subscribeWide(listener: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const mq = window.matchMedia(WIDE_QUERY);
+  mq.addEventListener('change', listener);
+  return () => mq.removeEventListener('change', listener);
+}
+
+function getWide(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches;
+}
+
+export function useWide(): boolean {
+  return useSyncExternalStore(subscribeWide, getWide, () => false);
+}
+
+function initialView(wide: boolean): PlannerView {
+  const narrow = readPref('planner.narrowMode');
+  const wideMode = readPref('planner.wideMode');
+  return {
+    ...INITIAL_VIEW,
+    wide,
+    narrowMode: narrow === 'day' || narrow === 'threeDays' ? (narrow as NarrowMode) : 'day',
+    wideMode: MODES.includes(wideMode as PlannerMode) ? (wideMode as PlannerMode) : 'week',
+  };
+}
+
+export function PlannerPage() {
+  const snapshot = useSnapshot();
+  const clock = useClock();
+  const editor = useEditorNav();
+  const actions = usePlannerActions();
+  const wide = useWide();
+
+  const [view, setView] = useState<PlannerView>(() => initialView(wide));
+  const [nowMs, setNowMs] = useState(() => clock.now());
+  const [scrollToNow, setScrollToNow] = useState(0);
+  const [trayExpanded, setTrayExpanded] = useState(true);
+  const [scheduleTaskId, setScheduleTaskId] = useState<Id | null>(null);
+  const [moveBlockId, setMoveBlockId] = useState<Id | null>(null);
+
+  useEffect(() => {
+    document.title = 'Planer – ToDo-Planer';
+  }, []);
+
+  // Breite wechselt (Fenster verkleinert): Ansicht anpassen.
+  if (view.wide !== wide) setView((v) => ({ ...v, wide }));
+
+  // Jetzt-Linie nachführen.
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(clock.now()), NOW_TICK_MS);
+    return () => clearInterval(timer);
+  }, [clock]);
+
+  const today = localDate(new Date(nowMs).toISOString(), clock.zone);
+  const mode = viewMode(view);
+  const state = useMemo(
+    () => buildPlannerState(snapshot, today, nowMs, clock.zone, mode, viewAnchor(view, today), view.query),
+    [snapshot, today, nowMs, clock.zone, mode, view],
+  );
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const { geometry, scrollbar } = useGridGeometry(state, scrollRef);
+
+  const openTask = useCallback((id: Id) => editor.openTask(id), [editor]);
+  const callbacks = useMemo<GridCallbacks>(
+    () => ({
+      onOpenTask: openTask,
+      onToggleComplete: (id) => void actions.toggleComplete(id),
+      onMoveBlock: setMoveBlockId,
+      onRemoveBlock: (id) => void actions.removeBlock(id),
+    }),
+    [openTask, actions],
+  );
+
+  const drag = usePlannerDrag({ state, geometry, scrollRef, contentRef, actions });
+
+  const setMode = (m: PlannerMode) => {
+    setView((v) => withMode(v, m));
+    writePref(wide ? 'planner.wideMode' : 'planner.narrowMode', m);
+  };
+
+  const first = state.days[0] ?? today;
+  const last = state.days[state.days.length - 1] ?? today;
+  const rangeText = formatDayRange(first, last, today);
+  const step = DAY_COUNT[mode];
+  const stepText = step === 1 ? 'Tag' : `${step} Tage`;
+
+  const tray = (
+    <PlannerTray
+      candidates={state.candidates}
+      today={today}
+      query={view.query}
+      onQuery={(q) => setView((v) => ({ ...v, query: q }))}
+      expanded={trayExpanded}
+      onToggleExpanded={() => setTrayExpanded((e) => !e)}
+      onSchedule={setScheduleTaskId}
+      onOpenTask={openTask}
+      onRowPointerDown={drag.onRowPointerDown}
+      draggedTaskId={drag.draggedTaskId}
+      className={wide ? (trayExpanded ? 'w-72 border-l border-line' : 'w-auto border-l border-line') : `border-t border-line ${trayExpanded ? 'h-56' : ''}`}
+    />
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface px-2 py-2 wide:px-4">
+        <h1 className="sr-only">Planer</h1>
+        <p className="mr-auto min-w-0 truncate pl-2 text-lg font-semibold" aria-live="polite">
+          <span className="sr-only">Planer, </span>
+          {rangeText}
+        </p>
+        <div className="flex items-center">
+          <button type="button" className={iconBtn} aria-label={`Früherer Zeitraum (${stepText} zurück)`} onClick={() => setView((v) => pageView(v, today, -1))}>
+            <Icon name="chevronRight" className="rotate-180" />
+          </button>
+          <button type="button" className={iconBtn} aria-label={`Späterer Zeitraum (${stepText} vor)`} onClick={() => setView((v) => pageView(v, today, 1))}>
+            <Icon name="chevronRight" />
+          </button>
+          <button
+            type="button"
+            className="min-h-10 rounded-lg px-3 text-sm font-medium text-text hover:bg-bg"
+            onClick={() => {
+              setNowMs(clock.now());
+              setView(resetToToday);
+              setScrollToNow((n) => n + 1);
+            }}
+          >
+            Heute
+          </button>
+        </div>
+        <div role="group" aria-label="Ansicht" className="flex rounded-lg border border-line p-0.5">
+          {availableModes(view).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              className={`min-h-9 rounded-md px-3 text-sm ${mode === m ? 'bg-accent font-semibold text-on-accent' : 'text-text hover:bg-bg'}`}
+              onClick={() => setMode(m)}
+            >
+              {MODE_LABELS[m]}
+            </button>
+          ))}
+        </div>
+      </header>
+      <div className={`flex min-h-0 flex-1 ${wide ? 'flex-row' : 'flex-col'}`}>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <DayHeader state={state} scrollbar={scrollbar} onOpenTask={openTask} />
+          <PlannerGrid
+            state={state}
+            callbacks={callbacks}
+            scrollToNow={scrollToNow}
+            scrollRef={scrollRef}
+            contentRef={contentRef}
+            geometry={geometry}
+            scrollbar={scrollbar}
+            onBlockPointerDown={drag.onBlockPointerDown}
+            draggedBlockId={drag.draggedBlockId}
+            target={drag.target}
+          />
+        </div>
+        {tray}
+      </div>
+      {drag.floating}
+      {scheduleTaskId !== null ? (
+        <ScheduleDialog
+          taskId={scheduleTaskId}
+          // Tagesansicht: der gezeigte Tag; sonst heute, wenn sichtbar, sonst der erste gezeigte Tag.
+          defaultDate={state.days.includes(today) ? today : first}
+          onClose={() => setScheduleTaskId(null)}
+        />
+      ) : null}
+      {moveBlockId !== null ? <ScheduleDialog blockId={moveBlockId} onClose={() => setMoveBlockId(null)} /> : null}
+    </div>
+  );
+}

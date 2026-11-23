@@ -14,11 +14,11 @@ import { TaskEditorHost } from '../features/tasks/editor/TaskEditor';
 import { PageHeader } from '../features/shared/PageHeader';
 import { useEditorNav, type NewTaskPrefill } from '../features/tasks/editorNav';
 import { colorVar, useTaskIndex } from '../features/tasks/taskIndex';
+import { PlannerPage } from '../features/planner/PlannerPage';
 import {
   InboxPage,
   LabelPage,
   NotFound,
-  PlannerPlaceholder,
   SearchPage,
   TodayPage,
   UpcomingPage,
@@ -37,7 +37,7 @@ function Page({ route }: { route: Route }) {
     case 'upcoming':
       return <UpcomingPage />;
     case 'planner':
-      return <PlannerPlaceholder />;
+      return <PlannerPage />;
     case 'search':
       return <SearchPage />;
     case 'projects':
@@ -90,19 +90,28 @@ export function Shell() {
         Zum Inhalt springen
       </a>
       <Sidebar route={route} />
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 outline-none wide:px-8 wide:pb-10 wide:pt-6">
-        <div className="mx-auto max-w-3xl">
+      {route.name === 'planner' ? (
+        // Planer: volle Breite und Höhe, das Raster scrollt selbst (unten Platz für die Leiste).
+        <main id="main" tabIndex={-1} className="flex h-dvh min-w-0 flex-1 flex-col pb-[57px] outline-none wide:pb-0">
           <Page route={route} />
-        </div>
-      </main>
-      <button
-        type="button"
-        className="fixed bottom-20 right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg wide:hidden"
-        aria-label="Neue Aufgabe"
-        onClick={() => editor.openNew(prefillFor(route, today))}
-      >
-        <Icon name="plus" size={28} />
-      </button>
+        </main>
+      ) : (
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 outline-none wide:px-8 wide:pb-10 wide:pt-6">
+          <div className="mx-auto max-w-3xl">
+            <Page route={route} />
+          </div>
+        </main>
+      )}
+      {route.name === 'planner' ? null : (
+        <button
+          type="button"
+          className="fixed bottom-20 right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg wide:hidden"
+          aria-label="Neue Aufgabe"
+          onClick={() => editor.openNew(prefillFor(route, today))}
+        >
+          <Icon name="plus" size={28} />
+        </button>
+      )}
       <BottomNav route={route} />
       <TaskEditorHost />
     </div>
