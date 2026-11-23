@@ -76,6 +76,7 @@ import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
+import de.todoplaner.app.ui.common.LocalAppContainer
 import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
@@ -87,6 +88,8 @@ import de.todoplaner.app.ui.planner.ScheduleBlockDialog
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.app.ui.board.BoardSectionCallbacks
 import de.todoplaner.app.ui.board.ProjectBoard
+import de.todoplaner.app.ui.filter.FilterEditorDialog
+import de.todoplaner.app.ui.filter.describeCriteria
 import de.todoplaner.core.model.ViewMode
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.ViewKanban
@@ -113,12 +116,16 @@ fun TaskListScreen(
     var editLabel by rememberSaveable { mutableStateOf(false) }
     var confirmDeleteProject by rememberSaveable { mutableStateOf(false) }
     var confirmDeleteLabel by rememberSaveable { mutableStateOf(false) }
+    var editFilter by rememberSaveable { mutableStateOf(false) }
 
     val newTaskRoute: EditorRoute? = when (spec) {
         ListSpec.Today -> EditorRoute(deadline = state.today.toString())
         ListSpec.Inbox, is ListSpec.Upcoming -> EditorRoute()
         is ListSpec.Project -> if (state.missing) null else EditorRoute(projectId = spec.projectId)
         is ListSpec.Label -> if (state.missing) null else EditorRoute(labelId = spec.labelId)
+        is ListSpec.Filter -> if (state.missing) null else vm.filterPrefill().let {
+            EditorRoute(projectId = it?.projectId, labelId = it?.labelId, priority = it?.priority)
+        }
         ListSpec.Search -> null
     }
 
@@ -172,6 +179,9 @@ fun TaskListScreen(
                     if (spec is ListSpec.Label && state.label != null) {
                         LabelMenu(onEdit = { editLabel = true }, onDelete = { confirmDeleteLabel = true })
                     }
+                    if (spec is ListSpec.Filter && state.filter != null) {
+                        FilterMenu(onEdit = { editFilter = true }, onDelete = { vm.deleteFilter(); onBack?.invoke() })
+                    }
                 },
             )
         },
@@ -186,9 +196,25 @@ fun TaskListScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (state.readOnly) ArchivedBanner(onRestore = { vm.setArchived(false) })
+            state.filter?.let { f ->
+                Text(
+                    describeCriteria(f.criteria),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppTheme.colors.muted,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
             Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.missing) {
-                EmptyHint(stringResource(if (spec is ListSpec.Label) R.string.empty_label_missing else R.string.empty_project_missing))
+                EmptyHint(
+                    stringResource(
+                        when (spec) {
+                            is ListSpec.Label -> R.string.empty_label_missing
+                            is ListSpec.Filter -> R.string.empty_filter_missing
+                            else -> R.string.empty_project_missing
+                        },
+                    ),
+                )
             } else if (isBoard && spec is ListSpec.Project) {
                 ProjectBoard(
                     projectId = spec.projectId,
@@ -287,6 +313,15 @@ fun TaskListScreen(
             onDismiss = { editLabel = false },
         )
     }
+    val filterInfo = state.filter
+    if (editFilter && filterInfo != null) {
+        val stored = LocalAppContainer.current.repository.snapshot.value.filters.firstOrNull { it.id == filterInfo.id && !it.deleted }
+        FilterEditorDialog(
+            filter = stored,
+            onConfirm = { draft -> vm.updateFilter(draft); editFilter = false },
+            onDismiss = { editFilter = false },
+        )
+    }
     if (confirmDeleteLabel && label != null) {
         ConfirmDialog(
             title = stringResource(R.string.label_delete_title),
@@ -357,6 +392,13 @@ private fun ListTitle(spec: ListSpec, state: ListUiState, onQuery: (String) -> U
             }
             Text(state.label?.name ?: stringResource(R.string.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        is ListSpec.Filter -> Row(verticalAlignment = Alignment.CenterVertically) {
+            state.filter?.let {
+                ColorDot(it.color, size = 12.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(state.filter?.name ?: stringResource(R.string.filter), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         ListSpec.Search -> {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
@@ -425,6 +467,23 @@ private fun ProjectMenu(archived: Boolean, onAddSection: () -> Unit, onEdit: () 
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; onDelete() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterMenu(onEdit: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_filter_menu))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.filter_edit)) }, onClick = { open = false; onEdit() })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.filter_delete), color = MaterialTheme.colorScheme.error) },
                 onClick = { open = false; onDelete() },
             )
         }
@@ -536,6 +595,7 @@ private fun emptyText(state: ListUiState): String = when (val spec = state.spec)
     is ListSpec.Upcoming -> stringResource(R.string.empty_upcoming, spec.days)
     is ListSpec.Project -> stringResource(R.string.empty_project)
     is ListSpec.Label -> stringResource(R.string.empty_label)
+    is ListSpec.Filter -> stringResource(R.string.empty_filter)
     ListSpec.Search -> stringResource(if (state.query.isBlank()) R.string.empty_search_start else R.string.empty_search)
 }
 

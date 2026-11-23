@@ -9,7 +9,7 @@ import { formatAbsoluteDate, formatRelativeDate } from '../shared/format';
 import { AddTaskButton, PageHeader, SectionHeading, SortSelect } from '../shared/PageHeader';
 import { useLocalPref } from '../shared/useLocalPref';
 import { useEditorNav } from '../tasks/editorNav';
-import { sortTasks, type SortMode } from '../tasks/ordering';
+import { bySortOrderId, sortTasks, type SortMode } from '../tasks/ordering';
 import { TaskList } from '../tasks/TaskList';
 import { useTaskIndex } from '../tasks/taskIndex';
 
@@ -128,11 +128,12 @@ export function UpcomingPage() {
 export function LabelPage({ id }: { id: Id }) {
   const index = useTaskIndex();
   const editor = useEditorNav();
-  const [sort, setSort] = useLocalPref<SortMode>('sort.label', SORT_MODES, 'priority');
+  // UI-LEITFADEN (Festlegungen nach AP7): ohne gewählte Sortierung nach sortOrder, dann id.
+  const [sort, setSort] = useLocalPref<SortMode>('sort.label', SORT_MODES, 'manual');
   const label = index.labels.get(id);
   if (!label) return <NotFound text="Dieses Label gibt es nicht mehr." />;
   const tasks = sortTasks(
-    [...index.tasks.values()].filter((t) => t.labelIds.includes(id) && isVisible(t, index.tasks)),
+    [...index.tasks.values()].filter((t) => t.labelIds.includes(id) && isVisible(t, index.tasks)).sort(bySortOrderId),
     sort,
   );
   return (
@@ -156,14 +157,15 @@ export function searchTasks(tasks: Iterable<Task>, query: string, includeDone: b
     if (!includeDone && !isVisible(t, all)) continue;
     if (t.title.toLocaleLowerCase('de').includes(q) || t.description.toLocaleLowerCase('de').includes(q)) result.push(t);
   }
-  return result;
+  // Ohne gewählte Sortierung nach sortOrder, dann id (UI-LEITFADEN, Festlegungen nach AP7).
+  return result.sort(bySortOrderId);
 }
 
 export function SearchPage() {
   const index = useTaskIndex();
   const [query, setQuery] = useState('');
   const [includeDone, setIncludeDone] = useState(false);
-  const [sort, setSort] = useLocalPref<SortMode>('sort.search', SORT_MODES, 'deadline');
+  const [sort, setSort] = useLocalPref<SortMode>('sort.search', SORT_MODES, 'manual');
   const deferred = useDeferredValue(query);
   const inputId = useId();
   const results = sortTasks(searchTasks(index.tasks.values(), deferred, includeDone, index.tasks), sort);

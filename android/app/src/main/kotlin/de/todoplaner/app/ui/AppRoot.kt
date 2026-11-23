@@ -66,10 +66,13 @@ import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.editor.EditorScreen
 import de.todoplaner.app.ui.list.ListSpec
 import de.todoplaner.app.ui.list.TaskListScreen
+import de.todoplaner.app.ui.manage.FiltersScreen
 import de.todoplaner.app.ui.manage.LabelsScreen
 import de.todoplaner.app.ui.manage.ProjectsScreen
 import de.todoplaner.app.ui.more.MoreScreen
 import de.todoplaner.app.ui.nav.EditorRoute
+import de.todoplaner.app.ui.nav.FilterRoute
+import de.todoplaner.app.ui.nav.FiltersRoute
 import de.todoplaner.app.ui.nav.InboxRoute
 import de.todoplaner.app.ui.nav.LabelRoute
 import de.todoplaner.app.ui.nav.LabelsRoute
@@ -243,6 +246,8 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
                 onManageProjects = { navController.navigate(ProjectsRoute) },
                 onLabel = { navController.navigate(LabelRoute(it)) },
                 onManageLabels = { navController.navigate(LabelsRoute) },
+                onFilter = { navController.navigate(FilterRoute(it)) },
+                onManageFilters = { navController.navigate(FiltersRoute) },
                 onSettings = toSettings,
             )
         }
@@ -254,6 +259,10 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
         composable<LabelRoute> { entry ->
             TaskListScreen(ListSpec.Label(entry.toRoute<LabelRoute>().id), onBack = back, onOpenSettings = toSettings)
         }
+        composable<FilterRoute> { entry ->
+            TaskListScreen(ListSpec.Filter(entry.toRoute<FilterRoute>().id), onBack = back, onOpenSettings = toSettings)
+        }
+        composable<FiltersRoute> { FiltersScreen(onBack = back, onOpenFilter = { navController.navigate(FilterRoute(it)) }) }
         composable<ProjectsRoute> { ProjectsScreen(onBack = back, onOpenProject = { navController.navigate(ProjectRoute(it)) }) }
         composable<LabelsRoute> { LabelsScreen(onBack = back, onOpenLabel = { navController.navigate(LabelRoute(it)) }) }
         composable<SettingsRoute> { de.todoplaner.app.ui.settings.SettingsScreen(onBack = back) }
@@ -275,6 +284,7 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
         UndoKind.BLOCK_MOVED to stringResource(R.string.undo_block_moved),
         UndoKind.BLOCK_REMOVED to stringResource(R.string.undo_block_removed),
         UndoKind.TASK_MOVED to stringResource(R.string.undo_task_moved),
+        UndoKind.FILTER_DELETED to stringResource(R.string.undo_filter_deleted),
     )
     val action = stringResource(R.string.action_undo)
     LaunchedEffect(container) {

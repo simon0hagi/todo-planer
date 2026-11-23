@@ -13,10 +13,12 @@ export type Route =
   | { name: 'search' }
   | { name: 'projects' }
   | { name: 'labels' }
+  | { name: 'filters' }
   | { name: 'settings' }
   | { name: 'more' }
   | { name: 'project'; id: string }
   | { name: 'label'; id: string }
+  | { name: 'filter'; id: string }
   | { name: 'notFound' };
 
 export interface AppLocation {
@@ -34,6 +36,7 @@ const SIMPLE: Record<string, Route> = {
   '/search': { name: 'search' },
   '/projects': { name: 'projects' },
   '/labels': { name: 'labels' },
+  '/filters': { name: 'filters' },
   '/settings': { name: 'settings' },
   '/more': { name: 'more' },
 };
@@ -42,7 +45,7 @@ export function parseRoute(path: string): Route {
   if (path === '' || path === '/') return { name: 'today' };
   const simple = SIMPLE[path];
   if (simple) return simple;
-  const match = /^\/(project|label)\/([^/]+)$/.exec(path);
+  const match = /^\/(project|label|filter)\/([^/]+)$/.exec(path);
   if (match) {
     let id = match[2] as string;
     try {
@@ -50,7 +53,8 @@ export function parseRoute(path: string): Route {
     } catch {
       return { name: 'notFound' };
     }
-    return match[1] === 'project' ? { name: 'project', id } : { name: 'label', id };
+    const kind = match[1] as 'project' | 'label' | 'filter';
+    return { name: kind, id };
   }
   return { name: 'notFound' };
 }
@@ -69,6 +73,10 @@ export function projectPath(id: string): string {
 
 export function labelPath(id: string): string {
   return `/label/${encodeURIComponent(id)}`;
+}
+
+export function filterPath(id: string): string {
+  return `/filter/${encodeURIComponent(id)}`;
 }
 
 /** Pfad mit Abfrageteil; leere Werte entfallen. */

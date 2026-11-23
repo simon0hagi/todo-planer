@@ -50,6 +50,11 @@ function cmp(a: string | number, b: string | number): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** `sortOrder`, dann `id` – die Reihenfolge der Ansichten ohne gewählte Sortierung. */
+export function bySortOrderId(a: Task, b: Task): number {
+  return cmp(a.sortOrder, b.sortOrder) || cmp(a.id, b.id);
+}
+
 /** Sortiert eine Kopie; `manual` behält die übergebene Reihenfolge. */
 export function sortTasks(tasks: readonly Task[], mode: SortMode): Task[] {
   const list = [...tasks];

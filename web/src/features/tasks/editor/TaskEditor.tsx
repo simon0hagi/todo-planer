@@ -56,6 +56,7 @@ function prefillDraft(prefill: NewTaskPrefill, index: TaskIndex): TaskDraft {
     parentId: validParent?.id ?? null,
     deadlineDate: prefill.deadlineDate && isRealDate(prefill.deadlineDate) ? prefill.deadlineDate : '',
     labelIds: label ? [label.id] : [],
+    ...(prefill.priority ? { priority: prefill.priority } : {}),
   });
 }
 

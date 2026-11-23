@@ -47,7 +47,10 @@ import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
+import de.todoplaner.app.ui.filter.FilterEditorDialog
+import de.todoplaner.app.ui.filter.describeCriteria
 import de.todoplaner.app.ui.list.EmptyHint
+import androidx.compose.foundation.layout.Column
 import de.todoplaner.app.ui.theme.AppTheme
 
 /** Ein Eintrag zum Bearbeiten (id `null` = neu). */
@@ -251,6 +254,84 @@ fun LabelsScreen(onBack: () -> Unit, onOpenLabel: (String) -> Unit) {
             confirmLabel = stringResource(R.string.action_save),
             onConfirm = { name, color ->
                 if (target.id == null) vm.createLabel(name, color) else vm.updateLabel(target.id, name, color)
+                edit = null
+            },
+            onDismiss = { edit = null },
+        )
+    }
+}
+
+/** Filter-Verwaltung (O6): Liste nach sortOrder, Nach oben/unten, Bearbeiten, Löschen mit Rückgängig. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FiltersScreen(onBack: () -> Unit, onOpenFilter: (String) -> Unit) {
+    val vm = appViewModel { CatalogViewModel(it) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    // null = kein Dialog, "" = neuer Filter, sonst id des Filters.
+    var edit by remember { mutableStateOf<String?>(null) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.filters_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { edit = "" }) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.filter_new))
+            }
+        },
+        snackbarHost = { SnackbarHost(LocalSnackbarHost.current) },
+    ) { padding ->
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+            if (state.filters.isEmpty()) item { EmptyHint(stringResource(R.string.filters_empty)) }
+            itemsIndexed(state.filters, key = { _, f -> f.id }) { index, filter ->
+                var menu by remember { mutableStateOf(false) }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onOpenFilter(filter.id) }.padding(start = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ColorDot(filter.color, size = 12.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        Text(filter.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(describeCriteria(filter.criteria), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
+                    }
+                    if (filter.count > 0) Text(filter.count.toString(), color = AppTheme.colors.muted)
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_menu_for, filter.name))
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.filter_edit)) }, onClick = { menu = false; edit = filter.id })
+                            if (index > 0) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.action_move_up)) }, onClick = { menu = false; vm.moveFilter(filter.id, -1) })
+                            }
+                            if (index < state.filters.lastIndex) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.action_move_down)) }, onClick = { menu = false; vm.moveFilter(filter.id, 1) })
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                                onClick = { menu = false; vm.deleteFilter(filter.id) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    edit?.let { id ->
+        val existing = if (id.isEmpty()) null else vm.filter(id)
+        FilterEditorDialog(
+            filter = existing,
+            onConfirm = { draft ->
+                if (existing == null) vm.createFilter(draft, onCreated = onOpenFilter) else vm.updateFilter(existing.id, draft)
                 edit = null
             },
             onDismiss = { edit = null },

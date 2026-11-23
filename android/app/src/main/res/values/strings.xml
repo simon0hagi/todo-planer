@@ -350,4 +350,42 @@
     <string name="undo_task_moved">Verschoben</string>
     <string name="board_moved_same">Verschoben, Platz %1$d von %2$d</string>
     <string name="board_moved_to">Verschoben nach „%1$s“, Platz %2$d von %3$d</string>
+    <!-- Gespeicherte Filter (O6, AP15) -->
+    <string name="filters_title">Filter</string>
+    <string name="filters_empty">Noch keine Filter. Mit Filtern speicherst du Ansichten wie „P1 diese Woche“.</string>
+    <string name="filter">Filter</string>
+    <string name="filter_new">Neuer Filter</string>
+    <string name="filter_edit">Filter bearbeiten</string>
+    <string name="filter_delete">Filter löschen</string>
+    <string name="cd_filter_menu">Aktionen für diesen Filter</string>
+    <string name="empty_filter">Keine offenen Aufgaben passen zu diesem Filter</string>
+    <string name="empty_filter_missing">Diesen Filter gibt es nicht mehr.</string>
+    <string name="undo_filter_deleted">Filter gelöscht</string>
+    <string name="filter_any_hint">Keine Auswahl = alle</string>
+    <string name="filter_priority">Priorität</string>
+    <string name="filter_projects">Projekte</string>
+    <string name="filter_labels">Labels</string>
+    <string name="filter_labels_none">Noch keine Labels.</string>
+    <string name="filter_label_any">Irgendeins davon</string>
+    <string name="filter_label_all">Alle davon</string>
+    <string name="filter_deadline">Deadline</string>
+    <string name="filter_scheduled">Eingeplant</string>
+    <string name="filter_egal">Egal</string>
+    <string name="filter_scheduled_yes">Ja (künftiger Zeitblock)</string>
+    <string name="filter_scheduled_no">Nein</string>
+    <string name="filter_deadline_overdue">Überfällig</string>
+    <string name="filter_deadline_today">Heute</string>
+    <string name="filter_deadline_next7">Nächste 7 Tage</string>
+    <string name="filter_deadline_next30">Nächste 30 Tage</string>
+    <string name="filter_deadline_any">Mit Deadline</string>
+    <string name="filter_deadline_none">Ohne Deadline</string>
+    <string name="filter_archived">(archiviert)</string>
+    <string name="filter_deleted">(gelöscht)</string>
+    <string name="filter_unknown">Unbekannt</string>
+    <string name="filter_name_hint">z. B. P1 diese Woche</string>
+    <plurals name="filter_count">
+        <item quantity="one">%1$d Aufgabe</item>
+        <item quantity="other">%1$d Aufgaben</item>
+    </plurals>
+    <string name="cd_priority_n">Priorität %1$d</string>
 </resources>

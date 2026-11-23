@@ -52,7 +52,7 @@ import de.todoplaner.app.ui.syncErrorText
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.repo.SyncState
 
-/** „Mehr“: Demnächst, Suche, Projekte, Labels, Einstellungen. */
+/** „Mehr“: Demnächst, Suche, Projekte, Labels, Filter, Einstellungen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreScreen(
@@ -62,6 +62,8 @@ fun MoreScreen(
     onManageProjects: () -> Unit,
     onLabel: (String) -> Unit,
     onManageLabels: () -> Unit,
+    onFilter: (String) -> Unit,
+    onManageFilters: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val vm = appViewModel { CatalogViewModel(it) }
@@ -127,6 +129,20 @@ fun MoreScreen(
             }
             items(state.labels, key = { "l-" + it.id }) { label ->
                 NavRow(icon = null, colorKey = label.color, text = label.name, count = label.openCount, onClick = { onLabel(label.id) })
+            }
+            item { GroupHeader(stringResource(R.string.filters_title), stringResource(R.string.action_manage), onManageFilters) }
+            if (state.filters.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.filters_empty),
+                        color = AppTheme.colors.muted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            items(state.filters, key = { "f-" + it.id }) { filter ->
+                NavRow(icon = null, colorKey = filter.color, text = filter.name, count = filter.count, onClick = { onFilter(filter.id) })
             }
             item {
                 HorizontalDivider(Modifier.padding(top = 8.dp), color = AppTheme.colors.divider)

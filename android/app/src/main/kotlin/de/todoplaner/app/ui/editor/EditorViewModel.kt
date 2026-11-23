@@ -171,7 +171,8 @@ class EditorViewModel(
             ?.takeIf { sid -> projectId != null && data.sections.any { it.id == sid && !it.deleted && it.projectId == projectId } }
         val labelIds = listOfNotNull(args.labelId?.takeIf { lid -> data.labels.any { it.id == lid && !it.deleted } })
         val deadline = args.deadline?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        return EditorDraft(projectId = projectId, sectionId = sectionId, labelIds = labelIds, deadlineDate = deadline)
+        val priority = args.priority?.takeIf { it in 1..4 } ?: 4
+        return EditorDraft(projectId = projectId, sectionId = sectionId, labelIds = labelIds, deadlineDate = deadline, priority = priority)
     }
 
     private fun buildState(draft: EditorDraft, data: DataSnapshot, today: LocalDate, show: Boolean, failed: Boolean): EditorUiState {

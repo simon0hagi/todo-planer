@@ -4,6 +4,7 @@ import de.todoplaner.app.data.AppClock
 import de.todoplaner.core.logic.completeTask
 import de.todoplaner.core.logic.deleteCascade
 import de.todoplaner.core.logic.reopenTask
+import de.todoplaner.core.model.Filter
 import de.todoplaner.core.model.Label
 import de.todoplaner.core.model.Project
 import de.todoplaner.core.model.Record
@@ -224,6 +225,38 @@ class CatalogActions(
 
     suspend fun deleteLabel(id: String) =
         undo.perform(UndoKind.LABEL_DELETED, deleteCascade(data, id))
+
+    // Gespeicherte Filter (O6, AP15)
+
+    suspend fun createFilter(draft: FilterDraft): String {
+        val now = clock.now()
+        val id = newId()
+        val order = sortOrderAtEnd(sortedFilters(data).map { it.sortOrder })
+        repository.write(
+            listOf(
+                Filter(
+                    id = id, createdAt = now, updatedAt = now, name = draft.name.trim(), color = draft.color,
+                    sortOrder = order, criteria = criteriaFromDraft(draft),
+                ),
+            ),
+        )
+        return id
+    }
+
+    suspend fun updateFilter(id: String, draft: FilterDraft) {
+        val filter = data.filters.firstOrNull { it.id == id && !it.deleted } ?: return
+        repository.write(listOf(filter.copy(name = draft.name.trim(), color = draft.color, criteria = criteriaFromDraft(draft))))
+    }
+
+    suspend fun deleteFilter(id: String) =
+        undo.perform(UndoKind.FILTER_DELETED, deleteCascade(data, id))
+
+    suspend fun moveFilter(id: String, delta: Int) {
+        val filters = sortedFilters(data)
+        writeOrder(filters.map { Ordered(it.id, it.sortOrder) }, id, delta) { fid, order ->
+            filters.first { it.id == fid }.copy(sortOrder = order)
+        }
+    }
 
     private suspend fun writeOrder(items: List<Ordered>, id: String, delta: Int, copy: (String, Double) -> Record) {
         val index = items.indexOfFirst { it.id == id }
