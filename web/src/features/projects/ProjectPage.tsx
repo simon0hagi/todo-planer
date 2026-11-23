@@ -16,11 +16,13 @@ import { colorVar, useTaskIndex, type TaskIndex } from '../tasks/taskIndex';
 import { NotFound } from '../views/ListPages';
 import { ConfirmDialog, NameColorDialog } from './dialogs';
 import { useCatalogActions } from './useCatalogActions';
+import { SaveTemplateDialog } from '../templates/TemplateDialogs';
 
 const SORT_MODES: readonly SortMode[] = ['manual', 'priority', 'deadline'];
 
 type DialogState =
   | { kind: 'editProject' }
+  | { kind: 'saveTemplate' }
   | { kind: 'newSection' }
   | { kind: 'renameSection'; section: Section }
   | null;
@@ -91,6 +93,8 @@ export function ProjectPage({ id }: { id: Id }) {
     project.archived
       ? { label: 'Wiederherstellen', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: false }) }
       : { label: 'Archivieren', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: true }) },
+    // UI-LEITFADEN „Festlegungen nach AP14“: Menü archivierter Projekte nur Bearbeiten, Wiederherstellen, Löschen.
+    ...(readOnly ? [] : [{ label: 'Als Vorlage speichern', icon: 'folder' as const, onSelect: () => setDialog({ kind: 'saveTemplate' }) }]),
     { label: 'Projekt löschen', icon: 'trash', danger: true, onSelect: () => deleter.run(project) },
   ];
 
@@ -237,6 +241,9 @@ export function ProjectPage({ id }: { id: Id }) {
           onSubmit={(name, color) => void catalog.updateProject(project, { name, color })}
           onClose={() => setDialog(null)}
         />
+      ) : null}
+      {dialog?.kind === 'saveTemplate' ? (
+        <SaveTemplateDialog project={project} snapshot={index.snapshot} onClose={() => setDialog(null)} />
       ) : null}
       {dialog?.kind === 'newSection' ? (
         <NameColorDialog

@@ -9,6 +9,8 @@ import { ProjectPage } from '../features/projects/ProjectPage';
 import { LabelsPage, ProjectsPage } from '../features/projects/ManagePages';
 import { useCatalogActions } from '../features/projects/useCatalogActions';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { NewFromTemplateDialog } from '../features/templates/TemplateDialogs';
+import { sortedTemplates } from '../features/templates/templates';
 import { SYNC_STATUS_ERROR_TEXT } from '../features/settings/pairing';
 import { TaskEditorHost } from '../features/tasks/editor/TaskEditor';
 import { PageHeader } from '../features/shared/PageHeader';
@@ -192,7 +194,8 @@ function Sidebar({ route }: { route: Route }) {
   const counts = useCounts();
   const catalog = useCatalogActions();
   const filters = useFilters();
-  const [dialog, setDialog] = useState<'project' | 'label' | 'filter' | null>(null);
+  const [dialog, setDialog] = useState<'project' | 'template' | 'label' | 'filter' | null>(null);
+  const templates = useMemo(() => sortedTemplates(index.snapshot.templates), [index.snapshot.templates]);
 
   return (
     <nav aria-label="Hauptnavigation" className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface wide:flex">
@@ -270,6 +273,7 @@ function Sidebar({ route }: { route: Route }) {
           initialName=""
           initialColor="teal"
           maxLength={120}
+          extraAction={templates.length > 0 ? { label: 'Aus Vorlage …', onSelect: () => setDialog('template') } : undefined}
           onSubmit={(name, color) =>
             void catalog.createProject(name, color).then((id) => {
               if (id) navigate(projectPath(id));
@@ -277,6 +281,9 @@ function Sidebar({ route }: { route: Route }) {
           }
           onClose={() => setDialog(null)}
         />
+      ) : null}
+      {dialog === 'template' ? (
+        <NewFromTemplateDialog templates={templates} onCreated={(id) => navigate(projectPath(id))} onClose={() => setDialog(null)} />
       ) : null}
       <FilterEditorHost
         editing={dialog === 'filter' ? { mode: 'new' } : null}
