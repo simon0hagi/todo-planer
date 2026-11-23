@@ -137,4 +137,20 @@ class ListViewModel(
         val id = (spec as? ListSpec.Label)?.labelId ?: return
         container.appScope.launch { container.catalogActions.deleteLabel(id) }
     }
+
+    fun updateFilter(draft: de.todoplaner.app.domain.FilterDraft) {
+        val id = (spec as? ListSpec.Filter)?.filterId ?: return
+        viewModelScope.launch { container.catalogActions.updateFilter(id, draft) }
+    }
+
+    fun deleteFilter() {
+        val id = (spec as? ListSpec.Filter)?.filterId ?: return
+        container.appScope.launch { container.catalogActions.deleteFilter(id) }
+    }
+
+    /** Vorbelegung für „Aufgabe hinzufügen“ aus dem Filter (nur eindeutige Angaben). */
+    fun filterPrefill(): de.todoplaner.app.domain.FilterPrefill? {
+        val criteria = state.value.filter?.criteria ?: return null
+        return de.todoplaner.app.domain.prefillFromCriteria(criteria, container.repository.snapshot.value)
+    }
 }

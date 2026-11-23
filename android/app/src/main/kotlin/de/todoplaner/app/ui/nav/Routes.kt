@@ -12,8 +12,10 @@ import kotlinx.serialization.json.Json
 @Serializable data object SettingsRoute
 @Serializable data object ProjectsRoute
 @Serializable data object LabelsRoute
+@Serializable data object FiltersRoute
 @Serializable data class ProjectRoute(val id: String)
 @Serializable data class LabelRoute(val id: String)
+@Serializable data class FilterRoute(val id: String)
 
 /**
  * Editor für eine bestehende ([taskId]) oder neue Aufgabe mit Vorbelegung aus der Ansicht.
@@ -27,6 +29,8 @@ data class EditorRoute(
     val parentId: String? = null,
     val labelId: String? = null,
     val deadline: String? = null,
+    /** Aus einem Filter mit genau einer Priorität (AP15). */
+    val priority: Int? = null,
     /** Unterscheidet mehrfaches Öffnen mit denselben Angaben (eigenes ViewModel je Öffnen). */
     val nonce: Long = 0,
 ) {

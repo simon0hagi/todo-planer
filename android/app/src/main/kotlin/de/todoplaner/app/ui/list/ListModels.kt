@@ -6,12 +6,14 @@ import de.todoplaner.app.domain.comparatorFor
 import de.todoplaner.app.domain.isVisible
 import de.todoplaner.app.domain.labelView
 import de.todoplaner.app.domain.searchTasks
+import de.todoplaner.core.logic.filterView
 import de.todoplaner.core.logic.inboxView
 import de.todoplaner.core.logic.projectView
 import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.logic.todayView
 import de.todoplaner.core.logic.upcomingView
 import de.todoplaner.core.model.DataSnapshot
+import de.todoplaner.core.model.FilterCriteria
 import de.todoplaner.core.model.Task
 import de.todoplaner.core.model.ViewMode
 import java.time.Instant
@@ -27,9 +29,10 @@ sealed interface ListSpec {
     data class Upcoming(val days: Int = 14) : ListSpec
     data class Project(val projectId: String) : ListSpec
     data class Label(val labelId: String) : ListSpec
+    data class Filter(val filterId: String) : ListSpec
     data object Search : ListSpec
 
-    val supportsSorting: Boolean get() = this is Inbox || this is Project || this is Label
+    val supportsSorting: Boolean get() = this is Inbox || this is Project || this is Label || this is Filter || this is Search
     val supportsManualOrder: Boolean get() = this is Inbox || this is Project
 }
 
@@ -103,6 +106,8 @@ data class ProjectInfo(
 
 data class LabelInfo(val id: String, val name: String, val color: String)
 
+data class FilterInfo(val id: String, val name: String, val color: String, val criteria: FilterCriteria)
+
 data class ListUiState(
     val spec: ListSpec,
     val today: LocalDate,
@@ -112,7 +117,8 @@ data class ListUiState(
     val sortMode: SortMode = SortMode.MANUAL,
     val project: ProjectInfo? = null,
     val label: LabelInfo? = null,
-    /** Projekt bzw. Label gibt es nicht (mehr). */
+    val filter: FilterInfo? = null,
+    /** Projekt, Label bzw. Filter gibt es nicht (mehr). */
     val missing: Boolean = false,
     val query: String = "",
     /** Wochenbeginn aus den Einstellungen (für „Nächste Woche“). */
@@ -140,6 +146,7 @@ fun buildListState(
     var taskCount = 0
     var project: ProjectInfo? = null
     var label: LabelInfo? = null
+    var filter: FilterInfo? = null
     var missing = false
 
     fun addRows(ids: List<String>, showProject: Boolean, keyPrefix: String = "") {
@@ -251,12 +258,30 @@ fun buildListState(
             }
         }
 
-        ListSpec.Search -> addRows(searchTasks(data, query), showProject = true)
+        is ListSpec.Filter -> {
+            val f = data.filters.lastOrNull { it.id == spec.filterId }
+            if (f == null || f.deleted) {
+                missing = true
+            } else {
+                filter = FilterInfo(f.id, f.name, f.color, f.criteria)
+                // filterView liefert sortOrder, id (= „Eigene Reihenfolge“), LOGIK.md 11.
+                val tasks = filterView(data, f.criteria, today, now).mapNotNull { ctx.byId[it] }.sortedWith(comparatorFor(effectiveSort))
+                addRows(tasks.map { it.id }, showProject = true)
+            }
+        }
+
+        ListSpec.Search -> {
+            // Offene zuerst (Android zeigt Erledigte immer mit), dann die gewählte Sortierung;
+            // ohne Wahl sortOrder, id (UI-LEITFADEN, Festlegungen nach AP7).
+            val tasks = searchTasks(data, query).mapNotNull { ctx.byId[it] }
+                .sortedWith(compareBy<Task> { it.completedAt != null }.then(comparatorFor(effectiveSort)))
+            addRows(tasks.map { it.id }, showProject = true)
+        }
     }
 
     return ListUiState(
         spec = spec, today = today, items = items, isEmpty = taskCount == 0, sortMode = effectiveSort,
-        project = project, label = label, missing = missing, query = query,
+        project = project, label = label, filter = filter, missing = missing, query = query,
         weekStart = resolveSettings(data.settings).weekStart,
     )
 }

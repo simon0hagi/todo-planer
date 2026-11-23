@@ -3,7 +3,11 @@ package de.todoplaner.app.ui.manage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.todoplaner.app.AppContainer
+import de.todoplaner.app.domain.FilterDraft
 import de.todoplaner.app.domain.isOpen
+import de.todoplaner.app.domain.sortedFilters
+import de.todoplaner.core.logic.filterView
+import de.todoplaner.core.model.FilterCriteria
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.repo.SyncStatus
 import kotlinx.coroutines.flow.SharingStarted
@@ -11,20 +15,31 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
 
 data class ProjectItem(val id: String, val name: String, val color: String, val archived: Boolean, val openCount: Int)
 
 data class LabelItem(val id: String, val name: String, val color: String, val openCount: Int)
 
+data class FilterItem(val id: String, val name: String, val color: String, val criteria: FilterCriteria, val count: Int)
+
 data class CatalogUiState(
     val projects: List<ProjectItem> = emptyList(),
     val archivedProjects: List<ProjectItem> = emptyList(),
     val labels: List<LabelItem> = emptyList(),
+    /** Gespeicherte Filter nach sortOrder, id (AP15). */
+    val filters: List<FilterItem> = emptyList(),
     val inboxCount: Int = 0,
     val sync: SyncStatus = SyncStatus(),
 )
 
-fun buildCatalog(data: DataSnapshot, sync: SyncStatus): CatalogUiState {
+fun buildCatalog(
+    data: DataSnapshot,
+    sync: SyncStatus,
+    today: LocalDate = LocalDate.now(),
+    now: Instant = Instant.now(),
+): CatalogUiState {
     val open = data.tasks.filter { it.isOpen() }
     val liveProjects = data.projects.filter { !it.deleted }
     val byProject = open.groupingBy { it.projectId }.eachCount()
@@ -37,6 +52,7 @@ fun buildCatalog(data: DataSnapshot, sync: SyncStatus): CatalogUiState {
         labels = data.labels.filter { !it.deleted }
             .sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
             .map { label -> LabelItem(label.id, label.name, label.color, open.count { label.id in it.labelIds }) },
+        filters = sortedFilters(data).map { FilterItem(it.id, it.name, it.color, it.criteria, filterView(data, it.criteria, today, now).size) },
         inboxCount = open.count { it.parentId == null && (it.projectId == null || it.projectId !in liveIds) },
         sync = sync,
     )
@@ -45,11 +61,18 @@ fun buildCatalog(data: DataSnapshot, sync: SyncStatus): CatalogUiState {
 /** Projekte und Labels für „Mehr“ und die Verwaltungsseiten. */
 class CatalogViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<CatalogUiState> =
-        combine(container.repository.snapshot, container.syncControl.status, ::buildCatalog)
+        combine(container.repository.snapshot, container.syncControl.status, container.clock.today) { data, sync, today ->
+            buildCatalog(data, sync, today, container.clock.now())
+        }
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
-                buildCatalog(container.repository.snapshot.value, container.syncControl.status.value),
+                buildCatalog(
+                    container.repository.snapshot.value,
+                    container.syncControl.status.value,
+                    container.clock.today.value,
+                    container.clock.now(),
+                ),
             )
 
     private val actions get() = container.catalogActions
@@ -88,4 +111,22 @@ class CatalogViewModel(private val container: AppContainer) : ViewModel() {
     fun deleteLabel(id: String) {
         container.appScope.launch { actions.deleteLabel(id) }
     }
+
+    fun createFilter(draft: FilterDraft, onCreated: (String) -> Unit = {}) {
+        viewModelScope.launch { onCreated(actions.createFilter(draft)) }
+    }
+
+    fun updateFilter(id: String, draft: FilterDraft) {
+        viewModelScope.launch { actions.updateFilter(id, draft) }
+    }
+
+    fun moveFilter(id: String, delta: Int) {
+        viewModelScope.launch { actions.moveFilter(id, delta) }
+    }
+
+    fun deleteFilter(id: String) {
+        container.appScope.launch { actions.deleteFilter(id) }
+    }
+
+    fun filter(id: String) = container.repository.snapshot.value.filters.firstOrNull { it.id == id && !it.deleted }
 }

@@ -24,6 +24,9 @@ enum class UndoKind {
 
     /** Karte im Board verschoben (AP14). */
     TASK_MOVED,
+
+    /** Gespeicherter Filter gelöscht (AP15). */
+    FILTER_DELETED,
 }
 
 /**

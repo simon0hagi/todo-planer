@@ -42,7 +42,7 @@ val byDeadline: Comparator<Task> = Comparator { a, b ->
         at != null && bt != null && at != bt -> return@Comparator at.compareTo(bt)
     }
     a.priority.compareTo(b.priority).takeIf { it != 0 }
-        ?: a.sortOrder.compareTo(b.sortOrder).takeIf { it != 0 }
+        ?: compareSortOrder(a.sortOrder, b.sortOrder).takeIf { it != 0 }
         ?: compareIds(a.id, b.id)
 }
 
@@ -53,8 +53,11 @@ val byPriority: Comparator<Task> = Comparator { a, b ->
 
 /** Nach sortOrder, id (manuelle Reihenfolge). */
 val bySortOrder: Comparator<Task> = Comparator { a, b ->
-    a.sortOrder.compareTo(b.sortOrder).takeIf { it != 0 } ?: compareIds(a.id, b.id)
+    compareSortOrder(a.sortOrder, b.sortOrder).takeIf { it != 0 } ?: compareIds(a.id, b.id)
 }
+
+/** Wie `a - b` in JavaScript: -0.0 und 0.0 sind gleich (anders als `Double.compareTo`). */
+private fun compareSortOrder(a: Double, b: Double): Int = if (a < b) -1 else if (a > b) 1 else 0
 
 enum class SortMode { MANUAL, PRIORITY, DEADLINE }
 
