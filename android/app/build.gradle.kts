@@ -35,6 +35,8 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric (Alarme, Benachrichtigungen) braucht das zusammengeführte Manifest.
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -56,4 +58,5 @@ dependencies {
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 }
