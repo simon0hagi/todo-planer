@@ -263,3 +263,47 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   daraus anlegen“, Umbenennen, Löschen (ohne Rückfrage, mit Rückgängig). Den Inhalt einer Vorlage
   bearbeitet man nicht direkt, sondern speichert das Projekt neu als Vorlage.
 
+
+## Vorgaben für AP17 (2026-11-23) – Tastatur, nur Website
+
+**Kürzel**
+
+| Taste | Wirkung |
+|---|---|
+| `q` oder `n` | Neue Aufgabe – mit denselben Vorgaben wie „Aufgabe hinzufügen“ der aktuellen Ansicht (Projekt, Label, Filter, Heute …); in archivierten Projekten ohne Projekt-Vorgabe |
+| `/` | Zur Suche springen und das Suchfeld fokussieren |
+| `Strg+K` (Mac `⌘K`) | Befehlspalette öffnen/schließen |
+| `?` | Kürzel-Übersicht |
+| `g` dann `h` / `e` / `d` / `p` / `s` / `f` / `l` / `o` | Heute / Eingang / Demnächst / Planer / Suche / Filter / Labels / Projekte (zweite Taste innerhalb 1,5 s) |
+| `j` / `k` | Fokus auf nächste / vorige Aufgabenzeile der Ansicht (auch über Abschnitte und Board-Spalten hinweg, in Lesereihenfolge) |
+| `e` | Fokussierte Aufgabe erledigen bzw. wieder öffnen, mit Rückgängig; nicht in nur lesbaren Ansichten |
+| `Enter` | Fokussierte Aufgabe öffnen (wie Klick) |
+
+**Wann Kürzel nicht greifen**
+- Fokus in Eingabefeld, Textbereich, Auswahlliste oder `contenteditable`, auch bei offenem Menü.
+- Ein Dialog oder die Befehlspalette ist offen (dort gelten nur deren eigene Tasten; `Esc` schließt).
+- Mit gedrückter `Strg`-, `Alt`- oder `Meta`-Taste (außer `Strg/⌘+K`), bei `isComposing` und bei
+  gehaltener Taste (`repeat`).
+- `Strg/⌘+K` greift auch in Textfeldern, nicht aber in einem offenen Dialog; das
+  Browser-Verhalten (Firefox: Suchleiste) wird dabei unterdrückt.
+- Gelesen wird `event.key`, nicht `code`. So passt `?` auch auf deutscher Tastatur (`Umschalt+ß`).
+
+**Abschalten (WCAG 2.1.4):** Einstellungen → „Tastatur“ → „Einzeltasten-Kürzel“ (Vorgabe an). Die
+Einstellung gilt nur für diesen Browser (`localStorage`, wird nicht abgeglichen). Aus heißt: Alle
+Kürzel ohne `Strg`/`⌘` sind aus. `Strg/⌘+K` bleibt.
+
+**Befehlspalette:** Dialog mit Suchfeld oben, darunter eine Ergebnisliste (Muster Combobox mit Listbox).
+- Ohne Eingabe:
+  - **Aktionen:** Neue Aufgabe, Neues Projekt, Neues Label, Neuer Filter, Einstellungen,
+    Tastenkürzel anzeigen
+  - **Ansichten:** Heute, Eingang, Demnächst, Planer, Suche, Projekte, Labels, Filter
+- Mit Eingabe kommen Projekte (nicht archiviert, nicht gelöscht), Labels und Filter hinzu.
+- Treffer: Teiltext ohne Groß-/Kleinschreibung. Reihenfolge: erst Treffer am Wortanfang, dann die
+  übrigen, je Gruppe in der Reihenfolge oben. Höchstens 50 Einträge.
+- Bedienung: Pfeil hoch/runter bewegt die Auswahl, `Enter` führt aus, `Esc` schließt. Danach geht
+  der Fokus zurück an seinen alten Platz.
+- Kein Treffer: „Nichts gefunden“.
+- Jede Zeile zeigt das Kürzel, falls es eines gibt.
+
+**Kürzel-Übersicht:** Dialog „Tastenkürzel“ mit der Tabelle oben und dem Hinweis auf die
+Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Einstellungen.
