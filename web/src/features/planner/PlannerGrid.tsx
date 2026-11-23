@@ -1,0 +1,374 @@
+/**
+ * Tagesköpfe und Zeitraster (wie PlannerGrid.kt): Stundenlinien, Blöcke, Deadline-Linien,
+ * Jetzt-Linie und die Vorschau beim Ziehen. Lage und Größe kommen aus `PlannerGeometry`.
+ */
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import type { Id } from '../../core/model';
+import { Icon } from '../../app/ui/Icon';
+import { Menu, type MenuItem } from '../../app/ui/Menu';
+import { FloatingMenu } from './FloatingMenu';
+import { formatFullDate, formatMinute, formatMinuteRange, formatWeekdayShort } from './format';
+import { PlannerGeometry, rectHeight, rectWidth, type GridRect, type GridTarget } from './logic/geometry';
+import type { BlockUi, DeadlineUi, PlannerState } from './logic/state';
+
+export const HOUR_HEIGHT = 64;
+export const GUTTER = 48;
+const MIN_BLOCK_HEIGHT = 16;
+const HANDLE_HEIGHT = 12;
+const BLOCK_GAP = 2;
+/** Breite, wenn (noch) nicht gemessen werden kann, z. B. in Tests. */
+const FALLBACK_WIDTH = 720;
+
+export interface GridCallbacks {
+  onOpenTask: (taskId: Id) => void;
+  onToggleComplete: (taskId: Id) => void;
+  onMoveBlock: (blockId: Id) => void;
+  onRemoveBlock: (blockId: Id) => void;
+}
+
+/** Was das Raster für das Ziehen nach außen gibt bzw. braucht (Schritt 4). */
+export interface GridDragProps {
+  /** Zeiger auf einem Block (Körper oder unterer Rand) gedrückt. */
+  onBlockPointerDown?: ((e: ReactPointerEvent<HTMLElement>, block: BlockUi, part: 'body' | 'resize') => void) | undefined;
+  /** Gerade gezogener Block (wird blass gezeigt). */
+  draggedBlockId?: Id | null;
+  /** Vorschau, wohin das Gezogene fällt. */
+  target?: GridTarget | null;
+}
+
+function priorityVar(p: number): string {
+  return `var(--prio-${p})`;
+}
+
+function at(r: GridRect): CSSProperties {
+  return { left: r.left, top: r.top, width: Math.max(rectWidth(r), 0), height: Math.max(rectHeight(r), 0) };
+}
+
+/** Breite des Rasters (ohne Scrollleiste) beobachten. */
+function useWidth(ref: RefObject<HTMLElement | null>): { width: number; scrollbar: number } {
+  const [size, setSize] = useState({ width: 0, scrollbar: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize({ width: el.clientWidth, scrollbar: Math.max(el.offsetWidth - el.clientWidth, 0) });
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+}
+
+export function makeGeometry(state: PlannerState, width: number): PlannerGeometry {
+  const w = width > 0 ? width : FALLBACK_WIDTH;
+  return new PlannerGeometry({
+    startHour: state.startHour,
+    hourHeight: HOUR_HEIGHT,
+    gutter: GUTTER,
+    dayWidth: (w - GUTTER) / state.days.length,
+    dayCount: state.days.length,
+    minBlockHeight: MIN_BLOCK_HEIGHT,
+    handleHeight: HANDLE_HEIGHT,
+    gap: BLOCK_GAP,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Tagesköpfe
+// ---------------------------------------------------------------------------
+
+export function DayHeader({ state, scrollbar, onOpenTask }: { state: PlannerState; scrollbar: number; onOpenTask: (id: Id) => void }) {
+  return (
+    <div className="flex border-b border-line bg-surface" style={{ paddingRight: scrollbar }}>
+      <div style={{ width: GUTTER }} className="shrink-0" aria-hidden="true" />
+      {state.days.map((day, i) => {
+        const isToday = day === state.today;
+        const deadlines = state.dayDeadlines[i] ?? [];
+        return (
+          <div key={day} className="flex min-w-0 flex-1 flex-col items-center py-1">
+            <h3 className="flex items-center gap-1 text-sm">
+              <span className="sr-only">
+                {formatFullDate(day)}
+                {isToday ? ', Heute' : ''}
+              </span>
+              <span aria-hidden="true" className={isToday ? 'text-accent' : 'text-muted'}>
+                {formatWeekdayShort(day)}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`inline-flex size-7 items-center justify-center rounded-full font-semibold ${isToday ? 'bg-accent text-on-accent' : 'text-text'}`}
+              >
+                {Number(day.slice(8, 10))}
+              </span>
+            </h3>
+            {deadlines.length > 0 ? (
+              <DayDeadlines deadlines={deadlines} showTitle={state.mode !== 'week'} onOpenTask={onOpenTask} />
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function DayDeadlines({ deadlines, showTitle, onOpenTask }: { deadlines: DeadlineUi[]; showTitle: boolean; onOpenTask: (id: Id) => void }) {
+  const top = Math.min(...deadlines.map((d) => d.priority));
+  const label = `${deadlines.length === 1 ? '1 Deadline' : `${deadlines.length} Deadlines`} ohne Uhrzeit: ${deadlines.map((d) => d.title).join(', ')}`;
+  const content: ReactNode = (
+    <>
+      <span className="inline-flex shrink-0" style={{ color: priorityVar(top) }}>
+        <Icon name="flag" size={16} />
+      </span>
+      <span className="min-w-0 truncate">{showTitle && deadlines.length === 1 ? deadlines[0]?.title : deadlines.length}</span>
+    </>
+  );
+  const cls = 'inline-flex min-h-8 max-w-full items-center gap-1 rounded-lg px-1 text-sm text-text hover:bg-bg';
+  const first = deadlines[0];
+  if (deadlines.length === 1 && first) {
+    return (
+      <button type="button" className={cls} aria-label={label} title={first.title} onClick={() => onOpenTask(first.taskId)}>
+        {content}
+      </button>
+    );
+  }
+  const items: MenuItem[] = deadlines.map((d) => ({ label: d.title, icon: 'flag', onSelect: () => onOpenTask(d.taskId) }));
+  return (
+    <div className="max-w-full">
+      <Menu label={label} items={items} buttonClassName={cls}>
+        {content}
+      </Menu>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Raster
+// ---------------------------------------------------------------------------
+
+export interface PlannerGridProps extends GridDragProps {
+  state: PlannerState;
+  callbacks: GridCallbacks;
+  /** Ändert sich der Wert, wird (erneut) zur aktuellen Uhrzeit gescrollt. */
+  scrollToNow: number;
+  scrollRef: RefObject<HTMLDivElement | null>;
+  contentRef: RefObject<HTMLDivElement | null>;
+  /** Gemessene Breite des Rasters an den Aufrufer melden (für die Geometrie beim Ziehen). */
+  geometry: PlannerGeometry;
+  scrollbar: number;
+}
+
+/** Misst Breite und Scrollleiste des Rasters; liefert die Geometrie für Anzeige und Ziehen. */
+export function useGridGeometry(state: PlannerState, scrollRef: RefObject<HTMLDivElement | null>) {
+  const { width, scrollbar } = useWidth(scrollRef);
+  return { geometry: makeGeometry(state, width), scrollbar };
+}
+
+export function PlannerGrid({ state, callbacks, scrollToNow, scrollRef, contentRef, geometry, onBlockPointerDown, draggedBlockId, target }: PlannerGridProps) {
+  const g = geometry;
+
+  // Beim Öffnen (und bei „Heute“) zur aktuellen Uhrzeit scrollen: „jetzt“ im oberen Drittel.
+  // Ändert sich die erste Rasterstunde, bleibt dieselbe Uhrzeit im Blick (kein Springen).
+  const scrolledFor = useRef<number | null>(null);
+  const shownStartHour = useRef(g.startHour);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (scrolledFor.current !== scrollToNow) {
+      scrolledFor.current = scrollToNow;
+      shownStartHour.current = g.startHour;
+      el.scrollTop = Math.max(Math.round(g.minuteToY(state.nowMinute) - el.clientHeight / 3), 0);
+    } else if (shownStartHour.current !== g.startHour) {
+      const shift = (shownStartHour.current - g.startHour) * g.hourHeight;
+      shownStartHour.current = g.startHour;
+      el.scrollTop = Math.max(Math.round(el.scrollTop + shift), 0);
+    }
+  }, [scrollToNow, g, state.nowMinute, scrollRef]);
+
+  const hours: number[] = [];
+  for (let h = state.startHour; h <= 23; h++) hours.push(h);
+  const todayIndex = state.todayIndex;
+
+  return (
+    <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" role="region" aria-label="Zeitraster" tabIndex={-1}>
+      <div ref={contentRef} className="relative" style={{ height: g.contentHeight }}>
+        {todayIndex !== null ? (
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0"
+            style={{ left: g.dayLeft(todayIndex), width: g.dayWidth, backgroundColor: 'color-mix(in srgb, var(--accent) 5%, transparent)' }}
+          />
+        ) : null}
+        {hours.map((h) => (
+          <div key={h} aria-hidden="true">
+            <div className="absolute right-0 border-t border-line" style={{ left: g.gutter, top: g.minuteToY(h * 60) }} />
+            <div
+              className="absolute right-0 border-t border-line opacity-45"
+              style={{ left: g.gutter, top: g.minuteToY(h * 60 + 30) }}
+            />
+            <div className="absolute pr-1.5 pt-0.5 text-right text-xs text-muted" style={{ left: 0, top: g.minuteToY(h * 60), width: g.gutter }}>
+              {formatMinute(h * 60)}
+            </div>
+          </div>
+        ))}
+        {Array.from({ length: state.days.length + 1 }, (_, i) => (
+          <div key={`v${i}`} aria-hidden="true" className="absolute inset-y-0 border-l border-line" style={{ left: g.dayLeft(i) }} />
+        ))}
+
+        {state.blocks.map((b) => (
+          <PlannerBlock
+            key={b.key}
+            block={b}
+            rect={g.segmentRect(b.segment)}
+            handle={g.handleZone(g.segmentRect(b.segment))}
+            dimmed={b.blockId === draggedBlockId}
+            callbacks={callbacks}
+            onPointerDown={onBlockPointerDown}
+          />
+        ))}
+
+        {state.timedDeadlines.map((d) => (
+          <DeadlineLine key={`d-${d.taskId}`} deadline={d} geometry={g} onOpenTask={callbacks.onOpenTask} />
+        ))}
+
+        {todayIndex !== null && state.nowMinute >= state.startHour * 60 ? <NowLine rect={g.rect(todayIndex, state.nowMinute, state.nowMinute)} /> : null}
+
+        {target && target.dayIndex >= 0 && target.dayIndex < state.days.length ? (
+          <div
+            aria-hidden="true"
+            data-testid="drag-ghost"
+            className="pointer-events-none absolute overflow-hidden rounded-md border-2 border-accent px-1.5 text-xs font-semibold text-text"
+            style={{ ...at(g.rect(target.dayIndex, target.startMin, target.endMin)), backgroundColor: 'color-mix(in srgb, var(--accent) 22%, transparent)' }}
+          >
+            {formatMinuteRange(target.startMin, target.endMin)}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function PlannerBlock({
+  block,
+  rect,
+  handle,
+  dimmed,
+  callbacks,
+  onPointerDown,
+}: {
+  block: BlockUi;
+  rect: GridRect;
+  handle: number;
+  dimmed: boolean;
+  callbacks: GridCallbacks;
+  onPointerDown: GridDragProps['onBlockPointerDown'];
+}) {
+  const [menuFor, setMenuFor] = useState<HTMLElement | null>(null);
+  const s = block.segment;
+  const height = rectHeight(rect);
+  const narrow = rectWidth(rect) < 100;
+  const color = priorityVar(block.priority);
+  const description = [
+    block.title,
+    `Priorität ${block.priority}`,
+    `Zeitblock ${formatMinute(s.startMin)} bis ${formatMinute(s.endMin)}`,
+    block.completed ? 'erledigt' : null,
+  ]
+    .filter(Boolean)
+    .join('. ');
+
+  const items: MenuItem[] = [
+    { label: 'Aufgabe öffnen', onSelect: () => callbacks.onOpenTask(block.taskId) },
+    { label: block.completed ? 'Wieder öffnen' : 'Erledigen', icon: 'check', onSelect: () => callbacks.onToggleComplete(block.taskId) },
+    { label: 'Verschieben …', icon: 'clock', onSelect: () => callbacks.onMoveBlock(block.blockId) },
+    { label: 'Block entfernen', icon: 'trash', danger: true, onSelect: () => callbacks.onRemoveBlock(block.blockId) },
+  ];
+
+  return (
+    <>
+      <button
+        type="button"
+        data-block-id={block.blockId}
+        aria-label={description}
+        aria-haspopup="menu"
+        aria-expanded={menuFor !== null}
+        className="absolute flex cursor-grab overflow-hidden rounded-md text-left text-text active:cursor-grabbing"
+        style={{
+          ...at(rect),
+          opacity: dimmed ? 0.35 : block.completed ? 0.5 : 1,
+          backgroundColor: `color-mix(in srgb, ${color} 18%, var(--surface))`,
+          touchAction: 'pan-y',
+        }}
+        onClick={(e) => setMenuFor(e.currentTarget)}
+        onPointerDown={onPointerDown ? (e) => onPointerDown(e, block, 'body') : undefined}
+      >
+        <span aria-hidden="true" className="h-full w-1 shrink-0" style={{ backgroundColor: color }} />
+        <span aria-hidden="true" className={`min-w-0 flex-1 pl-1 pr-0.5 ${height >= 24 ? 'pt-0.5' : ''}`}>
+          <span className={`block break-words text-xs font-medium leading-[15px] ${height >= 64 ? 'line-clamp-2' : 'truncate'} ${block.completed ? 'line-through' : ''}`}>
+            {block.title}
+          </span>
+          {height >= 40 ? (
+            <span className="block overflow-hidden whitespace-nowrap text-[11px] leading-[14px] text-muted">
+              {narrow ? formatMinute(s.startMin) : formatMinuteRange(s.startMin, s.endMin)}
+            </span>
+          ) : null}
+        </span>
+        {s.endsHere ? (
+          <span
+            aria-hidden="true"
+            data-resize-handle={block.blockId}
+            className="absolute inset-x-0 bottom-0 flex cursor-ns-resize items-end justify-center pb-[3px]"
+            style={{ height: handle, touchAction: 'none' }}
+            onPointerDown={
+              onPointerDown
+                ? (e) => {
+                    e.stopPropagation();
+                    onPointerDown(e, block, 'resize');
+                  }
+                : undefined
+            }
+          >
+            {height >= 28 ? <span className="h-[3px] w-5 rounded-full opacity-70" style={{ backgroundColor: color }} /> : null}
+          </span>
+        ) : null}
+      </button>
+      {menuFor ? <FloatingMenu label={`Aktionen für Zeitblock ${block.title}`} items={items} anchor={menuFor} onClose={() => setMenuFor(null)} /> : null}
+    </>
+  );
+}
+
+/** Deadline mit Uhrzeit: Linie über die Tagesspalte, rechts ein Fähnchen mit Titel (öffnet die Aufgabe). */
+function DeadlineLine({ deadline, geometry: g, onOpenTask }: { deadline: DeadlineUi; geometry: PlannerGeometry; onOpenTask: (id: Id) => void }) {
+  if (deadline.minute === null) return null;
+  const y = g.minuteToY(deadline.minute);
+  const left = g.dayLeft(deadline.dayIndex);
+  const color = priorityVar(deadline.priority);
+  return (
+    <>
+      <div aria-hidden="true" className="pointer-events-none absolute h-0.5" style={{ left, top: y - 1, width: g.dayWidth, backgroundColor: color }} />
+      <div className="pointer-events-none absolute flex justify-end" style={{ left, top: y, width: g.dayWidth }}>
+        <button
+          type="button"
+          className="pointer-events-auto inline-flex max-w-full items-center gap-0.5 rounded-b-md px-1 text-[11px] text-text"
+          style={{ backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)' }}
+          aria-label={`Deadline ${formatMinute(deadline.minute)}: ${deadline.title}`}
+          onClick={() => onOpenTask(deadline.taskId)}
+        >
+          <span className="inline-flex shrink-0" style={{ color }}>
+            <Icon name="flag" size={12} />
+          </span>
+          <span className="min-w-0 truncate">{deadline.title}</span>
+        </button>
+      </div>
+    </>
+  );
+}
+
+function NowLine({ rect }: { rect: GridRect }) {
+  return (
+    <div aria-hidden="true" data-testid="now-line" className="pointer-events-none absolute" style={{ left: rect.left, top: rect.top, width: rectWidth(rect) }}>
+      <div className="absolute inset-x-0 -top-px h-0.5 bg-accent" />
+      <div className="absolute -left-1 -top-1 size-2 rounded-full bg-accent" />
+    </div>
+  );
+}

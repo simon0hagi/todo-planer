@@ -1,0 +1,156 @@
+/** @vitest-environment jsdom */
+/** Anzeige des Planers: Ansichten, Navigation, Blöcke, Deadlines, Jetzt-Linie, Einplan-Liste. */
+import { cleanup, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { T0, block, project, settings, task } from './logic/fixtures';
+import { mockWide, setupPlanner } from './testSupport';
+
+beforeEach(() => {
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const blockButton = (title: string) => screen.getByRole('button', { name: new RegExp(`^${title}\\. Priorität`) });
+
+describe('Planer anzeigen', () => {
+  it('opens on today in day view with the now line and the tray', () => {
+    setupPlanner([task('a', { title: 'Steuer', deadlineDate: '2026-11-16' })]);
+    expect(screen.getByText('Mo., 16. Nov.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tag', pressed: true })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Woche' })).toBeNull();
+    expect(screen.getByTestId('now-line')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Montag, 16\. November 2026, Heute/ })).toBeTruthy();
+    const tray = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
+    expect(within(tray).getByRole('button', { name: /^Einplanen: Steuer/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Einplanen (1)' })).toBeTruthy();
+  });
+
+  it('pages by the shown days, returns to today and switches to three days', async () => {
+    const { user } = setupPlanner();
+    await user.click(screen.getByRole('button', { name: /Späterer Zeitraum/ }));
+    expect(screen.getByText('Di., 17. Nov.')).toBeTruthy();
+    expect(screen.queryByTestId('now-line')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '3 Tage' }));
+    expect(screen.getByText('17.–19. Nov.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Früherer Zeitraum \(3 Tage zurück\)/ }));
+    expect(screen.getByText('14.–16. Nov.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Heute' }));
+    expect(screen.getByText('16.–18. Nov.')).toBeTruthy();
+    // Die Wahl bleibt auf dem Gerät gespeichert.
+    expect(localStorage.getItem('todo-planer.pref.planner.narrowMode')).toBe('threeDays');
+  });
+
+  it('shows the week when wide, starting on the configured weekday', async () => {
+    mockWide(true);
+    const { user, env } = setupPlanner();
+    expect(screen.getByText('16.–22. Nov.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Woche', pressed: true })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7);
+    await env.repository.write([settings({ weekStart: 7 })]);
+    expect(await screen.findByText('15.–21. Nov.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Tag' }));
+    expect(screen.getByText('Mo., 16. Nov.')).toBeTruthy();
+  });
+
+  it('blocks show title, time, priority as left edge and completion', () => {
+    setupPlanner([
+      task('a', { title: 'Bericht', priority: 1 }),
+      task('d', { title: 'Erledigt', completedAt: T0 }),
+      block('b1', '2026-11-16T13:00:00Z', '2026-11-16T14:30:00Z', 'a'),
+      block('b2', '2026-11-16T07:00:00Z', '2026-11-16T08:00:00Z', 'd'),
+    ]);
+    const b1 = blockButton('Bericht');
+    expect(b1.getAttribute('aria-label')).toBe('Bericht. Priorität 1. Zeitblock 14:00 bis 15:30');
+    expect(within(b1).getByText('14:00–15:30')).toBeTruthy();
+    expect((b1.firstElementChild as HTMLElement).style.backgroundColor).toBe('var(--prio-1)');
+    const b2 = blockButton('Erledigt');
+    expect(b2.getAttribute('aria-label')).toMatch(/erledigt$/);
+    expect(b2.style.opacity).toBe('0.5');
+    expect(within(b2).getByText('Erledigt').className).toMatch(/line-through/);
+  });
+
+  it('overlapping blocks stand side by side, narrow blocks show only their start', () => {
+    mockWide(true);
+    setupPlanner([
+      task('a', { title: 'Eins' }),
+      task('b', { title: 'Zwei' }),
+      block('a1', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z', 'a'),
+      block('b1', '2026-11-16T09:30:00Z', '2026-11-16T10:30:00Z', 'b'),
+    ]);
+    const one = blockButton('Eins');
+    const two = blockButton('Zwei');
+    expect(one.style.left).not.toBe(two.style.left);
+    expect(parseFloat(one.style.width)).toBeLessThan(60);
+    // In der Woche ist ein Tag schmaler als 100 px: nur der Beginn, keine abgeschnittene Spanne.
+    expect(within(one).getByText('10:00')).toBeTruthy();
+    expect(within(one).queryByText(/–/)).toBeNull();
+  });
+
+  it('a block over midnight appears on both days', async () => {
+    const { user } = setupPlanner([task('n', { title: 'Nacht' }), block('n1', '2026-11-16T22:00:00Z', '2026-11-17T01:00:00Z', 'n')]);
+    await user.click(screen.getByRole('button', { name: '3 Tage' }));
+    const parts = screen.getAllByRole('button', { name: /^Nacht\. Priorität/ });
+    expect(parts.map((p) => p.getAttribute('aria-label'))).toEqual([
+      'Nacht. Priorität 4. Zeitblock 23:00 bis 24:00',
+      'Nacht. Priorität 4. Zeitblock 00:00 bis 02:00',
+    ]);
+  });
+
+  it('deadlines without time are marked in the day header, with time as a line', () => {
+    setupPlanner([
+      task('x', { title: 'Abgabe', deadlineDate: '2026-11-16', priority: 2 }),
+      task('y', { title: 'Anruf', deadlineDate: '2026-11-16', deadlineTime: '16:30' }),
+    ]);
+    expect(screen.getByRole('button', { name: '1 Deadline ohne Uhrzeit: Abgabe' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Deadline 16:30: Anruf' })).toBeTruthy();
+  });
+
+  it('several header deadlines open a menu', async () => {
+    const { user } = setupPlanner([task('x', { title: 'Abgabe', deadlineDate: '2026-11-16' }), task('y', { title: 'Steuer', deadlineDate: '2026-11-16' })]);
+    await user.click(screen.getByRole('button', { name: '2 Deadlines ohne Uhrzeit: Abgabe, Steuer' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Steuer' }));
+    expect(screen.getByRole('dialog', { name: 'Aufgabe bearbeiten' })).toBeTruthy();
+  });
+
+  it('the tray leaves out tasks planned on the shown day and can be searched', async () => {
+    const { user } = setupPlanner([
+      project('p'),
+      task('late', { title: 'Alt', deadlineDate: '2026-11-15', projectId: 'p' }),
+      task('inbox', { title: 'Einkaufen' }),
+      task('planned', { title: 'Geplant' }),
+      task('other', { title: 'Einkauf planen', projectId: 'p' }),
+      block('pb', '2026-11-16T12:00:00Z', '2026-11-16T13:00:00Z', 'planned'),
+    ]);
+    const tray = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
+    expect(within(tray).getAllByRole('button', { name: /^Einplanen:/ }).map((b) => b.getAttribute('aria-label')?.split('.')[0])).toEqual([
+      'Einplanen: Alt',
+      'Einplanen: Einkaufen',
+    ]);
+    expect(within(tray).getByText('Gestern · 1 h').className).toMatch(/text-danger/);
+    await user.click(screen.getByRole('button', { name: 'Aufgaben suchen' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Aufgaben suchen' }), 'einkauf');
+    const found = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
+    expect(within(found).getAllByRole('button', { name: /^Einplanen:/ })).toHaveLength(2);
+    await user.clear(screen.getByRole('searchbox', { name: 'Aufgaben suchen' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Aufgaben suchen' }), 'gibtsnicht');
+    expect(screen.getByText('Keine Treffer')).toBeTruthy();
+  });
+
+  it('the tray can be collapsed', async () => {
+    const { user } = setupPlanner([task('a')]);
+    await user.click(screen.getByRole('button', { name: 'Aufgabenliste schließen' }));
+    expect(screen.queryByRole('list', { name: 'Aufgaben zum Einplanen' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Aufgabenliste öffnen' }));
+    expect(screen.getByRole('list', { name: 'Aufgaben zum Einplanen' })).toBeTruthy();
+  });
+
+  it('the grid starts earlier when a block lies before the first planner hour', () => {
+    setupPlanner([settings({ plannerStartHour: 8 }), task('e', { title: 'Früh' }), block('e1', '2026-11-16T04:30:00Z', '2026-11-16T05:00:00Z', 'e')]);
+    const region = screen.getByRole('region', { name: 'Zeitraster' });
+    expect(within(region).getByText('05:00')).toBeTruthy();
+    expect(within(region).queryByText('04:00')).toBeNull();
+  });
+});

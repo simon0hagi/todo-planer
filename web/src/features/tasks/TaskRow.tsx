@@ -2,12 +2,13 @@
  * Aufgabenzeile (UI-LEITFADEN „Maße und Schrift“): Erledigt-Kreis in Prioritätsfarbe, Titel,
  * darunter Nebenangaben (Deadline, Zeitblock, Projekt, Labels, Wiederholung, Unteraufgaben).
  */
-import type { HTMLAttributes } from 'react';
+import { useState, type HTMLAttributes } from 'react';
 import { localDate, type Task } from '../../core';
 import { useClock, useToday } from '../../app/data/context';
 import { Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { formatDeadline, formatDuration, formatInstant } from '../shared/format';
+import { ScheduleDialog } from '../planner/ScheduleDialog';
 import { colorVar, type TaskIndex } from './taskIndex';
 
 export interface TaskRowProps {
@@ -35,6 +36,13 @@ export function TaskRow({ task, index, showProject = true, onToggleDone, onOpen,
   const project = task.projectId !== null ? index.projects.get(task.projectId) : undefined;
   const section = task.sectionId !== null ? index.sections.get(task.sectionId) : undefined;
   const labels = task.labelIds.map((id) => index.labels.get(id)).filter((l) => l !== undefined);
+  // „Einplanen …“ (Planer, ohne Ziehen) für offene Aufgaben, vor den Lösch-Einträgen.
+  const [scheduling, setScheduling] = useState(false);
+  const items: MenuItem[] = [...menuItems];
+  if (!done) {
+    const at = items.findIndex((i) => i.danger);
+    items.splice(at < 0 ? items.length : at, 0, { label: 'Einplanen …', icon: 'clock', onSelect: () => setScheduling(true) });
+  }
 
   return (
     <div className={`group flex items-start gap-1 py-1 ${done ? 'opacity-60' : ''}`}>
@@ -140,8 +148,9 @@ export function TaskRow({ task, index, showProject = true, onToggleDone, onOpen,
         </div>
       </div>
       <div className="mt-0.5">
-        <Menu label={`Aktionen für ${task.title}`} items={menuItems} />
+        <Menu label={`Aktionen für ${task.title}`} items={items} />
       </div>
+      {scheduling ? <ScheduleDialog taskId={task.id} onClose={() => setScheduling(false)} /> : null}
     </div>
   );
 }
