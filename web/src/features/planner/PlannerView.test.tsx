@@ -153,4 +153,34 @@ describe('Planer anzeigen', () => {
     expect(within(region).getByText('05:00')).toBeTruthy();
     expect(within(region).queryByText('04:00')).toBeNull();
   });
+  it('shows the day load and warns with icon and text when over capacity', async () => {
+    const { env } = setupPlanner([
+      settings({ dailyCapacityMin: 120 }),
+      task('a'),
+      block('b1', '2026-11-16T08:00:00Z', '2026-11-16T09:30:00Z', 'a'),
+    ]);
+    const load = screen.getByTestId('day-load');
+    expect(load.textContent).toContain('1 h 30 / 2 h');
+    expect(load.getAttribute('data-over')).toBeNull();
+    expect(load.textContent).toContain('1 h 30 min von 2 h verplant');
+    await env.repository.write([block('b2', '2026-11-16T10:00:00Z', '2026-11-16T11:00:00Z', 'a')]);
+    const over = await screen.findByText(/überbucht um 30 min/);
+    expect(over.closest('[data-testid="day-load"]')?.getAttribute('data-over')).toBe('true');
+    expect(screen.getByTestId('day-load').textContent).toContain('2 h 30 / 2 h');
+    expect(screen.getByTestId('day-load').textContent).toContain('+30 min');
+  });
+
+  it('capacity 0 shows only the sum without a warning', () => {
+    setupPlanner([settings({ dailyCapacityMin: 0 }), task('a'), block('b1', '2026-11-16T08:00:00Z', '2026-11-16T09:00:00Z', 'a')]);
+    const load = screen.getByTestId('day-load');
+    expect(load.textContent).toBe('1 h verplant1 h');
+    expect(load.getAttribute('data-over')).toBeNull();
+  });
+
+  it('shows a load line for every day of the week', () => {
+    mockWide(true);
+    setupPlanner([task('a'), block('b1', '2026-11-17T08:00:00Z', '2026-11-17T08:45:00Z', 'a')]);
+    expect(screen.getAllByTestId('day-load')).toHaveLength(7);
+    expect(screen.getAllByTestId('day-load')[1]?.textContent).toContain('45 min / 8 h');
+  });
 });

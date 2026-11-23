@@ -3,11 +3,12 @@
  * Jetzt-Linie und die Vorschau beim Ziehen. Lage und Größe kommen aus `PlannerGeometry`.
  */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import type { DayLoad } from '../../core/dayload';
 import type { Id } from '../../core/model';
 import { Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { FloatingMenu } from './FloatingMenu';
-import { formatFullDate, formatMinute, formatMinuteRange, formatWeekdayShort } from './format';
+import { formatFullDate, formatLoad, formatLoadSpoken, formatMinute, formatMinuteRange, formatWeekdayShort } from './format';
 import { PlannerGeometry, rectHeight, rectWidth, type GridRect, type GridTarget } from './logic/geometry';
 import type { BlockUi, DeadlineUi, PlannerState } from './logic/state';
 
@@ -102,6 +103,7 @@ export function DayHeader({ state, scrollbar, onOpenTask }: { state: PlannerStat
                 {Number(day.slice(8, 10))}
               </span>
             </h3>
+            <DayLoadLine load={state.dayLoads[i]} />
             {deadlines.length > 0 ? (
               <DayDeadlines deadlines={deadlines} showTitle={state.mode !== 'week'} onOpenTask={onOpenTask} />
             ) : null}
@@ -109,6 +111,36 @@ export function DayHeader({ state, scrollbar, onOpenTask }: { state: PlannerStat
         );
       })}
     </div>
+  );
+}
+
+/** Summe/Kapazität des Tages; überbucht: Warnfarbe, Symbol und Text (nicht nur Farbe). */
+function DayLoadLine({ load }: { load: DayLoad | undefined }) {
+  if (!load) return null;
+  const { plannedMin, capacityMin, over } = load;
+  const visible = capacityMin > 0 ? `${formatLoad(plannedMin)} / ${formatLoad(capacityMin)}` : formatLoad(plannedMin);
+  const spoken =
+    capacityMin > 0
+      ? `${formatLoadSpoken(plannedMin)} von ${formatLoadSpoken(capacityMin)} verplant`
+      : `${formatLoadSpoken(plannedMin)} verplant`;
+  if (!over) {
+    return (
+      <p data-testid="day-load" className="text-xs text-muted">
+        <span className="sr-only">{spoken}</span>
+        <span aria-hidden="true">{visible}</span>
+      </p>
+    );
+  }
+  const overBy = formatLoadSpoken(plannedMin - capacityMin);
+  return (
+    <p data-testid="day-load" data-over="true" className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-semibold text-danger">
+      <span className="sr-only">{`${spoken}, überbucht um ${overBy}`}</span>
+      <span aria-hidden="true" className="inline-flex items-center gap-0.5">
+        <Icon name="alert" size={14} />
+        {visible}
+      </span>
+      <span aria-hidden="true">{`+${formatLoad(plannedMin - capacityMin)}`}</span>
+    </p>
   );
 }
 
