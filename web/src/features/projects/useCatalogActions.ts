@@ -32,7 +32,7 @@ export function useCatalogActions() {
         };
         return (await writer.write([project])) ? project.id : null;
       },
-      updateProject: (project: Project, patch: Partial<Pick<Project, 'name' | 'color' | 'archived'>>) =>
+      updateProject: (project: Project, patch: Partial<Pick<Project, 'name' | 'color' | 'archived' | 'viewMode'>>) =>
         writer.write([{ ...project, ...patch }], patch.archived === true ? 'Projekt archiviert' : undefined),
       deleteProject: (id: Id) => remove(id, 'Projekt gelöscht'),
 

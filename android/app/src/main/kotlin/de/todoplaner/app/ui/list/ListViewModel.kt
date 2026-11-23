@@ -95,6 +95,12 @@ class ListViewModel(
         viewModelScope.launch { container.catalogActions.setArchived(id, archived) }
     }
 
+    /** Liste oder Board (AP14), gespeichert im Projekt. */
+    fun setViewMode(mode: de.todoplaner.core.model.ViewMode) {
+        val id = (spec as? ListSpec.Project)?.projectId ?: return
+        viewModelScope.launch { container.catalogActions.setViewMode(id, mode) }
+    }
+
     fun projectHasContent(): Boolean {
         val id = (spec as? ListSpec.Project)?.projectId ?: return false
         return container.catalogActions.projectHasContent(id)

@@ -21,10 +21,16 @@ import kotlinx.coroutines.flow.asSharedFlow
 enum class UndoKind {
     COMPLETED, REOPENED, TASK_DELETED, PROJECT_DELETED, SECTION_DELETED, LABEL_DELETED,
     BLOCK_SCHEDULED, BLOCK_MOVED, BLOCK_REMOVED,
+
+    /** Karte im Board verschoben (AP14). */
+    TASK_MOVED,
 }
 
-/** Eine rückgängig machbare Aktion: [revert] stellt den Zustand davor wieder her. */
-class UndoEvent(val kind: UndoKind, val revert: List<Record>)
+/**
+ * Eine rückgängig machbare Aktion: [revert] stellt den Zustand davor wieder her. [message]
+ * ersetzt den festen Text der Art (z. B. „Verschoben nach „Erledigt“, Platz 2 von 5“).
+ */
+class UndoEvent(val kind: UndoKind, val revert: List<Record>, val message: String? = null)
 
 /**
  * Schreibt Änderungen und merkt sich die vorherigen Fassungen (S7). Rückgängig schreibt diese
@@ -35,14 +41,14 @@ class UndoController(private val repository: Repository) {
     private val eventFlow = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<UndoEvent> = eventFlow.asSharedFlow()
 
-    suspend fun perform(kind: UndoKind, changes: List<Record>): UndoEvent? {
+    suspend fun perform(kind: UndoKind, changes: List<Record>, message: String? = null): UndoEvent? {
         if (changes.isEmpty()) return null
         val before = repository.snapshot.value
         val revert = changes.map { changed ->
             InMemoryRepository.findStored(before, changed) ?: markDeleted(changed)
         }
         repository.write(changes)
-        val event = UndoEvent(kind, revert)
+        val event = UndoEvent(kind, revert, message)
         eventFlow.emit(event)
         return event
     }

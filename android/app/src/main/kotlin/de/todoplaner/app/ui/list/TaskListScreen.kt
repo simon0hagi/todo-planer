@@ -84,6 +84,11 @@ import de.todoplaner.app.ui.format.formatShortDate
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.planner.ScheduleBlockDialog
 import de.todoplaner.app.ui.theme.AppTheme
+import de.todoplaner.app.ui.board.BoardSectionCallbacks
+import de.todoplaner.app.ui.board.ProjectBoard
+import de.todoplaner.core.model.ViewMode
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.ViewKanban
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -97,6 +102,7 @@ fun TaskListScreen(
 ) {
     val vm = appViewModel(key = "list-$spec") { ListViewModel(spec, it) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val isBoard = spec is ListSpec.Project && state.project?.viewMode == ViewMode.BOARD
     val editor = LocalEditorOpener.current
 
     var deadlineFor by remember { mutableStateOf<TaskRowUi?>(null) }
@@ -139,7 +145,16 @@ fun TaskListScreen(
                 },
                 actions = {
                     if (spec == ListSpec.Today || spec == ListSpec.Inbox) SyncIndicator(onClick = onOpenSettings)
-                    if (spec.supportsSorting && !state.missing) SortMenu(state.sortMode, vm::setSortMode)
+                    if (spec is ListSpec.Project && state.project != null) {
+                        val board = isBoard
+                        IconButton(onClick = { vm.setViewMode(if (board) ViewMode.LIST else ViewMode.BOARD) }) {
+                            Icon(
+                                if (board) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.ViewKanban,
+                                contentDescription = stringResource(if (board) R.string.board_view_list else R.string.board_view_board),
+                            )
+                        }
+                    }
+                    if (spec.supportsSorting && !state.missing && !isBoard) SortMenu(state.sortMode, vm::setSortMode)
                     if (spec is ListSpec.Project && state.project != null) {
                         ProjectMenu(
                             archived = state.project?.archived == true,
@@ -170,6 +185,17 @@ fun TaskListScreen(
         Box(Modifier.padding(padding).fillMaxSize()) {
             if (state.missing) {
                 EmptyHint(stringResource(if (spec is ListSpec.Label) R.string.empty_label_missing else R.string.empty_project_missing))
+            } else if (isBoard && spec is ListSpec.Project) {
+                ProjectBoard(
+                    projectId = spec.projectId,
+                    readOnly = state.project?.archived == true,
+                    sections = BoardSectionCallbacks(
+                        onAddSection = { sectionDialog = SectionDialog(null, "") },
+                        onRename = { id, name -> sectionDialog = SectionDialog(id, name) },
+                        onMove = vm::moveSection,
+                        onDelete = vm::deleteSection,
+                    ),
+                )
             } else {
                 TaskList(
                     state = state,
