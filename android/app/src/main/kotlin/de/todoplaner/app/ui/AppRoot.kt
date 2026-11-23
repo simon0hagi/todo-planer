@@ -285,6 +285,9 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
         UndoKind.BLOCK_REMOVED to stringResource(R.string.undo_block_removed),
         UndoKind.TASK_MOVED to stringResource(R.string.undo_task_moved),
         UndoKind.FILTER_DELETED to stringResource(R.string.undo_filter_deleted),
+        UndoKind.TEMPLATE_SAVED to stringResource(R.string.undo_template_saved),
+        UndoKind.TEMPLATE_DELETED to stringResource(R.string.undo_template_deleted),
+        UndoKind.PROJECT_FROM_TEMPLATE to stringResource(R.string.undo_project_from_template),
     )
     val action = stringResource(R.string.action_undo)
     LaunchedEffect(container) {

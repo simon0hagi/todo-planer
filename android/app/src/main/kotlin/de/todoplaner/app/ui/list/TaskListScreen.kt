@@ -90,6 +90,7 @@ import de.todoplaner.app.ui.board.BoardSectionCallbacks
 import de.todoplaner.app.ui.board.ProjectBoard
 import de.todoplaner.app.ui.filter.FilterEditorDialog
 import de.todoplaner.app.ui.filter.describeCriteria
+import de.todoplaner.app.ui.manage.SaveTemplateDialog
 import de.todoplaner.core.model.ViewMode
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.ViewKanban
@@ -117,6 +118,7 @@ fun TaskListScreen(
     var confirmDeleteProject by rememberSaveable { mutableStateOf(false) }
     var confirmDeleteLabel by rememberSaveable { mutableStateOf(false) }
     var editFilter by rememberSaveable { mutableStateOf(false) }
+    var saveTemplate by rememberSaveable { mutableStateOf(false) }
 
     val newTaskRoute: EditorRoute? = when (spec) {
         ListSpec.Today -> EditorRoute(deadline = state.today.toString())
@@ -169,6 +171,7 @@ fun TaskListScreen(
                             archived = state.readOnly,
                             onAddSection = { sectionDialog = SectionDialog(null, "") },
                             onEdit = { editProject = true },
+                            onSaveTemplate = { saveTemplate = true },
                             onArchive = { vm.setArchived(!(state.project?.archived ?: false)) },
                             onDelete = {
                                 if (vm.projectHasContent()) confirmDeleteProject = true
@@ -291,6 +294,9 @@ fun TaskListScreen(
             onConfirm = { name, color -> vm.renameProject(name, color); editProject = false },
             onDismiss = { editProject = false },
         )
+    }
+    if (saveTemplate && project != null) {
+        SaveTemplateDialog(projectId = project.id, projectName = project.name, onDismiss = { saveTemplate = false })
     }
     if (confirmDeleteProject && project != null) {
         ConfirmDialog(
@@ -450,7 +456,14 @@ private fun SortMenu(mode: SortMode, onSelect: (SortMode) -> Unit) {
 }
 
 @Composable
-private fun ProjectMenu(archived: Boolean, onAddSection: () -> Unit, onEdit: () -> Unit, onArchive: () -> Unit, onDelete: () -> Unit) {
+private fun ProjectMenu(
+    archived: Boolean,
+    onAddSection: () -> Unit,
+    onEdit: () -> Unit,
+    onSaveTemplate: () -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -461,6 +474,10 @@ private fun ProjectMenu(archived: Boolean, onAddSection: () -> Unit, onEdit: () 
                 DropdownMenuItem(text = { Text(stringResource(R.string.section_new)) }, onClick = { open = false; onAddSection() })
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.project_edit)) }, onClick = { open = false; onEdit() })
+            // UI-LEITFADEN „Festlegungen nach AP14“: archivierte Projekte nur Bearbeiten, Wiederherstellen, Löschen.
+            if (!archived) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.template_save)) }, onClick = { open = false; onSaveTemplate() })
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(if (archived) R.string.action_unarchive else R.string.action_archive)) },
                 onClick = { open = false; onArchive() },

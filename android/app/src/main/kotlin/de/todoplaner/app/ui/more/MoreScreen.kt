@@ -48,6 +48,7 @@ import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.manage.CatalogViewModel
+import de.todoplaner.app.ui.manage.NewFromTemplateDialog
 import de.todoplaner.app.ui.syncErrorText
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.repo.SyncState
@@ -69,6 +70,7 @@ fun MoreScreen(
     val vm = appViewModel { CatalogViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     var newProject by remember { mutableStateOf(false) }
+    var fromTemplate by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_more)) }) },
@@ -163,6 +165,19 @@ fun MoreScreen(
                 vm.createProject(name, color, onCreated = onProject)
             },
             onDismiss = { newProject = false },
+            extraActionLabel = if (state.templates.isNotEmpty()) stringResource(R.string.template_from_short) else null,
+            onExtraAction = { newProject = false; fromTemplate = true },
+        )
+    }
+    if (fromTemplate) {
+        NewFromTemplateDialog(
+            templates = state.templates,
+            initialTemplateId = null,
+            onConfirm = { templateId, name ->
+                fromTemplate = false
+                vm.createFromTemplate(templateId, name, onCreated = onProject)
+            },
+            onDismiss = { fromTemplate = false },
         )
     }
 }

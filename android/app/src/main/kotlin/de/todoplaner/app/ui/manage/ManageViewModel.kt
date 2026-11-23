@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.todoplaner.app.AppContainer
 import de.todoplaner.app.domain.FilterDraft
+import de.todoplaner.app.domain.SaveTemplateResult
+import de.todoplaner.app.domain.TemplateCounts
+import de.todoplaner.app.domain.sortedTemplates
+import de.todoplaner.app.domain.templateCounts
 import de.todoplaner.app.domain.isOpen
 import de.todoplaner.app.domain.sortedFilters
 import de.todoplaner.core.logic.filterView
@@ -24,12 +28,17 @@ data class LabelItem(val id: String, val name: String, val color: String, val op
 
 data class FilterItem(val id: String, val name: String, val color: String, val criteria: FilterCriteria, val count: Int)
 
+/** Vorlage in der Liste (AP16); [counts] `null` = diese Version kann sie nicht lesen. */
+data class TemplateItem(val id: String, val name: String, val counts: TemplateCounts?)
+
 data class CatalogUiState(
     val projects: List<ProjectItem> = emptyList(),
     val archivedProjects: List<ProjectItem> = emptyList(),
     val labels: List<LabelItem> = emptyList(),
     /** Gespeicherte Filter nach sortOrder, id (AP15). */
     val filters: List<FilterItem> = emptyList(),
+    /** Vorlagen nach Name (AP16). */
+    val templates: List<TemplateItem> = emptyList(),
     val inboxCount: Int = 0,
     val sync: SyncStatus = SyncStatus(),
 )
@@ -53,6 +62,7 @@ fun buildCatalog(
             .sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
             .map { label -> LabelItem(label.id, label.name, label.color, open.count { label.id in it.labelIds }) },
         filters = sortedFilters(data).map { FilterItem(it.id, it.name, it.color, it.criteria, filterView(data, it.criteria, today, now).size) },
+        templates = sortedTemplates(data).map { TemplateItem(it.id, it.name, templateCounts(it.content)) },
         inboxCount = open.count { it.parentId == null && (it.projectId == null || it.projectId !in liveIds) },
         sync = sync,
     )
@@ -129,4 +139,21 @@ class CatalogViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun filter(id: String) = container.repository.snapshot.value.filters.firstOrNull { it.id == id && !it.deleted }
+
+    /** Legt aus der Vorlage ein Projekt an; [onCreated] bekommt seine id. */
+    fun createFromTemplate(templateId: String, name: String, onCreated: (String) -> Unit = {}) {
+        viewModelScope.launch { actions.createFromTemplate(templateId, name)?.let(onCreated) }
+    }
+
+    fun renameTemplate(id: String, name: String) {
+        viewModelScope.launch { actions.renameTemplate(id, name) }
+    }
+
+    fun deleteTemplate(id: String) {
+        container.appScope.launch { actions.deleteTemplate(id) }
+    }
+
+    fun saveTemplate(projectId: String, name: String, onResult: (SaveTemplateResult) -> Unit = {}) {
+        viewModelScope.launch { onResult(actions.saveTemplate(projectId, name)) }
+    }
 }

@@ -91,6 +91,9 @@ fun NameColorDialog(
     confirmLabel: String,
     onConfirm: (name: String, color: String) -> Unit,
     onDismiss: () -> Unit,
+    /** Zusätzliche Schaltfläche unter den Feldern (z. B. „Aus Vorlage …“); schließt den Dialog nicht selbst. */
+    extraActionLabel: String? = null,
+    onExtraAction: () -> Unit = {},
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var color by rememberSaveable { mutableStateOf(initialColor ?: "gray") }
@@ -124,6 +127,9 @@ fun NameColorDialog(
                 if (initialColor != null) {
                     Text(stringResource(R.string.field_color), style = MaterialTheme.typography.labelLarge)
                     ColorChooser(selected = color, onSelect = { color = it })
+                }
+                if (extraActionLabel != null) {
+                    TextButton(onClick = onExtraAction) { Text(extraActionLabel) }
                 }
             }
         },

@@ -3,13 +3,17 @@ package de.todoplaner.app.domain
 import de.todoplaner.app.data.AppClock
 import de.todoplaner.core.logic.completeTask
 import de.todoplaner.core.logic.deleteCascade
+import de.todoplaner.core.logic.instantiateTemplate
+import de.todoplaner.core.logic.isReadableTemplate
 import de.todoplaner.core.logic.reopenTask
+import de.todoplaner.core.logic.templateFromProject
 import de.todoplaner.core.model.Filter
 import de.todoplaner.core.model.Label
 import de.todoplaner.core.model.Project
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Section
 import de.todoplaner.core.model.Task
+import de.todoplaner.core.model.Template
 import de.todoplaner.core.model.TimeBlock
 import de.todoplaner.core.model.ViewMode
 import de.todoplaner.core.repo.Repository
@@ -258,10 +262,56 @@ class CatalogActions(
         }
     }
 
+    // Vorlagen (O15, AP16)
+
+    /**
+     * Speichert die Struktur des Projekts als Vorlage, mit Rückgängig. Über 32 KiB − 512 Byte wird
+     * nicht gespeichert (UI-LEITFADEN, Festlegungen nach AP4).
+     */
+    suspend fun saveTemplate(projectId: String, name: String): SaveTemplateResult {
+        val content = templateFromProject(data, projectId)?.toJson() ?: return SaveTemplateResult.Missing
+        if (sizeLevel(estimateTemplateBytes(name, content)) == SizeLevel.TOO_LARGE) return SaveTemplateResult.TooLarge
+        val now = clock.now()
+        val template = Template(id = newId(), createdAt = now, updatedAt = now, name = name.trim(), content = content)
+        undo.perform(UndoKind.TEMPLATE_SAVED, listOf(template))
+        return SaveTemplateResult.Saved(template.id)
+    }
+
+    /**
+     * Legt aus der Vorlage ein Projekt am Ende der Projektliste an (ein Rückgängig-Schritt für
+     * alles) und liefert seine id; `null`, wenn es die Vorlage nicht gibt oder ihre Version nicht
+     * gelesen werden kann.
+     */
+    suspend fun createFromTemplate(templateId: String, name: String): String? {
+        val snapshot = data
+        val template = snapshot.templates.firstOrNull { it.id == templateId && !it.deleted } ?: return null
+        if (!isReadableTemplate(template.content)) return null
+        val order = sortOrderAtEnd(snapshot.projects.filter { !it.deleted }.map { it.sortOrder })
+        val records = instantiateTemplate(template.content, name.trim(), order, snapshot.labels, clock.now(), newId)
+        val project = records.filterIsInstance<Project>().firstOrNull() ?: return null
+        undo.perform(UndoKind.PROJECT_FROM_TEMPLATE, records)
+        return project.id
+    }
+
+    suspend fun renameTemplate(id: String, name: String) {
+        val template = data.templates.firstOrNull { it.id == id && !it.deleted } ?: return
+        repository.write(listOf(template.copy(name = name.trim())))
+    }
+
+    suspend fun deleteTemplate(id: String) =
+        undo.perform(UndoKind.TEMPLATE_DELETED, deleteCascade(data, id))
+
     private suspend fun writeOrder(items: List<Ordered>, id: String, delta: Int, copy: (String, Double) -> Record) {
         val index = items.indexOfFirst { it.id == id }
         if (index < 0) return
         val changes = reorder(items, id, index + delta)
         if (changes.isNotEmpty()) repository.write(changes.map { (itemId, order) -> copy(itemId, order) })
     }
+}
+
+/** Ergebnis von [CatalogActions.saveTemplate]. */
+sealed interface SaveTemplateResult {
+    data class Saved(val id: String) : SaveTemplateResult
+    data object TooLarge : SaveTemplateResult
+    data object Missing : SaveTemplateResult
 }

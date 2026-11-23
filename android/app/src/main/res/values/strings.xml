@@ -388,4 +388,34 @@
         <item quantity="other">%1$d Aufgaben</item>
     </plurals>
     <string name="cd_priority_n">Priorität %1$d</string>
+    <!-- Vorlagen (O15, AP16) -->
+    <string name="templates_title">Vorlagen</string>
+    <string name="templates_empty">Noch keine Vorlagen. Im Menü eines Projekts findest du „Als Vorlage speichern“.</string>
+    <string name="template_save">Als Vorlage speichern</string>
+    <string name="template_name">Name der Vorlage</string>
+    <string name="template_contains">Enthält %1$s.</string>
+    <string name="template_hint">Übernommen werden Abschnitte, offene Aufgaben und Unteraufgaben mit Titel, Beschreibung, Priorität, Labels und Dauer. Nicht übernommen werden Deadlines, Wiederholungen, Erinnerungen, Zeitblöcke und Erledigtes.</string>
+    <string name="template_size_warning">Die Vorlage belegt %1$d von %2$d KiB. Wird sie größer, lässt sie sich nicht mehr speichern.</string>
+    <string name="template_too_large">Die Vorlage ist mit %1$d KiB zu groß zum Speichern (höchstens %2$d KiB). Kürz lange Beschreibungen im Projekt.</string>
+    <string name="template_unreadable">Diese Vorlage kann diese Version nicht lesen.</string>
+    <string name="template_from">Aus Vorlage anlegen</string>
+    <string name="template_from_short">Aus Vorlage …</string>
+    <string name="template_choose">Vorlage</string>
+    <string name="template_project_name">Projektname</string>
+    <string name="template_create_project">Projekt daraus anlegen</string>
+    <string name="template_rename">Vorlage umbenennen</string>
+    <string name="template_none">Noch keine Vorlagen. Speichere ein Projekt über sein Menü mit „Als Vorlage speichern“.</string>
+    <string name="template_action_create">Anlegen</string>
+    <string name="template_action_rename">Umbenennen</string>
+    <string name="undo_template_saved">Vorlage gespeichert</string>
+    <string name="undo_template_deleted">Vorlage gelöscht</string>
+    <string name="undo_project_from_template">Projekt aus Vorlage angelegt</string>
+    <plurals name="template_sections">
+        <item quantity="one">%1$d Abschnitt</item>
+        <item quantity="other">%1$d Abschnitte</item>
+    </plurals>
+    <plurals name="template_tasks">
+        <item quantity="one">%1$d Aufgabe</item>
+        <item quantity="other">%1$d Aufgaben</item>
+    </plurals>
 </resources>
