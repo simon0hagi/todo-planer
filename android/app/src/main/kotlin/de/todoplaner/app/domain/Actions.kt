@@ -10,6 +10,7 @@ import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Section
 import de.todoplaner.core.model.Task
 import de.todoplaner.core.model.TimeBlock
+import de.todoplaner.core.model.ViewMode
 import de.todoplaner.core.repo.Repository
 import java.time.Duration
 import java.time.Instant
@@ -161,6 +162,12 @@ class CatalogActions(
     suspend fun setArchived(id: String, archived: Boolean) {
         val project = data.projects.firstOrNull { it.id == id && !it.deleted } ?: return
         if (project.archived != archived) repository.write(listOf(project.copy(archived = archived)))
+    }
+
+    /** Liste oder Board (AP14); gespeichert im Projekt, also auf allen Geräten gleich. */
+    suspend fun setViewMode(id: String, mode: ViewMode) {
+        val project = data.projects.firstOrNull { it.id == id && !it.deleted } ?: return
+        if (project.viewMode != mode) repository.write(listOf(project.copy(viewMode = mode)))
     }
 
     /** Hat das Projekt Abschnitte oder (auch erledigte) Aufgaben? Dann fragt die Oberfläche nach. */

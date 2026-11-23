@@ -274,13 +274,14 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
         UndoKind.BLOCK_SCHEDULED to stringResource(R.string.undo_block_scheduled),
         UndoKind.BLOCK_MOVED to stringResource(R.string.undo_block_moved),
         UndoKind.BLOCK_REMOVED to stringResource(R.string.undo_block_removed),
+        UndoKind.TASK_MOVED to stringResource(R.string.undo_task_moved),
     )
     val action = stringResource(R.string.action_undo)
     LaunchedEffect(container) {
         container.undo.events.collectLatest { event ->
             val result = withTimeoutOrNull(5_000) {
                 snackbar.showSnackbar(
-                    message = messages.getValue(event.kind),
+                    message = event.message ?: messages.getValue(event.kind),
                     actionLabel = action,
                     duration = androidx.compose.material3.SnackbarDuration.Indefinite,
                 )

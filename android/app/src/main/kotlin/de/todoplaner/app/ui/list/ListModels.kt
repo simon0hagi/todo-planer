@@ -13,6 +13,7 @@ import de.todoplaner.core.logic.todayView
 import de.todoplaner.core.logic.upcomingView
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Task
+import de.todoplaner.core.model.ViewMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -92,7 +93,13 @@ sealed interface ListItem {
     }
 }
 
-data class ProjectInfo(val id: String, val name: String, val color: String, val archived: Boolean)
+data class ProjectInfo(
+    val id: String,
+    val name: String,
+    val color: String,
+    val archived: Boolean,
+    val viewMode: ViewMode = ViewMode.LIST,
+)
 
 data class LabelInfo(val id: String, val name: String, val color: String)
 
@@ -200,7 +207,7 @@ fun buildListState(
             if (p == null || p.deleted) {
                 missing = true
             } else {
-                project = ProjectInfo(p.id, p.name, p.color, p.archived)
+                project = ProjectInfo(p.id, p.name, p.color, p.archived, p.viewMode)
                 val view = projectView(data, p.id)
                 val sectionsById = data.sections.associateBy { it.id }
                 val realSections = view.sections.filter { it.sectionId != null }

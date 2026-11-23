@@ -329,4 +329,22 @@
         <item quantity="one">%1$d Deadline ohne Uhrzeit</item>
         <item quantity="other">%1$d Deadlines ohne Uhrzeit</item>
     </plurals>
+
+    <!-- Board (O5, AP14) -->
+    <string name="board_view_list">Als Liste zeigen</string>
+    <string name="board_view_board">Als Board zeigen</string>
+    <string name="board_unsectioned">Ohne Abschnitt</string>
+    <string name="board_empty_column">Keine Aufgaben</string>
+    <string name="board_add_task">Aufgabe hinzufügen</string>
+    <string name="cd_board_add_task">Aufgabe hinzufügen in %1$s</string>
+    <string name="board_move_to">Verschieben nach …</string>
+    <string name="board_move_to_hint">„%1$s“ kommt ans Ende des gewählten Abschnitts.</string>
+    <string name="board_current">aktuell</string>
+    <string name="board_move_left">Nach links</string>
+    <string name="board_move_right">Nach rechts</string>
+    <string name="cd_board_column">Spalte %1$s, %2$d Aufgaben</string>
+    <string name="cd_board_place">Platz %1$d von %2$d in %3$s</string>
+    <string name="undo_task_moved">Verschoben</string>
+    <string name="board_moved_same">Verschoben, Platz %1$d von %2$d</string>
+    <string name="board_moved_to">Verschoben nach „%1$s“, Platz %2$d von %3$d</string>
 </resources>
