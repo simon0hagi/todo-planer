@@ -4,7 +4,7 @@
  * Dauer in Minuten (5–1440) mit Schnellwahl. Datum und Uhrzeit sind lokal; die Dauer zählt in
  * echten Minuten ab dem Beginn. Schreibt über `usePlannerActions` (mit Rückgängig).
  */
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import type { Id, LocalDate } from '../../core/model';
 import { resolveSettings } from '../../core/settings';
@@ -159,6 +159,7 @@ function ScheduleForm({
   const [time, setTime] = useState(formatMinute(initial.startMin));
   const [duration, setDuration] = useState(String(initial.durationMin));
   const [showErrors, setShowErrors] = useState(false);
+  const dateRef = useRef<HTMLInputElement>(null);
   const ids = { date: useId(), time: useId(), duration: useId(), form: useId() };
   const parsed = useMemo(() => parseScheduleForm(date, time, duration), [date, time, duration]);
   const errors: FormErrors = showErrors && !parsed.ok ? parsed.errors : {};
@@ -179,6 +180,7 @@ function ScheduleForm({
     <Modal
       title={title}
       onClose={onClose}
+      initialFocus={dateRef}
       footer={
         <>
           <button type="button" className={btnSecondary} onClick={onClose}>
@@ -205,6 +207,7 @@ function ScheduleForm({
               Datum
             </label>
             <input
+              ref={dateRef}
               id={ids.date}
               type="date"
               required
