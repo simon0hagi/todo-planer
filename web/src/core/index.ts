@@ -9,5 +9,15 @@ export { sortOrderBetween, needsRenumber, renumber, SORT_STEP, RENUMBER_THRESHOL
 export { resolveSettings } from './settings';
 export { dayLoad, type DayLoad } from './dayload';
 export { filterView, INBOX_CRITERION } from './filter';
+export {
+  templateFromProject,
+  instantiateTemplate,
+  isReadableTemplate,
+  templateStats,
+  TEMPLATE_VERSION,
+  type TemplateContent,
+  type TemplateSection,
+  type TemplateTask,
+} from './template';
 export { localDate, localToInstant } from './time';
 export { parseRecord, mergeRecord, type ParseResult } from './codec';

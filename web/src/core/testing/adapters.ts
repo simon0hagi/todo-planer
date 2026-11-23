@@ -2,7 +2,7 @@
  * Übersetzt Testfälle (sprachneutrales JSON) in Aufrufe der Logik. Je `function`-Name einer
  * Testfall-Datei: wie die Eingabe aufgerufen und wie das erwartete Ergebnis aufbereitet wird.
  */
-import type { AppRecord, FilterCriteria, Recurrence, Settings, Task } from '../model';
+import type { AppRecord, FilterCriteria, Label, Recurrence, Settings, Task } from '../model';
 import { mergeRecord, parseRecord } from '../codec';
 import { completeTask, deleteCascade, reopenTask } from '../mutations';
 import { computeNotifications } from '../notifications';
@@ -11,6 +11,7 @@ import { nextOccurrence } from '../recurrence';
 import { resolveSettings } from '../settings';
 import { dayLoad } from '../dayload';
 import { filterView } from '../filter';
+import { instantiateTemplate, templateFromProject } from '../template';
 import { localDate } from '../time';
 import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
 import { applySyncResponse, type ApplyState, type RecordStamp } from '../../sync/apply';
@@ -53,6 +54,19 @@ export const ADAPTERS: Record<string, Adapter> = {
   inboxView: { run: (i) => inboxView(snapshotFrom(i)) },
   projectView: { run: (i) => projectView(snapshotFrom(i), s(i.projectId)) },
   filterView: { run: (i) => filterView(snapshotFrom(i), i.criteria as FilterCriteria, s(i.today), s(i.now)) },
+  templateFromProject: { run: (i) => templateFromProject(snapshotFrom(i), s(i.projectId)) },
+  instantiateTemplate: {
+    run: (i) =>
+      instantiateTemplate(
+        i.content,
+        s(i.name),
+        n(i.projectSortOrder),
+        ((i.labels as Raw[] | undefined) ?? []).map((l) => fillRecord<Label>('label', l)),
+        s(i.now),
+        idsFrom((i.newIds as string[] | undefined) ?? []),
+      ),
+    expected: fillList,
+  },
   completeTask: {
     run: (i) =>
       completeTask(
