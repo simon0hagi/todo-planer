@@ -13,8 +13,10 @@ import { SYNC_STATUS_ERROR_TEXT } from '../features/settings/pairing';
 import { TaskEditorHost } from '../features/tasks/editor/TaskEditor';
 import { PageHeader } from '../features/shared/PageHeader';
 import { useEditorNav, type NewTaskPrefill } from '../features/tasks/editorNav';
-import { colorVar, useTaskIndex } from '../features/tasks/taskIndex';
+import { colorVar, useTaskIndex, type TaskIndex } from '../features/tasks/taskIndex';
 import { PlannerPage } from '../features/planner/PlannerPage';
+import { prefillFromCriteria } from '../features/filters/criteria';
+import { FilterEditorHost, FilterPage, FiltersPage, useFilters } from '../features/filters/FilterPages';
 import {
   InboxPage,
   LabelPage,
@@ -24,7 +26,7 @@ import {
   UpcomingPage,
 } from '../features/views/ListPages';
 import { useClock, useSnapshot, useSyncStatus, useToday } from './data/context';
-import { Link, labelPath, navigate, projectPath, useLocation, type Route } from './router';
+import { filterPath, Link, labelPath, navigate, projectPath, useLocation, type Route } from './router';
 import { Icon, type IconName } from './ui/Icon';
 import { iconBtn } from './ui/styles';
 
@@ -44,6 +46,8 @@ function Page({ route }: { route: Route }) {
       return <ProjectsPage />;
     case 'labels':
       return <LabelsPage />;
+    case 'filters':
+      return <FiltersPage />;
     case 'settings':
       return <SettingsPage />;
     case 'more':
@@ -52,13 +56,15 @@ function Page({ route }: { route: Route }) {
       return <ProjectPage key={route.id} id={route.id} />;
     case 'label':
       return <LabelPage key={route.id} id={route.id} />;
+    case 'filter':
+      return <FilterPage key={route.id} id={route.id} />;
     default:
       return <NotFound />;
   }
 }
 
 /** Vorbelegung einer neuen Aufgabe aus der aktuellen Ansicht. */
-function prefillFor(route: Route, today: string): NewTaskPrefill {
+function prefillFor(route: Route, today: string, index: TaskIndex): NewTaskPrefill {
   switch (route.name) {
     case 'today':
     case 'upcoming':
@@ -67,6 +73,10 @@ function prefillFor(route: Route, today: string): NewTaskPrefill {
       return { projectId: route.id };
     case 'label':
       return { labelId: route.id };
+    case 'filter': {
+      const filter = index.snapshot.filters.find((f) => f.id === route.id && !f.deleted);
+      return filter ? prefillFromCriteria(filter.criteria, index) : {};
+    }
     default:
       return {};
   }
@@ -77,6 +87,7 @@ export function Shell() {
   const today = useToday();
   const editor = useEditorNav();
   const snapshot = useSnapshot();
+  const index = useTaskIndex();
   const isBoard =
     route.name === 'project' && snapshot.projects.some((p) => p.id === route.id && !p.deleted && p.viewMode === 'board');
 
@@ -114,7 +125,7 @@ export function Shell() {
           type="button"
           className="fixed bottom-20 right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg wide:hidden"
           aria-label="Neue Aufgabe"
-          onClick={() => editor.openNew(prefillFor(route, today))}
+          onClick={() => editor.openNew(prefillFor(route, today, index))}
         >
           <Icon name="plus" size={28} />
         </button>
@@ -180,7 +191,8 @@ function Sidebar({ route }: { route: Route }) {
   const index = useTaskIndex();
   const counts = useCounts();
   const catalog = useCatalogActions();
-  const [dialog, setDialog] = useState<'project' | 'label' | null>(null);
+  const filters = useFilters();
+  const [dialog, setDialog] = useState<'project' | 'label' | 'filter' | null>(null);
 
   return (
     <nav aria-label="Hauptnavigation" className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface wide:flex">
@@ -201,6 +213,20 @@ function Sidebar({ route }: { route: Route }) {
         <NavLink to="/search" active={isActive(route, 'search')} icon="search">
           Suche
         </NavLink>
+
+        <div className="mt-4 flex items-center pl-3">
+          <Link to="/filters" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
+            Filter
+          </Link>
+          <button type="button" className={iconBtn} aria-label="Neuer Filter" onClick={() => setDialog('filter')}>
+            <Icon name="plus" size={18} />
+          </button>
+        </div>
+        {filters.map((f) => (
+          <NavLink key={f.id} to={filterPath(f.id)} active={isActive(route, 'filter', f.id)} dotColor={colorVar(f.color)}>
+            {f.name}
+          </NavLink>
+        ))}
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/projects" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
@@ -252,6 +278,11 @@ function Sidebar({ route }: { route: Route }) {
           onClose={() => setDialog(null)}
         />
       ) : null}
+      <FilterEditorHost
+        editing={dialog === 'filter' ? { mode: 'new' } : null}
+        onClose={() => setDialog(null)}
+        onCreated={(id) => navigate(filterPath(id))}
+      />
       {dialog === 'label' ? (
         <NameColorDialog
           title="Neues Label"
@@ -301,7 +332,7 @@ function BottomNav({ route }: { route: Route }) {
       name: 'more',
       icon: 'more',
       label: 'Mehr',
-      also: ['upcoming', 'search', 'projects', 'labels', 'settings', 'project', 'label'],
+      also: ['upcoming', 'search', 'projects', 'labels', 'filters', 'settings', 'project', 'label', 'filter'],
     },
   ];
   return (
@@ -329,6 +360,7 @@ function BottomNav({ route }: { route: Route }) {
 
 function MorePage() {
   const index = useTaskIndex();
+  const filters = useFilters();
   const row = (to: string, icon: IconName, label: string) => (
     <li>
       <Link to={to} className="flex min-h-12 items-center gap-3 border-b border-line px-1">
@@ -346,6 +378,7 @@ function MorePage() {
         {row('/search', 'search', 'Suche')}
         {row('/projects', 'folder', 'Projekte verwalten')}
         {row('/labels', 'tag', 'Labels verwalten')}
+        {row('/filters', 'filter', 'Filter verwalten')}
         {row('/settings', 'settings', 'Einstellungen')}
       </ul>
       {index.activeProjects.length > 0 ? (
@@ -374,6 +407,23 @@ function MorePage() {
                     <Icon name="tag" size={18} />
                   </span>
                   {l.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {filters.length > 0 ? (
+        <>
+          <h2 className="mb-1 mt-6 text-sm font-semibold text-muted">Filter</h2>
+          <ul aria-label="Filter">
+            {filters.map((f) => (
+              <li key={f.id}>
+                <Link to={filterPath(f.id)} className="flex min-h-12 items-center gap-3 border-b border-line px-1">
+                  <span className="inline-flex" style={{ color: colorVar(f.color) }}>
+                    <Icon name="filter" size={18} />
+                  </span>
+                  {f.name}
                 </Link>
               </li>
             ))}

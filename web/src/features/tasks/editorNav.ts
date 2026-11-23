@@ -4,7 +4,7 @@
  */
 import { useMemo } from 'react';
 import { goBackOr, navigate, useLocation, withParams } from '../../app/router';
-import type { Id, LocalDate } from '../../core';
+import type { Id, LocalDate, Priority } from '../../core';
 
 export interface NewTaskPrefill {
   projectId?: Id | null;
@@ -12,6 +12,8 @@ export interface NewTaskPrefill {
   parentId?: Id | null;
   deadlineDate?: LocalDate | null;
   labelId?: Id | null;
+  /** Aus einem Filter mit genau einer Priorität (AP15). */
+  priority?: Priority | null;
 }
 
 export type EditorTarget = { mode: 'edit'; id: Id } | { mode: 'new'; prefill: NewTaskPrefill } | null;
@@ -28,8 +30,13 @@ export function editorTarget(params: URLSearchParams): EditorTarget {
       parentId: params.get('parent'),
       deadlineDate: params.get('date'),
       labelId: params.get('label'),
+      priority: parsePriority(params.get('priority')),
     },
   };
+}
+
+function parsePriority(text: string | null): Priority | null {
+  return text === '1' || text === '2' || text === '3' || text === '4' ? (Number(text) as Priority) : null;
 }
 
 export function useEditorNav() {
@@ -46,6 +53,7 @@ export function useEditorNav() {
             parent: prefill.parentId,
             date: prefill.deadlineDate,
             label: prefill.labelId,
+            priority: prefill.priority ? String(prefill.priority) : null,
           }),
         ),
       close: () => goBackOr(path),
