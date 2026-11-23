@@ -160,6 +160,22 @@ private fun PlanningSection(state: SettingsUiState, vm: SettingsViewModel) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
+    val startHourInput = rememberTextInput(state.form.startHourText)
+    OutlinedTextField(
+        value = startHourInput.text,
+        onValueChange = { vm.setStartHour(startHourInput.input(it, SettingsViewModel::cleanHour)) },
+        label = { Text(stringResource(R.string.settings_planner_start)) },
+        suffix = { Text(stringResource(R.string.settings_planner_start_suffix)) },
+        singleLine = true,
+        isError = state.startHourError != null,
+        supportingText = {
+            val error = state.startHourError
+            if (error != null) Text(fieldErrorText(error, range = Limits.PLANNER_START_HOUR))
+            else Text(stringResource(R.string.settings_planner_start_hint))
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth(),
+    )
     Text(stringResource(R.string.settings_week_start), style = MaterialTheme.typography.labelLarge)
     Column(Modifier.selectableGroup()) {
         RadioRow(stringResource(R.string.weekday_monday), state.form.weekStart == 1) { vm.setWeekStart(1) }
@@ -175,7 +191,7 @@ private fun PlanningSection(state: SettingsUiState, vm: SettingsViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
             onClick = vm::saveSettings,
-            enabled = state.formDirty && state.capacityError == null && state.blockError == null,
+            enabled = state.formDirty && state.capacityError == null && state.blockError == null && state.startHourError == null,
         ) { Text(stringResource(R.string.action_save)) }
         if (state.saved && !state.formDirty) {
             Text(stringResource(R.string.settings_saved), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)

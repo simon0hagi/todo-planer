@@ -33,6 +33,7 @@ data class SettingsForm(
     val blockText: String,
     val weekStart: Int,
     val reminderTime: LocalTime,
+    val startHourText: String,
 )
 
 /** Eingaben zum Koppeln. Der Schlüssel liegt nur hier im Arbeitsspeicher, nie im gespeicherten Zustand. */
@@ -56,6 +57,7 @@ data class SettingsUiState(
     val form: SettingsForm,
     val capacityError: FieldError?,
     val blockError: FieldError?,
+    val startHourError: FieldError?,
     val formDirty: Boolean,
     val saved: Boolean,
     val themeMode: ThemeMode,
@@ -74,7 +76,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun formFromData(): SettingsForm {
         val values = resolveSettings(container.repository.snapshot.value.settings)
-        return SettingsForm(values.dailyCapacityMin.toString(), values.defaultBlockMin.toString(), values.weekStart, values.defaultReminderTime)
+        return SettingsForm(values.dailyCapacityMin.toString(), values.defaultBlockMin.toString(), values.weekStart, values.defaultReminderTime, values.plannerStartHour.toString())
     }
 
     private val savedForm = MutableStateFlow(formFromData())
@@ -120,10 +122,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     private fun build(local: Local, theme: ThemeMode, demo: Boolean, sync: SyncStatus, pair: PairForm, host: String?): SettingsUiState {
         val capacity = parseIntInput(local.form.capacityText, Limits.DAILY_CAPACITY, optional = false)
         val block = parseIntInput(local.form.blockText, Limits.DEFAULT_BLOCK, optional = false)
+        val startHour = parseIntInput(local.form.startHourText, Limits.PLANNER_START_HOUR, optional = false)
         return SettingsUiState(
             form = local.form,
             capacityError = (capacity as? IntInput.Error)?.error,
             blockError = (block as? IntInput.Error)?.error,
+            startHourError = (startHour as? IntInput.Error)?.error,
             formDirty = local.form != local.saved,
             saved = local.savedFlag,
             themeMode = theme,
@@ -142,6 +146,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setCapacity(text: String) = editForm { it.copy(capacityText = cleanMinutes(text)) }
     fun setBlock(text: String) = editForm { it.copy(blockText = cleanMinutes(text)) }
+    fun setStartHour(text: String) = editForm { it.copy(startHourText = cleanHour(text)) }
     fun setWeekStart(day: Int) = editForm { it.copy(weekStart = if (day == 7) 7 else 1) }
     fun setReminderTime(time: LocalTime) = editForm { it.copy(reminderTime = time) }
 
@@ -154,6 +159,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         val current = form.value
         val capacity = (parseIntInput(current.capacityText, Limits.DAILY_CAPACITY, false) as? IntInput.Ok)?.value ?: return
         val block = (parseIntInput(current.blockText, Limits.DEFAULT_BLOCK, false) as? IntInput.Ok)?.value ?: return
+        val startHour = (parseIntInput(current.startHourText, Limits.PLANNER_START_HOUR, false) as? IntInput.Ok)?.value ?: return
         viewModelScope.launch {
             val now = container.clock.now()
             val existing = container.repository.snapshot.value.settings
@@ -163,6 +169,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 defaultBlockMin = block,
                 weekStart = current.weekStart,
                 defaultReminderTime = current.reminderTime,
+                plannerStartHour = startHour,
             )
             container.repository.write(listOf(record))
             saved.value = true
@@ -235,6 +242,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     companion object {
         /** Bereinigung der Eingaben; das Feld wendet dieselbe Regel an, bevor es den Text zeigt. */
         fun cleanMinutes(text: String): String = text.filter(Char::isDigit).take(4)
+        fun cleanHour(text: String): String = text.filter(Char::isDigit).take(2)
         fun cleanUrl(text: String): String = text.trim().take(2048)
         fun cleanKey(text: String): String = text.trim().take(1024)
     }

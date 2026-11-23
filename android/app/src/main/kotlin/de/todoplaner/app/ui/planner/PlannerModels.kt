@@ -9,6 +9,8 @@ import de.todoplaner.app.domain.planner.minuteOfDay
 import de.todoplaner.app.domain.planner.newBlockDuration
 import de.todoplaner.app.domain.planner.planningCandidates
 import de.todoplaner.app.domain.planner.visibleDays
+import de.todoplaner.core.logic.DayLoad
+import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Task
@@ -71,6 +73,8 @@ data class PlannerUiState(
     val timedDeadlines: List<DeadlineUi>,
     /** Deadlines ohne Uhrzeit je Tag: Markierung im Tageskopf. */
     val dayDeadlines: List<List<DeadlineUi>>,
+    /** Verplante Zeit und Kapazität je angezeigtem Tag (LOGIK.md 10). */
+    val dayLoads: List<DayLoad>,
     val candidates: List<CandidateUi>,
     val query: String,
     val defaultBlockMin: Int,
@@ -162,6 +166,7 @@ fun buildPlannerState(
         blocks = blocks,
         timedDeadlines = timed,
         dayDeadlines = days.indices.map { index -> deadlines.filter { it.dayIndex == index && it.minute == null } },
+        dayLoads = days.map { dayLoad(data, it, zone) },
         candidates = candidates,
         query = query,
         defaultBlockMin = settings.defaultBlockMin,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -75,7 +77,9 @@ import de.todoplaner.app.domain.planner.GridRect
 import de.todoplaner.app.domain.planner.GridTarget
 import de.todoplaner.app.domain.planner.PlannerGeometry
 import de.todoplaner.app.domain.planner.PlannerMode
+import de.todoplaner.app.ui.format.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
+import de.todoplaner.core.logic.DayLoad
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -109,6 +113,7 @@ fun PlannerDayHeader(state: PlannerUiState, onOpenTask: (String) -> Unit, modifi
                 day = day,
                 isToday = day == state.today,
                 deadlines = state.dayDeadlines[index],
+                load = state.dayLoads[index],
                 showTitle = state.mode != PlannerMode.WEEK,
                 onOpenTask = onOpenTask,
                 modifier = Modifier.weight(1f),
@@ -122,6 +127,7 @@ private fun DayHeaderCell(
     day: LocalDate,
     isToday: Boolean,
     deadlines: List<DeadlineUi>,
+    load: DayLoad,
     showTitle: Boolean,
     onOpenTask: (String) -> Unit,
     modifier: Modifier,
@@ -158,6 +164,7 @@ private fun DayHeaderCell(
                 )
             }
         }
+        DayLoadLine(load)
         if (deadlines.isNotEmpty()) {
             var open by remember { mutableStateOf(false) }
             val description = pluralStringResource(R.plurals.cd_planner_day_deadlines, deadlines.size, deadlines.size) +
@@ -200,6 +207,40 @@ private fun DayHeaderCell(
                 }
             }
         }
+    }
+}
+
+/** Summe/Kapazität des Tages; überbucht: Warnfarbe, Symbol und Text (nicht nur Farbe). */
+@Composable
+private fun DayLoadLine(load: DayLoad) {
+    val planned = load.plannedMin
+    val capacity = load.capacityMin
+    val shown = if (capacity > 0) "${formatLoad(planned)} / ${formatLoad(capacity)}" else formatLoad(planned)
+    val description = when {
+        load.over -> stringResource(
+            R.string.cd_planner_day_over, formatDuration(planned), formatDuration(capacity), formatDuration(planned - capacity),
+        )
+        capacity > 0 -> stringResource(R.string.cd_planner_day_load, formatDuration(planned), formatDuration(capacity))
+        else -> stringResource(R.string.cd_planner_day_load_no_capacity, formatDuration(planned))
+    }
+    val color = if (load.over) MaterialTheme.colorScheme.error else AppTheme.colors.muted
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (load.over) {
+            Icon(Icons.Outlined.Warning, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(2.dp))
+        }
+        Text(
+            if (load.over) "$shown +${formatLoad(planned - capacity)}" else shown,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (load.over) FontWeight.SemiBold else FontWeight.Normal,
+            color = color,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.clearAndSetSemantics { },
+        )
     }
 }
 
