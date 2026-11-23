@@ -284,6 +284,11 @@ angelegt, gleiche Struktur auf beiden Seiten. Nachgetragen in LOGIK.md 12: Regel
 Lesen und Vorwärtsverweise bei `parentKey`, mit einem vierten Testfall. Regeln in UI-LEITFADEN
 „Festlegungen nach AP16“.
 
+Vorgaben für AP17 (Kürzel, Befehlspalette, Übersicht, Abschalten nach WCAG 2.1.4) in
+UI-LEITFADEN. AP17 (Tastatur, Sonnet, nur Website; 795 Web-Tests) ist abgenommen und in `main`.
+Auf `main` im Browser geprüft: `g d` und `Strg+K` → „pla“ → Enter. Regeln in UI-LEITFADEN
+„Festlegungen nach AP17“.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.

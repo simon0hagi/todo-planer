@@ -307,3 +307,22 @@ Kürzel ohne `Strg`/`⌘` sind aus. `Strg/⌘+K` bleibt.
 
 **Kürzel-Übersicht:** Dialog „Tastenkürzel“ mit der Tabelle oben und dem Hinweis auf die
 Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Einstellungen.
+
+## Festlegungen nach AP17 (2026-11-24) – ergänzen die Vorgaben oben
+
+- **„Auch bei offenem Menü“:** Kein Kürzel greift, solange der Fokus in einem Element mit der Rolle
+  `menu`, `listbox`, `textbox` oder `combobox` liegt. Bei Kontrollkästchen, Optionsfeldern und
+  Knöpfen greifen Kürzel.
+- **Dialog offen** heißt: Es gibt ein `[role=dialog][aria-modal=true]` oder ein `alertdialog`. Das
+  gilt auch für den Aufgaben-Editor. In der offenen Palette schließt `Strg/⌘+K` sie wieder.
+- **`q`/`n`** nutzen dieselben Vorgaben wie das schwebende „+“ der Shell (`prefillFor`). Im Planer
+  gibt es keine Vorgaben.
+- **`j`/`k`** laufen über alle Zeilen mit `data-task-id` im Hauptbereich (auch Unteraufgaben und
+  Board-Karten) und bleiben an den Enden stehen. Ohne Fokus springt `j` zur ersten, `k` zur letzten
+  Zeile. Verschwindet eine Zeile nach `e`, geht der Fokus an die Nachbarzeile.
+- **`Enter`** wird nicht abgefangen: Der fokussierte Titelknopf öffnet die Aufgabe. Das geht auch
+  bei ausgeschalteten Einzeltasten.
+- **Palette:** Alle Treffer stehen in einer Liste. Rechts zeigt jede Zeile die Art (Aktion,
+  Ansicht, Projekt, Label, Filter) und das Kürzel. Die Pfeile laufen im Kreis.
+- **Neue Dialoge (Projekt, Aus Vorlage, Label, Filter)** öffnet die Shell zentral, damit die
+  Palette sie nutzen kann.
