@@ -118,28 +118,39 @@ export function DayHeader({ state, scrollbar, onOpenTask }: { state: PlannerStat
 function DayLoadLine({ load }: { load: DayLoad | undefined }) {
   if (!load) return null;
   const { plannedMin, capacityMin, over } = load;
-  const visible = capacityMin > 0 ? `${formatLoad(plannedMin)} / ${formatLoad(capacityMin)}` : formatLoad(plannedMin);
+  // Umbruch nur an „ / “ (schmale Wochenspalten), nie mitten in einer Dauer.
+  const visible = (
+    <>
+      <span className="whitespace-nowrap">{formatLoad(plannedMin)}</span>
+      {capacityMin > 0 ? (
+        <>
+          {' / '}
+          <span className="whitespace-nowrap">{formatLoad(capacityMin)}</span>
+        </>
+      ) : null}
+    </>
+  );
   const spoken =
     capacityMin > 0
       ? `${formatLoadSpoken(plannedMin)} von ${formatLoadSpoken(capacityMin)} verplant`
       : `${formatLoadSpoken(plannedMin)} verplant`;
   if (!over) {
     return (
-      <p data-testid="day-load" className="text-xs text-muted">
+      <p data-testid="day-load" className="px-0.5 text-center text-[11px] leading-4 text-muted">
         <span className="sr-only">{spoken}</span>
-        <span aria-hidden="true">{visible}</span>
+        <span aria-hidden="true" className="text-center">{visible}</span>
       </p>
     );
   }
   const overBy = formatLoadSpoken(plannedMin - capacityMin);
   return (
-    <p data-testid="day-load" data-over="true" className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-semibold text-danger">
+    <p data-testid="day-load" data-over="true" className="flex flex-wrap items-center justify-center gap-x-1 px-0.5 text-[11px] font-semibold leading-4 text-danger">
       <span className="sr-only">{`${spoken}, überbucht um ${overBy}`}</span>
-      <span aria-hidden="true" className="inline-flex items-center gap-0.5">
-        <Icon name="alert" size={14} />
+      <span aria-hidden="true" className="text-center">
+        <Icon name="alert" size={14} className="mr-0.5 inline align-text-bottom" />
         {visible}
       </span>
-      <span aria-hidden="true">{`+${formatLoad(plannedMin - capacityMin)}`}</span>
+      <span aria-hidden="true" className="whitespace-nowrap">{`+${formatLoad(plannedMin - capacityMin)}`}</span>
     </p>
   );
 }
