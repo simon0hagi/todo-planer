@@ -288,7 +288,7 @@ Jedes Paket hat einen Web- und einen Android-Teil, die parallel an zwei Subagent
 | AP16 Vorlagen (O15) | Projekt als Vorlage speichern und daraus neu anlegen | sonnet | Rundlauf ergibt gleiche Struktur, auch geräteübergreifend |
 | AP17 Tastatur (O16, nur Web) | Kürzel, Befehlspalette, Kürzel-Übersicht | sonnet | Kürzel greifen nicht in Textfeldern |
 | AP18 Teilen an (O10, nur Android) | Text/Link empfangen, Schnelleingabe vorbefüllt | opus | Link aus dem Emulator-Browser legt eine Aufgabe an |
-| AP19 Erledigt-Ansicht (O17) | Erledigte Aufgaben nach `completedAt` absteigend, gruppiert (Heute/Gestern/Diese Woche/Älter), Filter nach Projekt, Nachladen beim Scrollen; Haken = `reopenTask`. Wiederkehrende Aufgaben: `completion`-Einträge nur als Verlauf, ohne Wiederherstellen | sonnet | wieder geöffnete Aufgabe erscheint in ihrer Liste und auf dem anderen Gerät |
+| AP19 Erledigt-Ansicht (O17) | Erledigte Aufgaben nach `completedAt` absteigend, gruppiert (Heute/Gestern/Diese Woche/Älter), Filter nach Projekt, Nachladen beim Scrollen; Haken = `reopenTask`. Wiederkehrende Aufgaben: `completion`-Einträge nur als Verlauf, ohne Wiederherstellen (nach AP21 nur noch innerhalb der Aufräum-Frist) | sonnet | wieder geöffnete Aufgabe erscheint in ihrer Liste und auf dem anderen Gerät |
 | AP20 Papierkorb (O18) | Gelöschte Aufgaben und Projekte der letzten 30 Tage; „Wiederherstellen“ holt alles zurück, was mit demselben Löschen mitgelöscht wurde (Unteraufgaben, Erinnerungen, Blöcke, Abschnitte). „Endgültig löschen“ leert nur den Inhalt, die Löschmarkierung bleibt für den Abgleich. **Vorher legt der Orchestrator `restoreCascade` in LOGIK.md mit gemeinsamen Testfällen fest.** | opus | Wiederherstellen ergibt in beiden Apps denselben Stand wie vor dem Löschen, auch nach Abgleich |
 
 ### Phase 4 – Inbetriebnahme
@@ -297,6 +297,10 @@ Jedes Paket hat einen Web- und einen Android-Teil, die parallel an zwei Subagent
 - Website veröffentlichen, signierte Release-APK (Schlüsseldatei sicher verwahren)
 - Test auf echten Geräten (Pixel 8, Tab S8, Firefox-Laptop) – Samsung-Akkusparen gezielt prüfen
 - `ANLEITUNG.md` für Einrichtung und Bedienung
+
+| AP | Inhalt | Modell | Fertig, wenn |
+|---|---|---|---|
+| AP21 Aufräumen (2026-11-23) | Endgültiges Entfernen aus der Tabelle nach einer Frist (Vorgabe 6 Monate, in den Einstellungen änderbar): gelöschte Datensätze, erledigte einmalige Aufgaben samt ihren Erinnerungen, Blöcken und Unteraufgaben, `completion`-Einträge. Server räumt per Zeitauslöser auf und meldet im Abgleich eine Grenze `purgedBefore`; Geräte entfernen dieselben Datensätze lokal und laden ältere nie wieder hoch. **Vorher legt der Orchestrator die Regeln in SYNC.md und LOGIK.md mit gemeinsamen Testfällen fest.** Nach AP20. | opus | Tabelle schrumpft; ein Gerät, das länger als die Frist offline war, bringt Entferntes nicht zurück; seine eigenen neuen Änderungen gehen nicht verloren |
 
 ---
 
@@ -326,4 +330,4 @@ Durchsicht auf Sicherheit. Erst danach gilt es als fertig.
 - **Planer in Compose (AP9):** kein fertiger Baustein, Eigenbau – größtes Einzelpaket.
 - **Exakte Alarme auf Android:** Hersteller-Akkusparen (v. a. Samsung) kann Alarme verzögern → auf dem Tab S8 testen.
 - **Sync-Schlüssel im Browser:** liegt im Browser-Speicher des jeweiligen Rechners; nur auf eigenen Geräten koppeln. Schlüssel lässt sich am Server neu erzeugen.
-- **Tabelle wächst:** Gelöschtes bleibt als Markierung liegen → Aufräum-Funktion später.
+- **Tabelle wächst:** Gelöschtes bleibt als Markierung liegen, Erledigtes bleibt stehen. Hartes Limit (10 Mio. Zellen ≈ 1,6 Mio. Zeilen) ist weit weg; spürbar langsamer wird ein Abgleich mit Änderungen erst ab etwa 30.000 Zeilen → AP21 Aufräumen.
