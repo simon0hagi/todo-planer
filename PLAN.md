@@ -79,6 +79,8 @@ Wichtig fürs Modell: **Deadline** (bis wann muss es fertig sein) und **geplante
 | O10 | Android „Teilen an“: Text/Link aus anderen Apps als Aufgabe anlegen | **bestätigt** |
 | O15 | Vorlagen für wiederkehrende Projekte/Checklisten | **bestätigt** |
 | O16 | Tastaturkürzel + Befehlspalette (nur Website) | **bestätigt** |
+| O17 | Ansicht „Erledigt“: zuletzt erledigte Aufgaben, wieder öffnen; Verlauf wiederkehrender Aufgaben | **bestätigt** (2026-11-23) |
+| O18 | Papierkorb: gelöschte Aufgaben und Projekte ansehen und wiederherstellen | **bestätigt** (2026-11-23) |
 | O1 | Natürliche Schnelleingabe | abgelehnt |
 | O3 | Automatisch einplanen | abgelehnt |
 | O7 | Tägliche Zusammenfassung | abgelehnt |
@@ -286,6 +288,8 @@ Jedes Paket hat einen Web- und einen Android-Teil, die parallel an zwei Subagent
 | AP16 Vorlagen (O15) | Projekt als Vorlage speichern und daraus neu anlegen | sonnet | Rundlauf ergibt gleiche Struktur, auch geräteübergreifend |
 | AP17 Tastatur (O16, nur Web) | Kürzel, Befehlspalette, Kürzel-Übersicht | sonnet | Kürzel greifen nicht in Textfeldern |
 | AP18 Teilen an (O10, nur Android) | Text/Link empfangen, Schnelleingabe vorbefüllt | opus | Link aus dem Emulator-Browser legt eine Aufgabe an |
+| AP19 Erledigt-Ansicht (O17) | Erledigte Aufgaben nach `completedAt` absteigend, gruppiert (Heute/Gestern/Diese Woche/Älter), Filter nach Projekt, Nachladen beim Scrollen; Haken = `reopenTask`. Wiederkehrende Aufgaben: `completion`-Einträge nur als Verlauf, ohne Wiederherstellen | sonnet | wieder geöffnete Aufgabe erscheint in ihrer Liste und auf dem anderen Gerät |
+| AP20 Papierkorb (O18) | Gelöschte Aufgaben und Projekte der letzten 30 Tage; „Wiederherstellen“ holt alles zurück, was mit demselben Löschen mitgelöscht wurde (Unteraufgaben, Erinnerungen, Blöcke, Abschnitte). „Endgültig löschen“ leert nur den Inhalt, die Löschmarkierung bleibt für den Abgleich. **Vorher legt der Orchestrator `restoreCascade` in LOGIK.md mit gemeinsamen Testfällen fest.** | opus | Wiederherstellen ergibt in beiden Apps denselben Stand wie vor dem Löschen, auch nach Abgleich |
 
 ### Phase 4 – Inbetriebnahme
 
