@@ -249,7 +249,12 @@ Android-Einstellungen.
 
 Stand 2026-11-23: AP8 (Web-Planer, Opus; 579 Web-Tests, Planer-Logik mit den Kotlin-Testfällen
 gleich) ist abgenommen und in `main`. Bewusste Unterschiede zu Android: breit sind Tag/3 Tage/Woche
-wählbar, die Maus zieht ohne langes Drücken. Offen in Phase 2: AP10, AP11.
+wählbar, die Maus zieht ohne langes Drücken.
+
+Stand 2026-11-23 nachmittags: AP10 (Android-Erinnerungen, Opus; 597 Android-Tests) ist
+abgenommen und in `main`. Im Emulator pünktlich (≤ 3 s) bei weggewischter App, im Doze-Modus und
+nach Neustart; „Erledigt“ aus der Benachrichtigung kommt beim Server an. Regeln in UI-LEITFADEN
+„Festlegungen nach AP10“. Offen in Phase 2: AP11.
 
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele

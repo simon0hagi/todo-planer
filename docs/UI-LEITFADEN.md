@@ -169,3 +169,24 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - **Offen:** Feld für `plannerStartHour` in den Android-Einstellungen fehlt (kommt mit AP12). Auf
   dem Handy verdeckt die Rückgängig-Leiste die unteren Zeilen der Einplan-Liste (später glätten).
 
+## Festlegungen nach AP10 (2026-11-23) – gelten sinngemäß auch für AP11
+
+- **Prüfung beim Auslösen:** Eine fällige Erinnerung wird aus den aktuellen Daten neu berechnet
+  (LOGIK.md 3). Angezeigt wird sie nur, wenn sie noch gilt, höchstens 1 min zu früh und höchstens
+  12 h zu spät (z. B. Gerät war aus). Älteres wird still verworfen.
+- **„Später (1 h)“:** nur lokal auf dem Gerät gespeichert, übersteht einen Neustart. Ein neues
+  „Später“ ersetzt ein älteres derselben Erinnerung (`key`). Es verfällt, wenn die Aufgabe erledigt
+  oder gelöscht ist (bei Wiederholungen: erledigt seit dem „Später“), wenn die Erinnerung gelöscht
+  ist oder ihr Zeitpunkt mehr als 12 h zurückliegt.
+- **„Erledigt“:** wie Abhaken (LOGIK.md 2, also auch Wiederholungen), ohne Rückgängig-Leiste;
+  stößt sofort einen Abgleich an.
+- **Aufräumen:** Benachrichtigungen erledigter oder gelöschter Aufgaben verschwinden nach jeder
+  Datenänderung, auch nach einem Abgleich. Je Erinnerung (`key`) höchstens eine Benachrichtigung.
+- **Erlaubnis:** einmal beim ersten Anlegen einer Erinnerung erfragen, danach nur über „Erlauben“
+  im Editor bzw. in den Einstellungen.
+- **Nur Android:** Alarme mit `setExactAndAllowWhileIdle` (nicht `setAlarmClock`, das den echten
+  Wecker auf dem Sperrbildschirm verdrängt). Berechtigung `USE_EXACT_ALARM` ab Android 13,
+  `SCHEDULE_EXACT_ALARM` nur bis Android 12; ohne sie ungenaue Alarme. Neu geplant wird bei
+  Datenänderung, App-Start, Neustart, Uhrzeit-/Zeitzonenwechsel, App-Update und täglich.
+- **Ungeprüft:** echte Geräte (Samsung-Akkusparen, Tab S8), Android ≤ 12, Uhrzeit-/Zeitzonenwechsel
+  im Gerät → Phase 4.
