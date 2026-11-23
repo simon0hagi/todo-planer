@@ -148,7 +148,7 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 - **Wochenbeginn:** wirkt auf „Nächste Woche“ und den Planer; das Raster der Material-Datumsauswahl
   bleibt bei Montag (bekannte Einschränkung).
 - **Label-Ansicht und Suche:** ohne gewählte Sortierung nach `sortOrder`, dann `id`, quer über
-  Projekte. Beide Apps prüfen das spätestens mit AP15 (Filter) gegeneinander.
+  Projekte. Mit AP15 in beiden Apps angeglichen; Vorgabe ist dort „Eigene Reihenfolge“.
 - **Erinnerungs-Dialog:** Der Hinweis „Benachrichtigungen werden in dieser Version noch nicht
   ausgelöst“ ist mit AP10/AP11 entfallen.
 
@@ -228,4 +228,20 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   bleiben. Projektmenü: Bearbeiten, Wiederherstellen, Löschen; Hinweisbalken mit
   „Wiederherstellen“. Der Abhak-Kreis bleibt als Statusanzeige („Offen, nur lesbar“). Andere
   Ansichten (Heute, Suche, Planer …) bleiben bearbeitbar.
+
+## Festlegungen nach AP15 (2026-11-23) – Filter, gelten für beide Apps
+
+- **Filter-Ansicht** wie die Label-Ansicht: Sortierwahl mit Vorgabe „Eigene Reihenfolge“
+  (`sortOrder`, `id`), Menü Bearbeiten/Löschen; Löschen ohne Rückfrage, mit Rückgängig.
+- **Editor:** Name (1–60 Codepunkte), Farbe, Prioritäten, Projekte inkl. „Eingang“ (archivierte mit
+  „(archiviert)“), Labels mit „irgendeins/alle“ (erst ab zwei Labels), Deadline, Eingeplant;
+  „Keine Auswahl = alle“. Gelöschte Einträge erscheinen als „(gelöscht)“ und lassen sich abwählen.
+  Live-Vorschau „n Aufgaben“.
+- **Neue Aufgabe aus einem Filter:** Projekt nur, wenn genau eines gewählt, vorhanden und nicht
+  archiviert ist (`inbox` → Eingang); Label nur, wenn genau eines vorhanden ist; Priorität nur, wenn
+  genau eine gewählt ist.
+- **Navigation:** Website-Seitenleiste „Filter“, Android unter „Mehr“; Reihenfolge per
+  Nach oben/unten.
+- **Offen:** Die Suche auf Android zeigt erledigte Aufgaben immer mit an (offene zuerst), die
+  Website nur mit „Erledigte einbeziehen“. Später angleichen.
 

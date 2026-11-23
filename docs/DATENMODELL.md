@@ -117,7 +117,7 @@ fehlend = keine Einschränkung; mehrere Felder werden mit UND verknüpft:
 | `labelIds` | Liste von Text | |
 | `labelMode` | Text | `any` (Vorgabe) oder `all` |
 | `deadline` | Text | `none`, `overdue`, `today`, `next7`, `next30`, `any` |
-| `scheduled` | Text | `yes` (hat künftigen Zeitblock) oder `no` |
+| `scheduled` | Text | `yes` (hat künftigen oder laufenden Zeitblock, LOGIK.md 11) oder `no` |
 
 ### `template` (O15)
 `name` (1–120), `content` (Objekt; Aufbau wird mit AP16 festgelegt).

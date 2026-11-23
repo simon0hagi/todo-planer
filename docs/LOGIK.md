@@ -129,6 +129,8 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `inboxView` | Daten → ids |
 | `projectView` | Daten, Projekt-id → `ProjectView` |
 | `deleteCascade` | Daten, id → geänderte Datensätze |
+| `dayLoad` | Daten, Datum, Zone → `DayLoad` (Abschnitt 10) |
+| `filterView` | Daten, Kriterien, heute, jetzt → ids (Abschnitt 11) |
 | `sortOrderBetween`, `needsRenumber`, `renumber` | siehe Abschnitt 6 |
 | `resolveSettings` | Einstellungs-Datensatz oder keiner → `SettingsValues` |
 | `localDate` | Zeitpunkt, Zone → Datum |
@@ -237,7 +239,8 @@ Gelten für beide Umsetzungen; die gemeinsamen Testfälle bilden sie ab.
 
 Kandidaten sind alle **sichtbaren** Aufgaben, auch Unteraufgaben und Aufgaben in archivierten
 Projekten. Jedes vorhandene Feld von `criteria` schränkt ein, alle mit UND (DATENMODELL `filter`).
-Ein fehlendes Feld und eine leere Liste schränken nicht ein.
+Ein fehlendes Feld und eine leere Liste schränken nicht ein. Die Oberflächen speichern nicht gesetzte
+Kriterien und leere Listen nicht, und `labelMode` nur zusammen mit `labelIds`.
 
 | Feld | Aufgabe passt, wenn … |
 |---|---|
