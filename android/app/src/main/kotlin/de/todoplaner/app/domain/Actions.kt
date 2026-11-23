@@ -37,6 +37,21 @@ class TaskActions(
         }
     }
 
+    /**
+     * „Erledigt“ aus der Benachrichtigung (S4): wie Abhaken (Wiederholungen nach LOGIK.md 2), aber
+     * ohne Rückgängig-Leiste, weil keine Oberfläche offen sein muss. Schon erledigte oder gelöschte
+     * Aufgabe → nichts. Liefert, ob etwas geschrieben wurde.
+     */
+    suspend fun completeFromNotification(id: String): Boolean {
+        val data = repository.snapshot.value
+        val task = task(id) ?: return false
+        val subtasks = data.tasks.filter { it.parentId == id }
+        val changes = completeTask(task, subtasks, clock.now(), clock.zone(), newId)
+        if (changes.isEmpty()) return false
+        repository.write(changes)
+        return true
+    }
+
     /** Neue Deadline; ohne Datum fallen Uhrzeit und Wiederholung weg (nur zusammen gültig). */
     suspend fun setDeadline(id: String, date: LocalDate?, time: LocalTime?) {
         val task = task(id) ?: return

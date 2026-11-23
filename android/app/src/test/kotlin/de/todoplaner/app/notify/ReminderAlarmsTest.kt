@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // Robolectric: ScheduledAlarm.operation hat keinen Getter.
+
 package de.todoplaner.app.notify
 
 import android.app.AlarmManager

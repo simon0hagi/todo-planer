@@ -12,9 +12,13 @@
   - Tests: `app/src/test/.../notify/` (36 Tests, Robolectric mit ShadowAlarmManager).
   - `app/build.gradle.kts`: `testImplementation(libs.robolectric)` (schon im Katalog), `isIncludeAndroidResources`.
 
+- Schritt 2: `ReminderNotifier` (Kanal „Erinnerungen“, hohe Wichtigkeit, Aktionen Erledigt/Später,
+  Antippen öffnet Editor), `ReminderCoordinator` (in `TodoApp.onCreate`, beobachtet Snapshot entprellt
+  500 ms, wartet auf LoadState.READY), Empfänger in `ReminderAlarmReceiver.kt` (Alarm, Aktionen,
+  System-Ereignisse), Manifest, `TaskActions.completeFromNotification`, Öffnen in `MainActivity`/`AppRoot`,
+  Hinweis `reminder_not_yet_active` entfernt. Tests: 47 in `notify/` (alle Module: 597 grün).
+
 ## Offen
-- Schritt 2: Empfänger (Alarm, Aktionen, System-Ereignisse), Benachrichtigung, Kanal, Koordinator in
-  `TodoApp`, Manifest, `TaskActions.completeFromNotification`, Öffnen der Aufgabe in `MainActivity`.
 - Schritt 3: Berechtigungen (POST_NOTIFICATIONS beim ersten Anlegen einer Erinnerung, Hinweise in
   Einstellungen/Editor), `reminder_not_yet_active` entfernen.
 - Schritt 4: Emulator + Abgleich.

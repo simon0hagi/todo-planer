@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="window_background">#FAFAF9</color>
+    <!-- Akzent (Petrol) für das Symbol der Benachrichtigung -->
+    <color name="notification_accent">#0F766E</color>
 </resources>
