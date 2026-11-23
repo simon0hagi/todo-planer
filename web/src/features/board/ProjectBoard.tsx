@@ -76,7 +76,7 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
         ref={boardRef}
         role="region"
         aria-label={`Board ${project.name}`}
-        className="-mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-6 sm:snap-none wide:-mx-8 wide:px-8"
+        className="relative -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-6 sm:snap-none wide:-mx-8 wide:px-8"
         style={{ scrollPaddingInline: '1rem' }}
       >
         {columns.map((column) => (
