@@ -84,9 +84,10 @@ export function ProjectPage({ id }: { id: Id }) {
     return sortTasks(tasks, sort);
   };
 
+  const readOnly = project.archived;
   const projectMenu: MenuItem[] = [
     { label: 'Projekt bearbeiten', onSelect: () => setDialog({ kind: 'editProject' }) },
-    { label: 'Abschnitt hinzufügen', icon: 'plus', onSelect: () => setDialog({ kind: 'newSection' }) },
+    ...(readOnly ? [] : [{ label: 'Abschnitt hinzufügen', icon: 'plus' as const, onSelect: () => setDialog({ kind: 'newSection' }) }]),
     project.archived
       ? { label: 'Wiederherstellen', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: false }) }
       : { label: 'Archivieren', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: true }) },
@@ -117,7 +118,7 @@ export function ProjectPage({ id }: { id: Id }) {
         <Menu label={`Aktionen für Projekt ${project.name}`} items={projectMenu} />
         <ViewModeToggle value={project.viewMode} onChange={(viewMode) => void catalog.updateProject(project, { viewMode })} />
         {project.viewMode === 'board' ? null : <SortSelect value={sort} onChange={setSort} />}
-        <AddTaskButton onClick={() => editor.openNew({ projectId: id })} />
+        {readOnly ? null : <AddTaskButton onClick={() => editor.openNew({ projectId: id })} />}
       </PageHeader>
 
       {project.archived ? (
@@ -149,13 +150,14 @@ export function ProjectPage({ id }: { id: Id }) {
         reorderable={sort === 'manual'}
         showProject={false}
         subtaskIds={subtaskIds}
+        readOnly={readOnly}
       />
 
       {sections.map((section, i) => {
         const tasks = tasksOf(section.id);
         const isCollapsed = collapsed.has(section.id);
         const headingId = `section-${section.id}`;
-        const menu: MenuItem[] = [
+        const menu: MenuItem[] = readOnly ? [] : [
           { label: 'Aufgabe hinzufügen', icon: 'plus', onSelect: () => editor.openNew({ projectId: id, sectionId: section.id }) },
           { label: 'Umbenennen', onSelect: () => setDialog({ kind: 'renameSection', section }) },
           { label: 'Nach oben', icon: 'arrowUp', disabled: i === 0, onSelect: () => void catalog.moveSection(sections, section.id, -1) },
@@ -185,7 +187,7 @@ export function ProjectPage({ id }: { id: Id }) {
                   <span className="sr-only"> Aufgaben</span>
                 </span>
               </button>
-              <Menu label={`Aktionen für Abschnitt ${section.name}`} items={menu} />
+              {readOnly ? null : <Menu label={`Aktionen für Abschnitt ${section.name}`} items={menu} />}
             </div>
             {isCollapsed ? null : (
               <>
@@ -196,27 +198,32 @@ export function ProjectPage({ id }: { id: Id }) {
                   showProject={false}
                   subtaskIds={subtaskIds}
                   emptyText="Keine Aufgaben in diesem Abschnitt."
+                  readOnly={readOnly}
                 />
-                <button
-                  type="button"
-                  className={`${btnGhost} text-muted`}
-                  onClick={() => editor.openNew({ projectId: id, sectionId: section.id })}
-                >
-                  <Icon name="plus" size={18} />
-                  Aufgabe hinzufügen
-                </button>
+                {readOnly ? null : (
+                  <button
+                    type="button"
+                    className={`${btnGhost} text-muted`}
+                    onClick={() => editor.openNew({ projectId: id, sectionId: section.id })}
+                  >
+                    <Icon name="plus" size={18} />
+                    Aufgabe hinzufügen
+                  </button>
+                )}
               </>
             )}
           </section>
         );
       })}
 
-      <div className="mt-6">
-        <button type="button" className={`${btnGhost} text-muted`} onClick={() => setDialog({ kind: 'newSection' })}>
-          <Icon name="plus" size={18} />
-          Abschnitt hinzufügen
-        </button>
-      </div>
+      {readOnly ? null : (
+        <div className="mt-6">
+          <button type="button" className={`${btnGhost} text-muted`} onClick={() => setDialog({ kind: 'newSection' })}>
+            <Icon name="plus" size={18} />
+            Abschnitt hinzufügen
+          </button>
+        </div>
+      )}
         </>
       )}
 

@@ -19,9 +19,11 @@ export interface TaskListProps {
   /** Unteraufgaben-ids je Aufgabe (z. B. aus `projectView`); fehlt → keine Unteraufgaben zeigen. */
   subtaskIds?: ReadonlyMap<Id, readonly Id[]>;
   emptyText?: string | null;
+  /** Nur lesbar (archiviertes Projekt): kein Abhaken, Ziehen oder ändernde Menüeinträge; Öffnen bleibt. */
+  readOnly?: boolean;
 }
 
-export function TaskList({ tasks, label, reorderable = false, showProject = true, subtaskIds, emptyText }: TaskListProps) {
+export function TaskList({ tasks, label, reorderable = false, showProject = true, subtaskIds, emptyText, readOnly = false }: TaskListProps) {
   const index = useTaskIndex();
   if (tasks.length === 0) {
     return emptyText ? <p className="py-6 text-center text-sm text-muted">{emptyText}</p> : null;
@@ -31,7 +33,8 @@ export function TaskList({ tasks, label, reorderable = false, showProject = true
       tasks={tasks}
       index={index}
       label={label}
-      reorderable={reorderable}
+      reorderable={reorderable && !readOnly}
+      readOnly={readOnly}
       showProject={showProject}
       subtaskIds={subtaskIds}
       depth={0}
@@ -44,12 +47,13 @@ interface InnerProps {
   index: TaskIndex;
   label: string;
   reorderable: boolean;
+  readOnly: boolean;
   showProject: boolean;
   subtaskIds: ReadonlyMap<Id, readonly Id[]> | undefined;
   depth: 0 | 1;
 }
 
-function TaskListInner({ tasks, index, label, reorderable, showProject, subtaskIds, depth }: InnerProps) {
+function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject, subtaskIds, depth }: InnerProps) {
   const actions = useTaskActions();
   const editor = useEditorNav();
   const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
@@ -83,7 +87,7 @@ function TaskListInner({ tasks, index, label, reorderable, showProject, subtaskI
             },
           );
         }
-        if (task.parentId === null && task.completedAt === null) {
+        if (!readOnly && task.parentId === null && task.completedAt === null) {
           menu.push({
             label: 'Unteraufgabe hinzufügen',
             icon: 'plus',
@@ -91,7 +95,7 @@ function TaskListInner({ tasks, index, label, reorderable, showProject, subtaskI
               editor.openNew({ parentId: task.id, projectId: task.projectId, sectionId: task.sectionId }),
           });
         }
-        menu.push({ label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) });
+        if (!readOnly) menu.push({ label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) });
 
         return (
           <li key={task.id} data-reorder-id={task.id} style={itemStyle(task.id)} className="border-b border-line bg-bg last:border-b-0">
@@ -99,6 +103,7 @@ function TaskListInner({ tasks, index, label, reorderable, showProject, subtaskI
               task={task}
               index={index}
               showProject={showProject}
+              readOnly={readOnly}
               onToggleDone={(t) => void (t.completedAt === null ? actions.complete(t) : actions.reopen(t))}
               onOpen={(t) => editor.openTask(t.id)}
               menuItems={menu}
@@ -111,6 +116,7 @@ function TaskListInner({ tasks, index, label, reorderable, showProject, subtaskI
                 index={index}
                 label={`Unteraufgaben von ${task.title}`}
                 reorderable={reorderable}
+                readOnly={readOnly}
                 showProject={false}
                 subtaskIds={undefined}
                 depth={1}

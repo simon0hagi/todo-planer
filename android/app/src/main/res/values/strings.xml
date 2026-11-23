@@ -83,6 +83,8 @@
     <!-- Vorlesetexte -->
     <string name="cd_complete_task">Erledigen: %1$s</string>
     <string name="cd_reopen_task">Wieder öffnen: %1$s</string>
+    <string name="cd_open_read_only">Offen, nur lesbar: %1$s</string>
+    <string name="cd_done_read_only">Erledigt, nur lesbar: %1$s</string>
     <string name="cd_task_menu">Aktionen für %1$s</string>
     <string name="cd_menu_for">Aktionen für %1$s</string>
     <string name="cd_section_menu">Aktionen für Abschnitt %1$s</string>
@@ -233,6 +235,7 @@
     <string name="project_new">Projekt hinzufügen</string>
     <string name="project_edit">Projekt bearbeiten</string>
     <string name="project_archived_tag">archiviert</string>
+    <string name="project_archived_banner">Dieses Projekt ist archiviert und nur lesbar.</string>
     <string name="project_delete_title">Projekt löschen?</string>
     <string name="project_delete_text">„%1$s“ wird mit allen Abschnitten und Aufgaben gelöscht. Du kannst das direkt danach rückgängig machen.</string>
     <string name="section_new">Abschnitt hinzufügen</string>

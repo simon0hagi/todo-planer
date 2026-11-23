@@ -117,7 +117,10 @@ data class ListUiState(
     val query: String = "",
     /** Wochenbeginn aus den Einstellungen (für „Nächste Woche“). */
     val weekStart: Int = 1,
-)
+) {
+    /** Archiviertes Projekt: nur lesbar (kein Abhaken, Umsortieren, Anlegen, Ändern). */
+    val readOnly: Boolean get() = project?.archived == true
+}
 
 /** Baut den Zustand einer Liste aus dem Datenbestand (rein, für Tests). */
 fun buildListState(
@@ -132,7 +135,7 @@ fun buildListState(
 ): ListUiState {
     val ctx = RowContext(data, today, zone, now)
     val effectiveSort = if (spec.supportsSorting) sortMode else SortMode.MANUAL
-    val manual = spec.supportsManualOrder && effectiveSort == SortMode.MANUAL
+    var manual = spec.supportsManualOrder && effectiveSort == SortMode.MANUAL
     val items = ArrayList<ListItem>()
     var taskCount = 0
     var project: ProjectInfo? = null
@@ -208,6 +211,8 @@ fun buildListState(
                 missing = true
             } else {
                 project = ProjectInfo(p.id, p.name, p.color, p.archived, p.viewMode)
+                // Archiviert = nur lesbar: keine Umsortier-Gruppen, keine Abschnitt-Verschiebungen, kein „Abschnitt hinzufügen“.
+                if (p.archived) manual = false
                 val view = projectView(data, p.id)
                 val sectionsById = data.sections.associateBy { it.id }
                 val realSections = view.sections.filter { it.sectionId != null }
@@ -221,7 +226,7 @@ fun buildListState(
                         items += ListItem.Header(
                             key = "h-$sectionId", kind = HeaderKind.SECTION, sectionId = sectionId,
                             name = sectionsById[sectionId]?.name, count = top.size, collapsed = isCollapsed,
-                            canMoveUp = index > 0, canMoveDown = index < realSections.lastIndex,
+                            canMoveUp = !p.archived && index > 0, canMoveDown = !p.archived && index < realSections.lastIndex,
                         )
                         if (isCollapsed) {
                             taskCount += top.size
@@ -230,7 +235,7 @@ fun buildListState(
                     }
                     addTree(top, groupKey = "s:${sectionId ?: "-"}", showProject = false)
                 }
-                items += ListItem.AddSection
+                if (!p.archived) items += ListItem.AddSection
             }
         }
 

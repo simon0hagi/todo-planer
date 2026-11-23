@@ -215,4 +215,33 @@ class ListViewModelTest {
         labelVm.deleteLabel()
         assertTrue(labelVm.state.value.missing)
     }
+
+    @Test
+    fun `archived project is read only and restoring brings everything back`() {
+        write(
+            project("p", archived = true), section("s1", "p", 1024.0), section("s2", "p", 2048.0),
+            task("free", projectId = "p", sortOrder = 1.0), task("free2", projectId = "p", sortOrder = 2.0),
+            task("in1", projectId = "p", sectionId = "s1"),
+            task("sub", projectId = "p", sectionId = "s1", parentId = "in1"),
+            task("in2", projectId = "p", sectionId = "s2"),
+        )
+        val vm = ListViewModel(ListSpec.Project("p"), c)
+        assertTrue(vm.state.value.readOnly)
+        // Alles bleibt sichtbar, aber nichts ist umsortierbar und es gibt kein „Abschnitt hinzufügen“.
+        assertEquals(listOf("free", "free2", "h-s1", "in1", "sub", "h-s2", "in2"), vm.state.value.items.map { if (it is ListItem.Row) it.task.id else it.key })
+        assertTrue(vm.rows().all { it.groupKey == null && !it.canMoveUp && !it.canMoveDown })
+        assertTrue(vm.headers().all { !it.canMoveUp && !it.canMoveDown })
+        assertTrue(vm.state.value.items.none { it is ListItem.AddSection })
+        // Ein-/Ausklappen bleibt erlaubt.
+        vm.toggleCollapsed("s:s1")
+        assertTrue(vm.headers().first().collapsed)
+        vm.toggleCollapsed("s:s1")
+
+        vm.setArchived(false)
+        assertFalse(vm.state.value.readOnly)
+        assertTrue(vm.state.value.items.any { it is ListItem.AddSection })
+        assertEquals(listOf(false, true), vm.rows().filter { it.id.startsWith("free") }.map { it.canMoveUp })
+        assertEquals("s:-", vm.rows().first().groupKey)
+        assertEquals(listOf(false to true, true to false), vm.headers().map { it.canMoveUp to it.canMoveDown })
+    }
 }
