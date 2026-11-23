@@ -37,8 +37,13 @@ export function FloatingMenu({
     if (top + h > vh - MARGIN && a.top - 4 - h >= MARGIN) top = a.top - 4 - h;
     const left = Math.max(MARGIN, Math.min(a.left, vw - w - MARGIN));
     setPos({ left, top: Math.max(MARGIN, Math.min(top, vh - h - MARGIN)) });
-    list.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
   }, [anchor]);
+
+  // Erst fokussieren, wenn das Menü sichtbar ist (unsichtbare Elemente nehmen keinen Fokus an).
+  const placed = pos !== null;
+  useLayoutEffect(() => {
+    if (placed) listRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
+  }, [placed]);
 
   useLayoutEffect(() => {
     const onDown = (e: PointerEvent) => {

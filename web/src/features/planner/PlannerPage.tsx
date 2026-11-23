@@ -37,7 +37,7 @@ function getWide(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches;
 }
 
-export function useWide(): boolean {
+function useWide(): boolean {
   return useSyncExternalStore(subscribeWide, getWide, () => false);
 }
 

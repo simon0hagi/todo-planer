@@ -20,6 +20,8 @@ const MOUSE_SLOP = 4;
 const TOUCH_SLOP = 8;
 const LONG_PRESS_MS = 350;
 const EDGE_MAX = 56;
+/** Erst wenn der Zeiger so weit im Raster war, scrollt es am Rand mit (wie EDGE_ARM_PX in PlannerDrag.kt). */
+const EDGE_ARM = 48;
 
 export interface PlannerDrag {
   onRowPointerDown?: ((e: ReactPointerEvent<HTMLElement>, candidate: CandidateUi) => void) | undefined;
@@ -106,9 +108,14 @@ export function usePlannerDrag({
     const p = press.current;
     if (!p || !p.active) return;
     const over = overGrid(p.client);
-    if (over) p.enteredGrid = true;
+    if (!p.enteredGrid) {
+      const r = scrollRef.current?.getBoundingClientRect();
+      if (r && p.client.x >= r.left + EDGE_ARM && p.client.x < r.right - EDGE_ARM && p.client.y >= r.top + EDGE_ARM && p.client.y < r.bottom - EDGE_ARM) {
+        p.enteredGrid = true;
+      }
+    }
     setView({ source: p.source, start: p.startContent, now: toContent(p.client), client: p.client, overGrid: over });
-  }, [overGrid, toContent]);
+  }, [overGrid, toContent, scrollRef]);
 
   const finish = useCallback(
     (drop: boolean) => {
