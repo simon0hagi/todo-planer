@@ -15,6 +15,8 @@ export interface TaskRowProps {
   task: Task;
   index: TaskIndex;
   showProject?: boolean;
+  /** Nur lesbar: Erledigt-Kreis wird zur reinen Statusanzeige, kein „Einplanen …“. */
+  readOnly?: boolean;
   onToggleDone: (task: Task) => void;
   onOpen: (task: Task) => void;
   menuItems: MenuItem[];
@@ -22,7 +24,7 @@ export interface TaskRowProps {
   collapse?: { collapsed: boolean; toggle: () => void } | null;
 }
 
-export function TaskRow({ task, index, showProject = true, onToggleDone, onOpen, menuItems, handle, collapse }: TaskRowProps) {
+export function TaskRow({ task, index, showProject = true, readOnly = false, onToggleDone, onOpen, menuItems, handle, collapse }: TaskRowProps) {
   const today = useToday();
   const clock = useClock();
   const done = task.completedAt !== null;
@@ -39,7 +41,7 @@ export function TaskRow({ task, index, showProject = true, onToggleDone, onOpen,
   // „Einplanen …“ (Planer, ohne Ziehen) für offene Aufgaben, vor den Lösch-Einträgen.
   const [scheduling, setScheduling] = useState(false);
   const items: MenuItem[] = [...menuItems];
-  if (!done) {
+  if (!done && !readOnly) {
     const at = items.findIndex((i) => i.danger);
     items.splice(at < 0 ? items.length : at, 0, { label: 'Einplanen …', icon: 'clock', onSelect: () => setScheduling(true) });
   }
@@ -67,23 +69,38 @@ export function TaskRow({ task, index, showProject = true, onToggleDone, onOpen,
           <Icon name={collapse.collapsed ? 'chevronRight' : 'chevronDown'} size={18} />
         </button>
       ) : null}
-      <button
-        type="button"
-        className="group/check mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-full"
-        aria-label={done ? `Wieder öffnen: ${task.title}` : `Erledigen: ${task.title}`}
-        onClick={() => onToggleDone(task)}
-      >
+      {readOnly ? (
         <span
-          className="inline-flex size-5 items-center justify-center rounded-full border-2"
-          style={{
-            borderColor: prioColor,
-            backgroundColor: done ? prioColor : `color-mix(in srgb, ${prioColor} 14%, transparent)`,
-            color: done ? 'var(--surface)' : prioColor,
-          }}
+          role="img"
+          aria-label={done ? 'Erledigt, nur lesbar' : 'Offen, nur lesbar'}
+          className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center"
         >
-          <Icon name="check" size={12} className={done ? '' : 'opacity-0 group-hover/check:opacity-100'} />
+          <span
+            className="inline-flex size-5 items-center justify-center rounded-full border-2"
+            style={{ borderColor: prioColor, backgroundColor: done ? prioColor : 'transparent', color: 'var(--surface)' }}
+          >
+            {done ? <Icon name="check" size={12} /> : null}
+          </span>
         </span>
-      </button>
+      ) : (
+        <button
+          type="button"
+          className="group/check mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-full"
+          aria-label={done ? `Wieder öffnen: ${task.title}` : `Erledigen: ${task.title}`}
+          onClick={() => onToggleDone(task)}
+        >
+          <span
+            className="inline-flex size-5 items-center justify-center rounded-full border-2"
+            style={{
+              borderColor: prioColor,
+              backgroundColor: done ? prioColor : `color-mix(in srgb, ${prioColor} 14%, transparent)`,
+              color: done ? 'var(--surface)' : prioColor,
+            }}
+          >
+            <Icon name="check" size={12} className={done ? '' : 'opacity-0 group-hover/check:opacity-100'} />
+          </span>
+        </button>
+      )}
       <div className="min-w-0 flex-1 py-2">
         <button type="button" className="block w-full text-left" onClick={() => onOpen(task)}>
           <span className={`block break-words text-base ${done ? 'line-through' : ''}`}>{task.title}</span>

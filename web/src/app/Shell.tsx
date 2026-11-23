@@ -80,6 +80,9 @@ export function Shell() {
   const isBoard =
     route.name === 'project' && snapshot.projects.some((p) => p.id === route.id && !p.deleted && p.viewMode === 'board');
 
+  const isArchivedProject =
+    route.name === 'project' && snapshot.projects.some((p) => p.id === route.id && !p.deleted && p.archived);
+
   return (
     <div className="flex min-h-dvh">
       <a
@@ -106,7 +109,7 @@ export function Shell() {
           </div>
         </main>
       )}
-      {route.name === 'planner' ? null : (
+      {route.name === 'planner' || isArchivedProject ? null : (
         <button
           type="button"
           className="fixed bottom-20 right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg wide:hidden"
