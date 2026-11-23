@@ -8,6 +8,8 @@ import { resolveSettings, SETTINGS_ID, type Settings, type SettingsValues } from
 import { nowInstant, useClock, useDataEnvironment, useSnapshot, useSyncControl, useSyncStatus, useToday } from '../../app/data/context';
 import { useThemeMode, type ThemeMode } from '../../app/themeMode';
 import { useWriter } from '../../app/undo';
+import { useSingleKeyShortcuts } from '../../app/shortcuts/prefs';
+import { useCommands } from '../../app/shortcuts/ShortcutsProvider';
 import { Icon } from '../../app/ui/Icon';
 import { btnDanger, btnPrimary, btnSecondary, card, errorText, hint, input, label as labelClass } from '../../app/ui/styles';
 import { NotificationSettingsCard } from '../notify/PermissionUi';
@@ -36,6 +38,7 @@ export function SettingsPage() {
       <PageHeader title="Einstellungen" />
       <div className="max-w-2xl">
         <AppearanceCard />
+        <KeyboardCard />
         <PlanningCard />
         <NotificationSettingsCard />
         <PairingCard />
@@ -69,6 +72,34 @@ function AppearanceCard() {
           ))}
         </div>
       </fieldset>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function KeyboardCard() {
+  const [enabled, setEnabled] = useSingleKeyShortcuts();
+  const commands = useCommands();
+  const hintId = useId();
+  return (
+    <Card title="Tastatur" id="settings-keyboard">
+      <label className="inline-flex min-h-10 items-center gap-2">
+        <input
+          type="checkbox"
+          className="size-4"
+          checked={enabled}
+          aria-describedby={hintId}
+          onChange={(e) => setEnabled(e.target.checked)}
+        />
+        Einzeltasten-Kürzel
+      </label>
+      <p id={hintId} className={`${hint} mt-1`}>
+        Kürzel wie q, j, k, e oder g dann h. Nur auf diesem Gerät. Strg+K (⌘K) für die Befehlspalette bleibt immer an.
+      </p>
+      <button type="button" className="mt-3 min-h-10 text-sm text-accent underline" onClick={commands.openHelp}>
+        Tastenkürzel anzeigen
+      </button>
     </Card>
   );
 }

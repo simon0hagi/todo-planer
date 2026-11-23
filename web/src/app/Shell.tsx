@@ -2,23 +2,18 @@
  * Rahmen nach UI-LEITFADEN „Aufbau“: ab 900 px Seitenleiste links, darunter untere Leiste
  * (Heute · Eingang · Planer · Mehr) und schwebende „+“-Schaltfläche.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { inboxView, todayView } from '../core';
-import { NameColorDialog } from '../features/projects/dialogs';
 import { ProjectPage } from '../features/projects/ProjectPage';
 import { LabelsPage, ProjectsPage } from '../features/projects/ManagePages';
-import { useCatalogActions } from '../features/projects/useCatalogActions';
 import { SettingsPage } from '../features/settings/SettingsPage';
-import { NewFromTemplateDialog } from '../features/templates/TemplateDialogs';
-import { sortedTemplates } from '../features/templates/templates';
 import { SYNC_STATUS_ERROR_TEXT } from '../features/settings/pairing';
 import { TaskEditorHost } from '../features/tasks/editor/TaskEditor';
 import { PageHeader } from '../features/shared/PageHeader';
-import { useEditorNav, type NewTaskPrefill } from '../features/tasks/editorNav';
-import { colorVar, useTaskIndex, type TaskIndex } from '../features/tasks/taskIndex';
+import { useEditorNav } from '../features/tasks/editorNav';
+import { colorVar, useTaskIndex } from '../features/tasks/taskIndex';
 import { PlannerPage } from '../features/planner/PlannerPage';
-import { prefillFromCriteria } from '../features/filters/criteria';
-import { FilterEditorHost, FilterPage, FiltersPage, useFilters } from '../features/filters/FilterPages';
+import { FilterPage, FiltersPage, useFilters } from '../features/filters/FilterPages';
 import {
   InboxPage,
   LabelPage,
@@ -28,7 +23,8 @@ import {
   UpcomingPage,
 } from '../features/views/ListPages';
 import { useClock, useSnapshot, useSyncStatus, useToday } from './data/context';
-import { filterPath, Link, labelPath, navigate, projectPath, useLocation, type Route } from './router';
+import { filterPath, Link, labelPath, projectPath, useLocation, type Route } from './router';
+import { prefillFor, ShortcutsProvider, useCommands } from './shortcuts/ShortcutsProvider';
 import { Icon, type IconName } from './ui/Icon';
 import { iconBtn } from './ui/styles';
 
@@ -65,25 +61,6 @@ function Page({ route }: { route: Route }) {
   }
 }
 
-/** Vorbelegung einer neuen Aufgabe aus der aktuellen Ansicht. */
-function prefillFor(route: Route, today: string, index: TaskIndex): NewTaskPrefill {
-  switch (route.name) {
-    case 'today':
-    case 'upcoming':
-      return { deadlineDate: today };
-    case 'project':
-      return { projectId: route.id };
-    case 'label':
-      return { labelId: route.id };
-    case 'filter': {
-      const filter = index.snapshot.filters.find((f) => f.id === route.id && !f.deleted);
-      return filter ? prefillFromCriteria(filter.criteria, index) : {};
-    }
-    default:
-      return {};
-  }
-}
-
 export function Shell() {
   const { route } = useLocation();
   const today = useToday();
@@ -97,44 +74,46 @@ export function Shell() {
     route.name === 'project' && snapshot.projects.some((p) => p.id === route.id && !p.deleted && p.archived);
 
   return (
-    <div className="flex min-h-dvh">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
-        onClick={(e) => {
-          e.preventDefault();
-          document.getElementById('main')?.focus();
-        }}
-      >
-        Zum Inhalt springen
-      </a>
-      <Sidebar route={route} />
-      {route.name === 'planner' ? (
-        // Planer: volle Breite und Höhe, das Raster scrollt selbst (unten Platz für die Leiste).
-        <main id="main" tabIndex={-1} className="flex h-dvh min-w-0 flex-1 flex-col pb-[57px] outline-none wide:pb-0">
-          <Page route={route} />
-        </main>
-      ) : (
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 outline-none wide:px-8 wide:pb-10 wide:pt-6">
-          {/* Board (O5): volle Breite, die Spalten scrollen waagerecht. */}
-          <div className={isBoard ? '' : 'mx-auto max-w-3xl'}>
-            <Page route={route} />
-          </div>
-        </main>
-      )}
-      {route.name === 'planner' || isArchivedProject ? null : (
-        <button
-          type="button"
-          className="fixed bottom-20 right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg wide:hidden"
-          aria-label="Neue Aufgabe"
-          onClick={() => editor.openNew(prefillFor(route, today, index))}
+    <ShortcutsProvider>
+      <div className="flex min-h-dvh">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('main')?.focus();
+          }}
         >
-          <Icon name="plus" size={28} />
-        </button>
-      )}
-      <BottomNav route={route} />
-      <TaskEditorHost />
-    </div>
+          Zum Inhalt springen
+        </a>
+        <Sidebar route={route} />
+        {route.name === 'planner' ? (
+          // Planer: volle Breite und Höhe, das Raster scrollt selbst (unten Platz für die Leiste).
+          <main id="main" tabIndex={-1} className="flex h-dvh min-w-0 flex-1 flex-col pb-[57px] outline-none wide:pb-0">
+            <Page route={route} />
+          </main>
+        ) : (
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 outline-none wide:px-8 wide:pb-10 wide:pt-6">
+            {/* Board (O5): volle Breite, die Spalten scrollen waagerecht. */}
+            <div className={isBoard ? '' : 'mx-auto max-w-3xl'}>
+              <Page route={route} />
+            </div>
+          </main>
+        )}
+        {route.name === 'planner' || isArchivedProject ? null : (
+          <button
+            type="button"
+            className="fixed bottom-20 right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg wide:hidden"
+            aria-label="Neue Aufgabe"
+            onClick={() => editor.openNew(prefillFor(route, today, index))}
+          >
+            <Icon name="plus" size={28} />
+          </button>
+        )}
+        <BottomNav route={route} />
+        <TaskEditorHost />
+      </div>
+    </ShortcutsProvider>
   );
 }
 
@@ -192,10 +171,8 @@ function useCounts() {
 function Sidebar({ route }: { route: Route }) {
   const index = useTaskIndex();
   const counts = useCounts();
-  const catalog = useCatalogActions();
   const filters = useFilters();
-  const [dialog, setDialog] = useState<'project' | 'template' | 'label' | 'filter' | null>(null);
-  const templates = useMemo(() => sortedTemplates(index.snapshot.templates), [index.snapshot.templates]);
+  const commands = useCommands();
 
   return (
     <nav aria-label="Hauptnavigation" className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface wide:flex">
@@ -221,7 +198,7 @@ function Sidebar({ route }: { route: Route }) {
           <Link to="/filters" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
             Filter
           </Link>
-          <button type="button" className={iconBtn} aria-label="Neuer Filter" onClick={() => setDialog('filter')}>
+          <button type="button" className={iconBtn} aria-label="Neuer Filter" onClick={() => commands.openCreate('filter')}>
             <Icon name="plus" size={18} />
           </button>
         </div>
@@ -235,7 +212,7 @@ function Sidebar({ route }: { route: Route }) {
           <Link to="/projects" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
             Projekte
           </Link>
-          <button type="button" className={iconBtn} aria-label="Neues Projekt" onClick={() => setDialog('project')}>
+          <button type="button" className={iconBtn} aria-label="Neues Projekt" onClick={() => commands.openCreate('project')}>
             <Icon name="plus" size={18} />
           </button>
         </div>
@@ -250,7 +227,7 @@ function Sidebar({ route }: { route: Route }) {
           <Link to="/labels" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
             Labels
           </Link>
-          <button type="button" className={iconBtn} aria-label="Neues Label" onClick={() => setDialog('label')}>
+          <button type="button" className={iconBtn} aria-label="Neues Label" onClick={() => commands.openCreate('label')}>
             <Icon name="plus" size={18} />
           </button>
         </div>
@@ -266,41 +243,6 @@ function Sidebar({ route }: { route: Route }) {
         </NavLink>
         <SyncIndicator />
       </div>
-      {dialog === 'project' ? (
-        <NameColorDialog
-          title="Neues Projekt"
-          submitLabel="Anlegen"
-          initialName=""
-          initialColor="teal"
-          maxLength={120}
-          extraAction={templates.length > 0 ? { label: 'Aus Vorlage …', onSelect: () => setDialog('template') } : undefined}
-          onSubmit={(name, color) =>
-            void catalog.createProject(name, color).then((id) => {
-              if (id) navigate(projectPath(id));
-            })
-          }
-          onClose={() => setDialog(null)}
-        />
-      ) : null}
-      {dialog === 'template' ? (
-        <NewFromTemplateDialog templates={templates} onCreated={(id) => navigate(projectPath(id))} onClose={() => setDialog(null)} />
-      ) : null}
-      <FilterEditorHost
-        editing={dialog === 'filter' ? { mode: 'new' } : null}
-        onClose={() => setDialog(null)}
-        onCreated={(id) => navigate(filterPath(id))}
-      />
-      {dialog === 'label' ? (
-        <NameColorDialog
-          title="Neues Label"
-          submitLabel="Anlegen"
-          initialName=""
-          initialColor="blue"
-          maxLength={60}
-          onSubmit={(name, color) => void catalog.createLabel(name, color)}
-          onClose={() => setDialog(null)}
-        />
-      ) : null}
     </nav>
   );
 }
