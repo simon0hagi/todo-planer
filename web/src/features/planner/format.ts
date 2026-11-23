@@ -50,3 +50,19 @@ export function formatDayRange(first: LocalDate, last: LocalDate, today: LocalDa
   if (sameYear) return `${dayMonth(first, false)} – ${end}`;
   return `${dayMonth(first, true)} – ${end}`;
 }
+
+/** Kurzform für Summen im Tageskopf: `45 min`, `2 h`, `2 h 30`. */
+export function formatLoad(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
+}
+
+/** Ausführlich für Screenreader: `45 min`, `2 h`, `2 h 30 min`. */
+export function formatLoadSpoken(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}

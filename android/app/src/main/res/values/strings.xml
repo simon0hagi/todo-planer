@@ -250,6 +250,9 @@
     <string name="settings_planning_hint">Gilt auf allen gekoppelten Geräten.</string>
     <string name="settings_capacity">Tageskapazität</string>
     <string name="settings_block">Standard-Blocklänge</string>
+    <string name="settings_planner_start">Planer beginnt um</string>
+    <string name="settings_planner_start_suffix">Uhr</string>
+    <string name="settings_planner_start_hint">Erste sichtbare Stunde im Planer (0–23)</string>
     <string name="settings_week_start">Woche beginnt am</string>
     <string name="settings_reminder_time">Bezugszeit für Erinnerungen</string>
     <string name="settings_reminder_time_hint">Für Deadlines ohne Uhrzeit</string>
@@ -319,6 +322,9 @@
     <string name="cd_planner_block_time">Zeitblock %1$s bis %2$s</string>
     <string name="cd_planner_block_length">Blocklänge %1$s</string>
     <string name="cd_planner_deadline_timed">Deadline %1$s: %2$s</string>
+    <string name="cd_planner_day_load">%1$s von %2$s verplant</string>
+    <string name="cd_planner_day_load_no_capacity">%1$s verplant</string>
+    <string name="cd_planner_day_over">%1$s von %2$s verplant, überbucht um %3$s</string>
     <plurals name="cd_planner_day_deadlines">
         <item quantity="one">%1$d Deadline ohne Uhrzeit</item>
         <item quantity="other">%1$d Deadlines ohne Uhrzeit</item>

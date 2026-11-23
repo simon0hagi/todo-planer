@@ -16,6 +16,17 @@ fun formatMinute(minute: Int): String = "%02d:%02d".format(Locale.ROOT, minute /
 /** `14:00–15:30` */
 fun formatMinuteRange(startMin: Int, endMin: Int): String = "${formatMinute(startMin)}–${formatMinute(endMin)}"
 
+/** Kurzform für Summen im Tageskopf: `45 min`, `2 h`, `2 h 30`. */
+fun formatLoad(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> "$m min"
+        m == 0 -> "$h h"
+        else -> "$h h %02d".format(Locale.ROOT, m)
+    }
+}
+
 /** Wochentag kurz ohne Punkt: `Mo`. */
 fun formatWeekdayShort(date: LocalDate): String = weekdayShort.format(date).trimEnd('.')
 

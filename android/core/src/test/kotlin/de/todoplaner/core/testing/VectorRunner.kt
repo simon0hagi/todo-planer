@@ -3,6 +3,7 @@ package de.todoplaner.core.testing
 import de.todoplaner.core.logic.ParseResult
 import de.todoplaner.core.logic.completeTask
 import de.todoplaner.core.logic.computeNotifications
+import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.dayView
 import de.todoplaner.core.logic.deleteCascade
 import de.todoplaner.core.logic.encodeRecord
@@ -155,6 +156,15 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
             result.forEach { e ->
                 add(buildJsonObject { put("key", e.key); put("taskId", e.taskId); put("fireAt", formatInstant(e.fireAt)) })
             }
+        }
+        Outcome(actual, expected)
+    },
+    "dayLoad" to { input, expected ->
+        val l = dayLoad(snapshotOf(input), input.date("date"), input.zone())
+        val actual = buildJsonObject {
+            put("plannedMin", l.plannedMin)
+            put("capacityMin", l.capacityMin)
+            put("over", l.over)
         }
         Outcome(actual, expected)
     },

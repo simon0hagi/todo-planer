@@ -59,13 +59,14 @@ class SettingsViewModelTest {
     @Test
     fun `shows the defaults and saves changed settings`() {
         val vm = SettingsViewModel(c)
-        assertEquals(SettingsForm("480", "60", 1, LocalTime.of(9, 0)), vm.state.value.form)
+        assertEquals(SettingsForm("480", "60", 1, LocalTime.of(9, 0), "6"), vm.state.value.form)
         assertFalse(vm.state.value.formDirty)
 
         vm.setCapacity("3 60x")
         vm.setBlock("45")
         vm.setWeekStart(7)
         vm.setReminderTime(LocalTime.of(8, 30))
+        vm.setStartHour("7h")
         assertTrue(vm.state.value.formDirty)
         vm.saveSettings()
 
@@ -74,6 +75,7 @@ class SettingsViewModelTest {
         assertEquals(45, settings.defaultBlockMin)
         assertEquals(7, settings.weekStart)
         assertEquals(LocalTime.of(8, 30), settings.defaultReminderTime)
+        assertEquals(7, settings.plannerStartHour)
         assertTrue(vm.state.value.saved)
         assertFalse(vm.state.value.formDirty)
     }
@@ -83,6 +85,8 @@ class SettingsViewModelTest {
         val vm = SettingsViewModel(c)
         vm.setCapacity("2000")
         vm.setBlock("")
+        vm.setStartHour("24")
+        assertEquals(FieldError.OUT_OF_RANGE, vm.state.value.startHourError)
         assertEquals(FieldError.OUT_OF_RANGE, vm.state.value.capacityError)
         assertEquals(FieldError.REQUIRED, vm.state.value.blockError)
         vm.saveSettings()

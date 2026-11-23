@@ -7,6 +7,7 @@ import de.todoplaner.app.domain.planner.CandidateGroup
 import de.todoplaner.app.domain.planner.PlannerMode
 import de.todoplaner.app.project
 import de.todoplaner.app.task
+import de.todoplaner.core.logic.DayLoad
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Settings
 import de.todoplaner.core.model.TimeBlock
@@ -165,6 +166,26 @@ class PlannerViewModelTest {
 
         vm.setNarrowMode(PlannerMode.THREE_DAYS)
         assertEquals(listOf(listOf("allday"), listOf("later"), emptyList()), vm.s.dayDeadlines.map { day -> day.map { it.taskId } })
+    }
+
+    @Test
+    fun `each shown day has its load and the warning follows the capacity`() {
+        write(
+            Settings(T0, T0, dailyCapacityMin = 120),
+            task("a"),
+            block("b1", "a", "2026-11-15T08:00:00Z", "2026-11-15T09:30:00Z"),
+        )
+        val vm = PlannerViewModel(c)
+        assertEquals(DayLoad(90, 120, false), vm.s.dayLoads.single())
+        write(block("b2", "a", "2026-11-15T10:00:00Z", "2026-11-15T11:00:00Z"))
+        assertEquals(DayLoad(150, 120, true), vm.s.dayLoads.single())
+        vm.setNarrowMode(PlannerMode.THREE_DAYS)
+        assertEquals(3, vm.s.dayLoads.size)
+        write(Settings(T0, T0, dailyCapacityMin = 0))
+        assertEquals(DayLoad(150, 0, false), vm.s.dayLoads.first())
+        assertEquals("2 h 30", formatLoad(150))
+        assertEquals("45 min", formatLoad(45))
+        assertEquals("2 h", formatLoad(120))
     }
 
     @Test

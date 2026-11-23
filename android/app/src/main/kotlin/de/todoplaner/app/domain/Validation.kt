@@ -26,6 +26,7 @@ object Limits {
     val REMINDER_OFFSET = 0..40_320
     val DAILY_CAPACITY = 0..1440
     val DEFAULT_BLOCK = 5..1440
+    val PLANNER_START_HOUR = 0..23
 
     /** Sync-Schlüssel: 1–512 Zeichen (SYNC.md, Kopplung). */
     const val SYNC_KEY = 512

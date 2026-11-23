@@ -3,6 +3,7 @@
  * android/.../ui/planner/PlannerModels.kt.
  */
 import type { DataSnapshot, Id, LocalDate, LocalTime, Priority, Task } from '../../../core/model';
+import { dayLoad, type DayLoad } from '../../../core/dayload';
 import { resolveSettings } from '../../../core/settings';
 import { instantToMs, msToInstant, timeToMs } from '../../../core/time';
 import { indexTasks } from '../../../core/views';
@@ -69,6 +70,8 @@ export interface PlannerState {
   timedDeadlines: DeadlineUi[];
   /** Deadlines ohne Uhrzeit je Tag: Markierung im Tageskopf. */
   dayDeadlines: DeadlineUi[][];
+  /** Verplante Zeit und Kapazität je angezeigtem Tag (LOGIK.md 10). */
+  dayLoads: DayLoad[];
   candidates: CandidateUi[];
   query: string;
   defaultBlockMin: number;
@@ -172,6 +175,7 @@ export function buildPlannerState(
     blocks,
     timedDeadlines: timed,
     dayDeadlines: days.map((_, i) => deadlines.filter((d) => d.dayIndex === i && d.minute === null)),
+    dayLoads: days.map((d) => dayLoad(data, d, zone)),
     candidates,
     query,
     defaultBlockMin: settings.defaultBlockMin,
