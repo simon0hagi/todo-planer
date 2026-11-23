@@ -18,9 +18,12 @@
   System-Ereignisse), Manifest, `TaskActions.completeFromNotification`, Öffnen in `MainActivity`/`AppRoot`,
   Hinweis `reminder_not_yet_active` entfernt. Tests: 47 in `notify/` (alle Module: 597 grün).
 
+- Schritt 3: `NotificationPermissionUi.kt`: POST_NOTIFICATIONS einmalig beim ersten Anlegen einer
+  Erinnerung (Editor), Abschnitt „Benachrichtigungen“ in den Einstellungen (aus → „Erlauben“; exakte
+  Wecker nicht erlaubt → Sprung in die Systemeinstellung; Akku-Hinweis), Hinweis im Editor unter den
+  Erinnerungen, wenn Benachrichtigungen aus sind. Zustand wird bei ON_RESUME neu gelesen.
+
 ## Offen
-- Schritt 3: Berechtigungen (POST_NOTIFICATIONS beim ersten Anlegen einer Erinnerung, Hinweise in
-  Einstellungen/Editor), `reminder_not_yet_active` entfernen.
 - Schritt 4: Emulator + Abgleich.
 
 ## Probleme

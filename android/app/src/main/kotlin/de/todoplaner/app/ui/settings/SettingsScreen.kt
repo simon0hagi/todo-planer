@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.R
 import de.todoplaner.app.data.ThemeMode
 import de.todoplaner.app.domain.Limits
+import de.todoplaner.app.notify.NotificationSettingsSection
 import de.todoplaner.app.ui.LocalAppZone
 import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.common.TimePickerDialog
@@ -103,6 +104,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PlanningSection(state, vm)
+            HorizontalDivider(color = AppTheme.colors.divider)
+            NotificationSettingsSection()
             HorizontalDivider(color = AppTheme.colors.divider)
             AppearanceSection(state.themeMode, vm::setThemeMode)
             HorizontalDivider(color = AppTheme.colors.divider)
