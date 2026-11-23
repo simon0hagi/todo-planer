@@ -166,8 +166,7 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   Dauer ziehen rastet das Ende auf 15 min, Mindestlänge 15 min.
 - **Ohne Ziehen:** „Einplanen …“ (Datum, Start, Dauer) an jeder Aufgabe, „Verschieben …“ und
   „Block entfernen“ am Block, jeweils mit Rückgängig.
-- **Offen:** Feld für `plannerStartHour` in den Android-Einstellungen fehlt (kommt mit AP12). Auf
-  dem Handy verdeckt die Rückgängig-Leiste die unteren Zeilen der Einplan-Liste (später glätten).
+- **Offen:** Auf dem Handy verdeckt die Rückgängig-Leiste die unteren Zeilen der Einplan-Liste (später glätten).
 
 ## Festlegungen nach AP10 (2026-11-23) – gelten sinngemäß auch für AP11
 
@@ -197,3 +196,13 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   Merkliste (`key` + Zeitpunkt, 24 h), dazu `tag = key`. Klick öffnet die Aufgabe im Editor.
 - **Chrome auf Android** kann `new Notification()` nicht (nur mit Service Worker); die Seite fängt
   das ab. Auf dem Handy ist die App zuständig, nicht die Website.
+
+## Festlegungen nach AP12 (2026-11-23) – gelten für beide Planer
+
+- **Tagesauslastung** (`dayLoad`, LOGIK.md 10) im Kopf jedes angezeigten Tages, auch bei 0:
+  „2 h 30 / 8 h“. Dauer-Format: „45 min“, „2 h“, „2 h 30“ (Minuten zweistellig, „1 h 05“).
+  Bildschirmleser: „2 h 30 min von 8 h verplant“. Umbruch nur an „ / “, nie in einer Dauer.
+- **Überbucht:** Warnfarbe, Warndreieck und Zusatz „+1 h 30“; Ansage „…, überbucht um 1 h 30 min“.
+- **Kapazität 0:** nur die Summe, keine Warnung.
+- Die Anzeige folgt Ziehen, Einplanen, Entfernen und Rückgängig sofort.
+- Android-Einstellungen haben jetzt „Planer beginnt um“ (`plannerStartHour`, 0–23).
