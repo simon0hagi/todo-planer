@@ -214,12 +214,3 @@ export function NotFound({ text = 'Diese Seite gibt es nicht.' }: { text?: strin
     </>
   );
 }
-
-export function PlannerPlaceholder() {
-  return (
-    <>
-      <PageHeader title="Planer" />
-      <p className="text-muted">Der Planer mit Tages- und Wochenansicht kommt in einem späteren Schritt.</p>
-    </>
-  );
-}
