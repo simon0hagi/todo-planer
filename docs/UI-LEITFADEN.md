@@ -222,6 +222,10 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   „Nach oben/unten“ (keine Pfeiltasten auf Karten).
 - **Layout:** Handy eine Spalte mit 85 % Breite und Einrasten; ab Web `sm` bzw. Android 600 dp
   mehrere Spalten (Android 300 dp), freies Scrollen.
-- **Offen:** Das Board eines archivierten Projekts ist nur lesbar, die Liste aber nicht. Einheitlich
-  regeln (Vorschlag: archivierte Projekte in beiden Ansichten nur lesbar).
+- **Archivierte Projekte** (vom Nutzer am 2026-11-23 so entschieden): Projektseite in Liste und
+  Board nur lesbar – kein Abhaken, Ziehen, Wischen, Hinzufügen, keine Abschnitts- oder
+  ändernden Zeilenaktionen. Antippen öffnet den Editor; Ein-/Ausklappen und Anzeige-Sortierung
+  bleiben. Projektmenü: Bearbeiten, Wiederherstellen, Löschen; Hinweisbalken mit
+  „Wiederherstellen“. Der Abhak-Kreis bleibt als Statusanzeige („Offen, nur lesbar“). Andere
+  Ansichten (Heute, Suche, Planer …) bleiben bearbeitbar.
 
