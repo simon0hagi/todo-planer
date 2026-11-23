@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Erinnerungen (AP10) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Exakte Alarme: ab Android 13 USE_EXACT_ALARM (wird bei der Installation erteilt und ist für
+         Kalender-/Erinnerungs-Apps gedacht; die App kommt nicht über den Play Store), für Android 12
+         SCHEDULE_EXACT_ALARM (dort vorab erteilt, aber entziehbar). -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+
     <application
         android:name=".TodoApp"
         android:allowBackup="false"
@@ -17,12 +28,34 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Eigene Alarme und Aktionen aus der Benachrichtigung: nur über eigene PendingIntents. -->
+        <receiver
+            android:name=".notify.ReminderAlarmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".notify.ReminderActionReceiver"
+            android:exported="false" />
+
+        <!-- Neu planen nach System-Ereignissen (geschützte Broadcasts, nur vom System). -->
+        <receiver
+            android:name=".notify.SystemEventReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

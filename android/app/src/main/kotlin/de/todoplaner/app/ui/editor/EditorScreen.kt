@@ -68,6 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.R
+import de.todoplaner.app.notify.NotificationPermissionRequest
+import de.todoplaner.app.notify.ReminderPermissionHint
+import de.todoplaner.app.notify.rememberNotificationPermissionRequest
 import de.todoplaner.app.domain.FieldError
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.domain.SizeLevel
@@ -186,6 +189,7 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
     val titleFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (state.mode == EditorMode.NEW) titleFocus.requestFocus() }
     val words = dateWords()
+    val notificationPermission = rememberNotificationPermissionRequest()
 
     Column(
         modifier
@@ -275,7 +279,7 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
         }
 
         HorizontalDivider(color = AppTheme.colors.divider)
-        RemindersSection(state, onAdd = { dialog = EditorDialog.REMINDER }, onRemove = vm::removeReminder)
+        RemindersSection(state, notificationPermission, onAdd = { dialog = EditorDialog.REMINDER }, onRemove = vm::removeReminder)
 
         if (!state.isSubtask) {
             HorizontalDivider(color = AppTheme.colors.divider)
@@ -304,7 +308,13 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
         EditorDialog.REMINDER -> ReminderDialog(
             today = state.today,
             deadline = draft.deadlineDate,
-            onConfirm = { kind, at, offset -> if (vm.addReminder(kind, at, offset)) dialog = null },
+            onConfirm = { kind, at, offset ->
+                if (vm.addReminder(kind, at, offset)) {
+                    dialog = null
+                    // Erste Erinnerung: jetzt (einmalig) nach der Erlaubnis für Benachrichtigungen fragen.
+                    notificationPermission.askOnce()
+                }
+            },
             onDismiss = { dialog = null },
         )
         null -> Unit
@@ -427,7 +437,12 @@ private fun SectionChip(state: EditorUiState, onSelect: (String?) -> Unit) {
 }
 
 @Composable
-private fun RemindersSection(state: EditorUiState, onAdd: () -> Unit, onRemove: (String) -> Unit) {
+private fun RemindersSection(
+    state: EditorUiState,
+    notificationPermission: NotificationPermissionRequest,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit,
+) {
     Column {
         Text(
             stringResource(R.string.field_reminders),
@@ -445,6 +460,7 @@ private fun RemindersSection(state: EditorUiState, onAdd: () -> Unit, onRemove: 
                 }
             }
         }
+        if (state.draft.reminders.isNotEmpty()) ReminderPermissionHint(notificationPermission)
         TextButton(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))

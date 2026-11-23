@@ -208,7 +208,23 @@
     <string name="reminder_at_block">Zu Beginn jedes Zeitblocks</string>
     <string name="reminder_needs_deadline">Diese Erinnerung greift erst, wenn die Aufgabe eine Deadline hat.</string>
     <string name="reminder_block_hint">Gilt für jeden Zeitblock dieser Aufgabe im Planer.</string>
-    <string name="reminder_not_yet_active">Hinweis: Benachrichtigungen werden in dieser Version noch nicht ausgelöst.</string>
+    <string name="reminder_notifications_off">Benachrichtigungen sind ausgeschaltet. Erinnerungen erscheinen erst, wenn du sie erlaubst.</string>
+    <string name="reminder_notifications_allow">Erlauben</string>
+
+    <!-- Benachrichtigungen (Android) -->
+    <string name="notify_channel_name">Erinnerungen</string>
+    <string name="notify_channel_description">Erinnerungen an Aufgaben, auch bei geschlossener App</string>
+    <string name="notify_action_done">Erledigt</string>
+    <string name="notify_action_snooze">Später (1 h)</string>
+    <string name="notify_text_deadline">Deadline: %1$s</string>
+    <string name="notify_text_block">Zeitblock: %1$s–%2$s</string>
+    <string name="settings_notifications">Benachrichtigungen</string>
+    <string name="settings_notify_ok">Erinnerungen erscheinen als Benachrichtigung, auch bei geschlossener App und ohne Netz.</string>
+    <string name="settings_notify_off">Benachrichtigungen sind ausgeschaltet. Erinnerungen erscheinen nicht.</string>
+    <string name="settings_notify_allow">Benachrichtigungen erlauben</string>
+    <string name="settings_exact_off">Genaue Wecker sind nicht erlaubt. Erinnerungen können sich dadurch um einige Minuten verspäten.</string>
+    <string name="settings_exact_allow">Genaue Wecker erlauben</string>
+    <string name="settings_battery_hint">Spart das Gerät stark Akku (z. B. Samsung), kann es Erinnerungen trotzdem verzögern. Nimm die App dann von der Akku-Optimierung aus.</string>
 
     <!-- Projekte, Abschnitte, Labels -->
     <string name="projects_title">Projekte</string>

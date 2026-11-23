@@ -85,6 +85,7 @@ import de.todoplaner.app.ui.planner.PlannerScreen
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.repo.SyncErrorCode
 import de.todoplaner.core.repo.SyncState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -117,8 +118,9 @@ private val editorRouteSaver = Saver<EditorRoute?, String>(
     restore = { if (it.isEmpty()) null else EditorRoute.decode(it) },
 )
 
+/** [openTaskRequest]: Aufgabe aus einer Benachrichtigung, die im Editor geöffnet werden soll. */
 @Composable
-fun AppRoot(container: AppContainer) {
+fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> = remember { MutableStateFlow(null) }) {
     val navController = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val widthDp = LocalConfiguration.current.screenWidthDp
@@ -203,6 +205,15 @@ fun AppRoot(container: AppContainer) {
                 },
             ) { padding ->
                 AppNavHost(navController, Modifier.padding(padding).consumeWindowInsets(padding))
+            }
+        }
+        // Aus einer Benachrichtigung: Aufgabe öffnen, sofern es sie (noch) gibt.
+        val openTask by openTaskRequest.collectAsStateWithLifecycle()
+        LaunchedEffect(openTask, opener) {
+            val id = openTask ?: return@LaunchedEffect
+            openTaskRequest.value = null
+            if (container.repository.snapshot.value.tasks.any { it.id == id && !it.deleted }) {
+                opener.open(EditorRoute(taskId = id, nonce = System.nanoTime()))
             }
         }
         // Wechsel vom Tablet- ins Handy-Format mit offenem Editor: als eigene Seite weiterzeigen.

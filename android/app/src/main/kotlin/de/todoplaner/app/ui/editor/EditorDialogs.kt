@@ -338,7 +338,6 @@ fun ReminderDialog(
                         Text(stringResource(R.string.reminder_block_hint), style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text(stringResource(R.string.reminder_not_yet_active), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
