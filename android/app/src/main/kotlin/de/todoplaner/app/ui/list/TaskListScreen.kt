@@ -1,5 +1,6 @@
 package de.todoplaner.app.ui.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -130,6 +131,7 @@ fun TaskListScreen(
         onToggleCollapsed = vm::toggleCollapsed,
         onAddSubtask = { row -> editor.open(EditorRoute(parentId = row.id, nonce = System.nanoTime())) },
         onSchedule = { scheduleTaskId = it },
+        readOnly = state.readOnly,
     )
 
     Scaffold(
@@ -157,7 +159,7 @@ fun TaskListScreen(
                     if (spec.supportsSorting && !state.missing && !isBoard) SortMenu(state.sortMode, vm::setSortMode)
                     if (spec is ListSpec.Project && state.project != null) {
                         ProjectMenu(
-                            archived = state.project?.archived == true,
+                            archived = state.readOnly,
                             onAddSection = { sectionDialog = SectionDialog(null, "") },
                             onEdit = { editProject = true },
                             onArchive = { vm.setArchived(!(state.project?.archived ?: false)) },
@@ -174,7 +176,7 @@ fun TaskListScreen(
             )
         },
         floatingActionButton = {
-            if (newTaskRoute != null) {
+            if (newTaskRoute != null && !state.readOnly) {
                 FloatingActionButton(onClick = { editor.open(newTaskRoute.copy(nonce = System.nanoTime())) }) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_task))
                 }
@@ -182,7 +184,9 @@ fun TaskListScreen(
         },
         snackbarHost = { SnackbarHost(LocalSnackbarHost.current) },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            if (state.readOnly) ArchivedBanner(onRestore = { vm.setArchived(false) })
+            Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.missing) {
                 EmptyHint(stringResource(if (spec is ListSpec.Label) R.string.empty_label_missing else R.string.empty_project_missing))
             } else if (isBoard && spec is ListSpec.Project) {
@@ -215,6 +219,7 @@ fun TaskListScreen(
                     },
                     onAddSection = { sectionDialog = SectionDialog(null, "") },
                 )
+            }
             }
         }
     }
@@ -290,6 +295,26 @@ fun TaskListScreen(
             onConfirm = { confirmDeleteLabel = false; vm.deleteLabel(); onBack?.invoke() },
             onDismiss = { confirmDeleteLabel = false },
         )
+    }
+}
+
+/** Hinweis „archiviert“ mit „Wiederherstellen“ über der Projektansicht (Liste wie Board). */
+@Composable
+private fun ArchivedBanner(onRestore: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(start = 16.dp, end = 8.dp)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.project_archived_banner),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+        )
+        TextButton(onClick = onRestore) { Text(stringResource(R.string.action_unarchive)) }
     }
 }
 
@@ -390,7 +415,9 @@ private fun ProjectMenu(archived: Boolean, onAddSection: () -> Unit, onEdit: () 
             Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_project_menu))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.section_new)) }, onClick = { open = false; onAddSection() })
+            if (!archived) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.section_new)) }, onClick = { open = false; onAddSection() })
+            }
             DropdownMenuItem(text = { Text(stringResource(R.string.project_edit)) }, onClick = { open = false; onEdit() })
             DropdownMenuItem(
                 text = { Text(stringResource(if (archived) R.string.action_unarchive else R.string.action_archive)) },
@@ -435,7 +462,7 @@ private fun TaskList(
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.items) { drag.reset() }
     val items = drag.items ?: state.items
-    val canDrag = state.spec.supportsManualOrder && state.sortMode == SortMode.MANUAL
+    val canDrag = state.spec.supportsManualOrder && state.sortMode == SortMode.MANUAL && !state.readOnly
     val currentItems by rememberUpdatedState(state.items)
 
     LazyColumn(
@@ -470,7 +497,7 @@ private fun TaskList(
         }
         items(items, key = { it.key }, contentType = { it::class }) { item ->
             when (item) {
-                is ListItem.Header -> HeaderRow(item, state.today, onToggleCollapsed, onSectionAction)
+                is ListItem.Header -> HeaderRow(item, state.today, state.readOnly, onToggleCollapsed, onSectionAction)
                 is ListItem.Row -> {
                     val dragging = item.key == drag.draggingKey
                     TaskRow(
@@ -527,6 +554,7 @@ fun EmptyHint(text: String) {
 private fun HeaderRow(
     header: ListItem.Header,
     today: LocalDate,
+    readOnly: Boolean,
     onToggleCollapsed: (String) -> Unit,
     onSectionAction: (ListItem.Header, SectionAction) -> Unit,
 ) {
@@ -582,7 +610,7 @@ private fun HeaderRow(
                     if (header.collapsed) R.string.action_expand_section else R.string.action_collapse_section,
                 ),
             )
-            SectionMenu(header, onSectionAction)
+            if (!readOnly) SectionMenu(header, onSectionAction)
         }
     }
 }

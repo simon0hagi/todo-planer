@@ -84,18 +84,32 @@ class RowCallbacks(
     val onAddSubtask: ((TaskRowUi) -> Unit)?,
     /** „Einplanen …“: Zeitblock ohne Ziehen anlegen; `null` = Eintrag nicht zeigen. */
     val onSchedule: ((String) -> Unit)? = null,
+    /** Archiviertes Projekt: nur Öffnen, Ein-/Ausklappen; kein Abhaken, Wischen oder ändernde Menüeinträge. */
+    val readOnly: Boolean = false,
 )
 
 /** Erledigt-Kreis in Prioritätsfarbe; 48 dp Tippfläche. */
 @Composable
-fun CompleteCircle(priority: Int, completed: Boolean, title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CompleteCircle(
+    priority: Int,
+    completed: Boolean,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Nur Statusanzeige (nicht antippbar), Vorlesetext „offen/erledigt, nur lesbar“. */
+    readOnly: Boolean = false,
+) {
     val color = AppTheme.colors.priority(priority)
-    val description = stringResource(if (completed) R.string.cd_reopen_task else R.string.cd_complete_task, title)
+    val description = if (readOnly) {
+        stringResource(if (completed) R.string.cd_done_read_only else R.string.cd_open_read_only, title)
+    } else {
+        stringResource(if (completed) R.string.cd_reopen_task else R.string.cd_complete_task, title)
+    }
     Box(
         modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Checkbox, onClick = onClick)
+            .then(if (readOnly) Modifier else Modifier.clickable(role = Role.Checkbox, onClick = onClick))
             .semantics {
                 contentDescription = description
             },
@@ -125,6 +139,8 @@ fun TaskRow(row: TaskRowUi, today: LocalDate, callbacks: RowCallbacks, modifier:
     SwipeToDismissBox(
         state = swipeState,
         modifier = modifier,
+        enableDismissFromStartToEnd = !callbacks.readOnly,
+        enableDismissFromEndToStart = !callbacks.readOnly,
         onDismiss = { value ->
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> callbacks.onToggleComplete(row.id)
@@ -158,7 +174,8 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
     val actionComplete = stringResource(if (row.completed) R.string.action_reopen else R.string.action_complete)
     val actionDeadline = stringResource(R.string.action_pick_deadline)
     val actionSchedule = stringResource(R.string.planner_schedule)
-    val schedule = callbacks.onSchedule?.takeIf { !row.completed }
+    val readOnly = callbacks.readOnly
+    val schedule = callbacks.onSchedule?.takeIf { !row.completed && !readOnly }
     val actionUp = stringResource(R.string.action_move_up)
     val actionDown = stringResource(R.string.action_move_down)
     val actionDelete = stringResource(R.string.action_delete)
@@ -172,7 +189,7 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                 .padding(start = if (row.indented) 36.dp else 4.dp, end = 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CompleteCircle(row.priority, row.completed, row.title, onClick = { callbacks.onToggleComplete(row.id) })
+            CompleteCircle(row.priority, row.completed, row.title, onClick = { callbacks.onToggleComplete(row.id) }, readOnly = readOnly)
             Column(
                 Modifier
                     .weight(1f)
@@ -181,13 +198,15 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                     .semantics(mergeDescendants = true) {
                         contentDescription = description
                         customActions = buildList {
-                            add(CustomAccessibilityAction(actionComplete) { callbacks.onToggleComplete(row.id); true })
-                            add(CustomAccessibilityAction(actionDeadline) { callbacks.onPickDeadline(row); true })
+                            if (!readOnly) {
+                                add(CustomAccessibilityAction(actionComplete) { callbacks.onToggleComplete(row.id); true })
+                                add(CustomAccessibilityAction(actionDeadline) { callbacks.onPickDeadline(row); true })
+                            }
                             if (schedule != null) add(CustomAccessibilityAction(actionSchedule) { schedule(row.id); true })
                             if (row.canMoveUp) add(CustomAccessibilityAction(actionUp) { callbacks.onMove(row.id, -1); true })
                             if (row.canMoveDown) add(CustomAccessibilityAction(actionDown) { callbacks.onMove(row.id, 1); true })
                             if (row.hasChildren) add(CustomAccessibilityAction(actionExpand) { callbacks.onToggleCollapsed(row.id); true })
-                            add(CustomAccessibilityAction(actionDelete) { callbacks.onDelete(row.id); true })
+                            if (!readOnly) add(CustomAccessibilityAction(actionDelete) { callbacks.onDelete(row.id); true })
                         }
                     },
             ) {
@@ -215,14 +234,16 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                     Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_task_menu, row.title))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text(actionComplete) }, onClick = { menuOpen = false; callbacks.onToggleComplete(row.id) })
-                    DropdownMenuItem(text = { Text(actionDeadline) }, onClick = { menuOpen = false; callbacks.onPickDeadline(row) })
+                    if (!readOnly) {
+                        DropdownMenuItem(text = { Text(actionComplete) }, onClick = { menuOpen = false; callbacks.onToggleComplete(row.id) })
+                        DropdownMenuItem(text = { Text(actionDeadline) }, onClick = { menuOpen = false; callbacks.onPickDeadline(row) })
+                    }
                     if (schedule != null) {
                         DropdownMenuItem(text = { Text(actionSchedule) }, onClick = { menuOpen = false; schedule(row.id) })
                     }
                     DropdownMenuItem(text = { Text(stringResource(R.string.action_edit)) }, onClick = { menuOpen = false; callbacks.onOpen(row.id) })
                     val addSubtask = callbacks.onAddSubtask
-                    if (addSubtask != null && !row.isSubtask) {
+                    if (addSubtask != null && !row.isSubtask && !readOnly) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.action_add_subtask)) }, onClick = { menuOpen = false; addSubtask(row) })
                     }
                     if (row.canMoveUp) {
@@ -231,10 +252,12 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                     if (row.canMoveDown) {
                         DropdownMenuItem(text = { Text(actionDown) }, onClick = { menuOpen = false; callbacks.onMove(row.id, 1) })
                     }
-                    DropdownMenuItem(
-                        text = { Text(actionDelete, color = MaterialTheme.colorScheme.error) },
-                        onClick = { menuOpen = false; callbacks.onDelete(row.id) },
-                    )
+                    if (!readOnly) {
+                        DropdownMenuItem(
+                            text = { Text(actionDelete, color = MaterialTheme.colorScheme.error) },
+                            onClick = { menuOpen = false; callbacks.onDelete(row.id) },
+                        )
+                    }
                 }
             }
         }
