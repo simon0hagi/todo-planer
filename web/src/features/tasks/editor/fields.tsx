@@ -304,12 +304,15 @@ export function RemindersField({
   defaultAt,
   error,
   onChange,
+  onAdd,
 }: {
   value: ReminderDraft[];
   hasDeadline: boolean;
   defaultAt: string;
   error: string | undefined;
   onChange: (r: ReminderDraft[]) => void;
+  /** Nach „Erinnerung hinzufügen“, noch im Klick (Erlaubnis für Benachrichtigungen erfragen). */
+  onAdd?: () => void;
 }) {
   const errorId = useId();
   const update = (i: number, patch: Partial<ReminderDraft>) =>
@@ -333,7 +336,7 @@ export function RemindersField({
       <button
         type="button"
         className={`${chip} mt-2`}
-        onClick={() =>
+        onClick={() => {
           onChange([
             ...value,
             {
@@ -343,8 +346,9 @@ export function RemindersField({
               offsetMin: '30',
               existing: null,
             },
-          ])
-        }
+          ]);
+          onAdd?.();
+        }}
       >
         <Icon name="plus" size={16} />
         Erinnerung hinzufügen

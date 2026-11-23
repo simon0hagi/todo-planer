@@ -11,6 +11,8 @@ import { useWriter } from '../../../app/undo';
 import { Icon } from '../../../app/ui/Icon';
 import { Modal } from '../../../app/ui/Modal';
 import { btnDanger, btnPrimary, btnSecondary, chip, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
+import { useNotifyActions } from '../../notify/context';
+import { ReminderPermissionHint } from '../../notify/PermissionUi';
 import { formatCount, formatDuration } from '../../shared/format';
 import { newId } from '../../shared/ids';
 import { editorTarget, useEditorNav, type EditorTarget, type NewTaskPrefill } from '../editorNav';
@@ -79,6 +81,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const editor = useEditorNav();
   const writer = useWriter();
   const actions = useTaskActions();
+  const notifyActions = useNotifyActions();
   const settings = resolveSettings(index.snapshot.settings);
   const [draft, setDraft] = useState<TaskDraft>(() =>
     existing ? taskToDraft(existing, index.reminders.get(existing.id) ?? [], clock.zone) : prefillDraft(prefill, index),
@@ -400,7 +403,9 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               defaultAt={`${addDays(today, 1)}T${settings.defaultReminderTime}`}
               error={errors.reminders}
               onChange={(reminders) => set({ reminders })}
+              onAdd={notifyActions.askOnce}
             />
+            {draft.reminders.length > 0 ? <ReminderPermissionHint /> : null}
           </div>
         </details>
 

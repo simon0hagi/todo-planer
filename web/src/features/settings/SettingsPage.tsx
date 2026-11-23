@@ -1,4 +1,7 @@
-/** Einstellungen: Darstellung (Gerät), Planung (synchronisiert), Gerät koppeln, Sync-Status, Export. */
+/**
+ * Einstellungen: Darstellung (Gerät), Planung (synchronisiert), Benachrichtigungen (Gerät),
+ * Gerät koppeln, Sync-Status, Export.
+ */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 import { resolveSettings, SETTINGS_ID, type Settings, type SettingsValues } from '../../core';
@@ -7,6 +10,7 @@ import { useThemeMode, type ThemeMode } from '../../app/themeMode';
 import { useWriter } from '../../app/undo';
 import { Icon } from '../../app/ui/Icon';
 import { btnDanger, btnPrimary, btnSecondary, card, errorText, hint, input, label as labelClass } from '../../app/ui/styles';
+import { NotificationSettingsCard } from '../notify/PermissionUi';
 import { ConfirmDialog } from '../projects/dialogs';
 import { formatDuration, formatInstant } from '../shared/format';
 import { PageHeader } from '../shared/PageHeader';
@@ -33,6 +37,7 @@ export function SettingsPage() {
       <div className="max-w-2xl">
         <AppearanceCard />
         <PlanningCard />
+        <NotificationSettingsCard />
         <PairingCard />
         <ExportCard />
         {env.demo ? <DemoCard /> : null}
