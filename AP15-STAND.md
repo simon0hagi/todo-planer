@@ -7,7 +7,10 @@
   Seitenleiste und „Mehr“, Vorbelegung (Projekt/Label/Priorität nur eindeutig), Löschen mit
   Rückgängig, Nach oben/unten. Gegenprobe: Label-Ansicht und Suche ohne gewählte Sortierung nach
   `sortOrder`, `id` (Vorgabe jetzt „Eigene Reihenfolge“). 699 Tests, lint, build grün.
+- Android: Filter-Ansicht (`ListSpec.Filter`), Verwaltung (`FiltersScreen`), Editor-Dialog mit
+  Vorschau, Gruppe „Filter“ unter „Mehr“, Vorbelegung über `EditorRoute.priority`, Löschen mit
+  Rückgängig, Nach oben/unten. Suche mit Sortierwahl (offene zuerst, darin `sortOrder`, `id`).
+  645 Tests, assembleDebug grün.
 
 ## Als Nächstes
-- Android: Filter-Ansicht, Editor, „Mehr“, Verwaltung; Gegenprobe Label/Suche.
-- Sync-Probe Website ↔ Emulator.
+- Sync-Probe Website ↔ Emulator, Aufräumen, Bericht.
