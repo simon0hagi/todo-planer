@@ -2,7 +2,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { COLOR_KEYS } from '../../core';
 import { Modal } from '../../app/ui/Modal';
-import { btnDanger, btnPrimary, btnSecondary, errorText, input, label as labelClass } from '../../app/ui/styles';
+import { btnDanger, btnGhost, btnPrimary, btnSecondary, errorText, input, label as labelClass } from '../../app/ui/styles';
 import { COLOR_NAMES, colorVar } from '../tasks/taskIndex';
 import { codePointLength } from '../tasks/editor/validation';
 
@@ -15,9 +15,20 @@ interface NameColorDialogProps {
   maxLength: number;
   onSubmit: (name: string, color: string) => void;
   onClose: () => void;
+  /** Zusätzliche Schaltfläche links in der Fußzeile (z. B. „Aus Vorlage …“); schließt den Dialog. */
+  extraAction?: { label: string; onSelect: () => void } | undefined;
 }
 
-export function NameColorDialog({ title, submitLabel, initialName, initialColor, maxLength, onSubmit, onClose }: NameColorDialogProps) {
+export function NameColorDialog({
+  title,
+  submitLabel,
+  initialName,
+  initialColor,
+  maxLength,
+  onSubmit,
+  onClose,
+  extraAction,
+}: NameColorDialogProps) {
   const [name, setName] = useState(initialName);
   const [color, setColor] = useState(initialColor ?? 'gray');
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +72,19 @@ export function NameColorDialog({ title, submitLabel, initialName, initialColor,
           ) : null}
         </div>
         {initialColor !== undefined ? <ColorPicker value={color} onChange={setColor} /> : null}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          {extraAction ? (
+            <button
+              type="button"
+              className={`${btnGhost} mr-auto text-accent`}
+              onClick={() => {
+                onClose();
+                extraAction.onSelect();
+              }}
+            >
+              {extraAction.label}
+            </button>
+          ) : null}
           <button type="button" className={btnSecondary} onClick={onClose}>
             Abbrechen
           </button>

@@ -27,6 +27,9 @@ enum class UndoKind {
 
     /** Gespeicherter Filter gelöscht (AP15). */
     FILTER_DELETED,
+
+    /** Vorlagen (AP16). */
+    TEMPLATE_SAVED, TEMPLATE_DELETED, PROJECT_FROM_TEMPLATE,
 }
 
 /**

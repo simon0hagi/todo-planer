@@ -1,15 +1,18 @@
-/** Verwaltung: Projekte (mit archivierten) und Labels. */
-import { useState } from 'react';
-import type { Label, Project } from '../../core';
+/** Verwaltung: Projekte (mit archivierten), Vorlagen und Labels. */
+import { useMemo, useState } from 'react';
+import type { Id, Label, Project } from '../../core';
 import { Link, labelPath, navigate, projectPath } from '../../app/router';
 import { Icon } from '../../app/ui/Icon';
 import { Menu } from '../../app/ui/Menu';
-import { btnPrimary } from '../../app/ui/styles';
+import { btnPrimary, btnSecondary } from '../../app/ui/styles';
 import { PageHeader, SectionHeading } from '../shared/PageHeader';
 import { colorVar, useTaskIndex } from '../tasks/taskIndex';
 import { NameColorDialog } from './dialogs';
 import { projectTaskCount, useDeleteProject } from './ProjectPage';
 import { useCatalogActions } from './useCatalogActions';
+import { NewFromTemplateDialog } from '../templates/TemplateDialogs';
+import { TemplateList } from '../templates/TemplateList';
+import { sortedTemplates } from '../templates/templates';
 
 type Editing<T> = { mode: 'new' } | { mode: 'edit'; item: T } | null;
 
@@ -18,6 +21,9 @@ export function ProjectsPage() {
   const catalog = useCatalogActions();
   const deleter = useDeleteProject();
   const [editing, setEditing] = useState<Editing<Project>>(null);
+  /** Dialog „Aus Vorlage anlegen“, ggf. mit vorgewählter Vorlage. */
+  const [fromTemplate, setFromTemplate] = useState<{ templateId?: Id } | null>(null);
+  const templates = useMemo(() => sortedTemplates(index.snapshot.templates), [index.snapshot.templates]);
   const all = [...index.projects.values()].sort((a, b) => a.sortOrder - b.sortOrder);
   const active = all.filter((p) => !p.archived);
   const archived = all.filter((p) => p.archived);
@@ -48,6 +54,12 @@ export function ProjectsPage() {
   return (
     <>
       <PageHeader title="Projekte">
+        {templates.length > 0 ? (
+          <button type="button" className={btnSecondary} onClick={() => setFromTemplate({})}>
+            <Icon name="folder" size={18} />
+            Aus Vorlage
+          </button>
+        ) : null}
         <button type="button" className={btnPrimary} onClick={() => setEditing({ mode: 'new' })}>
           <Icon name="plus" size={18} />
           Neues Projekt
@@ -60,6 +72,7 @@ export function ProjectsPage() {
           <ul aria-label="Archivierte Projekte">{archived.map(row)}</ul>
         </section>
       ) : null}
+      <TemplateList templates={templates} onCreateFrom={(t) => setFromTemplate({ templateId: t.id })} />
       {editing ? (
         <NameColorDialog
           title={editing.mode === 'new' ? 'Neues Projekt' : 'Projekt bearbeiten'}
@@ -67,6 +80,9 @@ export function ProjectsPage() {
           initialName={editing.mode === 'edit' ? editing.item.name : ''}
           initialColor={editing.mode === 'edit' ? editing.item.color : 'teal'}
           maxLength={120}
+          extraAction={
+            editing.mode === 'new' && templates.length > 0 ? { label: 'Aus Vorlage …', onSelect: () => setFromTemplate({}) } : undefined
+          }
           onSubmit={(name, color) => {
             if (editing.mode === 'edit') void catalog.updateProject(editing.item, { name, color });
             else
@@ -75,6 +91,14 @@ export function ProjectsPage() {
               });
           }}
           onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {fromTemplate ? (
+        <NewFromTemplateDialog
+          templates={templates}
+          initialTemplateId={fromTemplate.templateId}
+          onCreated={(id) => navigate(projectPath(id))}
+          onClose={() => setFromTemplate(null)}
         />
       ) : null}
       {deleter.dialog}

@@ -11,6 +11,7 @@ import de.todoplaner.core.logic.filterView
 import de.todoplaner.core.logic.formatInstant
 import de.todoplaner.core.logic.formatTime
 import de.todoplaner.core.logic.inboxView
+import de.todoplaner.core.logic.instantiateTemplate
 import de.todoplaner.core.logic.localDate
 import de.todoplaner.core.logic.mergeRecord
 import de.todoplaner.core.logic.needsRenumber
@@ -22,9 +23,11 @@ import de.todoplaner.core.logic.renumber
 import de.todoplaner.core.logic.reopenTask
 import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.logic.sortOrderBetween
+import de.todoplaner.core.logic.templateFromProject
 import de.todoplaner.core.logic.todayView
 import de.todoplaner.core.logic.upcomingView
 import de.todoplaner.core.model.Filter
+import de.todoplaner.core.model.Label
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Settings
 import de.todoplaner.core.model.Task
@@ -215,6 +218,21 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
             )
         }
         Outcome(actual, expected)
+    },
+    "templateFromProject" to { input, expected ->
+        Outcome(templateFromProject(snapshotOf(input), input.str("projectId"))?.toJson() ?: JsonNull, expected)
+    },
+    "instantiateTemplate" to { input, expected ->
+        val labels = input["labels"]?.jsonArray.orEmpty().map { recordOf(Label.TYPE, it.jsonObject) as Label }
+        val newIds = ArrayDeque(input["newIds"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content })
+        val result = instantiateTemplate(
+            input.getValue("content").jsonObject,
+            input.str("name"),
+            input.getValue("projectSortOrder").jsonPrimitive.double,
+            labels,
+            input.instant("now"),
+        ) { newIds.removeFirstOrNull() ?: error("newIds erschöpft") }
+        Outcome(recordList(result), expectedRecordList(expected))
     },
     "completeTask" to { input, expected ->
         val task = recordOf(Task.TYPE, input.getValue("task").jsonObject) as Task

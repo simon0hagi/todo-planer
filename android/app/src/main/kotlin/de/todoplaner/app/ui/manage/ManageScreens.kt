@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,6 +65,9 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenProject: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     var edit by remember { mutableStateOf<EditTarget?>(null) }
     var confirmDelete by remember { mutableStateOf<ProjectItem?>(null) }
+    // Vorlagen (AP16): Dialog „Aus Vorlage anlegen“ (Wert = vorgewählte Vorlage, "" = keine) und Umbenennen.
+    var fromTemplate by remember { mutableStateOf<String?>(null) }
+    var renameTemplate by remember { mutableStateOf<TemplateItem?>(null) }
 
     Scaffold(
         topBar = {
@@ -119,7 +124,68 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenProject: (String) -> Unit) {
                     )
                 }
             }
+            item(key = "templates-header") {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 24.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.templates_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    if (state.templates.isNotEmpty()) {
+                        TextButton(onClick = { fromTemplate = "" }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.template_from))
+                        }
+                    }
+                }
+            }
+            if (state.templates.isEmpty()) {
+                item(key = "templates-empty") {
+                    Text(
+                        stringResource(R.string.templates_empty),
+                        color = AppTheme.colors.muted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            itemsIndexed(state.templates, key = { _, t -> "t-" + t.id }) { _, template ->
+                TemplateRow(
+                    template = template,
+                    onCreate = { fromTemplate = template.id },
+                    onRename = { renameTemplate = template },
+                    onDelete = { vm.deleteTemplate(template.id) },
+                )
+            }
         }
+    }
+
+    fromTemplate?.let { initial ->
+        NewFromTemplateDialog(
+            templates = state.templates,
+            initialTemplateId = initial.ifEmpty { null },
+            onConfirm = { templateId, name ->
+                fromTemplate = null
+                vm.createFromTemplate(templateId, name, onCreated = onOpenProject)
+            },
+            onDismiss = { fromTemplate = null },
+        )
+    }
+    renameTemplate?.let { template ->
+        NameColorDialog(
+            title = stringResource(R.string.template_rename),
+            initialName = template.name,
+            initialColor = null,
+            maxLength = Limits.PROJECT_NAME,
+            confirmLabel = stringResource(R.string.action_save),
+            onConfirm = { name, _ ->
+                vm.renameTemplate(template.id, name)
+                renameTemplate = null
+            },
+            onDismiss = { renameTemplate = null },
+        )
     }
 
     edit?.let { target ->
@@ -134,6 +200,8 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenProject: (String) -> Unit) {
                 edit = null
             },
             onDismiss = { edit = null },
+            extraActionLabel = if (target.id == null && state.templates.isNotEmpty()) stringResource(R.string.template_from_short) else null,
+            onExtraAction = { edit = null; fromTemplate = "" },
         )
     }
     confirmDelete?.let { project ->
@@ -144,6 +212,40 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenProject: (String) -> Unit) {
             onConfirm = { vm.deleteProject(project.id); confirmDelete = null },
             onDismiss = { confirmDelete = null },
         )
+    }
+}
+
+/** Zeile einer Vorlage: Name, Anzahl Abschnitte/Aufgaben, Menü (AP16). */
+@Composable
+private fun TemplateRow(template: TemplateItem, onCreate: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.ContentCopy, contentDescription = null, tint = AppTheme.colors.muted)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            Text(template.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                templateCountsText(template.counts),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (template.counts == null) MaterialTheme.colorScheme.error else AppTheme.colors.muted,
+            )
+        }
+        Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_menu_for, template.name))
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.template_create_project)) }, onClick = { menu = false; onCreate() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.template_action_rename)) }, onClick = { menu = false; onRename() })
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
+                    onClick = { menu = false; onDelete() },
+                )
+            }
+        }
     }
 }
 
