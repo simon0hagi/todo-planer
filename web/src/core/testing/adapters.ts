@@ -9,6 +9,7 @@ import { computeNotifications } from '../notifications';
 import { needsRenumber, renumber, sortOrderBetween } from '../order';
 import { nextOccurrence } from '../recurrence';
 import { resolveSettings } from '../settings';
+import { dayLoad } from '../dayload';
 import { localDate } from '../time';
 import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
 import { applySyncResponse, type ApplyState, type RecordStamp } from '../../sync/apply';
@@ -44,6 +45,7 @@ export const ADAPTERS: Record<string, Adapter> = {
   computeNotifications: {
     run: (i) => computeNotifications(snapshotFrom(i), s(i.now), n(i.horizonDays), s(i.zone)),
   },
+  dayLoad: { run: (i) => dayLoad(snapshotFrom(i), s(i.date), s(i.zone)) },
   dayView: { run: (i) => dayView(snapshotFrom(i), s(i.date), s(i.zone)) },
   todayView: { run: (i) => todayView(snapshotFrom(i), s(i.today), s(i.zone)) },
   upcomingView: { run: (i) => upcomingView(snapshotFrom(i), s(i.from), n(i.days), s(i.zone)) },
