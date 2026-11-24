@@ -15,6 +15,7 @@ import { colorVar, useTaskIndex } from '../features/tasks/taskIndex';
 import { PlannerPage } from '../features/planner/PlannerPage';
 import { FilterPage, FiltersPage, useFilters } from '../features/filters/FilterPages';
 import { CompletedPage } from '../features/completed/CompletedPage';
+import { TrashPage } from '../features/trash/TrashPage';
 import {
   InboxPage,
   LabelPage,
@@ -49,6 +50,8 @@ function Page({ route }: { route: Route }) {
       return <FiltersPage />;
     case 'completed':
       return <CompletedPage />;
+    case 'trash':
+      return <TrashPage />;
     case 'settings':
       return <SettingsPage />;
     case 'more':
@@ -200,6 +203,9 @@ function Sidebar({ route }: { route: Route }) {
         <NavLink to="/completed" active={isActive(route, 'completed')} icon="check">
           Erledigt
         </NavLink>
+        <NavLink to="/trash" active={isActive(route, 'trash')} icon="trash">
+          Papierkorb
+        </NavLink>
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/filters" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
@@ -288,7 +294,7 @@ function BottomNav({ route }: { route: Route }) {
       name: 'more',
       icon: 'more',
       label: 'Mehr',
-      also: ['upcoming', 'search', 'projects', 'labels', 'filters', 'completed', 'settings', 'project', 'label', 'filter'],
+      also: ['upcoming', 'search', 'projects', 'labels', 'filters', 'completed', 'trash', 'settings', 'project', 'label', 'filter'],
     },
   ];
   return (
@@ -336,6 +342,7 @@ function MorePage() {
         {row('/labels', 'tag', 'Labels verwalten')}
         {row('/filters', 'filter', 'Filter verwalten')}
         {row('/completed', 'check', 'Erledigt')}
+        {row('/trash', 'trash', 'Papierkorb')}
         {row('/settings', 'settings', 'Einstellungen')}
       </ul>
       {index.activeProjects.length > 0 ? (
