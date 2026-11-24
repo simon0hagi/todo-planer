@@ -1,10 +1,10 @@
 /**
- * Einstellungen: Darstellung (Gerät), Planung (synchronisiert), Benachrichtigungen (Gerät),
- * Gerät koppeln, Sync-Status, Export.
+ * Einstellungen: Darstellung (Gerät), Planung und Aufräumen (synchronisiert), Benachrichtigungen
+ * (Gerät), Gerät koppeln, Sync-Status, Export.
  */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { z } from 'zod';
-import { resolveSettings, SETTINGS_ID, type Settings, type SettingsValues } from '../../core';
+import { localDate, resolveSettings, SETTINGS_ID, type Settings, type SettingsValues } from '../../core';
 import { nowInstant, useClock, useDataEnvironment, useSnapshot, useSyncControl, useSyncStatus, useToday } from '../../app/data/context';
 import { useThemeMode, type ThemeMode } from '../../app/themeMode';
 import { useWriter } from '../../app/undo';
@@ -14,7 +14,7 @@ import { Icon } from '../../app/ui/Icon';
 import { btnDanger, btnPrimary, btnSecondary, card, errorText, hint, input, label as labelClass } from '../../app/ui/styles';
 import { NotificationSettingsCard } from '../notify/PermissionUi';
 import { ConfirmDialog } from '../projects/dialogs';
-import { formatDuration, formatInstant } from '../shared/format';
+import { formatAbsoluteDate, formatDuration, formatInstant } from '../shared/format';
 import { PageHeader } from '../shared/PageHeader';
 import { buildExport, downloadJson, exportFileName } from './exportData';
 import { SYNC_ERROR_TEXT, SYNC_STATUS_ERROR_TEXT, validatePairing } from './pairing';
@@ -40,6 +40,7 @@ export function SettingsPage() {
         <AppearanceCard />
         <KeyboardCard />
         <PlanningCard />
+        <PurgeCard />
         <NotificationSettingsCard />
         <PairingCard />
         <ExportCard />
@@ -285,6 +286,78 @@ function PlanningCard() {
 
 // ---------------------------------------------------------------------------
 
+/** Stufen der Auswahl „Endgültig entfernen nach“ (UI-LEITFADEN, Vorgaben für AP21). */
+const PURGE_MONTHS: readonly number[] = [1, 3, 6, 12, 24];
+
+/** Die festen Stufen; ein anderer gültiger Wert (z. B. von einem anderen Gerät) kommt dazu. */
+export function purgeMonthOptions(current: number): number[] {
+  return PURGE_MONTHS.includes(current) ? [...PURGE_MONTHS] : [...PURGE_MONTHS, current].sort((a, b) => a - b);
+}
+
+export function purgeMonthLabel(months: number): string {
+  const text = months === 1 ? '1 Monat' : `${months} Monate`;
+  return months === 6 ? `${text} (Vorgabe)` : text;
+}
+
+export const PURGE_HINT =
+  'Erledigte Aufgaben, gelöschte Einträge und der Verlauf wiederkehrender Aufgaben werden nach dieser Frist endgültig vom Server entfernt. Der Server räumt einmal täglich auf. Neuere Änderungen bleiben erhalten.';
+
+function PurgeCard() {
+  const snapshot = useSnapshot();
+  const clock = useClock();
+  const writer = useWriter();
+  const { purgeMonths } = resolveSettings(snapshot.settings);
+  const [saved, setSaved] = useState(false);
+  const selectId = useId();
+  const hintId = useId();
+
+  const change = async (value: string) => {
+    const months = Number(value);
+    if (!Number.isInteger(months) || months < 1 || months > 120 || months === purgeMonths) return;
+    const now = nowInstant(clock);
+    const current = snapshot.settings;
+    const record: Settings = current
+      ? { ...current, purgeMonths: months, deleted: false }
+      : { type: 'settings', id: SETTINGS_ID, createdAt: now, updatedAt: now, deleted: false, purgeMonths: months };
+    setSaved(await writer.write([record]));
+  };
+
+  return (
+    <Card title="Aufräumen" id="settings-purge">
+      <p className={`${hint} mb-3`}>Gilt auf allen gekoppelten Geräten.</p>
+      <label htmlFor={selectId} className={labelClass}>
+        Endgültig entfernen nach
+      </label>
+      <div className="flex items-center gap-3">
+        <select
+          id={selectId}
+          className={`${input} mt-1 max-w-xs`}
+          value={String(purgeMonths)}
+          aria-describedby={hintId}
+          onChange={(e) => {
+            setSaved(false);
+            void change(e.target.value);
+          }}
+        >
+          {purgeMonthOptions(purgeMonths).map((n) => (
+            <option key={n} value={String(n)}>
+              {purgeMonthLabel(n)}
+            </option>
+          ))}
+        </select>
+        <span role="status" className="text-sm text-muted">
+          {saved ? 'Gespeichert.' : ''}
+        </span>
+      </div>
+      <p id={hintId} className={`${hint} mt-2`}>
+        {PURGE_HINT}
+      </p>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
 function PairingCard() {
   const sync = useSyncControl();
   const status = useSyncStatus();
@@ -454,6 +527,12 @@ function PairingCard() {
         <dd className={status.lastError ? 'text-danger' : undefined}>
           {status.lastError ? SYNC_STATUS_ERROR_TEXT[status.lastError] : 'keiner'}
         </dd>
+        {status.purgedBefore ? (
+          <>
+            <dt className="text-muted">Aufgeräumt bis</dt>
+            <dd>{formatAbsoluteDate(localDate(status.purgedBefore, clock.zone), today)}</dd>
+          </>
+        ) : null}
       </dl>
       {paired ? (
         <button type="button" className={`${btnSecondary} mt-3`} onClick={() => sync.requestSync()}>
