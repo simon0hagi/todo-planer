@@ -42,6 +42,20 @@ export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
 
 Versionen stehen nur in `android/gradle/libs.versions.toml`.
 
+## Release bauen
+
+Regeln in [docs/BETRIEB.md](docs/BETRIEB.md). App-Version: Website `version` in `web/package.json`,
+Android `versionName`/`versionCode` in `android/app/build.gradle.kts` (1.0.0 → 10000).
+
+- **Website:** `Website-starten.cmd` doppelklicken. Es baut, startet den lokalen Server
+  (`npm run serve`, nur `http://localhost:4280`) und öffnet Firefox. Fenster schließen beendet den
+  Server; dank Service Worker startet die Website danach auch ohne laufenden Server.
+- **Android:** `powershell -NoProfile -File android\release.ps1`. Die Signatur kommt nur aus
+  `TODO_KEYSTORE_PATH`, `TODO_KEYSTORE_PASSWORD`, `TODO_KEY_ALIAS`, `TODO_KEY_PASSWORD`; fehlende
+  Werte fragt das Skript ab, Passwörter verdeckt. Die Schlüsseldatei liegt außerhalb des Repos.
+  Ergebnis: `android/app/build/outputs/apk/release/app-release.apk`, mit `apksigner` geprüft.
+  Ohne die Variablen bricht `assembleRelease` ab; `test` und `assembleDebug` brauchen sie nicht.
+
 ## Regeln
 
 - `docs/` und `spec/` sind die Verträge. Wer dort einen Fehler findet, meldet ihn, statt ihn zu ändern.

@@ -6,6 +6,27 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Release-Signatur nur aus Umgebungsvariablen, nie aus Dateien im Repo (docs/BETRIEB.md).
+// Werte werden nie ausgegeben; Meldungen nennen nur Variablennamen und den Pfad der Schlüsseldatei.
+val releaseSigningVariables =
+    listOf("TODO_KEYSTORE_PATH", "TODO_KEYSTORE_PASSWORD", "TODO_KEY_ALIAS", "TODO_KEY_PASSWORD")
+val releaseSigningEnv: Map<String, String?> =
+    releaseSigningVariables.associateWith { name ->
+        providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+    }
+val releaseSigningProblem: String? = run {
+    val missing = releaseSigningEnv.filterValues { it == null }.keys
+    val keystore = releaseSigningEnv["TODO_KEYSTORE_PATH"]?.let(::File)
+    when {
+        missing.isNotEmpty() ->
+            "Release-Build braucht die Signatur aus Umgebungsvariablen. Es fehlt: ${missing.joinToString()}. " +
+                "Am einfachsten android\\release.ps1 ausführen (fragt die Passwörter verdeckt ab)."
+        keystore == null || !keystore.isFile ->
+            "Release-Build: Schlüsseldatei nicht gefunden: ${keystore?.absolutePath} (TODO_KEYSTORE_PATH)."
+        else -> null
+    }
+}
+
 android {
     namespace = "de.todoplaner.app"
     compileSdk = 37
@@ -14,13 +35,29 @@ android {
         applicationId = "de.todoplaner.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 10000
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        // Nur wenn alle Variablen gesetzt sind und die Datei existiert; sonst bricht
+        // checkReleaseSigning (unten) einen Release-Build ab. Debug und Tests brauchen nichts.
+        if (releaseSigningProblem == null) {
+            create("release") {
+                storeFile = file(releaseSigningEnv.getValue("TODO_KEYSTORE_PATH")!!)
+                storePassword = releaseSigningEnv.getValue("TODO_KEYSTORE_PASSWORD")
+                keyAlias = releaseSigningEnv.getValue("TODO_KEY_ALIAS")
+                keyPassword = releaseSigningEnv.getValue("TODO_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            // Keine Verkleinerung (BETRIEB.md): keine Fehler durch entfernte Klassen bei Serialisierung und Room.
             isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -39,6 +76,22 @@ android {
         unitTests.isReturnDefaultValues = true
         // Robolectric (Alarme, Benachrichtigungen) braucht das zusammengeführte Manifest.
         unitTests.isIncludeAndroidResources = true
+    }
+}
+
+// Bricht nur Release-Pakete ab (APK und Bundle), nicht `test` (testReleaseUnitTest braucht kein
+// Paket), nicht assembleDebug und nicht die IDE-Synchronisierung.
+val checkReleaseSigning by tasks.registering {
+    group = "verification"
+    description = "Prüft, dass die Release-Signatur aus den Umgebungsvariablen vollständig ist."
+    val problem = releaseSigningProblem
+    doLast {
+        if (problem != null) throw GradleException(problem)
+    }
+}
+tasks.configureEach {
+    if (name == "packageRelease" || name == "packageReleaseBundle" || name == "signReleaseBundle") {
+        dependsOn(checkReleaseSigning)
     }
 }
 
