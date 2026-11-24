@@ -9,6 +9,7 @@ export { sortOrderBetween, needsRenumber, renumber, SORT_STEP, RENUMBER_THRESHOL
 export { resolveSettings } from './settings';
 export { dayLoad, type DayLoad } from './dayload';
 export { filterView, INBOX_CRITERION } from './filter';
+export { completedView, completedGroup, weekStartOf } from './completed';
 export {
   templateFromProject,
   instantiateTemplate,

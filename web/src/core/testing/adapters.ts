@@ -11,6 +11,7 @@ import { nextOccurrence } from '../recurrence';
 import { resolveSettings } from '../settings';
 import { dayLoad } from '../dayload';
 import { filterView } from '../filter';
+import { completedView } from '../completed';
 import { instantiateTemplate, templateFromProject } from '../template';
 import { localDate } from '../time';
 import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
@@ -54,6 +55,9 @@ export const ADAPTERS: Record<string, Adapter> = {
   inboxView: { run: (i) => inboxView(snapshotFrom(i)) },
   projectView: { run: (i) => projectView(snapshotFrom(i), s(i.projectId)) },
   filterView: { run: (i) => filterView(snapshotFrom(i), i.criteria as FilterCriteria, s(i.today), s(i.now)) },
+  completedView: {
+    run: (i) => completedView(snapshotFrom(i), s(i.today), s(i.zone), n(i.weekStart), (i.projectFilter as string | null) ?? null),
+  },
   templateFromProject: { run: (i) => templateFromProject(snapshotFrom(i), s(i.projectId)) },
   instantiateTemplate: {
     run: (i) =>
