@@ -181,7 +181,8 @@
         "defaultBlockMin": { "type": "integer", "minimum": 5, "maximum": 1440 },
         "weekStart": { "enum": [1, 7] },
         "defaultReminderTime": { "$ref": "#/$defs/time" },
-        "plannerStartHour": { "type": "integer", "minimum": 0, "maximum": 23 }
+        "plannerStartHour": { "type": "integer", "minimum": 0, "maximum": 23 },
+        "purgeMonths": { "type": "integer", "minimum": 1, "maximum": 120 }
       }
     }
   }

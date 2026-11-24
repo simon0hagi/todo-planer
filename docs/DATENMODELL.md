@@ -133,6 +133,7 @@ Genau ein Datensatz mit `id: "settings"`.
 | `weekStart` | 1 (Montag) oder 7 (Sonntag) | 1 |
 | `defaultReminderTime` | Uhrzeit | `09:00` – Bezugszeit für Deadlines ohne Uhrzeit |
 | `plannerStartHour` | Ganzzahl 0–23 | 6 – erste sichtbare Stunde im Planer |
+| `purgeMonths` | Ganzzahl 1–120 | 6 – Frist fürs Aufräumen (AP21, SYNC.md „Aufräumen“): Erledigtes und Gelöschtes wird danach endgültig entfernt |
 
 Fehlt der Datensatz oder ein Feld, gilt die Vorgabe. Nicht synchronisiert (pro Gerät) sind:
 heller/dunkler Modus, Benachrichtigungs-Berechtigungen, Server-Adresse und Schlüssel.

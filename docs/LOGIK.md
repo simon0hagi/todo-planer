@@ -134,6 +134,7 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `filterView` | Daten, Kriterien, heute, jetzt → ids (Abschnitt 11) |
 | `completedView` | Daten, heute, Zone, Wochenanfang, Projektfilter → Liste `CompletedEntry` (Abschnitt 13) |
 | `trashView`, `deletionGroup`, `restoreCascade` | siehe Abschnitt 14 |
+| `purgeSet` | Rohfassungen, Grenze → Liste `{ type, id }` (Abschnitt 15; auch im Server) |
 | `templateFromProject`, `instantiateTemplate` | siehe Abschnitt 12 |
 | `sortOrderBetween`, `needsRenumber`, `renumber` | siehe Abschnitt 6 |
 | `resolveSettings` | Einstellungs-Datensatz oder keiner → `SettingsValues` |
@@ -412,3 +413,51 @@ Testfälle:
 | `spec/vectors/trashView.json` | `{ now, projects, tasks }` | Liste `TrashEntry` |
 
 `deletedWith` fehlt beim Auffüllen, wenn es nicht angegeben ist.
+
+## 15. Aufräumen: `purgeSet(records, before) → Liste { type, id }` (AP21)
+
+Bestimmt, welche Datensätze endgültig entfernt werden. Die Funktion arbeitet auf **Rohfassungen**
+(JSON-Objekten wie gespeichert), denn Grabsteine und unbekannte Arten sind keine gültigen
+Datensätze. Es gibt sie dreimal mit denselben Testfällen: in Server (`server/src/`), Website und
+Android. `before` ist die Grenze C (Zeitpunkt).
+
+**Gelesen werden nur:**
+- der Umschlag: `type`, `id`, `updatedAt` und `deleted`
+- `completedAt` und `parentId` bei `task`
+- `taskId` bei `reminder`, `timeBlock` und `completion`
+- `completedAt` bei `completion`
+
+**Robustheit beim Lesen:**
+- Ein Datensatz ohne gültigen Umschlag (wie SYNC.md, Server Schritt 2) wird nie entfernt.
+- Ein `completedAt`, das kein gültiger Zeitpunkt ist, gilt als `null`.
+- „älter“ heißt immer streng kleiner als C.
+
+**Regeln:**
+
+1. **Gelöschtes:** Jeder Datensatz mit `deleted: true` und `updatedAt` < C wird entfernt, jeder
+   Art. Das schließt Grabsteine und unbekannte Arten ein.
+2. **Erledigte einmalige Aufgaben samt Zubehör:** Eine nicht gelöschte Aufgabe T mit
+   `completedAt` < C ist ein Kandidat. Gezählt werden nur nicht gelöschte Datensätze; Gelöschtes
+   regelt Regel 1.
+   - **Ausnahme:** Eine Unteraufgabe zählt nicht als eigener Kandidat, wenn ihre Elternaufgabe
+     vorhanden, nicht gelöscht und erledigt ist (`completedAt` gesetzt). Dann gehört sie zum
+     Baum der Elternaufgabe.
+   - **Baum von T:**
+     - T selbst
+     - hat T kein `parentId`: alle nicht gelöschten Aufgaben mit `parentId` = T
+     - alle nicht gelöschten Erinnerungen und Zeitblöcke, deren `taskId` eine dieser Aufgaben ist
+   - **Entfernt wird der Baum** nur als Ganzes und nur, wenn **jeder** seiner Datensätze ein
+     `updatedAt` < C hat. So geht eine neuere Änderung nicht verloren, auch keine an einem
+     Teil des Baums.
+3. **Verlauf:** Ein nicht gelöschter `completion`-Datensatz mit `completedAt` < C **und**
+   `updatedAt` < C wird entfernt.
+
+Alles andere bleibt, darunter:
+- Projekte, Abschnitte, Labels, Filter, Vorlagen und Einstellungen, solange sie nicht gelöscht sind
+- offene Aufgaben
+- wiederkehrende Aufgaben, denn sie haben kein `completedAt`
+
+Ergebnis: jeder Datensatz höchstens einmal, sortiert nach `type`, dann `id`.
+
+Testfälle: `spec/vectors/purgeSet.json`. Die Eingabe ist `{ before, records }`, und `records`
+sind vollständige Rohfassungen ohne Auffüllen.

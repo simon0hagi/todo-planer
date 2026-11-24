@@ -470,3 +470,19 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   - TalkBack
   - echte Geräte
   - Firefox
+
+## Vorgaben für AP21 (2026-11-24) – Aufräumen, beide Apps
+
+- **Einstellungen**, Karte „Aufräumen“, im synchronisierten Teil:
+  - Auswahl „Endgültig entfernen nach“ mit 1, 3, 6 (Vorgabe), 12 und 24 Monaten.
+  - Speichert `purgeMonths`. Ein anderer gültiger Wert, etwa von einem anderen Gerät, erscheint
+    als zusätzlicher Eintrag „n Monate“.
+  - Hinweis darunter: „Erledigte Aufgaben, gelöschte Einträge und der Verlauf wiederkehrender
+    Aufgaben werden nach dieser Frist endgültig vom Server entfernt. Der Server räumt einmal
+    täglich auf. Neuere Änderungen bleiben erhalten.“
+- **Diagnose** (Sync-Bereich der Einstellungen): „Aufgeräumt bis: <Datum>“, sobald ein
+  `purgedBefore` gemerkt ist.
+- **Erledigt-Ansicht und Papierkorb:** keine Änderung. Was entfernt ist, verschwindet einfach.
+  Der Hinweis „Gelöschtes bleibt 30 Tage im Papierkorb.“ bleibt.
+- **Neuabgleich nach `purge`:** keine eigene Meldung. Die Ansichten aktualisieren sich wie nach
+  jedem Abgleich.

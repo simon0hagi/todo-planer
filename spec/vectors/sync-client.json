@@ -1,7 +1,7 @@
 {
   "area": "sync",
   "function": "applySyncResponse",
-  "description": "Schritte 3 bis 6 aus docs/SYNC.md. Eingabe: lokaler Zustand, Liste der gesendeten Datensaetze (id + updatedAt zum Sendezeitpunkt), Antwort des Servers. Ergebnis: neuer Zustand; records nach id sortiert; restart = Abgleich sofort neu starten wegen neuer epoch.",
+  "description": "Schritte 3 bis 6 aus docs/SYNC.md. Eingabe: lokaler Zustand, Liste der gesendeten Datensaetze (id + updatedAt zum Sendezeitpunkt), Antwort des Servers. Ergebnis: neuer Zustand; records nach id sortiert; restart = Abgleich sofort neu starten (neue epoch oder purge). state.purgedBefore fehlt = null; im Ergebnis steht es immer. Antwort purge: SYNC.md Abschnitt Aufraeumen.",
   "cases": [
     {
       "name": "neuer Datensatz vom Server",
@@ -12,7 +12,7 @@
           { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" }
         ] }
       },
-      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } }
       ] }
     },
@@ -23,7 +23,7 @@
         "sent": [],
         "response": { "ok": true, "epoch": "e1", "cursor": 0, "more": false, "changes": [] }
       },
-      "expected": { "cursor": 0, "epoch": "e1", "restart": false, "records": [] }
+      "expected": { "cursor": 0, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [] }
     },
     {
       "name": "eigener Upload bestaetigt",
@@ -36,7 +36,7 @@
           { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" }
         ] }
       },
-      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } }
       ] }
     },
@@ -51,7 +51,7 @@
           { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "alt" }
         ] }
       },
-      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 1, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:05.000Z", "deleted": false, "title": "neu" } }
       ] }
     },
@@ -66,7 +66,7 @@
           { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:03:00.000Z", "deleted": false, "title": "server" }
         ] }
       },
-      "expected": { "cursor": 4, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 4, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:03:00.000Z", "deleted": false, "title": "server" } }
       ] }
     },
@@ -81,7 +81,7 @@
           { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "server" }
         ] }
       },
-      "expected": { "cursor": 4, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 4, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:03:00.000Z", "deleted": false, "title": "lokal" } }
       ] }
     },
@@ -96,7 +96,7 @@
           { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:02:00.000Z", "deleted": false, "title": "vom anderen Geraet" }
         ] }
       },
-      "expected": { "cursor": 5, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 5, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:02:00.000Z", "deleted": false, "title": "vom anderen Geraet" } }
       ] }
     },
@@ -112,7 +112,7 @@
           { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:05:00.000Z", "deleted": true, "title": "A" }
         ] }
       },
-      "expected": { "cursor": 6, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 6, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:05:00.000Z", "deleted": true, "title": "A" } },
         { "dirty": false, "record": { "id": "b", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "B" } }
       ] }
@@ -127,7 +127,7 @@
           { "id": "x", "type": "kommtNoch", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "inhalt": { "tief": [1, 2, 3] } }
         ] }
       },
-      "expected": { "cursor": 2, "epoch": "e1", "restart": false, "records": [
+      "expected": { "cursor": 2, "epoch": "e1", "restart": false, "purgedBefore": null, "records": [
         { "dirty": false, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A", "zukunft": 7 } },
         { "dirty": false, "record": { "id": "x", "type": "kommtNoch", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "inhalt": { "tief": [1, 2, 3] } } }
       ] }
@@ -144,10 +144,16 @@
           { "id": "c", "type": "task", "updatedAt": "2026-11-15T09:00:00.000Z", "deleted": false, "title": "C" }
         ] }
       },
-      "expected": { "cursor": 0, "epoch": "e2", "restart": true, "records": [
+      "expected": { "cursor": 0, "epoch": "e2", "restart": true, "purgedBefore": null, "records": [
         { "dirty": true, "record": { "id": "a", "type": "task", "updatedAt": "2026-11-15T10:00:00.000Z", "deleted": false, "title": "A" } },
         { "dirty": true, "record": { "id": "b", "type": "task", "updatedAt": "2026-11-15T10:01:00.000Z", "deleted": false, "title": "B" } }
       ] }
-    }
+    },
+    {"name":"purge: Geraet ist auf Stand (cursor >= purgedCursor): lokal aufraeumen, auch dirty, Grenze merken, Neustart","input":{"state":{"cursor":10,"epoch":"e1","purgedBefore":null,"records":[{"dirty":false,"record":{"id":"a","type":"task","updatedAt":"2026-03-01T10:00:00.000Z","deleted":true}},{"dirty":false,"record":{"id":"b","type":"task","updatedAt":"2026-03-01T10:00:00.000Z","deleted":false,"completedAt":"2026-03-01T10:00:00.000Z"}},{"dirty":true,"record":{"id":"c","type":"task","updatedAt":"2026-11-20T10:00:00.000Z","deleted":false,"title":"C"}},{"dirty":false,"record":{"id":"d","type":"completion","updatedAt":"2026-03-01T10:00:00.000Z","deleted":false,"taskId":"c","completedAt":"2026-03-01T10:00:00.000Z"}},{"dirty":true,"record":{"id":"e","type":"task","updatedAt":"2026-04-01T10:00:00.000Z","deleted":true}}]},"sent":[],"response":{"ok":false,"error":"purge","epoch":"e1","purgedBefore":"2026-05-28T00:00:00.000Z","purgedCursor":8}},"expected":{"cursor":10,"epoch":"e1","restart":true,"purgedBefore":"2026-05-28T00:00:00.000Z","records":[{"dirty":true,"record":{"id":"c","type":"task","updatedAt":"2026-11-20T10:00:00.000Z","deleted":false,"title":"C"}}]}},
+    {"name":"purge: cursor < purgedCursor: Neuabgleich, nicht dirty entfernt, cursor 0; dirty bleibt, ausser es faellt unter die Regeln","input":{"state":{"cursor":5,"epoch":"e1","purgedBefore":"2026-04-01T00:00:00.000Z","records":[{"dirty":false,"record":{"id":"x","type":"project","updatedAt":"2026-11-20T10:00:00.000Z","deleted":false,"name":"X"}},{"dirty":true,"record":{"id":"y","type":"task","updatedAt":"2026-11-20T10:00:00.000Z","deleted":false,"title":"Y"}},{"dirty":true,"record":{"id":"z","type":"task","updatedAt":"2026-03-01T10:00:00.000Z","deleted":true}}]},"sent":[],"response":{"ok":false,"error":"purge","epoch":"e1","purgedBefore":"2026-05-28T00:00:00.000Z","purgedCursor":8}},"expected":{"cursor":0,"epoch":"e1","restart":true,"purgedBefore":"2026-05-28T00:00:00.000Z","records":[{"dirty":true,"record":{"id":"y","type":"task","updatedAt":"2026-11-20T10:00:00.000Z","deleted":false,"title":"Y"}}]}},
+    {"name":"purge mit anderer epoch: wie neue epoch, Aufraeumstand wird verworfen","input":{"state":{"cursor":7,"epoch":"e1","purgedBefore":"2026-04-01T00:00:00.000Z","records":[{"dirty":false,"record":{"id":"k","type":"task","updatedAt":"2026-03-01T10:00:00.000Z","deleted":true}}]},"sent":[],"response":{"ok":false,"error":"purge","epoch":"e2","purgedBefore":"2026-05-28T00:00:00.000Z","purgedCursor":3}},"expected":{"cursor":0,"epoch":"e2","restart":true,"purgedBefore":null,"records":[{"dirty":true,"record":{"id":"k","type":"task","updatedAt":"2026-03-01T10:00:00.000Z","deleted":true}}]}},
+    {"name":"purge beim ersten Kontakt: epoch wird gemerkt, Grenze gemerkt, Neustart","input":{"state":{"cursor":0,"epoch":null,"purgedBefore":null,"records":[]},"sent":[],"response":{"ok":false,"error":"purge","epoch":"e1","purgedBefore":"2026-05-28T00:00:00.000Z","purgedCursor":40}},"expected":{"cursor":0,"epoch":"e1","restart":true,"purgedBefore":"2026-05-28T00:00:00.000Z","records":[]}},
+    {"name":"neue epoch in normaler Antwort setzt purgedBefore zurueck","input":{"state":{"cursor":3,"epoch":"e1","purgedBefore":"2026-05-28T00:00:00.000Z","records":[]},"sent":[],"response":{"ok":true,"epoch":"e2","cursor":0,"more":false,"changes":[]}},"expected":{"cursor":0,"epoch":"e2","restart":true,"purgedBefore":null,"records":[]}},
+    {"name":"normale Antwort laesst purgedBefore unveraendert","input":{"state":{"cursor":3,"epoch":"e1","purgedBefore":"2026-05-28T00:00:00.000Z","records":[]},"sent":[],"response":{"ok":true,"epoch":"e1","cursor":3,"more":false,"changes":[]}},"expected":{"cursor":3,"epoch":"e1","restart":false,"purgedBefore":"2026-05-28T00:00:00.000Z","records":[]}}
   ]
 }

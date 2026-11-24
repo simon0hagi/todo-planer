@@ -51,6 +51,7 @@ Immer HTTP 200 (Apps Script kann keine Statuscodes setzen).
 | `bad_request` | Anfrage ungültig oder zu groß | Fehler anzeigen, nicht endlos wiederholen |
 | `busy` | Server gerade gesperrt | später erneut |
 | `server` | interner Fehler | später erneut |
+| `purge` | Server hat aufgeräumt, das Gerät noch nicht (AP21) | Aufräumstand nachholen, sofort erneut (Abschnitt „Aufräumen“) |
 
 `ping` antwortet mit `{ "ok": true, "epoch": "…", "cursor": <aktueller Höchststand> }`.
 
@@ -180,3 +181,85 @@ Android-App nur im Debug-Build und nur für diese Adresse erlaubt.
   oder `localhost`. Hosting in Phase 4 nur über HTTPS.
 - **Export (Website):** enthält den aktuellen Bestand (`getSnapshot`), keine gelöschten Datensätze
   und keine unbekannten Typen. Er ist eine Sicherung zum Lesen, kein Abgleichsformat.
+
+## Aufräumen (AP21, 2026-11-24)
+
+Ziel: Erledigtes und Gelöschtes verschwindet nach einer Frist endgültig aus der Tabelle. Kein Gerät
+bringt es zurück, und keine neuere Änderung geht verloren. Welche Datensätze betroffen sind,
+bestimmt `purgeSet` (LOGIK.md 15). Das ist die einzige Stelle, an der der Server Felder außerhalb
+des Umschlags liest.
+
+### Frist und Grenze
+
+- **Frist:** `purgeMonths` aus dem Einstellungs-Datensatz (`id: "settings"`, nicht gelöscht).
+  Erlaubt ist eine Ganzzahl von 1 bis 120, sonst und ohne Datensatz gilt 6.
+- **Grenze C** = Serverzeit − `purgeMonths` × 30 × 24 h. Kalendermonate gibt es hier nicht.
+- **Aufräumstand** in den Script-Eigenschaften:
+  - `purgedBefore`: die letzte Grenze, anfangs keine
+  - `purgedCursor`: die höchste Nummer, die je entfernt wurde, anfangs 0
+  - Beide Werte wachsen nur.
+
+### Aufräumlauf des Servers
+
+Ein Zeitauslöser startet ihn täglich. „Einrichten“ legt den Auslöser an. Der Lauf hat diese
+Schritte:
+
+1. Sperre holen. Ist der Server belegt, entfällt der Lauf bis zum nächsten Tag.
+2. C berechnen. Gibt es schon ein `purgedBefore` und ist C ≤ `purgedBefore`, endet der Lauf
+   ohne Änderung, etwa weil die Frist verlängert wurde.
+3. `purgeSet(alle gespeicherten Rohfassungen, C)` bestimmen und diese Zeilen entfernen. Das Blatt
+   wird in einem Zug neu geschrieben, nicht Zeile für Zeile.
+4. Die Grenze speichern:
+   - `purgedBefore` = C, auch wenn nichts entfernt wurde.
+   - `purgedCursor` = max(bisher, höchste Nummer der entfernten Zeilen).
+   - Der Höchststand (`highWater`) bleibt, Nummern werden nie wieder vergeben.
+
+### Abgleich mit Aufräumstand
+
+- **Anfrage:** `sync` bekommt das optionale Feld `purgedBefore`, den Aufräumstand, den das Gerät
+  schon angewendet hat: Zeitpunkt oder `null`. Fehlt es, gilt `null`. Ein anderer Wert ergibt
+  `bad_request`.
+- **Prüfung des Servers:** nach der Gültigkeitsprüfung, vor dem schnellen Weg und unter der Sperre
+  noch einmal.
+  - Fall: Der Server hat ein `purgedBefore`. Das Gerät meldet `null` oder einen kleineren Wert.
+  - Antwort: `{ "ok": false, "error": "purge", "epoch": "…", "purgedBefore": "…", "purgedCursor": n }`.
+  - Dabei speichert der Server **nichts** aus `changes`.
+- **`ping`** bleibt unverändert.
+
+**Reaktion der App auf `purge`**, alles in einer Transaktion:
+
+1. **`epoch` anders als gemerkt** (und schon eine gemerkt): wie bei einer neuen `epoch`. Dann gilt
+   `cursor = 0`, alle Datensätze werden dirty, das gemerkte `purgedBefore` wird `null`, und der
+   Abgleich startet neu. Der Rest der Antwort wird nicht beachtet. Ist noch keine `epoch` gemerkt,
+   wird die gelieferte gemerkt, und es geht weiter mit 2.
+2. **Gemerkter `cursor` < `purgedCursor`:** Das Gerät könnte eine inzwischen entfernte Löschung
+   nie gesehen haben. Darum gibt es einen Neuabgleich: Alle **nicht** dirty Datensätze werden
+   lokal entfernt, und `cursor = 0`.
+3. **`purgeSet(alle lokalen Rohfassungen, purgedBefore)` entfernen**, auch dirty Datensätze. Sie
+   sind nach Regel 1–3 älter als die Grenze.
+4. **`purgedBefore` merken** und den Abgleich sofort neu starten, ohne Wartezeit und ohne Zählung
+   als Fehler.
+
+Danach werden die Erinnerungen neu geplant, wie nach jedem Abgleich mit Änderungen.
+
+**Weitere Pflichten der App:**
+- Sie schickt bei jedem `sync` ihr gemerktes `purgedBefore` mit.
+- Eine neue `epoch` aus einer normalen Antwort (Schritt 3 oben) setzt das gemerkte `purgedBefore`
+  ebenfalls auf `null`.
+
+**Warum das genügt:**
+- Ein Gerät mit `cursor` ≥ `purgedCursor` hat die letzte Fassung jeder entfernten Zeile schon
+  bekommen. Sein lokales `purgeSet` entfernt dieselben Datensätze. Eine neuere lokale Fassung hat
+  ein jüngeres `updatedAt` und bleibt deshalb nach den Regeln stehen. Sie wird hochgeladen und
+  setzt sich wie jede Änderung durch.
+- Ein Gerät mit kleinerem `cursor` holt alles neu.
+- Ältere Fassungen kommen nicht zurück, denn das Gerät räumt auf, bevor der Server etwas annimmt.
+
+**Testfälle:**
+- `sync-server.json`: Ein Schritt mit `"purge": true` statt `request` startet einen Aufräumlauf
+  zur `serverNow`. Erwartet wird `{ purgedBefore, purgedCursor, removed }`, dabei ist `removed`
+  die Liste der entfernten ids, sortiert.
+- `sync-client.json`:
+  - Der Zustand hat zusätzlich `purgedBefore`. Fehlt es in der Eingabe, gilt `null`.
+  - Es steht im Ergebnis immer.
+  - `restart` heißt jetzt: Abgleich sofort neu starten, wegen neuer `epoch` oder wegen `purge`.

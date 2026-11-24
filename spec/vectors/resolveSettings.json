@@ -11,7 +11,7 @@
         "defaultBlockMin": 60,
         "weekStart": 1,
         "defaultReminderTime": "09:00",
-        "plannerStartHour": 6
+        "plannerStartHour": 6, "purgeMonths": 6
       }
     },
     {
@@ -22,7 +22,7 @@
         "defaultBlockMin": 60,
         "weekStart": 1,
         "defaultReminderTime": "09:00",
-        "plannerStartHour": 6
+        "plannerStartHour": 6, "purgeMonths": 6
       }
     },
     {
@@ -33,7 +33,7 @@
         "defaultBlockMin": 60,
         "weekStart": 7,
         "defaultReminderTime": "07:30",
-        "plannerStartHour": 6
+        "plannerStartHour": 6, "purgeMonths": 6
       }
     },
     {
@@ -51,7 +51,7 @@
         "defaultBlockMin": 1440,
         "weekStart": 1,
         "defaultReminderTime": "00:00",
-        "plannerStartHour": 23
+        "plannerStartHour": 23, "purgeMonths": 6
       }
     },
     {
@@ -64,7 +64,7 @@
         "defaultBlockMin": 60,
         "weekStart": 1,
         "defaultReminderTime": "09:00",
-        "plannerStartHour": 6
+        "plannerStartHour": 6, "purgeMonths": 6
       }
     },
     {
@@ -75,7 +75,7 @@
         "defaultBlockMin": 60,
         "weekStart": 1,
         "defaultReminderTime": "09:00",
-        "plannerStartHour": 6
+        "plannerStartHour": 6, "purgeMonths": 6
       }
     },
     {
@@ -86,7 +86,7 @@
         "defaultBlockMin": 60,
         "weekStart": 7,
         "defaultReminderTime": "07:30",
-        "plannerStartHour": 6
+        "plannerStartHour": 6, "purgeMonths": 6
       }
     },
     {
@@ -97,7 +97,7 @@
         "defaultBlockMin": 60,
         "weekStart": 1,
         "defaultReminderTime": "00:00",
-        "plannerStartHour": 0
+        "plannerStartHour": 0, "purgeMonths": 6
       }
     },
     {
@@ -116,7 +116,7 @@
         "defaultBlockMin": 25,
         "weekStart": 7,
         "defaultReminderTime": "18:45",
-        "plannerStartHour": 23
+        "plannerStartHour": 23, "purgeMonths": 6
       }
     },
     {
@@ -127,8 +127,12 @@
         "defaultBlockMin": 60,
         "weekStart": 1,
         "defaultReminderTime": "09:00",
-        "plannerStartHour": 6
+        "plannerStartHour": 6, "purgeMonths": 6
       }
-    }
+    },
+    {"name":"purgeMonths gesetzt (AP21)","input":{"settings":{"type":"settings","id":"settings","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T10:00:00.000Z","deleted":false,"purgeMonths":12}},"expected":{"dailyCapacityMin":480,"defaultBlockMin":60,"weekStart":1,"defaultReminderTime":"09:00","plannerStartHour":6,"purgeMonths":12}},
+    {"name":"purgeMonths Grenzen 1 und 120","input":{"settings":{"type":"settings","id":"settings","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T10:00:00.000Z","deleted":false,"purgeMonths":1}},"expected":{"dailyCapacityMin":480,"defaultBlockMin":60,"weekStart":1,"defaultReminderTime":"09:00","plannerStartHour":6,"purgeMonths":1}},
+    {"name":"purgeMonths ausserhalb (0) -> Vorgabe","input":{"settings":{"type":"settings","id":"settings","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T10:00:00.000Z","deleted":false,"purgeMonths":0}},"expected":{"dailyCapacityMin":480,"defaultBlockMin":60,"weekStart":1,"defaultReminderTime":"09:00","plannerStartHour":6,"purgeMonths":6}},
+    {"name":"purgeMonths ausserhalb (121) -> Vorgabe","input":{"settings":{"type":"settings","id":"settings","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T10:00:00.000Z","deleted":false,"purgeMonths":121}},"expected":{"dailyCapacityMin":480,"defaultBlockMin":60,"weekStart":1,"defaultReminderTime":"09:00","plannerStartHour":6,"purgeMonths":6}}
   ]
 }

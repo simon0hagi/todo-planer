@@ -1,0 +1,417 @@
+{
+  "area": "purge",
+  "function": "purgeSet",
+  "description": "Eingabe: before (Grenze C) und records (vollstaendige Rohfassungen, keine Auffuellung; gelesen werden nur die Felder aus LOGIK.md 15). Ergebnis: Liste { type, id } der zu entfernenden Datensaetze, sortiert nach type, dann id (UTF-16-Codeeinheiten).",
+  "cases": [
+    {
+      "name": "Regel 1: Geloeschtes jeder Art vor der Grenze, auch Grabsteine; Grenze selbst und ungueltiger Umschlag bleiben",
+      "input": {
+        "before": "2026-05-28T00:00:00.000Z",
+        "records": [
+          {
+            "type": "task",
+            "id": "da",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": true,
+            "parentId": null,
+            "completedAt": null
+          },
+          {
+            "type": "task",
+            "id": "dr",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": true,
+            "parentId": null,
+            "completedAt": null
+          },
+          {
+            "type": "task",
+            "id": "tomb",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": true
+          },
+          {
+            "type": "zukunft",
+            "id": "zu",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": true,
+            "irgendwas": 1
+          },
+          {
+            "type": "project",
+            "id": "p",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "name": "Alt"
+          },
+          {
+            "type": "task",
+            "id": "grenze",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-05-28T00:00:00.000Z",
+            "deleted": true,
+            "parentId": null,
+            "completedAt": null
+          },
+          {
+            "type": "task",
+            "id": "kaputt",
+            "updatedAt": "gestern",
+            "deleted": true
+          },
+          {
+            "type": "settings",
+            "id": "settings",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": true
+          }
+        ]
+      },
+      "expected": [
+        {
+          "type": "settings",
+          "id": "settings"
+        },
+        {
+          "type": "task",
+          "id": "da"
+        },
+        {
+          "type": "task",
+          "id": "tomb"
+        },
+        {
+          "type": "zukunft",
+          "id": "zu"
+        }
+      ]
+    },
+    {
+      "name": "Regel 2: erledigte Aufgaben als Baum, nur wenn alles im Baum aelter ist; Unteraufgabe erledigter Eltern nur mit ihnen",
+      "input": {
+        "before": "2026-05-28T00:00:00.000Z",
+        "records": [
+          {
+            "type": "task",
+            "id": "T1",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "s1",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": "T1",
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "s1b",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": "T1",
+            "completedAt": null
+          },
+          {
+            "type": "reminder",
+            "id": "r1",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "taskId": "T1",
+            "kind": "absolute",
+            "at": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "timeBlock",
+            "id": "b1",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "taskId": "s1",
+            "startAt": "2026-03-01T10:00:00.000Z",
+            "endAt": "2026-03-01T11:00:00.000Z"
+          },
+          {
+            "type": "reminder",
+            "id": "rd",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": true,
+            "taskId": "T1",
+            "kind": "absolute",
+            "at": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "T2",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "s2",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": "T2",
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "T3",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "s3",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": false,
+            "parentId": "T3",
+            "completedAt": null
+          },
+          {
+            "type": "reminder",
+            "id": "r3",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "taskId": "T3",
+            "kind": "absolute",
+            "at": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "T4",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": "2026-11-20T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "O",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": null
+          },
+          {
+            "type": "task",
+            "id": "so",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": "O",
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "reminder",
+            "id": "rso",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "taskId": "so",
+            "kind": "absolute",
+            "at": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "sx",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": "weg",
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "Tdel",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": true,
+            "parentId": null,
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "sdel",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": "Tdel",
+            "completedAt": "2026-03-01T10:00:00.000Z"
+          },
+          {
+            "type": "task",
+            "id": "R",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": null,
+            "deadlineDate": "2026-03-02",
+            "recurrence": {
+              "freq": "daily",
+              "interval": 1,
+              "weekdays": [],
+              "monthDay": null,
+              "basis": "deadline"
+            }
+          },
+          {
+            "type": "task",
+            "id": "Tbad",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": "kaputt"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "type": "reminder",
+          "id": "r1"
+        },
+        {
+          "type": "reminder",
+          "id": "rso"
+        },
+        {
+          "type": "task",
+          "id": "T1"
+        },
+        {
+          "type": "task",
+          "id": "s1"
+        },
+        {
+          "type": "task",
+          "id": "s1b"
+        },
+        {
+          "type": "task",
+          "id": "sdel"
+        },
+        {
+          "type": "task",
+          "id": "so"
+        },
+        {
+          "type": "task",
+          "id": "sx"
+        },
+        {
+          "type": "timeBlock",
+          "id": "b1"
+        }
+      ]
+    },
+    {
+      "name": "Regel 3: Verlauf nur, wenn completedAt und updatedAt aelter sind; geloeschter Verlauf nach Regel 1",
+      "input": {
+        "before": "2026-05-28T00:00:00.000Z",
+        "records": [
+          {
+            "type": "completion",
+            "id": "c1",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "taskId": "R",
+            "completedAt": "2026-03-01T10:00:00.000Z",
+            "deadlineDate": "2026-03-01"
+          },
+          {
+            "type": "completion",
+            "id": "c2",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": false,
+            "taskId": "R",
+            "completedAt": "2026-03-01T10:00:00.000Z",
+            "deadlineDate": "2026-03-01"
+          },
+          {
+            "type": "completion",
+            "id": "c3",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-11-20T10:00:00.000Z",
+            "deleted": false,
+            "taskId": "R",
+            "completedAt": "2026-11-20T10:00:00.000Z",
+            "deadlineDate": "2026-11-20"
+          },
+          {
+            "type": "completion",
+            "id": "c4",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": true,
+            "taskId": "R",
+            "completedAt": "2026-11-20T10:00:00.000Z",
+            "deadlineDate": null
+          },
+          {
+            "type": "task",
+            "id": "R",
+            "createdAt": "2026-01-01T00:00:00.000Z",
+            "updatedAt": "2026-03-01T10:00:00.000Z",
+            "deleted": false,
+            "parentId": null,
+            "completedAt": null,
+            "deadlineDate": "2026-12-01",
+            "recurrence": {
+              "freq": "daily",
+              "interval": 1,
+              "weekdays": [],
+              "monthDay": null,
+              "basis": "deadline"
+            }
+          }
+        ]
+      },
+      "expected": [
+        {
+          "type": "completion",
+          "id": "c1"
+        },
+        {
+          "type": "completion",
+          "id": "c4"
+        }
+      ]
+    },
+    {
+      "name": "leerer Bestand",
+      "input": {
+        "before": "2026-05-28T00:00:00.000Z",
+        "records": []
+      },
+      "expected": []
+    }
+  ]
+}
