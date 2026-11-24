@@ -532,7 +532,7 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   - Die Android-Rückgängig-Leiste bleibt im Material-Standard (dunkel als helle Fläche).
 - **Version:** Website `__APP_VERSION__` per Vite `define` aus `web/package.json` (Form 1.2.3 wird
   beim Bauen geprüft). Android `BuildConfig.VERSION_NAME`/`VERSION_CODE` (`buildConfig = true`).
-- **Offen (helles Design, gemeldet von AP22, noch nicht behoben):**
+- **Offen (helles Design, gemeldet von AP22) – behoben mit AP22b**, siehe Festlegungen nach AP22b:
   - Feldränder nutzen die Trennlinie, nur 1,26:1 (Bedienelemente brauchen 3:1).
   - Orange (P2, `orange`) als Symbolfarbe 2,73:1.
   - Prioritätstext im Board-Chip unter 4,5:1 (P1 3,87, P2 2,40, P3 3,93, P4 2,83).
@@ -557,3 +557,25 @@ Die Tabelle „Farben“ ist dafür geändert: neue Rollen **Feldrand** und **Ab
   `surfaceVariant`/`surfaceContainer*` = Fläche bzw. Fläche erhöht, `outline` = Feldrand,
   `outlineVariant` = Trennlinie.
 - Danach in beiden Modi alle Ansichten wie in den Vorgaben für AP22 auf Kontrast prüfen.
+
+## Festlegungen nach AP22b (2026-11-24) – ergänzen die Vorgaben oben
+
+- **Farbtabelle ist geprüft:** `web/src/app/theme.test.ts` liest die Tabelle „Farben“ aus dieser Datei
+  und vergleicht sie mit `theme.css`; `ThemeColorsTest.kt` prüft die Android-Rollen und dass die
+  Material-Schemas nur Tabellenfarben enthalten. Wer die Tabelle ändert, ändert beide Apps mit.
+- **Kontrollkästchen und Optionsfelder auf der Website** sind selbst gezeichnet (`appearance: none`
+  in `theme.css`): Rand Feldrand, gewählt Akzent mit „Text auf Akzent“. Im Windows-Kontrastmodus
+  (`forced-colors`) bleibt die Systemdarstellung. Nur in Chromium angesehen → Firefox im Echttest.
+- **Android:** Checkbox und RadioButton über `ui/theme/FieldColors.kt` mit Feldrand. Labelnamen in
+  Aufgabenzeile und Board gedämpft, nur das Symbol farbig. Abdunklung über
+  `android:backgroundDimAmount`; `AppActivity` legt die Überlagerung nach dem App-Design an, nicht nur
+  nach dem System.
+- **Bekannt, kein Mangel:**
+  - Hell sind „Fläche“ und „Fläche erhöht“ gleich (#FFFFFF). Das Android-Banner „Projekt archiviert“
+    hebt sich hell kaum ab; Text und Schaltfläche bleiben lesbar.
+  - Auswahl-Chips (Filter-Editor, Wochentage, Priorität im Editor) haben ungewählt den Rand
+    „Trennlinie“; der Zustand ist über Füllung, Haken oder Text erkennbar.
+  - P4 und `yellow` liegen hell knapp über 3:1 – nur als Symbolfarbe verwenden.
+  - „Text gedämpft“ auf der getönten Planer-Fläche läge unter 4,5:1; dort steht deshalb „Text“.
+- **Unzuverlässiger Test:** `Shortcuts.test.tsx` „arbeiten im Board über die Spalten hinweg“ schlägt
+  etwa jeden fünften Lauf fehl, auch schon vor AP22b. Noch nicht behoben.

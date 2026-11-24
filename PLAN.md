@@ -325,6 +325,11 @@ korrigiert, „Version 0.1.0“ in den Einstellungen. Belegt mit Screenshots (Em
 und dunkel). Gemeldete Kontrastmängel im hellen Design stehen in UI-LEITFADEN „Festlegungen nach AP22“. Das Paket
 lief nach einem Nutzungslimit-Abbruch im selben Agenten weiter.
 
+AP22b (Kontraste im hellen Design, Opus; Server 88, Web 939, Android 782 Tests) ist abgenommen und in `main`. Vorab
+neue Tabellenrollen Feldrand und Abdunklung, Orange hell #C76A0A, Regel „Farben nie als Schrift“. Beide Apps
+prüfen ihre Farben jetzt per Test gegen die Tabelle im UI-LEITFADEN. Selbst gezeichnete Kontrollkästchen der Website
+nur in Chromium angesehen → Firefox im Echttest. Regeln in UI-LEITFADEN „Festlegungen nach AP22b“.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
