@@ -346,3 +346,49 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   - Ein zweites Teilen bei geändertem Entwurf fragt „Neuen geteilten Text übernehmen?“.
   - Ein offener Editor in der App selbst bleibt unberührt.
   - Entwürfe des Editors überstehen Drehen und Prozess-Neustart (gilt für alle Editoren).
+
+## Vorgaben für AP19 (2026-11-24) – Erledigt-Ansicht, beide Apps
+
+- **Inhalt:** `completedView` (LOGIK.md 13). `weekStart` kommt aus den Einstellungen, `heute` und
+  die Zone wie in den übrigen Ansichten. Die Liste aktualisiert sich bei Datenänderungen, auch
+  nach dem Abgleich.
+- **Navigation:**
+  - Website: Seitenleiste „Erledigt“ unter „Filter“, Befehlspalette (Ansichten) und Kürzel `g` dann
+    `c`. Die Kürzel-Übersicht wird ergänzt.
+  - Android und schmale Website: unter „Mehr“.
+- **Kopf:** Titel „Erledigt“ und die Auswahl „Projekt“ mit diesen Einträgen:
+  - „Alle Projekte“ (Vorgabe)
+  - „Eingang“
+  - die Projekte nach Reihenfolge, archivierte am Ende mit „(archiviert)“; gelöschte fehlen
+  
+  Die Wahl gilt nur für die laufende Sitzung. Sie wird nicht gespeichert und nicht abgeglichen.
+- **Gruppen:** Überschriften „Heute“, „Gestern“, „Diese Woche“ und „Älter“. Leere Gruppen fehlen.
+- **Seiten:**
+  - Anfangs werden 50 Einträge gezeigt. Kurz vor dem Ende kommen die nächsten 50 dazu.
+  - Website zusätzlich: Knopf „Mehr laden“ am Ende, auch für Tastatur und Screenreader.
+  - Die Gruppenüberschriften passen auch über Seitengrenzen.
+- **Zeile „Aufgabe“:**
+  - Abgehakter Erledigt-Kreis, dann der Titel im Stil erledigter Aufgaben.
+  - Nebenangaben: Projekt (bzw. „Eingang“), bei Unteraufgaben „in: <Titel der Elternaufgabe>“, und
+    die Erledigungszeit. Bei „Heute“ und „Gestern“ nur die Uhrzeit, sonst Datum und Uhrzeit nach
+    „Datum und Zeit“.
+- **Haken antippen** heißt Wiederöffnen mit `reopenTask`:
+  - Ist die Elternaufgabe ebenfalls erledigt, wird auch sie wieder geöffnet, sonst stünde die
+    Unteraufgabe unsichtbar unter einer erledigten.
+  - Rückgängig ist ein Schritt für alles: Leiste „Wieder geöffnet · Rückgängig“.
+  - Der Eintrag verschwindet aus der Liste.
+  - Das gilt auch in archivierten Projekten, denn andere Ansichten bleiben bearbeitbar (nach AP14).
+- **Zeile „Verlauf“** (wiederkehrende Aufgabe):
+  - Statt des Kreises steht das Wiederholungs-Symbol, ohne Knopf und ohne Wiederherstellen.
+  - Titel der Aufgabe.
+  - Nebenangaben: „Fällig war <Datum>“ (falls `deadlineDate` gesetzt), dann Projekt und
+    Erledigungszeit.
+  - Zugänglicher Name, z. B. „<Titel>, wiederkehrend, erledigt <Zeit>“.
+- **Antippen des Titels** öffnet den Editor der Aufgabe, bei beiden Arten.
+- **Leer:**
+  - „Noch nichts erledigt“
+  - mit Projektwahl: „In diesem Projekt ist nichts erledigt“
+- **Tastatur (Website):**
+  - `j`/`k` laufen über alle Zeilen.
+  - `e` öffnet Aufgabenzeilen wieder und wirkt auf Verlaufszeilen nicht.
+  - `Enter` öffnet den Editor.

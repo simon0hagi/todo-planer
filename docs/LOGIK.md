@@ -131,6 +131,7 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `deleteCascade` | Daten, id → geänderte Datensätze |
 | `dayLoad` | Daten, Datum, Zone → `DayLoad` (Abschnitt 10) |
 | `filterView` | Daten, Kriterien, heute, jetzt → ids (Abschnitt 11) |
+| `completedView` | Daten, heute, Zone, Wochenanfang, Projektfilter → Liste `CompletedEntry` (Abschnitt 13) |
 | `templateFromProject`, `instantiateTemplate` | siehe Abschnitt 12 |
 | `sortOrderBetween`, `needsRenumber`, `renumber` | siehe Abschnitt 6 |
 | `resolveSettings` | Einstellungs-Datensatz oder keiner → `SettingsValues` |
@@ -312,3 +313,40 @@ Projekt → `null`)
 Testfälle: `spec/vectors/templateFromProject.json` (Eingabe `{ projectId, projects, sections,
 tasks }`) und `spec/vectors/instantiateTemplate.json` (Eingabe `{ content, name,
 projectSortOrder, labels, now, newIds }`; Ergebnis wie bei `completeTask`).
+
+## 13. Erledigt-Ansicht: `completedView(daten, heute, zone, weekStart, projectFilter) → Liste CompletedEntry` (O17, AP19)
+
+Zwei Arten von Einträgen:
+
+- **Aufgabe** (`kind: "task"`, `id` = `taskId` = id der Aufgabe, `at` = ihr `completedAt`): jede
+  Aufgabe mit `deleted: false` und gesetztem `completedAt`, auch Unteraufgaben und Aufgaben in
+  archivierten Projekten. Eine Unteraufgabe zählt nicht, wenn ihre Elternaufgabe unbekannt oder
+  gelöscht ist.
+- **Verlauf** (`kind: "completion"`, `id` = id des `completion`-Datensatzes, `taskId`, `at` = sein
+  `completedAt`): jeder `completion`-Datensatz mit `deleted: false`, dessen Aufgabe vorhanden und
+  nicht gelöscht ist (offen oder erledigt; dieselbe Regel für Unteraufgaben wie oben).
+
+**`projectFilter`:** `null` = alle. Eine Projekt-id = Einträge, deren Aufgabe diese `projectId`
+hat. `inbox` = Einträge, deren Aufgabe eine Eingangs-Aufgabe ist wie bei `inboxView`
+(`projectId: null`, unbekanntes oder gelöschtes Projekt). Maßgeblich ist die `projectId` der Aufgabe
+selbst, auch bei Unteraufgaben.
+
+**Sortierung:** `at` absteigend (als Zeitpunkt), bei Gleichstand `id` aufsteigend
+(UTF-16-Codeeinheiten).
+
+**Gruppe** (`group`), d = `localDate(at, zone)`:
+
+| `group` | wenn |
+|---|---|
+| `today` | d ≥ heute (auch Zeitpunkte in der Zukunft, etwa bei falsch gehender Uhr) |
+| `yesterday` | d = heute − 1 Tag |
+| `week` | Wochenanfang ≤ d < heute − 1 Tag; Wochenanfang = der letzte Tag ≤ heute mit dem Wochentag `weekStart` (1 = Montag, 7 = Sonntag, Einstellung `weekStart`) |
+| `older` | alles davor |
+
+Ist heute der Wochenanfang oder der Tag danach, bleibt `week` leer.
+
+`CompletedEntry` = `{ kind, id, taskId, at, group }`. Die Logik liefert die ganze Liste; das
+seitenweise Anzeigen ist Sache der Oberfläche.
+
+Testfälle: `spec/vectors/completedView.json`, Eingabe `{ today, zone, weekStart, projectFilter,
+projects, tasks, completions }`.
