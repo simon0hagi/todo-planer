@@ -2,6 +2,7 @@ package de.todoplaner.core.repo
 
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Record
+import de.todoplaner.core.model.RecordRef
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 
@@ -34,6 +35,20 @@ interface Repository {
      * Folge-Änderungen selbst mit (siehe `deleteCascade` in der Logik).
      */
     suspend fun write(records: List<Record>)
+
+    /**
+     * „Endgültig löschen“ (AP20, DATENMODELL „Grabstein“): Ersetzt die gespeicherte Rohfassung
+     * jedes genannten Datensatzes in einem Schritt (alle oder keiner) durch
+     * `{ type, id, createdAt, updatedAt, deleted: true }` – **nicht** über `mergeRecord`, also ohne
+     * Inhalt und ohne unbekannte Felder. `createdAt` bleibt, `updatedAt` folgt der Regel von
+     * [write], die Datensätze gelten als noch nicht hochgeladen, der Abgleich wird angestoßen.
+     *
+     * Grabsteine sind nach `parseRecord` ungültig und fehlen deshalb in [snapshot].
+     *
+     * Unbekannte ids werden übergangen. Ist ein genannter Datensatz nicht gelöscht oder von anderer
+     * Art, wird nichts geschrieben und eine `IllegalArgumentException` geworfen.
+     */
+    suspend fun writeTombstones(refs: List<RecordRef>)
 }
 
 enum class SyncState { UNPAIRED, IDLE, SYNCING, ERROR }

@@ -200,6 +200,32 @@ fun mergeRecord(raw: JsonObject?, record: Record): JsonObject {
     return JsonObject(result)
 }
 
+/**
+ * Grabstein zu einer gespeicherten Rohfassung (DATENMODELL „Löschen mit Folgen“, AP20):
+ * `{ type, id, createdAt, updatedAt, deleted: true }`, ohne Inhalt und ohne unbekannte Felder –
+ * bewusst **nicht** über [mergeRecord]. `createdAt` kommt aus [stored] (fehlt es dort oder ist es
+ * kein gültiger Zeitpunkt: [updatedAt]).
+ *
+ * `null`, wenn [stored] kein gelöschter Datensatz der Art [type] mit der id [id] ist: Nicht
+ * gelöschte Datensätze werden nie zu Grabsteinen.
+ */
+fun tombstoneOf(stored: JsonObject?, type: String, id: String, updatedAt: Instant): JsonObject? {
+    if (stored == null) return null
+    fun text(name: String) = (stored[name] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
+    val deleted = (stored["deleted"] as? JsonPrimitive)?.takeIf { it !is JsonNull && !it.isString }?.content == "true"
+    if (text("type") != type || text("id") != id || !deleted) return null
+    val createdAt = stored["createdAt"]
+        ?.let { runCatching { asInstant(it, "createdAt") }.getOrNull() }
+        ?: updatedAt
+    return buildJsonObject {
+        put("type", type)
+        put("id", id)
+        put("createdAt", formatInstant(createdAt))
+        put("updatedAt", formatInstant(updatedAt))
+        put("deleted", true)
+    }
+}
+
 private fun mergeNested(old: JsonObject, new: JsonObject, optionalFields: Set<String>): JsonObject {
     val result = LinkedHashMap<String, JsonElement>(old)
     for (field in optionalFields) if (field !in new) result.remove(field)

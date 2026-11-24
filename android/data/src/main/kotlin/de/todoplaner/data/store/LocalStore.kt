@@ -5,6 +5,8 @@ import de.todoplaner.core.logic.ParseResult
 import de.todoplaner.core.logic.formatInstant
 import de.todoplaner.core.logic.mergeRecord
 import de.todoplaner.core.logic.parseRecord
+import de.todoplaner.core.logic.tombstoneOf
+import de.todoplaner.core.model.RecordRef
 import de.todoplaner.core.model.Completion
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Filter
@@ -149,6 +151,43 @@ internal class LocalStore(
                 pending = db.records().dirtyCount()
             }
             for ((id, pair) in written) valid[id] = pair.second
+            publish()
+            tracker.setPending(pending)
+        }
+    }
+
+    /**
+     * „Endgültig löschen“ (Vertrag: `Repository.writeTombstones`): ersetzt die Rohfassung jedes
+     * genannten, gelöschten Datensatzes durch den Grabstein, ohne [mergeRecord]. Alle oder keiner;
+     * unbekannte ids werden übergangen, ein nicht gelöschter Datensatz → [IllegalArgumentException].
+     */
+    suspend fun writeTombstones(refs: List<RecordRef>, now: Instant) {
+        if (refs.isEmpty()) return
+        mutex.withLock {
+            loadLocked()
+            val nowMs = now.truncatedTo(ChronoUnit.MILLIS)
+            // Schlüssel ist allein die id (SYNC.md); doppelte Angaben zählen einmal.
+            val unique = refs.associateBy { it.id }.values.toList()
+            val written = ArrayList<RecordEntity>()
+            var pending = 0
+            db.withTransaction {
+                written.clear()
+                val stored = loadByIds(db.records(), unique.map { it.id })
+                for (ref in unique) {
+                    val previous = stored[ref.id] ?: continue
+                    val previousAt = parseInstantOrNull(previous.updatedAt)
+                    val updatedAt =
+                        if (previousAt != null && !nowMs.isAfter(previousAt)) previousAt.plusMillis(1) else nowMs
+                    // Ersetzen, nicht zusammenführen: ohne Inhalt und ohne unbekannte Felder.
+                    val tombstone = tombstoneOf(parseObjectOrNull(previous.json), ref.type, ref.id, updatedAt)
+                    require(tombstone != null) { "only deleted records can become tombstones" }
+                    written += toEntity(tombstone, tombstone.toString(), dirty = true)
+                }
+                if (written.isNotEmpty()) db.records().upsert(written)
+                pending = db.records().dirtyCount()
+            }
+            if (written.isEmpty()) return@withLock
+            for (entity in written) valid.remove(entity.id)
             publish()
             tracker.setPending(pending)
         }

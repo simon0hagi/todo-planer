@@ -2,6 +2,7 @@ package de.todoplaner.data
 
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Record
+import de.todoplaner.core.model.RecordRef
 import de.todoplaner.core.repo.Repository
 import de.todoplaner.core.repo.SyncControl
 import de.todoplaner.data.db.AppDatabase
@@ -30,6 +31,12 @@ internal class RoomRepository(
     override suspend fun write(records: List<Record>) {
         if (records.isEmpty()) return
         store.write(records, clock())
+        scheduler.onLocalChange()
+    }
+
+    override suspend fun writeTombstones(refs: List<RecordRef>) {
+        if (refs.isEmpty()) return
+        store.writeTombstones(refs, clock())
         scheduler.onLocalChange()
     }
 }
