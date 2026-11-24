@@ -650,3 +650,65 @@ Planers; im Projekt (Liste und Board) und in der Suche erscheint sie blass mit �
   `versionCode` 10100.
 - **Ältere App-Fassungen** behalten das Feld als unbekanntes Feld und zeigen die Aufgabe sofort. Darum
   beide Geräte und die Website zusammen aktualisieren.
+
+## Vorgaben für AP26 (2026-11-25) – Tablet-Aufbau und Schnelleingabe (W6), nur Android
+
+Vom Nutzer bestätigt (PLAN.md, W6), Vorlage: Todoist am Tab S8 und am Pixel 8. Die Website bleibt
+unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufbau“.
+
+**Aufbau nach Fensterbreite** (`screenWidthDp`, Grenzen wie bisher in `AppRoot.kt`):
+
+| Breite | Navigation | Editor |
+|---|---|---|
+| unter 600 dp (Handy) | untere Leiste wie bisher | ganze Seite |
+| 600–839 dp (Tab S8 hochkant) | Navigationsleiste am Rand (Rail) wie bisher | ganze Seite |
+| ab 840 dp (Tab S8 quer) | **feste Seitenleiste** links | Seitenfenster rechts wie bisher |
+
+- **Seitenleiste** (ab 840 dp), Breite 280 dp, Hintergrund wie die Seitenleiste der Website im
+  jeweiligen Design. Inhalt und Reihenfolge wie die Website (Abschnitt „Aufbau“ und Festlegungen
+  nach AP19/AP20): App-Name oben; Eingang, Heute, Demnächst, Planer, Suche, Erledigt, Papierkorb;
+  dann Abschnitte **Filter**, **Projekte**, **Labels**, je mit Überschrift und „+“ (legt an wie die
+  bisherigen Wege unter „Mehr“); unten, abgetrennt, Einstellungen und das Sync-Symbol (Verhalten
+  nach AP24). Zähler bei Eingang und Heute wie auf der Website (Anzahl wie die Ansicht, also ohne
+  nicht gestartete Aufgaben). Projekte und Labels mit Farbpunkt; archivierte Projekte fehlen.
+  Der gewählte Eintrag ist hervorgehoben (Akzentfarbe für Symbol und Text, Fläche wie auf der
+  Website). Die Leiste scrollt für sich, wenn sie nicht passt. „Mehr“ gibt es in diesem Aufbau
+  nicht; jede Seite ist direkt erreichbar.
+- Wechsel zwischen Seitenleisten-Einträgen ohne Übergang (wie Tabs nach AP24). Beim Drehen des
+  Tablets bleiben die geöffnete Seite und ein offener Editor erhalten.
+- Bildschirmleser: Seitenleiste als Navigation, Einträge mit Zähler „Heute, 4 Aufgaben“.
+
+**Schnelleingabe als Leiste** (alle Breiten):
+
+- Jedes „+“, das bisher den Editor für eine neue Aufgabe öffnet (schwebende Schaltfläche in Listen,
+  Projekt, Board), öffnet stattdessen die Schnelleingabe. Vorbelegung aus der Ansicht wie bisher (im
+  Projekt dieses Projekt und ggf. Abschnitt, in Heute Deadline heute). Der Planer und „Teilen an“
+  bleiben unverändert.
+- **Form:** Leiste mit oben abgerundeten Ecken (16 dp), direkt über der Tastatur (`imePadding`),
+  Hintergrund wie Dialoge. Handy und Rail: volle Breite. Mit Seitenleiste: nur über dem Inhaltsbereich,
+  nicht über der Seitenleiste. Dahinter die Abdunklung aus der Farbtabelle; Tippen darauf oder Zurück
+  schließt (ein schon getippter Titel geht dann verloren, wie bei Todoist; kein Nachfragen).
+- **Inhalt:** Titelfeld oben mit Fokus und Tastatur sofort offen, Hinweistext „Aufgabe“. Darunter eine
+  waagrecht scrollbare Reihe Chips: **„+“** (weitere Felder), **Projekt**, **Datum**, **Priorität**,
+  **Erinnerung**. Rechts der **Senden-Knopf**: runder Knopf in der Akzentfarbe mit Pfeil, gesperrt
+  (blass), solange der Titel leer ist. Kein Sprach- und kein Anhang-Knopf.
+- **Chips:** zeigen den gewählten Wert („Eingang“, „Heute“, „P1“ …) bzw. ihren Namen, gewählt in
+  Akzentfarbe. Projekt: Auswahl wie im Editor (Eingang, Projekte, Abschnitte). Datum: Kurzwahl wie im
+  Editor (Heute, Morgen, Nächste Woche, Datum wählen, Entfernen), setzt die Deadline. Priorität: P1–P4.
+  Erinnerung: Auswahl wie im Editor; ohne Datum ist nur die absolute Erinnerung möglich. Die Auswahlen
+  öffnen sich als Menü oder Dialog über der Leiste; die Tastatur darf dafür schließen und kommt danach
+  zurück.
+- **„+“** öffnet den vollen Editor für eine neue, noch nicht gespeicherte Aufgabe mit Titel und
+  gewählten Werten; die Leiste schließt.
+- **Senden** (Knopf oder Eingabetaste): legt die Aufgabe an (gleicher Weg wie der Editor, also Sync und
+  Benachrichtigungen wie bisher). Die Leiste bleibt offen, das Titelfeld leert sich, die Chips gehen auf
+  die Vorbelegung der Ansicht zurück, damit mehrere Aufgaben hintereinander gehen. Kurze Ansage für den
+  Bildschirmleser „Aufgabe hinzugefügt“.
+- Der Titel wird nicht ausgewertet (keine natürliche Spracheingabe, vom Nutzer abgelehnt).
+- Bildschirmleser: Leiste als Dialog „Neue Aufgabe“; Chips mit Namen und Wert („Datum: Heute“);
+  Senden-Knopf „Aufgabe hinzufügen“.
+
+**Sonstiges:**
+- Version Android **1.2.0**, `versionCode` 10200. Die Website bleibt bei ihrer Version.
+- Tests: Aufbau je Breite (reine Logik wie `navTransition`), Inhalt der Seitenleiste, Vorbelegung und
+  Zurücksetzen der Schnelleingabe, Senden gesperrt bei leerem Titel, „+“ übergibt die Werte an den Editor.

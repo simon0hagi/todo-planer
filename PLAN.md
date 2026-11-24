@@ -458,6 +458,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
     Pixel 8): abgerundete Leiste direkt über der Tastatur, Titelfeld oben, darunter Chips (`+` für
     weitere Felder, Projekt, Datum; bei Platz Priorität, Erinnerung), Senden-Knopf rechts in der
     Akzentfarbe. Der Rest der Ansicht bleibt sichtbar und abgedunkelt.
+  - **Vorgaben stehen (2026-11-25):** UI-LEITFADEN „Vorgaben für AP26“; nur Android, Version 1.2.0.
+    Läuft als **AP26** nach AP25.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
