@@ -436,8 +436,18 @@ W1, W2, W4 laufen als AP24 (Vorgaben in UI-LEITFADEN „Vorgaben für AP24“, V
   Start um denselben Abstand wie die Deadline), gemeinsame Testfälle und Sync. Vor dem Start (vom
   Nutzer am 2026-11-25 entschieden): ausgeblendet in Heute, Eingang, Demnächst, Planer-Ablage und
   Filtern; in der Projektliste und der Suche blass mit „ab <Tag>“.
-- **W6 Tablet-Oberfläche:** Die Android-App soll den Platz am Tab S8 besser nutzen. Vorlage:
-  Screenshots von Todoist am Tablet, die der Nutzer schickt.
+- **W6 Tablet-Oberfläche:** Die Android-App soll den Platz am Tab S8 besser nutzen. Vorlage vom
+  Nutzer (2026-11-25): zwei Screenshots von Todoist am Tab S8 quer, dunkel. Was sie zeigen:
+  - **Feste Seitenleiste links** (etwa ein Viertel der Breite) statt unterer Tab-Leiste: oben
+    Einstellungen; Suche, Eingang, Heute, Demnächst, Filter & Labels; darunter „Meine Projekte“ mit
+    `+`, Einklappen und Anzahl offener Aufgaben je Eintrag; ausgewählter Eintrag hervorgehoben.
+    Rechts der Inhalt mit eigener Kopfzeile, Plus-Knopf unten rechts.
+  - **Schnelleingabe** als Leiste unten im Inhaltsbereich (nicht über die Seitenleiste), Titel und
+    darunter eine Reihe Chips: Projekt, Datum, Anhang, Priorität, Erinnerungen; Senden rechts.
+  - Vorschlag des Orchestrators: Aufbau wie die Website im breiten Fenster (dort gibt es die
+    Seitenleiste schon). Ab 840 dp Breite (Tab S8 quer) feste Seitenleiste; 600–840 dp (Tab S8
+    hochkant) Navigationsleiste am Rand (Navigation Rail) mit denselben Zielen; darunter wie bisher.
+    Nach W2 (AP24), weil beides `ui/AppRoot.kt` betrifft.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
