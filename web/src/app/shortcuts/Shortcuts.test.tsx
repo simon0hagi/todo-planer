@@ -343,6 +343,7 @@ describe('Befehlspalette', () => {
       'Labels',
       'Filter',
       'Erledigt',
+      'Papierkorb',
     ]);
     expect(within(options[6] as HTMLElement).getByText('g h')).toBeTruthy();
     expect(field.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
@@ -377,7 +378,7 @@ describe('Befehlspalette', () => {
     expect(box().getAttribute('aria-activedescendant')).toBe(options[options.length - 1]?.id);
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(hash()).toBe('#/completed');
+    expect(hash()).toBe('#/trash');
   });
 
   it('Eingabe und Enter springen zu einem Projekt', async () => {

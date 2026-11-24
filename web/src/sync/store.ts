@@ -12,8 +12,10 @@
 import {
   mergeRecord,
   parseRecord,
+  tombstoneOf,
   type AppRecord,
   type PairResult,
+  type RecordRef,
   type Repository,
   type SyncControl,
   type SyncErrorCode,
@@ -487,6 +489,42 @@ export function createSyncedStore(options: SyncedStoreOptions = {}): SyncedStore
       await reload(ids);
       announce(ids);
       // Nach `version`/`bad_request` ist eine neue lokale Änderung Anlass für genau einen neuen Versuch.
+      sessionHalt = false;
+      schedule(CHANGE_DELAY_MS);
+    },
+
+    async writeTombstones(refs: readonly RecordRef[]): Promise<void> {
+      if (refs.length === 0) return;
+      await ready;
+      // Schlüssel ist allein die id (SYNC.md); doppelte Angaben zählen einmal.
+      const unique = [...new Map(refs.map((r) => [r.id, r] as const)).values()];
+      const ids = unique.map((r) => r.id);
+      const written: string[] = [];
+      await db.transaction('rw', db.records, async () => {
+        const nowMs = now();
+        const rows = new Map<string, RecordRow>();
+        (await db.records.bulkGet(ids)).forEach((row) => {
+          if (row) rows.set(row.id, row);
+        });
+        const next: RecordRow[] = [];
+        for (const ref of unique) {
+          const previous = rows.get(ref.id);
+          if (!previous) continue; // unbekannt: nichts zu tun
+          const previousMs = Date.parse(previous.updatedAt);
+          const updatedAt = toInstant(Number.isNaN(previousMs) ? nowMs : Math.max(nowMs, previousMs + 1));
+          // Ersetzen, nicht zusammenführen: ohne Inhalt und ohne unbekannte Felder.
+          const tombstone = tombstoneOf(parseStored(previous.json), ref.type, ref.id, updatedAt);
+          if (tombstone === null) throw new InvalidRecordError('Nur gelöschte Datensätze können endgültig gelöscht werden');
+          const row: RecordRow = { id: ref.id, type: ref.type, updatedAt, deleted: true, dirty: 1, json: JSON.stringify(tombstone) };
+          rows.set(ref.id, row);
+          next.push(row);
+        }
+        if (next.length > 0) await db.records.bulkPut(next);
+        written.push(...next.map((r) => r.id));
+      });
+      if (written.length === 0) return;
+      await reload(written);
+      announce(written);
       sessionHalt = false;
       schedule(CHANGE_DELAY_MS);
     },

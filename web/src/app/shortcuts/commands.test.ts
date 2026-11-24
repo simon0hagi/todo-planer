@@ -30,6 +30,7 @@ describe('Befehlspalette: Einträge', () => {
       'Labels',
       'Filter',
       'Erledigt',
+      'Papierkorb',
     ]);
   });
 

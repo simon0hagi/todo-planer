@@ -7,6 +7,9 @@ import de.todoplaner.core.logic.computeNotifications
 import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.dayView
 import de.todoplaner.core.logic.deleteCascade
+import de.todoplaner.core.logic.deletionGroup
+import de.todoplaner.core.logic.restoreCascade
+import de.todoplaner.core.logic.trashView
 import de.todoplaner.core.logic.encodeRecord
 import de.todoplaner.core.logic.filterView
 import de.todoplaner.core.logic.formatInstant
@@ -274,6 +277,30 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
     },
     "deleteCascade" to { input, expected ->
         Outcome(recordList(deleteCascade(snapshotOf(input), input.str("id"))), expectedRecordList(expected))
+    },
+    "deletionGroup" to { input, expected ->
+        val refs = deletionGroup(snapshotOf(input), input.str("id"))
+        val actual = buildJsonArray {
+            refs.forEach { r -> add(buildJsonObject { put("type", r.type); put("id", r.id) }) }
+        }
+        Outcome(actual, expected)
+    },
+    "restoreCascade" to { input, expected ->
+        Outcome(recordList(restoreCascade(snapshotOf(input), input.str("id"))), expectedRecordList(expected))
+    },
+    "trashView" to { input, expected ->
+        val actual = buildJsonArray {
+            trashView(snapshotOf(input), input.instant("now")).forEach { e ->
+                add(
+                    buildJsonObject {
+                        put("kind", e.kind.json)
+                        put("id", e.id)
+                        put("deletedAt", formatInstant(e.deletedAt))
+                    },
+                )
+            }
+        }
+        Outcome(actual, expected)
     },
     "sortOrderBetween" to { input, expected ->
         Outcome(JsonPrimitive(sortOrderBetween(input.optDouble("before"), input.optDouble("after"))), expected)

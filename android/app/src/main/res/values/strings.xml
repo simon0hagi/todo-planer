@@ -431,6 +431,39 @@
     <string name="completed_due_was">Fällig war %1$s</string>
     <string name="cd_completed_entry">%1$s, erledigt %2$s</string>
     <string name="cd_completed_history">%1$s, wiederkehrend, erledigt %2$s</string>
+
+    <!-- AP20 Papierkorb -->
+    <string name="nav_trash">Papierkorb</string>
+    <string name="trash_hint">Gelöschtes bleibt 30 Tage im Papierkorb.</string>
+    <string name="trash_empty">Der Papierkorb ist leer</string>
+    <string name="trash_empty_action">Papierkorb leeren</string>
+    <string name="trash_restore">Wiederherstellen</string>
+    <string name="trash_purge">Endgültig löschen</string>
+    <string name="trash_deleted_at">Gelöscht %1$s</string>
+    <string name="trash_parent">in: %1$s</string>
+    <string name="trash_with_subtasks">mit %1$s</string>
+    <plurals name="trash_subtasks">
+        <item quantity="one">%d Unteraufgabe</item>
+        <item quantity="other">%d Unteraufgaben</item>
+    </plurals>
+    <plurals name="trash_tasks">
+        <item quantity="one">%d Aufgabe</item>
+        <item quantity="other">%d Aufgaben</item>
+    </plurals>
+    <string name="trash_confirm_one">„%1$s“ endgültig löschen? Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="trash_confirm_all">
+        <item quantity="one">Den einen Eintrag endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">Alle %d Einträge endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
+    <string name="trash_purged">Endgültig gelöscht</string>
+    <string name="trash_emptied">Papierkorb geleert</string>
+    <string name="trash_purge_failed">Endgültig löschen hat nicht geklappt. Versuch es noch einmal.</string>
+    <string name="undo_restored">Wiederhergestellt</string>
+    <string name="undo_restored_with_parent">Wiederhergestellt, mit „%1$s“</string>
+    <string name="cd_trash_task">Aufgabe %1$s, gelöscht</string>
+    <string name="cd_trash_project">Projekt %1$s, gelöscht</string>
+    <string name="cd_trash_restore">Wiederherstellen: %1$s</string>
+    <string name="cd_trash_purge">Endgültig löschen: %1$s</string>
     <plurals name="template_sections">
         <item quantity="one">%1$d Abschnitt</item>
         <item quantity="other">%1$d Abschnitte</item>

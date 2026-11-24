@@ -10,6 +10,7 @@ export { resolveSettings } from './settings';
 export { dayLoad, type DayLoad } from './dayload';
 export { filterView, INBOX_CRITERION } from './filter';
 export { completedView, completedGroup, weekStartOf } from './completed';
+export { deletionGroup, restoreCascade, trashView, TRASH_DAYS } from './trash';
 export {
   templateFromProject,
   instantiateTemplate,
@@ -21,4 +22,4 @@ export {
   type TemplateTask,
 } from './template';
 export { localDate, localToInstant } from './time';
-export { parseRecord, mergeRecord, type ParseResult } from './codec';
+export { parseRecord, mergeRecord, tombstoneOf, type ParseResult } from './codec';

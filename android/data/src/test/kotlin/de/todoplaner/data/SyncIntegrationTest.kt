@@ -1,5 +1,11 @@
 package de.todoplaner.data
 
+import de.todoplaner.core.logic.deleteCascade
+import de.todoplaner.core.logic.deletionGroup
+import de.todoplaner.core.logic.encodeRecord
+import de.todoplaner.core.logic.restoreCascade
+import de.todoplaner.core.model.Reminder
+import de.todoplaner.core.model.ReminderKind
 import de.todoplaner.core.repo.PairResult
 import de.todoplaner.core.repo.Pairing
 import de.todoplaner.core.repo.SyncErrorCode
@@ -252,6 +258,51 @@ class SyncIntegrationTest {
         assertBothEndWithYounger(a, b)
         b.sync()
         assertBothEndWithYounger(a, b)
+    }
+
+    @Test
+    fun `Papierkorb - loeschen, wiederherstellen, endgueltig loeschen ueber zwei Geraete (AP20)`() = test {
+        val a = pairedDevice()
+        val b = pairedDevice()
+        val reminder = Reminder(
+            id = "r1", createdAt = T0, updatedAt = T0, taskId = "sub", kind = ReminderKind.ABSOLUTE,
+            at = T0.plusSeconds(86_400),
+        )
+        a.repository.write(listOf(task("t1"), task("sub").copy(parentId = "t1"), task("allein"), reminder))
+        a.sync()
+        b.sync()
+        fun TestDevice.stripped() = repository.snapshot.value.let { s -> (s.tasks + s.reminders) }
+            .map { encodeRecord(it).filterKeys { k -> k != "updatedAt" } }
+            .sortedBy { it.getValue("id").toString() }
+        val before = a.stripped()
+
+        a.clock.advance(1_000)
+        a.repository.write(deleteCascade(a.repository.snapshot.value, "allein"))
+        a.clock.advance(1_000)
+        a.repository.write(deleteCascade(a.repository.snapshot.value, "t1"))
+        a.sync()
+        b.sync()
+        assertEquals("t1", b.repository.snapshot.value.tasks.single { it.id == "sub" }.deletedWith)
+
+        b.clock.advance(5_000)
+        b.repository.write(restoreCascade(b.repository.snapshot.value, "t1"))
+        b.sync()
+        a.sync()
+        val restored = a.stripped()
+        assertEquals(before.filter { it["id"].toString() != "\"allein\"" }, restored.filter { it["id"].toString() != "\"allein\"" })
+        assertEquals("allein", a.repository.snapshot.value.tasks.single { it.id == "allein" }.deletedWith)
+        assertEquals(restored, b.stripped())
+
+        a.clock.advance(1_000)
+        a.repository.writeTombstones(deletionGroup(a.repository.snapshot.value, "allein"))
+        assertNull(a.repository.snapshot.value.tasks.firstOrNull { it.id == "allein" })
+        a.sync()
+        b.sync()
+        assertNull(b.repository.snapshot.value.tasks.firstOrNull { it.id == "allein" })
+        val stone = b.rawRecords().getValue("allein")
+        assertEquals(setOf("type", "id", "createdAt", "updatedAt", "deleted"), stone.keys)
+        assertEquals(a.rawRecords(), b.rawRecords())
+        assertEquals(0, b.control.status.value.pendingCount)
     }
 
     @Test

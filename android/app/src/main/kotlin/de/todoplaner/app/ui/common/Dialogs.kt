@@ -145,7 +145,11 @@ fun ConfirmDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    /** „Abbrechen“ bekommt beim Öffnen den Fokus (Vorgabe-Fokus bei Unumkehrbarem, AP20). */
+    focusCancel: Boolean = false,
 ) {
+    val cancelFocus = remember { FocusRequester() }
+    if (focusCancel) LaunchedEffect(Unit) { runCatching { cancelFocus.requestFocus() } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -153,6 +157,10 @@ fun ConfirmDialog(
         confirmButton = {
             TextButton(onClick = onConfirm) { Text(confirmLabel, color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRequester(cancelFocus)) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
     )
 }

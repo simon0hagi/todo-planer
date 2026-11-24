@@ -13,9 +13,11 @@ import {
   EMPTY_SNAPSHOT,
   mergeRecord,
   parseRecord,
+  tombstoneOf,
   type AppRecord,
   type DataSnapshot,
   type Instant,
+  type RecordRef,
   type RecordType,
   type Repository,
 } from '../../core';
@@ -137,6 +139,34 @@ export class MemoryRepository implements Repository {
       this.entries.set(key, entry);
       this.dirty.add(key);
       if (entry.record) changedTypes.add(entry.record.type);
+    }
+    this.snapshot = this.buildSnapshot(changedTypes);
+    for (const listener of [...this.listeners]) listener();
+    this.onWrite?.();
+  };
+
+  /** Siehe `Repository.writeTombstones`: ersetzt die Rohfassung, ohne `mergeRecord`. */
+  writeTombstones = async (refs: readonly RecordRef[]): Promise<void> => {
+    if (refs.length === 0) return;
+    const nowMs = this.now();
+    const staged = new Map<string, Entry>();
+    const changedTypes = new Set<RecordType>();
+    for (const ref of refs) {
+      if (staged.has(ref.id)) continue;
+      const previous = this.entries.get(ref.id);
+      if (!previous) continue;
+      const previousMs = Date.parse(String(previous.raw.updatedAt));
+      const updatedAt = new Date(Number.isNaN(previousMs) ? nowMs : Math.max(nowMs, previousMs + 1)).toISOString();
+      const raw = tombstoneOf(previous.raw, ref.type, ref.id, updatedAt);
+      if (raw === null) throw new WriteRejectedError(`Datensatz ${ref.type} ist nicht gelöscht`);
+      staged.set(ref.id, { raw, record: null });
+      // Der Grabstein fällt aus der Liste seiner Art.
+      if (previous.record) changedTypes.add(previous.record.type);
+    }
+    if (staged.size === 0) return;
+    for (const [key, entry] of staged) {
+      this.entries.set(key, entry);
+      this.dirty.add(key);
     }
     this.snapshot = this.buildSnapshot(changedTypes);
     for (const listener of [...this.listeners]) listener();

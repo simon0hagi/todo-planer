@@ -1,6 +1,7 @@
 package de.todoplaner.data
 
 import de.todoplaner.core.logic.formatInstant
+import de.todoplaner.core.model.RecordRef
 import de.todoplaner.core.repo.Pairing
 import de.todoplaner.core.repo.SyncState
 import de.todoplaner.core.sync.SyncResponse
@@ -183,6 +184,49 @@ class RepositoryContractTest {
         // nach der Bestätigung liegt dieselbe Fassung lokal, nicht mehr dirty
         assertEquals(uploaded, device.rawRecords().getValue("a"))
         assertFalse(row("a").dirty)
+    }
+
+    @Test
+    fun `Grabstein ersetzt die Rohfassung samt unbekannter Felder und verschwindet aus dem snapshot (AP20)`() = test {
+        device.graph.load()
+        val fromServer = parseJson(
+            """{"type":"task","id":"a","createdAt":"${formatInstant(T0)}","updatedAt":"${formatInstant(T0)}","deleted":true,
+               "deletedWith":"a","title":"geheim","description":"","priority":2,"projectId":null,"sectionId":null,"parentId":null,
+               "labelIds":[],"deadlineDate":null,"deadlineTime":null,"durationMin":null,"recurrence":null,
+               "completedAt":null,"sortOrder":1024,"zukunft":7}""",
+        )
+        device.graph.store.applySync(emptyList(), SyncResponse("e1", 1, false, listOf(fromServer)), T0, 0, null)
+        device.clock.now = T0.plusSeconds(60)
+        device.repository.write(listOf(task("b", deleted = true), task("c")))
+        assertEquals(setOf("a", "b", "c"), device.repository.snapshot.value.tasks.map { it.id }.toSet())
+
+        device.clock.now = T0.plusSeconds(120)
+        device.repository.writeTombstones(
+            listOf(RecordRef("task", "a"), RecordRef("task", "b"), RecordRef("task", "unbekannt")),
+        )
+        assertEquals(
+            parseJson(
+                """{"type":"task","id":"a","createdAt":"${formatInstant(T0)}","updatedAt":"${formatInstant(T0.plusSeconds(120))}","deleted":true}""",
+            ),
+            device.rawRecords().getValue("a"),
+        )
+        assertEquals(setOf("type", "id", "createdAt", "updatedAt", "deleted"), device.rawRecords().getValue("b").keys)
+        assertFalse("unbekannt" in device.rawRecords())
+        assertTrue(row("a").dirty)
+        assertTrue(row("a").deleted)
+        assertEquals(listOf("c"), device.repository.snapshot.value.tasks.map { it.id })
+        assertEquals(3, device.control.status.value.pendingCount)
+
+        // Nicht Gelöschtes wird nie zum Grabstein; dann wird gar nichts geschrieben.
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { device.repository.writeTombstones(listOf(RecordRef("task", "c"))) }
+        }
+        assertEquals(listOf("c"), device.repository.snapshot.value.tasks.map { it.id })
+
+        // Neustart: Grabsteine bleiben ungültig und unsichtbar.
+        val again = TestDevice(server, scope, db = device.db)
+        again.graph.load()
+        assertEquals(listOf("c"), again.repository.snapshot.value.tasks.map { it.id })
     }
 
     @Test

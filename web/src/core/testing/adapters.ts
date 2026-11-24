@@ -12,6 +12,7 @@ import { resolveSettings } from '../settings';
 import { dayLoad } from '../dayload';
 import { filterView } from '../filter';
 import { completedView } from '../completed';
+import { deletionGroup, restoreCascade, trashView } from '../trash';
 import { instantiateTemplate, templateFromProject } from '../template';
 import { localDate } from '../time';
 import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
@@ -84,6 +85,9 @@ export const ADAPTERS: Record<string, Adapter> = {
   },
   reopenTask: { run: (i) => reopenTask(fillRecord<Task>('task', i.task as Raw)), expected: fillList },
   deleteCascade: { run: (i) => deleteCascade(snapshotFrom(i), s(i.id)), expected: fillList },
+  deletionGroup: { run: (i) => deletionGroup(snapshotFrom(i), s(i.id)) },
+  restoreCascade: { run: (i) => restoreCascade(snapshotFrom(i), s(i.id)), expected: fillList },
+  trashView: { run: (i) => trashView(snapshotFrom(i), s(i.now)) },
   sortOrderBetween: { run: (i) => sortOrderBetween(i.before as number | null, i.after as number | null) },
   needsRenumber: { run: (i) => needsRenumber(i.before as number | null, i.after as number | null) },
   renumber: { run: (i) => renumber(n(i.n)) },

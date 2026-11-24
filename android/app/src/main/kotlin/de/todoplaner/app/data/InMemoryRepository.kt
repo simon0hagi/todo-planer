@@ -15,6 +15,10 @@ import de.todoplaner.core.model.TimeBlock
 import de.todoplaner.core.logic.ParseResult
 import de.todoplaner.core.logic.encodeRecord
 import de.todoplaner.core.logic.parseRecord
+import de.todoplaner.core.logic.tombstoneOf
+import de.todoplaner.core.model.RecordRef
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import de.todoplaner.core.repo.Repository
 import de.todoplaner.core.sync.SyncLimits
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +76,38 @@ class InMemoryRepository(
         onWritten()
     }
 
+    private val tombstoneMap = MutableStateFlow<Map<String, JsonObject>>(emptyMap())
+
+    /** Geschriebene Grabsteine nach id (nur für Tests; sie fehlen in [snapshot]). */
+    val tombstones: StateFlow<Map<String, JsonObject>> = tombstoneMap.asStateFlow()
+
+    override suspend fun writeTombstones(refs: List<RecordRef>) {
+        if (refs.isEmpty()) return
+        mutex.withLock {
+            val current = state.value
+            val now = clock().truncatedTo(ChronoUnit.MILLIS)
+            val stones = LinkedHashMap<String, JsonObject>()
+            var next = current
+            for (ref in refs.associateBy { it.id }.values) {
+                val stored = findById(current, ref.id)
+                val oldStone = tombstoneMap.value[ref.id]
+                val raw = stored?.let(::encodeRecord) ?: oldStone ?: continue
+                val previous = stored?.updatedAt
+                    ?: oldStone?.get("updatedAt")?.jsonPrimitive?.content?.let(Instant::parse)
+                val stone = tombstoneOf(raw, ref.type, ref.id, nextUpdatedAt(previous, now))
+                require(stone != null) { "only deleted records can become tombstones" }
+                stones[ref.id] = stone
+                if (stored != null) next = remove(next, stored)
+            }
+            if (stones.isEmpty()) return@withLock
+            state.value = next
+            tombstoneMap.value = tombstoneMap.value + stones
+            pending.value = pending.value + refs.filter { it.id in stones }.map { RecordKey(it.type, it.id) }
+            pendingCountFlow.value = pending.value.size
+        }
+        onWritten()
+    }
+
     private data class RecordKey(val type: String, val id: String)
 
     companion object {
@@ -121,6 +157,25 @@ class InMemoryRepository(
         private fun <T : Record> List<T>.replaceOrAdd(record: T): List<T> {
             val index = indexOfFirst { it.id == record.id }
             return if (index < 0) this + record else toMutableList().also { it[index] = record }
+        }
+
+        /** Erste Fundstelle der id in irgendeiner Art (Schlüssel ist allein die id). */
+        internal fun findById(data: DataSnapshot, id: String): Record? =
+            (data.projects + data.sections + data.tasks + data.labels + data.reminders + data.timeBlocks +
+                data.completions + data.filters + data.templates + listOfNotNull(data.settings))
+                .firstOrNull { it.id == id }
+
+        internal fun remove(data: DataSnapshot, record: Record): DataSnapshot = when (record) {
+            is Project -> data.copy(projects = data.projects.filterNot { it.id == record.id })
+            is Section -> data.copy(sections = data.sections.filterNot { it.id == record.id })
+            is Task -> data.copy(tasks = data.tasks.filterNot { it.id == record.id })
+            is Label -> data.copy(labels = data.labels.filterNot { it.id == record.id })
+            is Reminder -> data.copy(reminders = data.reminders.filterNot { it.id == record.id })
+            is TimeBlock -> data.copy(timeBlocks = data.timeBlocks.filterNot { it.id == record.id })
+            is Completion -> data.copy(completions = data.completions.filterNot { it.id == record.id })
+            is Filter -> data.copy(filters = data.filters.filterNot { it.id == record.id })
+            is Template -> data.copy(templates = data.templates.filterNot { it.id == record.id })
+            is Settings -> data.copy(settings = null)
         }
 
         internal fun upsert(data: DataSnapshot, record: Record): DataSnapshot = when (record) {

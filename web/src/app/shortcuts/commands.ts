@@ -105,10 +105,14 @@ const ACTIONS: PaletteItem[] = [
 
 const VIEW_ORDER = ['h', 'e', 'd', 'p', 's', 'o', 'l', 'f', 'c'] as const;
 
-const VIEWS: PaletteItem[] = VIEW_ORDER.map((k) => {
-  const target = GO_TARGETS[k] as { path: string; label: string };
-  return { id: `v-${k}`, label: target.label, kind: 'Ansicht', shortcut: `g ${goKey(target.path) ?? k}`, action: { type: 'go', path: target.path } };
-});
+const VIEWS: PaletteItem[] = [
+  ...VIEW_ORDER.map((k): PaletteItem => {
+    const target = GO_TARGETS[k] as { path: string; label: string };
+    return { id: `v-${k}`, label: target.label, kind: 'Ansicht', shortcut: `g ${goKey(target.path) ?? k}`, action: { type: 'go', path: target.path } };
+  }),
+  // Papierkorb (AP20): Ansicht ohne Kürzel.
+  { id: 'v-trash', label: 'Papierkorb', kind: 'Ansicht', action: { type: 'go', path: '/trash' } },
+];
 
 /** Alle Einträge in der Reihenfolge der Vorgabe; Projekte, Labels und Filter nur mit Eingabe. */
 export function paletteItems(sources: PaletteSources, withEntities: boolean, paths: { project: (id: string) => string; label: (id: string) => string; filter: (id: string) => string }): PaletteItem[] {

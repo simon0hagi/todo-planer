@@ -98,6 +98,7 @@ fun encodeRecord(record: Record): JsonObject = buildJsonObject {
     put("createdAt", formatInstant(record.createdAt))
     put("updatedAt", formatInstant(record.updatedAt))
     put("deleted", record.deleted)
+    record.deletedWith?.let { put("deletedWith", it) }
     when (record) {
         is Project -> {
             put("name", record.name)
@@ -185,7 +186,7 @@ fun encodeRecord(record: Record): JsonObject = buildJsonObject {
 fun mergeRecord(raw: JsonObject?, record: Record): JsonObject {
     val encoded = encodeRecord(record)
     val result = LinkedHashMap<String, JsonElement>(raw ?: emptyMap())
-    for (field in OPTIONAL_FIELDS[record.type].orEmpty()) {
+    for (field in BASE_OPTIONAL_FIELDS + OPTIONAL_FIELDS[record.type].orEmpty()) {
         if (field !in encoded) result.remove(field)
     }
     for ((key, value) in encoded) {
@@ -199,6 +200,32 @@ fun mergeRecord(raw: JsonObject?, record: Record): JsonObject {
     return JsonObject(result)
 }
 
+/**
+ * Grabstein zu einer gespeicherten Rohfassung (DATENMODELL „Löschen mit Folgen“, AP20):
+ * `{ type, id, createdAt, updatedAt, deleted: true }`, ohne Inhalt und ohne unbekannte Felder –
+ * bewusst **nicht** über [mergeRecord]. `createdAt` kommt aus [stored] (fehlt es dort oder ist es
+ * kein gültiger Zeitpunkt: [updatedAt]).
+ *
+ * `null`, wenn [stored] kein gelöschter Datensatz der Art [type] mit der id [id] ist: Nicht
+ * gelöschte Datensätze werden nie zu Grabsteinen.
+ */
+fun tombstoneOf(stored: JsonObject?, type: String, id: String, updatedAt: Instant): JsonObject? {
+    if (stored == null) return null
+    fun text(name: String) = (stored[name] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
+    val deleted = (stored["deleted"] as? JsonPrimitive)?.takeIf { it !is JsonNull && !it.isString }?.content == "true"
+    if (text("type") != type || text("id") != id || !deleted) return null
+    val createdAt = stored["createdAt"]
+        ?.let { runCatching { asInstant(it, "createdAt") }.getOrNull() }
+        ?: updatedAt
+    return buildJsonObject {
+        put("type", type)
+        put("id", id)
+        put("createdAt", formatInstant(createdAt))
+        put("updatedAt", formatInstant(updatedAt))
+        put("deleted", true)
+    }
+}
+
 private fun mergeNested(old: JsonObject, new: JsonObject, optionalFields: Set<String>): JsonObject {
     val result = LinkedHashMap<String, JsonElement>(old)
     for (field in optionalFields) if (field !in new) result.remove(field)
@@ -207,6 +234,9 @@ private fun mergeNested(old: JsonObject, new: JsonObject, optionalFields: Set<St
 }
 
 private val CRITERIA_FIELDS = setOf("priorities", "projectIds", "labelIds", "labelMode", "deadline", "scheduled")
+
+/** Grundfelder jeder Art, die [encodeRecord] weglässt, wenn sie `null` sind (Wiederherstellen entfernt `deletedWith`). */
+private val BASE_OPTIONAL_FIELDS = setOf("deletedWith")
 
 /** Bekannte Felder, die [encodeRecord] weglässt, wenn sie `null` sind. */
 private val OPTIONAL_FIELDS: Map<String, Set<String>> = mapOf(
@@ -391,9 +421,11 @@ private fun decode(type: String, r: Reader): Record {
     val createdAt = r.instant("createdAt")
     val updatedAt = r.instant("updatedAt")
     val deleted = r.bool("deleted")
+    // Optional (AP20): fehlt → null; vorhanden muss es Text sein (`null` ist ungültig).
+    val deletedWith = r.optional("deletedWith") { string(it) }
     return when (type) {
         Project.TYPE -> Project(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             name = r.string("name", 1, 120),
             color = r.string("color", 1, COLOR_MAX),
             sortOrder = r.number("sortOrder"),
@@ -402,14 +434,14 @@ private fun decode(type: String, r: Reader): Record {
         )
 
         Section.TYPE -> Section(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             projectId = r.string("projectId"),
             name = r.string("name", 1, 120),
             sortOrder = r.number("sortOrder"),
         )
 
         Task.TYPE -> Task(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             title = r.string("title", 1, 500),
             description = r.string("description", 0, 10_000),
             priority = r.int("priority", 1, 4),
@@ -426,13 +458,13 @@ private fun decode(type: String, r: Reader): Record {
         )
 
         Label.TYPE -> Label(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             name = r.string("name", 1, 60),
             color = r.string("color", 1, COLOR_MAX),
         )
 
         Reminder.TYPE -> Reminder(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             taskId = r.string("taskId"),
             kind = r.enum("kind", ReminderKind.entries.toTypedArray()) { it.json },
             at = r.instantOrNull("at"),
@@ -440,21 +472,21 @@ private fun decode(type: String, r: Reader): Record {
         )
 
         TimeBlock.TYPE -> TimeBlock(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             taskId = r.string("taskId"),
             startAt = r.instant("startAt"),
             endAt = r.instant("endAt"),
         )
 
         Completion.TYPE -> Completion(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             taskId = r.string("taskId"),
             completedAt = r.instant("completedAt"),
             deadlineDate = r.dateOrNull("deadlineDate"),
         )
 
         Filter.TYPE -> Filter(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             name = r.string("name", 1, 60),
             color = r.string("color", 1, COLOR_MAX),
             sortOrder = r.number("sortOrder"),
@@ -462,7 +494,7 @@ private fun decode(type: String, r: Reader): Record {
         )
 
         Template.TYPE -> Template(
-            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+            id = id, createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
             name = r.string("name", 1, 120),
             content = r.obj("content"),
         )
@@ -470,7 +502,7 @@ private fun decode(type: String, r: Reader): Record {
         Settings.TYPE -> {
             if (id != Settings.ID) fail("settings muss die id \"settings\" haben")
             Settings(
-                createdAt = createdAt, updatedAt = updatedAt, deleted = deleted,
+                createdAt = createdAt, updatedAt = updatedAt, deleted = deleted, deletedWith = deletedWith,
                 dailyCapacityMin = r.optional("dailyCapacityMin") { int(it, 0, 1440) },
                 defaultBlockMin = r.optional("defaultBlockMin") { int(it, 5, 1440) },
                 weekStart = r.optional("weekStart") { int(it, 1, 7) }?.also {
