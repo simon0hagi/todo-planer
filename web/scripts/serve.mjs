@@ -376,8 +376,8 @@ export function probe(port) {
  * @param {string} url
  */
 export function openBrowser(url) {
-  /** @type {[string, string[]] | null} */
-  let command = null;
+  /** @type {[string, string[]]} */
+  let command;
   if (process.platform === 'win32') {
     const candidates = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA]
       .filter((dir) => typeof dir === 'string' && dir !== '')

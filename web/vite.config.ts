@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { serviceWorkerPlugin } from './sw/plugin.ts';
 
 /** Versionsnummer aus package.json – die einzige Quelle für „Version …“ in den Einstellungen. */
 function packageVersion(): string {
@@ -13,12 +14,15 @@ function packageVersion(): string {
   return version;
 }
 
+const version = packageVersion();
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  define: { __APP_VERSION__: JSON.stringify(packageVersion()) },
+  // serviceWorkerPlugin gilt nur beim Bauen (apply: 'build'): nie im Entwicklungsserver, nie in Tests.
+  plugins: [react(), tailwindcss(), serviceWorkerPlugin(version)],
+  define: { __APP_VERSION__: JSON.stringify(version) },
   server: { port: 5173, strictPort: true },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts', 'sw/**/*.test.ts'],
   },
 });
