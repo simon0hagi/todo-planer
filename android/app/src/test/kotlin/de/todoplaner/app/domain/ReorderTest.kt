@@ -82,7 +82,9 @@ class ReorderTest {
         )
         assertEquals(listOf("soon", "late", "none"), labelView(data, "l1"))
         assertTrue(labelView(data, "unknown").isEmpty())
-        assertEquals(listOf("none", "other", "done"), searchTasks(data, " brot "))
+        // Vorgabe ohne Erledigte; mit „Erledigte einbeziehen“ folgen sie den offenen (AP22).
+        assertEquals(listOf("none", "other"), searchTasks(data, " brot "))
+        assertEquals(listOf("none", "other", "done"), searchTasks(data, " brot ", includeDone = true))
         assertTrue(searchTasks(data, "  ").isEmpty())
     }
 }

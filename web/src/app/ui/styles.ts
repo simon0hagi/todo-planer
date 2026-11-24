@@ -8,7 +8,7 @@ export const btnGhost = `${btn} text-text hover:bg-bg`;
 export const iconBtn =
   'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-bg hover:text-text';
 export const input =
-  'min-h-10 w-full rounded-lg border border-line bg-surface px-3 py-2 text-base text-text placeholder:text-muted';
+  'min-h-10 w-full rounded-lg border border-field bg-surface px-3 py-2 text-base text-text placeholder:text-muted';
 export const label = 'block text-sm font-medium text-text';
 export const hint = 'text-xs text-muted';
 export const errorText = 'text-sm text-danger';

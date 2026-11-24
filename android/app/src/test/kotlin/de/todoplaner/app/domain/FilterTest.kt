@@ -128,7 +128,10 @@ class FilterTest {
         assertEquals(listOf("x", "y", "z"), ListViewModel(ListSpec.Label("l"), c).ids())
         val search = ListViewModel(ListSpec.Search, c)
         search.setQuery("brot")
-        // Offene zuerst (Android zeigt Erledigte immer mit), darin sortOrder, id.
+        // Ohne „Erledigte einbeziehen“ nur offene, darin sortOrder, id.
+        assertEquals(listOf("x", "y", "z"), search.ids())
+        search.setIncludeDone(true)
+        // Erledigte hinter den offenen (AP22).
         assertEquals(listOf("x", "y", "z", "w"), search.ids())
         search.setSortMode(SortMode.PRIORITY)
         assertEquals(listOf("z", "x", "y", "w"), search.ids())

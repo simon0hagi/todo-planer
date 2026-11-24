@@ -84,7 +84,7 @@ export function CompletedPage() {
           </label>
           <select
             id={selectId}
-            className="min-h-10 max-w-56 rounded-lg border border-line bg-surface px-2 text-sm"
+            className="min-h-10 max-w-56 rounded-lg border border-field bg-surface px-2 text-sm"
             value={effective}
             onChange={(e) => choose(e.target.value)}
           >

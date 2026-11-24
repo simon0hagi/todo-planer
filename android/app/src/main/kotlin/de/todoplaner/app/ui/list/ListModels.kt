@@ -121,6 +121,8 @@ data class ListUiState(
     /** Projekt, Label bzw. Filter gibt es nicht (mehr). */
     val missing: Boolean = false,
     val query: String = "",
+    /** Suche: „Erledigte einbeziehen“ (gilt nur für die laufende Suche, AP22). */
+    val includeDone: Boolean = false,
     /** Wochenbeginn aus den Einstellungen (für „Nächste Woche“). */
     val weekStart: Int = 1,
 ) {
@@ -138,6 +140,7 @@ fun buildListState(
     sortMode: SortMode,
     collapsed: Set<String>,
     query: String,
+    includeDone: Boolean = false,
 ): ListUiState {
     val ctx = RowContext(data, today, zone, now)
     val effectiveSort = if (spec.supportsSorting) sortMode else SortMode.MANUAL
@@ -271,17 +274,16 @@ fun buildListState(
         }
 
         ListSpec.Search -> {
-            // Offene zuerst (Android zeigt Erledigte immer mit), dann die gewählte Sortierung;
-            // ohne Wahl sortOrder, id (UI-LEITFADEN, Festlegungen nach AP7).
-            val tasks = searchTasks(data, query).mapNotNull { ctx.byId[it] }
-                .sortedWith(compareBy<Task> { it.completedAt != null }.then(comparatorFor(effectiveSort)))
-            addRows(tasks.map { it.id }, showProject = true)
+            // Wie die Website: Erledigte nur mit „Erledigte einbeziehen“, dann hinter den offenen;
+            // je Teil die gewählte Sortierung, ohne Wahl sortOrder, id (Vorgaben für AP22).
+            addRows(searchTasks(data, query, includeDone, comparatorFor(effectiveSort)), showProject = true)
         }
     }
 
     return ListUiState(
         spec = spec, today = today, items = items, isEmpty = taskCount == 0, sortMode = effectiveSort,
         project = project, label = label, filter = filter, missing = missing, query = query,
+        includeDone = includeDone,
         weekStart = resolveSettings(data.settings).weekStart,
     )
 }

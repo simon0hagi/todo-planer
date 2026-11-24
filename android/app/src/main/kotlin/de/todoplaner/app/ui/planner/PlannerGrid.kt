@@ -468,7 +468,8 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
                     Text(
                         if (narrow) formatMinute(segment.startMin) else formatMinuteRange(segment.startMin, segment.endMin),
                         style = MaterialTheme.typography.labelSmall,
-                        color = AppTheme.colors.muted,
+                        // Gedämpft wäre auf der getönten Fläche unter 4,5:1 (P2 dunkel 4,3:1, AP22).
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                     )

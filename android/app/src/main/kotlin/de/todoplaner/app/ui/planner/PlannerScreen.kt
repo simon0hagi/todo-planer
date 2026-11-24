@@ -74,6 +74,7 @@ fun PlannerScreen() {
     val state by vm.state.collectAsStateWithLifecycle()
     val editor = LocalEditorOpener.current
     val haptics = LocalHapticFeedback.current
+    val snackbarHost = LocalSnackbarHost.current
 
     val wide = LocalConfiguration.current.screenWidthDp >= WEEK_MIN_WIDTH_DP
     LaunchedEffect(wide) { vm.setWide(wide) }
@@ -148,7 +149,9 @@ fun PlannerScreen() {
                 },
             )
         },
-        snackbarHost = { SnackbarHost(LocalSnackbarHost.current) },
+        // Keine schwebende Rückgängig-Leiste: sie sitzt unten im Raster-Bereich über der
+        // Einplan-Liste und nimmt dort Platz ein, statt Zeilen oder Schaltflächen zu verdecken
+        // (UI-LEITFADEN, Vorgaben für AP22).
     ) { padding ->
         Box(
             Modifier
@@ -190,9 +193,16 @@ fun PlannerScreen() {
                 )
             }
 
+            val undoBar: @Composable () -> Unit = {
+                SnackbarHost(snackbarHost, Modifier.fillMaxWidth())
+            }
+
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
-                    grid(Modifier.weight(1f).fillMaxHeight())
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        grid(Modifier.weight(1f).fillMaxWidth())
+                        undoBar()
+                    }
                     VerticalDivider(color = AppTheme.colors.divider)
                     if (trayExpanded) {
                         tray(Modifier.width(280.dp).fillMaxHeight())
@@ -203,6 +213,7 @@ fun PlannerScreen() {
             } else {
                 Column(Modifier.fillMaxSize()) {
                     grid(Modifier.weight(1f).fillMaxWidth())
+                    undoBar()
                     HorizontalDivider(color = AppTheme.colors.divider)
                     tray(if (trayExpanded) Modifier.fillMaxWidth().height(220.dp) else Modifier.fillMaxWidth())
                 }

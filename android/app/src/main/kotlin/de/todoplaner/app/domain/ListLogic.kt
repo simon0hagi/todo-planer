@@ -82,23 +82,35 @@ fun labelView(data: DataSnapshot, labelId: String): List<String> {
 }
 
 /**
- * Suche in Titel und Beschreibung (ohne Groß-/Kleinschreibung). Treffer sind nicht gelöschte
- * Aufgaben, deren Elternaufgabe (falls vorhanden) nicht gelöscht ist; offene zuerst, dann
- * erledigte, jeweils nach Deadline. Leere Suche → leer.
+ * Suche in Titel und Beschreibung (ohne Groß-/Kleinschreibung), wie auf der Website
+ * (UI-LEITFADEN, Vorgaben für AP22). Leere Suche → leer.
+ *
+ * - Ohne [includeDone] nur sichtbare Aufgaben (offen, Elternaufgabe vorhanden und offen).
+ * - Mit [includeDone] zusätzlich die übrigen nicht gelöschten Treffer, deren Elternaufgabe (falls
+ *   vorhanden) noch da und nicht gelöscht ist. Sie stehen hinter den sichtbaren, so bleibt die
+ *   Liste ohne Erledigte der Anfang der Liste mit Erledigten.
+ *
+ * Beide Teile sind nach [order] sortiert, ohne Wahl nach sortOrder, id (Festlegungen nach AP7).
  */
-fun searchTasks(data: DataSnapshot, query: String): List<String> {
+fun searchTasks(
+    data: DataSnapshot,
+    query: String,
+    includeDone: Boolean = false,
+    order: Comparator<Task> = bySortOrder,
+): List<String> {
     val needle = query.trim().lowercase(Locale.ROOT)
     if (needle.isEmpty()) return emptyList()
     val byId = data.tasks.associateBy { it.id }
-    return byId.values
+    val (open, rest) = byId.values
         .filter { task ->
             !task.deleted &&
                 (task.parentId == null || byId[task.parentId]?.deleted == false) &&
                 (task.title.lowercase(Locale.ROOT).contains(needle) ||
                     task.description.lowercase(Locale.ROOT).contains(needle))
         }
-        .sortedWith(compareBy<Task> { it.completedAt != null }.then(byDeadline))
-        .map { it.id }
+        .partition { isVisible(it, byId) }
+    val hits = if (includeDone) open.sortedWith(order) + rest.sortedWith(order) else open.sortedWith(order)
+    return hits.map { it.id }
 }
 
 /** Ein Element mit Reihenfolge, z. B. Aufgabe, Projekt oder Abschnitt. */

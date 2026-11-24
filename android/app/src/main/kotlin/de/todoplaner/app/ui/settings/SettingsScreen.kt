@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.todoplaner.app.AppVersion
 import de.todoplaner.app.R
 import de.todoplaner.app.data.ThemeMode
 import de.todoplaner.app.domain.Limits
@@ -120,7 +121,22 @@ fun SettingsScreen(onBack: () -> Unit) {
                 HorizontalDivider(color = AppTheme.colors.divider)
                 DemoSection(state, vm)
             }
+            HorizontalDivider(color = AppTheme.colors.divider)
+            VersionSection(AppVersion.current)
         }
+    }
+}
+
+/** Ganz unten, nicht synchronisiert (UI-LEITFADEN, Vorgaben für AP22). */
+@Composable
+private fun VersionSection(version: AppVersion) {
+    Column(Modifier.padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
+        Text(stringResource(R.string.settings_version, version.name), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.settings_build, version.code),
+            style = MaterialTheme.typography.bodySmall,
+            color = AppTheme.colors.muted,
+        )
     }
 }
 

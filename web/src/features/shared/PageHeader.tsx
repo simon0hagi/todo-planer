@@ -35,7 +35,7 @@ export function SortSelect({ value, onChange }: { value: SortMode; onChange: (v:
       </label>
       <select
         id={id}
-        className="min-h-10 rounded-lg border border-line bg-surface px-2 text-sm"
+        className="min-h-10 rounded-lg border border-field bg-surface px-2 text-sm"
         value={value}
         onChange={(e) => onChange(e.target.value as SortMode)}
       >
