@@ -337,6 +337,11 @@ Umgebungsvariablen, `android/release.ps1`. Probe in Firefox 160 headless: Start 
 bestanden; signierte APK im Emulator geprüft. Die CSP gegen echtes Apps Script prüfen wir bei der Inbetriebnahme.
 Regeln in BETRIEB.md „Festlegungen nach AP23“.
 
+`ANLEITUNG.md` (Einrichtung in sechs Schritten, Bedienung, Aktualisieren, Fehlerbehebung) und `PRUEFLISTE.md`
+(Server, Website, App, Abgleich; 29 Punkte) stehen im Repo-Wurzelordner. Offener Gedanke für die Nachbesserung:
+Die Website fordert keinen dauerhaften Speicher an (`navigator.storage.persist()`); bei Speichermangel könnte
+Firefox ihre Daten verwerfen. Die Daten liegen dann noch auf dem Server, nur Ungesendetes und die Kopplung fehlen.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
@@ -389,7 +394,8 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
 3. **AP23 Release-Bau** – Website: Service Worker und Manifest (Start ohne laufenden Server), feste
    Adresse, Startskript. Android: Signatur aus Umgebungsvariablen (Schlüsseldatei außerhalb des
    Repos), Version 1.0.0, Release-Build prüfen.
-4. **`ANLEITUNG.md`** für Einrichtung und Bedienung, dazu eine Prüfliste für echte Geräte.
+4. **`ANLEITUNG.md`** für Einrichtung und Bedienung, dazu eine Prüfliste für echte Geräte
+   (`PRUEFLISTE.md`). *Erledigt 2026-11-24.*
 5. **Inbetriebnahme durch den Nutzer** (Orchestrator leitet an): Script in seinem Google-Konto
    bereitstellen, Sync-Schlüssel in den Passwortmanager; Signaturschlüssel mit `keytool` erzeugen
    (Passwort nur vom Nutzer); APK auf Pixel 8 und Tab S8 bringen (kein USB-Zugriff durch Claude);
