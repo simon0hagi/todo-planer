@@ -67,6 +67,8 @@ const base = {
   createdAt: instant,
   updatedAt: instant,
   deleted: z.boolean(),
+  /** Optional (AP20): `null` ist wie bei allen optionalen Feldern ungültig. */
+  deletedWith: ref.optional(),
 };
 
 const recurrence = z.object({

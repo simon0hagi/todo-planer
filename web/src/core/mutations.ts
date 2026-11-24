@@ -79,6 +79,8 @@ export function reopenTask(task: Task): AppRecord[] {
  * | Label | die id wird aus `labelIds` der Aufgaben entfernt |
  * | alles andere | nur der Datensatz selbst |
  *
+ * Jeder gelöschte Datensatz im Ergebnis trägt `deletedWith` = `id` (seit AP20).
+ *
  * Schon gelöschte Datensätze werden weder erneut geliefert noch weiter geändert
  * (auch kein `sectionId`/`labelIds`-Aufräumen bei gelöschten Aufgaben). Verlaufseinträge
  * (`completion`) bleiben unberührt. Unbekannte oder schon gelöschte `id` → leere Liste.
@@ -88,8 +90,9 @@ export function deleteCascade(data: DataSnapshot, id: Id): AppRecord[] {
   if (target === undefined || target.deleted) return [];
 
   const changed = new Map<string, AppRecord>();
+  // Jeder auf `deleted: true` gesetzte Datensatz merkt sich, wessen Löschen ihn mitnahm (LOGIK.md 5, 14).
   const put = (r: AppRecord): void => {
-    changed.set(`${r.type}\u0000${r.id}`, r);
+    changed.set(`${r.type}\u0000${r.id}`, r.deleted ? ({ ...r, deletedWith: id } as AppRecord) : r);
   };
   const isChanged = (r: AppRecord): boolean => changed.has(`${r.type}\u0000${r.id}`);
 
@@ -133,7 +136,7 @@ export function deleteCascade(data: DataSnapshot, id: Id): AppRecord[] {
 }
 
 /** Sucht einen Datensatz beliebiger Art; bei gleicher id in mehreren Arten gilt die erste Fundstelle. */
-function findRecord(data: DataSnapshot, id: Id): AppRecord | undefined {
+export function findRecord(data: DataSnapshot, id: Id): AppRecord | undefined {
   const lists: readonly (readonly AppRecord[])[] = [
     data.projects,
     data.sections,

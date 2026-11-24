@@ -23,6 +23,12 @@ interface RecordBase<T extends string> {
   createdAt: Instant;
   updatedAt: Instant;
   deleted: boolean;
+  /**
+   * Nur bei gelöschten Datensätzen: id des Datensatzes, dessen Löschen diesen mitgenommen hat;
+   * beim selbst gelöschten die eigene id (seit AP20, LOGIK.md 5 und 14). Fehlt bei nicht gelöschten
+   * und bei älteren Löschungen.
+   */
+  deletedWith?: Id;
 }
 
 export interface Project extends RecordBase<'project'> {
@@ -243,4 +249,18 @@ export interface CompletedEntry {
   taskId: Id;
   at: Instant;
   group: CompletedGroup;
+}
+
+/** Eintrag des Papierkorbs (`trashView`, LOGIK.md 14): eine gelöschte Wurzel. */
+export interface TrashEntry {
+  kind: 'task' | 'project';
+  id: Id;
+  /** `updatedAt` der Wurzel. */
+  deletedAt: Instant;
+}
+
+/** Glied einer Löschgruppe (`deletionGroup`, LOGIK.md 14). */
+export interface RecordRef {
+  type: RecordType;
+  id: Id;
 }
