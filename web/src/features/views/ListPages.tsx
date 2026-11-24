@@ -147,18 +147,41 @@ export function LabelPage({ id }: { id: Id }) {
   );
 }
 
-/** Suche über Titel und Beschreibung (S5), ohne Groß-/Kleinschreibung. */
-export function searchTasks(tasks: Iterable<Task>, query: string, includeDone: boolean, all: ReadonlyMap<Id, Task>): Task[] {
+/**
+ * Suche über Titel und Beschreibung (S5), ohne Groß-/Kleinschreibung. In beiden Apps gleich
+ * (UI-LEITFADEN, Vorgaben für AP22):
+ * - Ohne `includeDone` nur sichtbare Aufgaben (offen, Elternaufgabe vorhanden und offen).
+ * - Mit `includeDone` folgen die übrigen nicht gelöschten Treffer, deren Elternaufgabe (falls
+ *   vorhanden) noch da und nicht gelöscht ist. So bleibt die Liste ohne Erledigte der Anfang der
+ *   Liste mit Erledigten.
+ * Beide Teile nach `mode`; ohne Wahl nach `sortOrder`, dann `id` (Festlegungen nach AP7).
+ */
+export function searchTasks(
+  tasks: Iterable<Task>,
+  query: string,
+  includeDone: boolean,
+  all: ReadonlyMap<Id, Task>,
+  mode: SortMode = 'manual',
+): Task[] {
   const q = query.trim().toLocaleLowerCase('de');
   if (q === '') return [];
-  const result: Task[] = [];
+  const open: Task[] = [];
+  const rest: Task[] = [];
   for (const t of tasks) {
     if (t.deleted) continue;
-    if (!includeDone && !isVisible(t, all)) continue;
-    if (t.title.toLocaleLowerCase('de').includes(q) || t.description.toLocaleLowerCase('de').includes(q)) result.push(t);
+    if (!(t.title.toLocaleLowerCase('de').includes(q) || t.description.toLocaleLowerCase('de').includes(q))) continue;
+    if (isVisible(t, all)) {
+      open.push(t);
+      continue;
+    }
+    if (!includeDone) continue;
+    if (t.parentId !== null) {
+      const parent = all.get(t.parentId);
+      if (parent === undefined || parent.deleted) continue;
+    }
+    rest.push(t);
   }
-  // Ohne gewählte Sortierung nach sortOrder, dann id (UI-LEITFADEN, Festlegungen nach AP7).
-  return result.sort(bySortOrderId);
+  return [...sortTasks(open.sort(bySortOrderId), mode), ...sortTasks(rest.sort(bySortOrderId), mode)];
 }
 
 export function SearchPage() {
@@ -168,7 +191,7 @@ export function SearchPage() {
   const [sort, setSort] = useLocalPref<SortMode>('sort.search', SORT_MODES, 'manual');
   const deferred = useDeferredValue(query);
   const inputId = useId();
-  const results = sortTasks(searchTasks(index.tasks.values(), deferred, includeDone, index.tasks), sort);
+  const results = searchTasks(index.tasks.values(), deferred, includeDone, index.tasks, sort);
 
   return (
     <>

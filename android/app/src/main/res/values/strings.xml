@@ -72,6 +72,7 @@
     <string name="empty_search">Keine Treffer</string>
     <string name="header_overdue">Überfällig</string>
     <string name="search_hint">Aufgaben suchen</string>
+    <string name="search_include_done">Erledigte einbeziehen</string>
     <string name="planner_placeholder">Der Planer kommt in einer späteren Version.</string>
 
     <!-- Sortierung -->

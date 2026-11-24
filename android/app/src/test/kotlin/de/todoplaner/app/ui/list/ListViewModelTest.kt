@@ -209,11 +209,47 @@ class ListViewModelTest {
         val search = ListViewModel(ListSpec.Search, c)
         assertTrue(search.state.value.isEmpty)
         search.setQuery("BROT")
+        assertEquals(listOf("y"), search.ids())
+        search.setIncludeDone(true)
         assertEquals(listOf("y", "z"), search.ids())
         assertEquals(listOf(false, true), search.rows().map { it.completed })
 
         labelVm.deleteLabel()
         assertTrue(labelVm.state.value.missing)
+    }
+
+    @Test
+    fun `search hides done tasks until include done is switched on, only for this search`() {
+        write(
+            task("open", title = "Brot kaufen", sortOrder = 2.0),
+            task("done", title = "Brot backen", sortOrder = 1.0, completedAt = Instant.parse("2026-11-01T00:00:00Z")),
+        )
+        val search = ListViewModel(ListSpec.Search, c)
+        assertFalse(search.state.value.includeDone)
+        search.setQuery("brot")
+        assertEquals(listOf("open"), search.ids())
+
+        search.setIncludeDone(true)
+        assertTrue(search.state.value.includeDone)
+        assertEquals(listOf("open", "done"), search.ids())
+        // Neuer Suchtext behält den Schalter in derselben Suche.
+        search.setQuery("backen")
+        assertEquals(listOf("done"), search.ids())
+        // Datenänderung: wieder geöffnet rückt zu den offenen.
+        search.setQuery("brot")
+        search.toggleComplete("done")
+        assertEquals(listOf("done", "open"), search.ids())
+
+        search.setIncludeDone(false)
+        assertEquals(listOf("done", "open"), search.ids())
+        search.toggleComplete("open")
+        assertEquals(listOf("done"), search.ids())
+
+        // Eine neue Suche beginnt wieder ohne Erledigte (nicht gespeichert).
+        val again = ListViewModel(ListSpec.Search, c)
+        assertFalse(again.state.value.includeDone)
+        again.setQuery("brot")
+        assertEquals(listOf("done"), again.ids())
     }
 
     @Test

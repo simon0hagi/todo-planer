@@ -25,26 +25,33 @@ class ListViewModel(
 
     private val sortMode = MutableStateFlow(SortMode.MANUAL)
     private val collapsed = MutableStateFlow<Set<String>>(emptySet())
-    private val query = MutableStateFlow("")
+    /** Suchtext und „Erledigte einbeziehen“; gilt nur, solange diese Suche offen ist (AP22). */
+    private val search = MutableStateFlow(SearchInput())
 
     private fun build(
         data: de.todoplaner.core.model.DataSnapshot,
         today: LocalDate,
         sort: SortMode,
         closed: Set<String>,
-        q: String,
-    ) = buildListState(spec, data, today, container.clock.zone(), container.clock.now(), sort, closed, q)
+        input: SearchInput,
+    ) = buildListState(
+        spec, data, today, container.clock.zone(), container.clock.now(), sort, closed, input.query, input.includeDone,
+    )
 
     val state: StateFlow<ListUiState> =
-        combine(container.repository.snapshot, container.clock.today, sortMode, collapsed, query, ::build)
+        combine(container.repository.snapshot, container.clock.today, sortMode, collapsed, search, ::build)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
-                build(container.repository.snapshot.value, container.clock.today.value, sortMode.value, collapsed.value, query.value),
+                build(container.repository.snapshot.value, container.clock.today.value, sortMode.value, collapsed.value, search.value),
             )
 
     fun setQuery(text: String) {
-        query.value = text
+        search.update { it.copy(query = text) }
+    }
+
+    fun setIncludeDone(include: Boolean) {
+        search.update { it.copy(includeDone = include) }
     }
 
     fun setSortMode(mode: SortMode) {
@@ -154,3 +161,5 @@ class ListViewModel(
         return de.todoplaner.app.domain.prefillFromCriteria(criteria, container.repository.snapshot.value)
     }
 }
+
+private data class SearchInput(val query: String = "", val includeDone: Boolean = false)
