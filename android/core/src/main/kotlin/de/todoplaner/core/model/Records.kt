@@ -286,3 +286,22 @@ data class ProjectViewTask(val taskId: String, val subtaskIds: List<String>)
 data class ProjectViewSection(val sectionId: String?, val tasks: List<ProjectViewTask>)
 
 data class ProjectView(val sections: List<ProjectViewSection>)
+
+/** Art eines Eintrags der Erledigt-Ansicht (LOGIK.md 13). */
+enum class CompletedKind(val json: String) { TASK("task"), COMPLETION("completion") }
+
+/** Gruppe eines Eintrags der Erledigt-Ansicht (LOGIK.md 13). */
+enum class CompletedGroup(val json: String) { TODAY("today"), YESTERDAY("yesterday"), WEEK("week"), OLDER("older") }
+
+/**
+ * Eintrag der Erledigt-Ansicht (`completedView`, LOGIK.md 13): eine erledigte Aufgabe
+ * ([CompletedKind.TASK], [id] = [taskId]) oder ein Verlaufseintrag einer wiederkehrenden Aufgabe
+ * ([CompletedKind.COMPLETION], [id] = id des `completion`-Datensatzes).
+ */
+data class CompletedEntry(
+    val kind: CompletedKind,
+    val id: String,
+    val taskId: String,
+    val at: Instant,
+    val group: CompletedGroup,
+)
