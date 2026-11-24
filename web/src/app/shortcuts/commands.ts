@@ -10,6 +10,7 @@ export const GO_TARGETS: Record<string, { path: string; label: string }> = {
   f: { path: '/filters', label: 'Filter' },
   l: { path: '/labels', label: 'Labels' },
   o: { path: '/projects', label: 'Projekte' },
+  c: { path: '/completed', label: 'Erledigt' },
 };
 
 /** Wartezeit auf die zweite Taste nach `g`. */
@@ -102,7 +103,7 @@ const ACTIONS: PaletteItem[] = [
   { id: 'a-help', label: 'Tastenkürzel anzeigen', kind: 'Aktion', shortcut: '?', action: { type: 'help' } },
 ];
 
-const VIEW_ORDER = ['h', 'e', 'd', 'p', 's', 'o', 'l', 'f'] as const;
+const VIEW_ORDER = ['h', 'e', 'd', 'p', 's', 'o', 'l', 'f', 'c'] as const;
 
 const VIEWS: PaletteItem[] = VIEW_ORDER.map((k) => {
   const target = GO_TARGETS[k] as { path: string; label: string };

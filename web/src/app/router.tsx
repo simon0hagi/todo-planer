@@ -14,6 +14,7 @@ export type Route =
   | { name: 'projects' }
   | { name: 'labels' }
   | { name: 'filters' }
+  | { name: 'completed' }
   | { name: 'settings' }
   | { name: 'more' }
   | { name: 'project'; id: string }
@@ -37,6 +38,7 @@ const SIMPLE: Record<string, Route> = {
   '/projects': { name: 'projects' },
   '/labels': { name: 'labels' },
   '/filters': { name: 'filters' },
+  '/completed': { name: 'completed' },
   '/settings': { name: 'settings' },
   '/more': { name: 'more' },
 };

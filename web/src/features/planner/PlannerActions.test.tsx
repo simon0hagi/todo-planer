@@ -154,7 +154,8 @@ describe('Block-Menü', () => {
     await user.click(blockButton('Bericht'));
     await user.click(screen.getByRole('menuitem', { name: 'Erledigen' }));
     expect(env.repository.getSnapshot().tasks[0]?.completedAt).not.toBeNull();
-    expect(await screen.findByText('Erledigt')).toBeTruthy();
+    // „Erledigt“ steht seit AP19 auch in der Seitenleiste; gemeint ist die Rückgängig-Leiste.
+    expect(await screen.findByText('Erledigt', { selector: '[role="status"] span' })).toBeTruthy();
     expect(blockButton('Bericht').getAttribute('aria-label')).toMatch(/erledigt$/);
     await user.click(blockButton('Bericht'));
     await user.click(screen.getByRole('menuitem', { name: 'Wieder öffnen' }));
