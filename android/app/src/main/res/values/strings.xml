@@ -417,6 +417,20 @@
     <string name="undo_template_saved">Vorlage gespeichert</string>
     <string name="undo_template_deleted">Vorlage gelöscht</string>
     <string name="undo_project_from_template">Projekt aus Vorlage angelegt</string>
+    <!-- Erledigt-Ansicht (AP19) -->
+    <string name="nav_completed">Erledigt</string>
+    <string name="completed_project_label">Projekt</string>
+    <string name="completed_all_projects">Alle Projekte</string>
+    <string name="completed_archived_name">%1$s (archiviert)</string>
+    <string name="cd_completed_project_choice">Projekt: %1$s. Ändern</string>
+    <string name="completed_group_week">Diese Woche</string>
+    <string name="completed_group_older">Älter</string>
+    <string name="completed_empty">Noch nichts erledigt</string>
+    <string name="completed_empty_project">In diesem Projekt ist nichts erledigt</string>
+    <string name="completed_parent">in: %1$s</string>
+    <string name="completed_due_was">Fällig war %1$s</string>
+    <string name="cd_completed_entry">%1$s, erledigt %2$s</string>
+    <string name="cd_completed_history">%1$s, wiederkehrend, erledigt %2$s</string>
     <plurals name="template_sections">
         <item quantity="one">%1$d Abschnitt</item>
         <item quantity="other">%1$d Abschnitte</item>

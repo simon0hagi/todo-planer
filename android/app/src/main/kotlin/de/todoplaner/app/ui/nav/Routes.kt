@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 @Serializable data object ProjectsRoute
 @Serializable data object LabelsRoute
 @Serializable data object FiltersRoute
+@Serializable data object CompletedRoute
 @Serializable data class ProjectRoute(val id: String)
 @Serializable data class LabelRoute(val id: String)
 @Serializable data class FilterRoute(val id: String)

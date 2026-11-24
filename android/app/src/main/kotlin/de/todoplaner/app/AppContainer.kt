@@ -44,6 +44,12 @@ interface AppContainer {
     val taskActions: TaskActions
     val catalogActions: CatalogActions
 
+    /**
+     * Projektwahl der Erledigt-Ansicht (AP19): `null` = alle, `inbox` = Eingang, sonst Projekt-id.
+     * Gilt nur, solange der Prozess läuft; wird weder gespeichert noch abgeglichen.
+     */
+    val completedProjectFilter: MutableStateFlow<String?>
+
     /** Bereich für Arbeiten, die einen Bildschirmwechsel überdauern sollen (z. B. Rückgängig). */
     val appScope: CoroutineScope
 
@@ -62,6 +68,7 @@ abstract class BaseAppContainer : AppContainer {
     override val undo: UndoController by lazy { UndoController(repository) }
     override val taskActions: TaskActions by lazy { TaskActions(repository, undo, clock, ::newId) }
     override val catalogActions: CatalogActions by lazy { CatalogActions(repository, undo, clock, ::newId) }
+    override val completedProjectFilter: MutableStateFlow<String?> = MutableStateFlow(null)
 }
 
 /**
