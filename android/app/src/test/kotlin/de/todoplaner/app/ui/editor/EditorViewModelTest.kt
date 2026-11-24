@@ -15,6 +15,7 @@ import de.todoplaner.core.model.Recurrence
 import de.todoplaner.core.model.RecurrenceBasis
 import de.todoplaner.core.model.Reminder
 import de.todoplaner.core.model.ReminderKind
+import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -260,5 +261,50 @@ class EditorViewModelTest {
 
         vm.setDescription("kurz")
         assertTrue(vm.save())
+    }
+    @Test
+    fun `title and description presets fill a new task in the inbox without deadline`() {
+        val vm = EditorViewModel(EditorRoute(title = "Example Domain", description = "https://example.com/"), c)
+        val draft = vm.state.value.draft
+        assertEquals("Example Domain" to "https://example.com/", draft.title to draft.description)
+        assertNull(draft.projectId)
+        assertNull(draft.deadlineDate)
+        assertFalse(vm.state.value.dirty)
+        assertTrue(vm.save())
+        val saved = data.tasks.single()
+        assertEquals("Example Domain", saved.title)
+        assertEquals("https://example.com/", saved.description)
+        assertNull(saved.projectId)
+        assertNull(saved.deadlineDate)
+        assertTrue(vm.closed.value)
+    }
+
+    @Test
+    fun `draft survives a process restart through the saved state`() {
+        val handle = SavedStateHandle()
+        val route = EditorRoute(title = "Geteilt", description = "Text", nonce = 7)
+        val first = EditorViewModel(route, c, handle)
+        first.setTitle("Geändert")
+        first.setDeadline(today, LocalTime.of(14, 30))
+        first.setRecurrence(monthly)
+        assertTrue(first.addReminder(ReminderKind.BEFORE_DEADLINE, null, 30))
+        assertNull(first.addSubtask("Teil"))
+        // Neuer Prozess: gleiche Vorgaben, Entwurf aus dem gesicherten Zustand.
+        val restored = EditorViewModel(route, c, SavedStateHandle(mapOf(EditorViewModel.SAVED_DRAFT to handle.get<String>(EditorViewModel.SAVED_DRAFT))))
+        assertEquals(first.state.value.draft, restored.state.value.draft)
+        assertTrue(restored.state.value.dirty)
+    }
+
+    @Test
+    fun `unreadable saved draft falls back to the presets`() {
+        val vm = EditorViewModel(EditorRoute(title = "Vorgabe"), c, SavedStateHandle(mapOf(EditorViewModel.SAVED_DRAFT to "{kaputt")))
+        assertEquals("Vorgabe", vm.state.value.draft.title)
+        assertFalse(vm.state.value.dirty)
+    }
+
+    @Test
+    fun `view model key leaves out the long texts`() {
+        val key = EditorRoute(title = "T", description = "x".repeat(10_000), nonce = 3).viewModelKey()
+        assertEquals(EditorRoute(nonce = 3).viewModelKey(), key)
     }
 }

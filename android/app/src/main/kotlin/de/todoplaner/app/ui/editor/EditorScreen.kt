@@ -78,7 +78,7 @@ import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
-import de.todoplaner.app.ui.common.appViewModel
+import de.todoplaner.app.ui.common.savedAppViewModel
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.common.recurrenceWords
@@ -97,8 +97,7 @@ import de.todoplaner.app.ui.theme.AppTheme
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditorScreen(route: EditorRoute, onClose: () -> Unit) {
-    val vm = appViewModel(key = "editor-" + route.encode()) { EditorViewModel(route, it) }
+fun EditorScreen(route: EditorRoute, onClose: () -> Unit, vm: EditorViewModel = editorViewModel(route)) {
     val state by vm.state.collectAsStateWithLifecycle()
     val closed by vm.closed.collectAsStateWithLifecycle()
     LaunchedEffect(closed) { if (closed) onClose() }
@@ -159,6 +158,11 @@ fun EditorScreen(route: EditorRoute, onClose: () -> Unit) {
         )
     }
 }
+
+/** Das ViewModel zu [route]; derselbe Aufruf liefert dieselbe Instanz (z. B. für „Teilen an“). */
+@Composable
+fun editorViewModel(route: EditorRoute): EditorViewModel =
+    savedAppViewModel(key = route.viewModelKey()) { container, saved -> EditorViewModel(route, container, saved) }
 
 @Composable
 private fun EditorMenu(completed: Boolean, onToggleComplete: () -> Unit, onDelete: () -> Unit) {

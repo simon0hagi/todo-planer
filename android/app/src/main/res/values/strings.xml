@@ -170,6 +170,13 @@
     <string name="editor_subtask_of">Unteraufgabe von „%1$s“</string>
     <string name="editor_discard_title">Änderungen verwerfen?</string>
     <string name="editor_discard_text">Deine Änderungen an dieser Aufgabe gehen verloren.</string>
+
+    <!-- Teilen an (AP18) -->
+    <string name="share_nothing">Nichts zum Übernehmen</string>
+    <string name="share_saved">Aufgabe gespeichert</string>
+    <string name="share_replace_title">Neuen geteilten Text übernehmen?</string>
+    <string name="share_replace_text">Deine Änderungen an der offenen Aufgabe gehen dann verloren.</string>
+    <string name="share_replace_confirm">Übernehmen</string>
     <string name="subtask_add">Unteraufgabe hinzufügen</string>
     <string name="labels_none_yet">Du hast noch keine Labels. Lege sie unter Mehr · Labels an.</string>
 

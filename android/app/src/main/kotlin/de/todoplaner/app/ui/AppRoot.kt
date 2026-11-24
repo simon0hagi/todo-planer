@@ -116,7 +116,8 @@ private val TOP_LEVEL = listOf(
     TopLevel(MoreRoute, MoreRoute::class, R.string.nav_more, Icons.Outlined.Menu, Icons.Filled.Menu),
 )
 
-private val editorRouteSaver = Saver<EditorRoute?, String>(
+/** Sichert eine [EditorRoute] als Text (Drehen, Prozess-Neustart). */
+internal val editorRouteSaver = Saver<EditorRoute?, String>(
     save = { it?.encode() ?: "" },
     restore = { if (it.isEmpty()) null else EditorRoute.decode(it) },
 )
