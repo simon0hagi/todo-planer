@@ -92,3 +92,30 @@ Die Website läuft auf dem Laptop des Nutzers (Windows 11, Firefox, Node 24 vorh
   die Variablen wieder. Passwörter erscheinen nie in der Ausgabe, in Dateien oder im Verlauf.
 - Den Schlüssel erzeugt der Nutzer selbst mit `keytool` (Befehl kommt in die Anleitung). Geht die
   Schlüsseldatei verloren, lassen sich Updates nicht mehr über die alte App installieren.
+
+## Festlegungen nach AP23 (2026-11-24)
+
+- **CSP endgültig** (`web/scripts/serve.mjs`): `default-src 'self'; connect-src 'self'
+  https://script.google.com https://script.googleusercontent.com; frame-ancestors 'none'; base-uri
+  'self'; object-src 'none'; form-action 'self'`. Kein `unsafe-inline`: React setzt Stile über das
+  DOM. Zod läuft ohne `new Function` (`z.config({ jitless: true })` in `web/src/app/csp.ts`, als
+  erstes Modul geladen). Gegen echtes Apps Script noch ungeprüft → bei der Inbetriebnahme.
+- **Server:** lauscht getrennt auf `127.0.0.1` und `::1`; ohne IPv6 reicht `127.0.0.1`. Rückstriche
+  gelten als Pfadtrenner; Pfadteile mit führendem Punkt oder `:`, Ziele außerhalb von `dist` (auch über
+  Verknüpfungen) und vorhandene Verzeichnisse ohne Endung ergeben 404. Dateien ohne Hash: `no-cache`.
+  Zusatzoptionen `--probe`, `--open`, `--open-only` für das Startskript; der Browser wird ohne Shell
+  gestartet.
+- **Service Worker:** Vorlage `web/sw/serviceWorker.js`, Plugin `web/sw/plugin.ts`. Build-Kennung =
+  Version + Hash über Namen und Inhalt aller Dateien; ein unveränderter Neubau ergibt keine
+  Update-Leiste. Beim Zurückkehren in den Tab prüft die Seite auf eine neue Version. Die Leiste „Neue
+  Version verfügbar“ sitzt über der Rückgängig-Leiste.
+- **Startskript:** baut bei jedem Start neu (einige Sekunden). `.gitattributes` hält `*.cmd` und
+  `*.ps1` auf CRLF.
+- **Android:** Task `checkReleaseSigning` hängt nur vor `packageRelease`, `packageReleaseBundle` und
+  `signReleaseBundle`. `release.ps1` entfernt nur Variablen, die es selbst gesetzt hat, lehnt eine
+  Schlüsseldatei im Repo ab, baut ohne Daemon (kein Prozess behält die Passwörter) und gibt Pfad,
+  Version und SHA-256 des Zertifikats aus. Signiert wird mit APK-Signatur v2 (minSdk 26).
+- **Geprüft:** Start ohne Server und Update-Leiste in Firefox 160 (headless, Wegwerf-Profil); signierte
+  APK im Emulator mit „Version 1.0.0 / Build 10000“. **Ungeprüft:** `Website-starten.cmd` auf 4280 mit
+  Browseröffnung, Firefox mit dem echten Profil, die verdeckte Passwortabfrage von `release.ps1`,
+  echte Geräte.

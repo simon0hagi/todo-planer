@@ -330,6 +330,13 @@ neue Tabellenrollen Feldrand und Abdunklung, Orange hell #C76A0A, Regel „Farbe
 prüfen ihre Farben jetzt per Test gegen die Tabelle im UI-LEITFADEN. Selbst gezeichnete Kontrollkästchen der Website
 nur in Chromium angesehen → Firefox im Echttest. Regeln in UI-LEITFADEN „Festlegungen nach AP22b“.
 
+AP23 (Release-Bau, Opus; Server 88, Web 984, Android 783 Tests) ist abgenommen und in `main`. Vertrag vorab in
+`docs/BETRIEB.md`. Website: `http://localhost:4280`, lokaler Server `web/scripts/serve.mjs` (nur Loopback, CSP),
+Service Worker mit Update-Leiste, `Website-starten.cmd`. Android: Version 1.0.0 (Build 10000), Signatur nur aus
+Umgebungsvariablen, `android/release.ps1`. Probe in Firefox 160 headless: Start ohne Server und Update-Leiste
+bestanden; signierte APK im Emulator geprüft. Die CSP gegen echtes Apps Script prüfen wir bei der Inbetriebnahme.
+Regeln in BETRIEB.md „Festlegungen nach AP23“.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
