@@ -33,6 +33,10 @@ data class AppColors(
     val swipeComplete: Color,
     val swipeDeadline: Color,
     val onSwipe: Color,
+    /** Rand von Eingabefeldern, Auswahl, Kontrollkästchen, Optionsfeldern (Tabelle: Feldrand). */
+    val fieldBorder: Color,
+    /** Abdunklung hinter Dialogen: Schwarz mit diesem Anteil (Tabelle: Abdunklung). */
+    val scrimAlpha: Float,
 ) {
     fun priority(priority: Int): Color = when (priority) {
         1 -> priority1
@@ -45,14 +49,14 @@ data class AppColors(
     fun key(colorKey: String?): Color = keys[colorKey] ?: keys.getValue("gray")
 }
 
-private val LightAppColors = AppColors(
+internal val LightAppColors = AppColors(
     priority1 = Color(0xFFD93025),
-    priority2 = Color(0xFFE8830C),
+    priority2 = Color(0xFFC76A0A),
     priority3 = Color(0xFF2F6FDE),
     priority4 = Color(0xFF8A8F98),
     keys = mapOf(
         "red" to Color(0xFFD93025),
-        "orange" to Color(0xFFE8830C),
+        "orange" to Color(0xFFC76A0A),
         "yellow" to Color(0xFFB58900),
         "green" to Color(0xFF2E8B57),
         "teal" to Color(0xFF0F766E),
@@ -67,9 +71,11 @@ private val LightAppColors = AppColors(
     swipeComplete = Color(0xFF0F766E),
     swipeDeadline = Color(0xFF2F6FDE),
     onSwipe = Color(0xFFFFFFFF),
+    fieldBorder = Color(0xFF8A8580),
+    scrimAlpha = 0.4f,
 )
 
-private val DarkAppColors = AppColors(
+internal val DarkAppColors = AppColors(
     priority1 = Color(0xFFF28B82),
     priority2 = Color(0xFFFBBC6A),
     priority3 = Color(0xFF8AB4F8),
@@ -91,32 +97,37 @@ private val DarkAppColors = AppColors(
     swipeComplete = Color(0xFF2DD4BF),
     swipeDeadline = Color(0xFF8AB4F8),
     onSwipe = Color(0xFF042F2E),
+    fieldBorder = Color(0xFF8A8580),
+    scrimAlpha = 0.6f,
 )
 
-private val LightScheme: ColorScheme = lightColorScheme(
+internal val LightScheme: ColorScheme = lightColorScheme(
     primary = Color(0xFF0F766E),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFCCFBF1),
-    onPrimaryContainer = Color(0xFF042F2E),
+    // AP22b: wie dunkel nur Farben aus der Tabelle (UI-LEITFADEN „Farben“). Container = Akzent mit
+    // „Text auf Akzent“, Varianten = Fläche bzw. Fläche erhöht, outline = Feldrand.
+    primaryContainer = Color(0xFF0F766E),
+    onPrimaryContainer = Color(0xFFFFFFFF),
     secondary = Color(0xFF0F766E),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFCCFBF1),
-    onSecondaryContainer = Color(0xFF042F2E),
+    secondaryContainer = Color(0xFF0F766E),
+    onSecondaryContainer = Color(0xFFFFFFFF),
     tertiary = Color(0xFF2F6FDE),
     onTertiary = Color(0xFFFFFFFF),
     background = Color(0xFFFAFAF9),
     onBackground = Color(0xFF1C1917),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF1C1917),
-    surfaceVariant = Color(0xFFF0EFEE),
+    surfaceVariant = Color(0xFFFFFFFF),
     onSurfaceVariant = Color(0xFF6B6661),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
     surfaceContainer = Color(0xFFFFFFFF),
     surfaceContainerHigh = Color(0xFFFFFFFF),
-    surfaceContainerHighest = Color(0xFFF0EFEE),
+    surfaceContainerHighest = Color(0xFFFFFFFF),
     surfaceBright = Color(0xFFFFFFFF),
-    surfaceDim = Color(0xFFE7E5E4),
+    surfaceDim = Color(0xFFFAFAF9),
+    // Feldrand: 3,7:1 auf der Fläche, 3,5:1 auf dem Hintergrund.
     outline = Color(0xFF8A8580),
     outlineVariant = Color(0xFFE7E5E4),
     error = Color(0xFFC62828),
@@ -125,9 +136,26 @@ private val LightScheme: ColorScheme = lightColorScheme(
     inverseOnSurface = Color(0xFFF5F5F4),
     inversePrimary = Color(0xFF2DD4BF),
     scrim = Color(0xFF000000),
+    // Übrige Rollen ebenfalls aus der Tabelle, damit keine Material-Grundfarben (Lila) durchscheinen.
+    tertiaryContainer = Color(0xFF0F766E),
+    onTertiaryContainer = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFC62828),
+    onErrorContainer = Color(0xFFFFFFFF),
+    primaryFixed = Color(0xFF0F766E),
+    primaryFixedDim = Color(0xFF0F766E),
+    onPrimaryFixed = Color(0xFFFFFFFF),
+    onPrimaryFixedVariant = Color(0xFFFFFFFF),
+    secondaryFixed = Color(0xFF0F766E),
+    secondaryFixedDim = Color(0xFF0F766E),
+    onSecondaryFixed = Color(0xFFFFFFFF),
+    onSecondaryFixedVariant = Color(0xFFFFFFFF),
+    tertiaryFixed = Color(0xFF0F766E),
+    tertiaryFixedDim = Color(0xFF0F766E),
+    onTertiaryFixed = Color(0xFFFFFFFF),
+    onTertiaryFixedVariant = Color(0xFFFFFFFF),
 )
 
-private val DarkScheme: ColorScheme = darkColorScheme(
+internal val DarkScheme: ColorScheme = darkColorScheme(
     primary = Color(0xFF2DD4BF),
     onPrimary = Color(0xFF042F2E),
     // AP22: nur Farben aus der Tabelle (UI-LEITFADEN „Farben“). Container = Akzent wie auf der
@@ -153,8 +181,8 @@ private val DarkScheme: ColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF292928),
     surfaceBright = Color(0xFF292928),
     surfaceDim = Color(0xFF161615),
-    // Rand von Feldern und Schaltern: Text gedämpft, 6,5:1 auf der Fläche.
-    outline = Color(0xFFA8A29E),
+    // Feldrand (beide Modi gleich, AP22b): 4,5:1 auf der Fläche, 4,0:1 auf Fläche erhöht.
+    outline = Color(0xFF8A8580),
     outlineVariant = Color(0xFF3A3A38),
     error = Color(0xFFEF9A9A),
     onError = Color(0xFF161615),
@@ -162,6 +190,23 @@ private val DarkScheme: ColorScheme = darkColorScheme(
     inverseOnSurface = Color(0xFF1C1917),
     inversePrimary = Color(0xFF0F766E),
     scrim = Color(0xFF000000),
+    // Übrige Rollen ebenfalls aus der Tabelle, damit keine Material-Grundfarben (Lila) durchscheinen.
+    tertiaryContainer = Color(0xFF2DD4BF),
+    onTertiaryContainer = Color(0xFF042F2E),
+    errorContainer = Color(0xFFEF9A9A),
+    onErrorContainer = Color(0xFF161615),
+    primaryFixed = Color(0xFF2DD4BF),
+    primaryFixedDim = Color(0xFF2DD4BF),
+    onPrimaryFixed = Color(0xFF042F2E),
+    onPrimaryFixedVariant = Color(0xFF042F2E),
+    secondaryFixed = Color(0xFF2DD4BF),
+    secondaryFixedDim = Color(0xFF2DD4BF),
+    onSecondaryFixed = Color(0xFF042F2E),
+    onSecondaryFixedVariant = Color(0xFF042F2E),
+    tertiaryFixed = Color(0xFF2DD4BF),
+    tertiaryFixedDim = Color(0xFF2DD4BF),
+    onTertiaryFixed = Color(0xFF042F2E),
+    onTertiaryFixedVariant = Color(0xFF042F2E),
 )
 
 private val AppTypography: Typography = Typography().let { base ->

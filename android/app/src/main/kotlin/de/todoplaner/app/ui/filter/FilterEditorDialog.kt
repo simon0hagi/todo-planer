@@ -63,6 +63,7 @@ import de.todoplaner.core.model.DeadlineCriterion
 import de.todoplaner.core.model.Filter
 import de.todoplaner.core.model.LabelMode
 import de.todoplaner.core.model.ScheduledCriterion
+import de.todoplaner.app.ui.theme.FieldColors
 
 /** Eine Wahlmöglichkeit; [note] z. B. „(archiviert)“ oder „(gelöscht)“. */
 private data class Choice(val id: String, val name: String, val color: String?, val note: String? = null)
@@ -224,7 +225,7 @@ private fun CheckRow(choice: Choice, checked: Boolean, onToggle: () -> Unit) {
             .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
+        Checkbox(checked = checked, onCheckedChange = null, colors = FieldColors.checkbox())
         Spacer(Modifier.width(12.dp))
         if (choice.id != INBOX_CRITERION) {
             ColorDot(choice.color, size = 10.dp)
@@ -247,7 +248,7 @@ private fun RadioRow(text: String, selected: Boolean, enabled: Boolean = true, o
             .padding(end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        RadioButton(selected = selected, onClick = null, enabled = enabled, colors = FieldColors.radio())
         Spacer(Modifier.width(8.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface else AppTheme.colors.muted)
     }

@@ -3,5 +3,19 @@
     <!-- Nur für den Start (Fensterhintergrund); die Oberfläche selbst ist Compose (ui/theme). -->
     <style name="Theme.TodoPlaner" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:backgroundDimAmount">0.4</item>
+    </style>
+
+    <!--
+        Abdunklung hinter Dialogen (UI-LEITFADEN „Farben“): Schwarz mit 40 % hell, 60 % dunkel.
+        AppActivity legt je nach App-Design (auch „Hell“/„Dunkel“ gegen das System) eine der beiden
+        Überlagerungen über das Activity-Theme; Dialoge übernehmen sie beim Öffnen.
+        Werte gleich AppColors.scrimAlpha (ui/theme/Theme.kt), geprüft in ThemeColorsTest.
+    -->
+    <style name="ThemeOverlay.TodoPlaner.DimLight" parent="">
+        <item name="android:backgroundDimAmount">0.4</item>
+    </style>
+    <style name="ThemeOverlay.TodoPlaner.DimDark" parent="">
+        <item name="android:backgroundDimAmount">0.6</item>
     </style>
 </resources>

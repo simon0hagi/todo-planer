@@ -100,6 +100,7 @@ fun PlannerTray(
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
+                        unfocusedIndicatorColor = MaterialTheme.colorScheme.outline,
                     ),
                     modifier = Modifier.weight(1f).focusRequester(focus),
                 )

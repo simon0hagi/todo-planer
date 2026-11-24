@@ -99,6 +99,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.ViewKanban
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import de.todoplaner.app.ui.theme.FieldColors
 
 /** Kopfzeile, Liste und „+“ für alle Aufgabenlisten. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -445,6 +446,7 @@ private fun ListTitle(spec: ListSpec, state: ListUiState, onQuery: (String) -> U
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
+                    unfocusedIndicatorColor = MaterialTheme.colorScheme.outline,
                 ),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
@@ -467,7 +469,7 @@ private fun SortMenu(mode: SortMode, onSelect: (SortMode) -> Unit) {
             ).forEach { (value, label) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
-                    leadingIcon = { RadioButton(selected = mode == value, onClick = null) },
+                    leadingIcon = { RadioButton(selected = mode == value, onClick = null, colors = FieldColors.radio()) },
                     onClick = { onSelect(value); open = false },
                 )
             }

@@ -297,7 +297,7 @@ private fun MetaLine(row: TaskRowUi, today: LocalDate, words: de.todoplaner.app.
         if (row.recurring) MetaItem(Icons.Outlined.Repeat, null, muted)
         if (row.subtasksTotal > 0) MetaItem(Icons.Outlined.Checklist, "${row.subtasksDone}/${row.subtasksTotal}", muted)
         row.labels.forEach { label ->
-            MetaItem(Icons.AutoMirrored.Outlined.Label, label.name, AppTheme.colors.key(label.color))
+            MetaItem(Icons.AutoMirrored.Outlined.Label, label.name, muted, iconTint = AppTheme.colors.key(label.color))
         }
         val project = row.projectLabel
         if (project != null) {
@@ -321,9 +321,10 @@ private fun MetaLine(row: TaskRowUi, today: LocalDate, words: de.todoplaner.app.
 }
 
 @Composable
-private fun MetaItem(icon: ImageVector, text: String?, color: Color) {
+private fun MetaItem(icon: ImageVector, text: String?, color: Color, iconTint: Color = color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        // Labelfarbe nur am Symbol, nie als Schriftfarbe (AP22b).
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(14.dp))
         if (text != null) {
             Spacer(Modifier.width(4.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)

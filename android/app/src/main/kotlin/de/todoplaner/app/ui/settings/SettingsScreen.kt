@@ -78,6 +78,7 @@ import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.model.SettingsValues
 import de.todoplaner.core.repo.SyncState
 import java.time.LocalDate
+import de.todoplaner.app.ui.theme.FieldColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -410,7 +411,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RadioButton(selected = selected, onClick = null)
+        RadioButton(selected = selected, onClick = null, colors = FieldColors.radio())
         Text(label)
     }
 }

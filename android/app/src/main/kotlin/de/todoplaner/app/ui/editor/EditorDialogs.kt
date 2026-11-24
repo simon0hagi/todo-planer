@@ -53,6 +53,7 @@ import de.todoplaner.core.model.ReminderKind
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import de.todoplaner.app.ui.theme.FieldColors
 
 @Composable
 fun LabelsDialog(labels: List<Option>, selected: List<String>, onToggle: (String) -> Unit, onDismiss: () -> Unit) {
@@ -75,7 +76,7 @@ fun LabelsDialog(labels: List<Option>, selected: List<String>, onToggle: (String
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+                            Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, colors = FieldColors.checkbox())
                             ColorDot(label.color, size = 10.dp)
                             Text(label.name)
                         }
@@ -271,7 +272,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RadioButton(selected = selected, onClick = null)
+        RadioButton(selected = selected, onClick = null, colors = FieldColors.radio())
         Text(label)
     }
 }
