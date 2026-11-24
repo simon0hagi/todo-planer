@@ -22,6 +22,7 @@ import de.todoplaner.core.model.TimeBlock
  * Datensatz selbst steht an erster Stelle (mit `deleted = true`), danach die Folgen nach `type`,
  * dann `id` sortiert. Schon gelöschte Datensätze werden nicht geliefert; unbekannte oder schon
  * gelöschte [id] → leere Liste. `updatedAt` bleibt unverändert (setzt die Datenhaltung).
+ * Jeder gelöschte Datensatz im Ergebnis trägt `deletedWith` = [id] (seit AP20).
  *
  * - Projekt: seine Abschnitte, seine Aufgaben (mit deren Folgen)
  * - Abschnitt: seine Aufgaben bekommen `sectionId = null`
@@ -38,8 +39,9 @@ fun deleteCascade(data: DataSnapshot, id: String): List<Record> {
     if (target.deleted) return emptyList()
 
     val changed = LinkedHashMap<Pair<String, String>, Record>()
+    // Jeder auf `deleted = true` gesetzte Datensatz merkt sich, wessen Löschen ihn mitnahm (LOGIK.md 5, 14).
     fun put(record: Record) {
-        changed[record.type to record.id] = record
+        changed[record.type to record.id] = if (record.deleted) withDeletion(record, true, id) else record
     }
 
     fun deleteTask(task: Task) {
@@ -90,16 +92,19 @@ private fun findRecord(data: DataSnapshot, id: String): Record? =
         ?: data.templates.firstOrNull { it.id == id }
         ?: data.settings?.takeIf { it.id == id }
 
-/** Kopie mit `deleted = true`. */
-internal fun markDeleted(record: Record): Record = when (record) {
-    is Project -> record.copy(deleted = true)
-    is Section -> record.copy(deleted = true)
-    is Task -> record.copy(deleted = true)
-    is Label -> record.copy(deleted = true)
-    is Reminder -> record.copy(deleted = true)
-    is TimeBlock -> record.copy(deleted = true)
-    is Completion -> record.copy(deleted = true)
-    is Filter -> record.copy(deleted = true)
-    is Template -> record.copy(deleted = true)
-    is Settings -> record.copy(deleted = true)
+/** Kopie mit `deleted = true`; `deletedWith` bleibt. */
+internal fun markDeleted(record: Record): Record = withDeletion(record, true, record.deletedWith)
+
+/** Kopie mit [deleted] und [deletedWith] (LOGIK.md 5 und 14). */
+fun withDeletion(record: Record, deleted: Boolean, deletedWith: String?): Record = when (record) {
+    is Project -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Section -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Task -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Label -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Reminder -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is TimeBlock -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Completion -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Filter -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Template -> record.copy(deleted = deleted, deletedWith = deletedWith)
+    is Settings -> record.copy(deleted = deleted, deletedWith = deletedWith)
 }

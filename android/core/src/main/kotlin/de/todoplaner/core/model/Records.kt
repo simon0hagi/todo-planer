@@ -20,6 +20,13 @@ sealed interface Record {
     val createdAt: Instant
     val updatedAt: Instant
     val deleted: Boolean
+
+    /**
+     * Nur bei gelöschten Datensätzen: id des Datensatzes, dessen Löschen diesen mitgenommen hat;
+     * beim selbst gelöschten die eigene id (seit AP20, LOGIK.md 5 und 14). `null` bei nicht
+     * gelöschten und bei älteren Löschungen.
+     */
+    val deletedWith: String?
 }
 
 /** Farbschlüssel aus docs/UI-LEITFADEN.md. Unbekannte Werte werden wie `gray` dargestellt. */
@@ -38,6 +45,7 @@ data class Project(
     val sortOrder: Double,
     val archived: Boolean = false,
     val viewMode: ViewMode = ViewMode.LIST,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -54,6 +62,7 @@ data class Section(
     val projectId: String,
     val name: String,
     val sortOrder: Double,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -96,6 +105,7 @@ data class Task(
     val recurrence: Recurrence? = null,
     val completedAt: Instant? = null,
     val sortOrder: Double = 0.0,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -111,6 +121,7 @@ data class Label(
     override val deleted: Boolean = false,
     val name: String,
     val color: String,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -134,6 +145,7 @@ data class Reminder(
     val kind: ReminderKind,
     val at: Instant? = null,
     val offsetMin: Int? = null,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -150,6 +162,7 @@ data class TimeBlock(
     val taskId: String,
     val startAt: Instant,
     val endAt: Instant,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -166,6 +179,7 @@ data class Completion(
     val taskId: String,
     val completedAt: Instant,
     val deadlineDate: LocalDate? = null,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -202,6 +216,7 @@ data class Filter(
     val color: String,
     val sortOrder: Double,
     val criteria: FilterCriteria = FilterCriteria(),
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -217,6 +232,7 @@ data class Template(
     override val deleted: Boolean = false,
     val name: String,
     val content: JsonObject,
+    override val deletedWith: String? = null,
 ) : Record {
     override val type: String get() = TYPE
 
@@ -245,6 +261,7 @@ data class Settings(
     val weekStart: Int? = null,
     val defaultReminderTime: LocalTime? = null,
     val plannerStartHour: Int? = null,
+    override val deletedWith: String? = null,
 ) : Record {
     override val id: String get() = ID
     override val type: String get() = TYPE
@@ -305,3 +322,12 @@ data class CompletedEntry(
     val at: Instant,
     val group: CompletedGroup,
 )
+
+/** Art eines Eintrags im Papierkorb (LOGIK.md 14). */
+enum class TrashKind(val json: String) { TASK("task"), PROJECT("project") }
+
+/** Eintrag des Papierkorbs (`trashView`, LOGIK.md 14): eine gelöschte Wurzel; [deletedAt] = ihr `updatedAt`. */
+data class TrashEntry(val kind: TrashKind, val id: String, val deletedAt: Instant)
+
+/** Glied einer Löschgruppe (`deletionGroup`, LOGIK.md 14). */
+data class RecordRef(val type: String, val id: String)
