@@ -262,6 +262,13 @@ function syncApply_(request, deps) {
     delivered.add(page[p].id);
     if (page[p].nummer > cursor) cursor = page[p].nummer;
   }
+  // Nothing left above this page: the device is up to date with the high water mark, even when
+  // the highest rows were purged (AP21). Otherwise the fast path would stay closed until the next
+  // write (docs/SYNC.md, Server step 4).
+  if (!more) {
+    var highWater = syncHighWater_(store);
+    if (highWater > cursor) cursor = highWater;
+  }
   // Winners: the stored version that beat an upload, unless it is already in this page.
   // Read again after all puts, in case a later change of the same request replaced it.
   for (var w = 0; w < winnerIds.length; w++) {

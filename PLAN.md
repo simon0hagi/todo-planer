@@ -310,6 +310,14 @@ Projekt mit Abschnitt, Unteraufgabe und Erinnerung auf der Website gelöscht, in
 alle Datensätze bis auf `updatedAt` wie vorher; vorher allein gelöschte Aufgabe blieb im Papierkorb; endgültig gelöscht →
 nur noch der Umschlag, auf beiden Seiten weg. Regeln in UI-LEITFADEN „Festlegungen nach AP20“. Phase 3 ist damit fertig.
 
+AP21 (Aufräumen, Opus; Server 88, Web 896, Android 770 Tests) ist abgenommen und in `main`. Vertrag vorab:
+SYNC.md „Aufräumen“ (Grenze, Aufräumstand, Fehler `purge`, Nachziehen der Geräte), LOGIK.md 15 (`purgeSet`),
+Einstellung `purgeMonths`; 16 neue Fälle. Sync-Probe bestanden: Datendatei 96 → 77 Zeilen; Android war offline,
+sein offline geänderter Datensatz kam an, Entferntes kam nicht zurück. Nachgebessert: `cursor` = Höchststand, wenn
+nichts mehr folgt. Vorfall: Der Agent hat einmal `npx tsc` ohne installierte Abhängigkeiten aufgerufen und so das
+fremde Paket `tsc@2.0.4` geladen und ausgeführt – geprüft: offizieller Platzhalter des TypeScript-Teams, nur ein
+Hinweistext, keine Installationsskripte. Echtes Apps Script (Auslöser, Blatt) wird bei der Inbetriebnahme geprüft.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.

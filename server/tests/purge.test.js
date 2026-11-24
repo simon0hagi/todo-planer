@@ -241,8 +241,9 @@ test('Apps Script: Aufräumen schreibt das Blatt in einem Zug neu und lässt es 
   assert.equal(gasSync(env, key, 32, []).error, 'purge');
   const fresh = gasSync(env, key, 0, [], { purgedBefore: result.purgedBefore });
   assert.deepEqual(fresh.changes.map((r) => r.id), ['keep']);
-  // cursor = highest delivered number (SYNC.md step 4), here below the high-water mark.
-  assert.equal(fresh.cursor, 31);
+  // Nothing left above the page: cursor = high-water mark, even though row 32 was purged
+  // (SYNC.md, Server step 4, amended after AP21).
+  assert.equal(fresh.cursor, 32);
 });
 
 test('Apps Script: doppelte Zeilen einer entfernten id gehen mit, kaputte Zeilen bleiben', () => {
@@ -396,4 +397,20 @@ test('Werkzeug als Prozess: Ausgabe nur mit Zahlen; laufender Server blockiert',
   } finally {
     removeDir(dir);
   }
+});
+
+test('Nach dem Entfernen der höchsten Zeile meldet sync den Höchststand, der schnelle Weg greift wieder', () => {
+  const { deps, clock } = seeded([task('a', OLD), task('b', OLD, { deleted: true })]);
+  clock.now = Date.parse(NEW);
+  const purged = runPurge(deps);
+  assert.deepEqual(purged.removed, ['b']);
+  const purgedBefore = purged.purgedBefore;
+  // Gerät stand bei 1 (hatte b nie): keine Zeile mehr über 1, trotzdem cursor = Höchststand 2.
+  const first = handleRequest(syncBody(1, [], { purgedBefore }), deps);
+  assert.equal(first.ok, true);
+  assert.deepEqual(first.changes, []);
+  assert.equal(first.cursor, 2);
+  // Mit cursor 2 antwortet der schnelle Weg, ohne die Sperre zu holen.
+  const second = handleRequest(syncBody(2, [], { purgedBefore }), deps);
+  assert.deepEqual(second, { ok: true, epoch: 'e1', cursor: 2, changes: [], more: false });
 });

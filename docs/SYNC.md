@@ -77,7 +77,7 @@ Unter einer Sperre (nur ein Abgleich gleichzeitig):
    - Sonst → nicht speichern; die gespeicherte Fassung als „Gewinner“ vormerken.
 4. Antwort: `changes` = alle Datensätze mit Nummer > `cursor`, aufsteigend nach Nummer, höchstens
    500; dahinter die vorgemerkten Gewinner, soweit nicht schon enthalten. `cursor` = höchste
-   gelieferte Nummer (ohne Gewinner), mindestens der gesendete `cursor`. `more` = es gibt weitere
+   gelieferte Nummer (ohne Gewinner), mindestens der gesendete `cursor`; ist `more` falsch, der Höchststand (seit AP21: sonst bliebe der schnelle Weg nach dem Entfernen der höchsten Zeilen zu). `more` = es gibt weitere
    Datensätze oberhalb des neuen `cursor`.
 
 Die eigenen, gerade hochgeladenen Datensätze kommen in derselben Antwort zurück. Das ist gewollt.
@@ -263,3 +263,26 @@ Danach werden die Erinnerungen neu geplant, wie nach jedem Abgleich mit Änderun
   - Der Zustand hat zusätzlich `purgedBefore`. Fehlt es in der Eingabe, gilt `null`.
   - Es steht im Ergebnis immer.
   - `restart` heißt jetzt: Abgleich sofort neu starten, wegen neuer `epoch` oder wegen `purge`.
+
+## Festlegungen nach AP21 (2026-11-24)
+
+- **`purgeSet`** liegt im Server in `SyncCore.js`. In Apps Script bleiben es zwei Dateien.
+- **Aufräumlauf:**
+  - Der Aufräumstand wird **vor** dem Entfernen der Zeilen gespeichert. Scheitert das Schreiben
+    des Blatts, bleiben die Zeilen einen Tag länger. Zurück kommt dadurch nichts.
+  - Das Blatt wird mit einem `setValues` neu geschrieben, die überzähligen Zeilen werden gelöscht.
+  - Doppelte Zeilen einer entfernten id gehen mit weg. Zeilen mit kaputtem JSON bleiben stehen.
+- **Auslöser:** täglich gegen 3 Uhr. „Einrichten“ legt ihn höchstens einmal an. Im Menü gibt es
+  „Jetzt aufräumen“.
+- **Lokaler Testserver:** `node server/dev/purge.js --data <datei> --before <Zeitpunkt>` oder
+  `--now <Zeitpunkt>`. Das Werkzeug arbeitet nur bei gestopptem Server und nur zum Testen. Eine
+  frei wählbare Grenze gibt es nur hier, nicht über die Server-Adresse.
+- **`cursor` nach dem Aufräumen:** Ist `more` falsch, meldet der Server den Höchststand (Server
+  Schritt 4). Sonst bliebe der schnelle Weg geschlossen, wenn die höchsten Zeilen entfernt wurden.
+- **Ungeprüft:** Das Folgende lässt sich nur in echtem Apps Script prüfen.
+  - das Anlegen des Auslösers und die Abfrage der Berechtigung
+  - `deleteRows` und `clearContent` auf dem echten Blatt
+  - die Sperre bei echter Gleichzeitigkeit
+  - die Laufzeit auf großen Blättern
+
+  Das kommt bei der Inbetriebnahme dran.
