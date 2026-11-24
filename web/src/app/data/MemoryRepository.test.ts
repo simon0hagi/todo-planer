@@ -150,6 +150,81 @@ describe('MemoryRepository', () => {
   });
 });
 
+describe('MemoryRepository: Grabsteine (AP20)', () => {
+  it('ersetzt die Rohfassung samt unbekannter Felder und nimmt den Datensatz aus dem Schnappschuss', async () => {
+    const clock = clockAt('2026-11-24T10:00:00.000Z');
+    const onWrite = vi.fn();
+    const repo = new MemoryRepository({
+      now: clock.now,
+      onWrite,
+      initial: [
+        { ...task('t1', { deleted: true, deletedWith: 't1', updatedAt: '2026-11-24T09:00:00.000Z' }), zukunft: 1 },
+        { ...task('s1', { parentId: 't1', deleted: true, deletedWith: 't1', updatedAt: '2026-11-24T09:00:00.000Z' }) },
+        task('bleibt'),
+      ],
+    });
+    const before = repo.getSnapshot();
+    expect(before.tasks.map((t) => t.id)).toEqual(['t1', 's1', 'bleibt']);
+
+    await repo.writeTombstones([
+      { type: 'task', id: 't1' },
+      { type: 'task', id: 's1' },
+      { type: 'task', id: 'gibt-es-nicht' },
+    ]);
+    const raw = repo.rawRecords();
+    expect(raw.find((r) => r.id === 't1')).toEqual({
+      type: 'task',
+      id: 't1',
+      createdAt: T0,
+      updatedAt: '2026-11-24T10:00:00.000Z',
+      deleted: true,
+    });
+    expect(raw.find((r) => r.id === 's1')).toEqual({
+      type: 'task',
+      id: 's1',
+      createdAt: T0,
+      updatedAt: '2026-11-24T10:00:00.000Z',
+      deleted: true,
+    });
+    expect(raw.some((r) => r.id === 'gibt-es-nicht')).toBe(false);
+    expect(repo.getSnapshot().tasks.map((t) => t.id)).toEqual(['bleibt']);
+    expect(repo.getSnapshot().projects).toBe(before.projects);
+    expect(repo.pendingCount).toBe(2);
+    expect(onWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it('setzt updatedAt mindestens 1 ms nach dem bisherigen Wert', async () => {
+    const clock = clockAt('2026-11-24T10:00:00.000Z');
+    const repo = new MemoryRepository({
+      now: clock.now,
+      initial: [task('t1', { deleted: true, updatedAt: '2026-11-25T00:00:00.000Z' })],
+    });
+    await repo.writeTombstones([{ type: 'task', id: 't1' }]);
+    expect(repo.rawRecords()[0]?.updatedAt).toBe('2026-11-25T00:00:00.001Z');
+  });
+
+  it('lehnt nicht gelöschte Datensätze ab und schreibt dann gar nichts', async () => {
+    const repo = new MemoryRepository({ initial: [task('weg', { deleted: true }), task('offen')] });
+    const before = repo.getSnapshot();
+    await expect(
+      repo.writeTombstones([
+        { type: 'task', id: 'weg' },
+        { type: 'task', id: 'offen' },
+      ]),
+    ).rejects.toBeInstanceOf(WriteRejectedError);
+    await expect(repo.writeTombstones([{ type: 'project', id: 'weg' }])).rejects.toBeInstanceOf(WriteRejectedError);
+    expect(repo.getSnapshot()).toBe(before);
+    expect(repo.pendingCount).toBe(0);
+  });
+
+  it('ein zweites Endgültig-Löschen bleibt ein Grabstein', async () => {
+    const repo = new MemoryRepository({ initial: [task('t1', { deleted: true })] });
+    await repo.writeTombstones([{ type: 'task', id: 't1' }]);
+    await repo.writeTombstones([{ type: 'task', id: 't1' }]);
+    expect(Object.keys(repo.rawRecords()[0] ?? {}).sort()).toEqual(['createdAt', 'deleted', 'id', 'type', 'updatedAt']);
+  });
+});
+
 describe('MemorySyncControl', () => {
   it('ist nicht gekoppelt und meldet beim Koppeln einen Netzfehler', async () => {
     const sync = new MemorySyncControl();

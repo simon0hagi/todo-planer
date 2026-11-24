@@ -5,7 +5,7 @@
  * - AP3: Dexie + Abgleich (`web/src/sync/`)
  * - AP4: eine einfache Fassung im Arbeitsspeicher für Entwicklung und Tests
  */
-import type { AppRecord, DataSnapshot, Instant } from './model';
+import type { AppRecord, DataSnapshot, Instant, RecordRef } from './model';
 
 export interface Repository {
   /**
@@ -33,6 +33,20 @@ export interface Repository {
    * selbst mit (siehe `deleteCascade` in der Logik).
    */
   write(records: AppRecord[]): Promise<void>;
+
+  /**
+   * „Endgültig löschen“ (AP20, DATENMODELL „Grabstein“): Ersetzt die gespeicherte Rohfassung jedes
+   * genannten Datensatzes in einem Schritt (alle oder keiner) durch
+   * `{ type, id, createdAt, updatedAt, deleted: true }` – **nicht** über `mergeRecord`, also ohne
+   * Inhalt und ohne unbekannte Felder. `createdAt` bleibt, `updatedAt` folgt der Regel von `write`,
+   * die Datensätze werden als noch nicht hochgeladen markiert und der Abgleich wird angestoßen.
+   *
+   * Grabsteine sind nach `parseRecord` ungültig und fehlen deshalb im Schnappschuss.
+   *
+   * Unbekannte ids werden übergangen. Ist ein genannter Datensatz nicht gelöscht oder von anderer
+   * Art, wird nichts geschrieben und die Zusage abgelehnt.
+   */
+  writeTombstones(refs: readonly RecordRef[]): Promise<void>;
 }
 
 export type SyncState = 'unpaired' | 'idle' | 'syncing' | 'error';

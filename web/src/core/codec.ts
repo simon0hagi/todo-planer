@@ -260,3 +260,18 @@ export function mergeRecord(stored: unknown, record: AppRecord): Record<string, 
   }
   return merged;
 }
+
+/**
+ * Grabstein zu einer gespeicherten Rohfassung (DATENMODELL „Löschen mit Folgen“, AP20):
+ * `{ type, id, createdAt, updatedAt, deleted: true }`, ohne Inhalt und ohne unbekannte Felder –
+ * also bewusst **nicht** über `mergeRecord`. `createdAt` kommt aus `stored` (fehlt es dort oder ist
+ * es kein gültiger Zeitpunkt: `updatedAt`).
+ *
+ * Liefert `null`, wenn `stored` kein gelöschter Datensatz der Art `type` mit der id `id` ist:
+ * Nicht gelöschte Datensätze werden nie zu Grabsteinen.
+ */
+export function tombstoneOf(stored: unknown, type: string, id: string, updatedAt: string): Record<string, unknown> | null {
+  if (!isPlainObject(stored) || stored.type !== type || stored.id !== id || stored.deleted !== true) return null;
+  const createdAt = typeof stored.createdAt === 'string' && isRealInstant(stored.createdAt) ? stored.createdAt : updatedAt;
+  return { type, id, createdAt, updatedAt, deleted: true };
+}

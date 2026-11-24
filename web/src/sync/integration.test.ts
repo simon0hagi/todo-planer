@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deleteCascade, deletionGroup, restoreCascade } from '../core';
 import {
   OTHER_TEST_KEY,
   TEST_KEY,
@@ -206,6 +207,68 @@ describe('Abgleich mit zwei Geräten', () => {
     expect(a.task('a')?.deleted).toBe(true);
     expect(a.task('b')?.deleted).toBe(false);
     expect((await serverRecords(s.url)).get('a')?.deleted).toBe(true);
+  });
+
+  it('Papierkorb: löschen → wiederherstellen ergibt auf beiden Geräten dieselben Datensätze, Grabsteine nur als Umschlag', async () => {
+    const s = await server();
+    const a = await pairedDevice(s);
+    const b = await pairedDevice(s);
+    const reminder = {
+      type: 'reminder' as const,
+      id: 'r1',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      deleted: false,
+      taskId: 'sub',
+      kind: 'absolute' as const,
+      at: '2026-12-01T08:00:00.000Z',
+      offsetMin: null,
+    };
+    await a.store.repository.write([
+      makeTask('t1'),
+      makeTask('sub', { parentId: 't1' }),
+      makeTask('allein'),
+      reminder,
+    ]);
+    await a.store.syncNow();
+    await b.store.syncNow();
+    const strip = (snap: ReturnType<typeof a.store.repository.getSnapshot>) =>
+      [...snap.tasks, ...snap.reminders]
+        .map((r) => ({ ...r, updatedAt: '' }))
+        .sort((x, y) => (x.id < y.id ? -1 : 1));
+    const before = strip(a.store.repository.getSnapshot());
+
+    // Erst eine Aufgabe allein löschen, dann t1 mit Unteraufgabe und Erinnerung.
+    await a.store.repository.write(deleteCascade(a.store.repository.getSnapshot(), 'allein'));
+    await a.store.repository.write(deleteCascade(a.store.repository.getSnapshot(), 't1'));
+    await a.store.syncNow();
+    await b.store.syncNow();
+    expect(b.task('sub')).toMatchObject({ deleted: true, deletedWith: 't1' });
+
+    // Auf B wiederherstellen; die allein gelöschte Aufgabe bleibt gelöscht.
+    await b.store.repository.write(restoreCascade(b.store.repository.getSnapshot(), 't1'));
+    await b.store.syncNow();
+    await a.store.syncNow();
+    const restored = strip(a.store.repository.getSnapshot());
+    expect(restored.filter((r) => r.id !== 'allein')).toEqual(before.filter((r) => r.id !== 'allein'));
+    expect(a.task('allein')).toMatchObject({ deleted: true, deletedWith: 'allein' });
+    expect(strip(b.store.repository.getSnapshot())).toEqual(restored);
+
+    // Endgültig löschen auf A: auf B verschwindet die Aufgabe, der Server hat nur den Umschlag.
+    await a.store.repository.writeTombstones(deletionGroup(a.store.repository.getSnapshot(), 'allein'));
+    expect(a.task('allein')).toBeUndefined();
+    await a.store.syncNow();
+    await b.store.syncNow();
+    expect(b.task('allein')).toBeUndefined();
+    const onServer = (await serverRecords(s.url)).get('allein');
+    expect(onServer).toEqual({
+      type: 'task',
+      id: 'allein',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: onServer?.updatedAt,
+      deleted: true,
+    });
+    expect(b.store.sync.getStatus().pendingCount).toBe(0);
   });
 
   it('überträgt mehr als 500 Datensätze in Seiten', async () => {

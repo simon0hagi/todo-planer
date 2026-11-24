@@ -142,6 +142,38 @@ describe('Repository', () => {
     expect(d.requests).toEqual([]);
   });
 
+  it('macht gelöschte Datensätze in einem Schritt zu Grabsteinen, die im Schnappschuss fehlen (AP20)', async () => {
+    const d = device();
+    const { repository, sync } = d.store;
+    await repository.write([makeTask('a', { deleted: true, deletedWith: 'a' }), makeTask('b', { deleted: true, deletedWith: 'a' }), makeTask('c')]);
+    const t0 = d.clock.now();
+    d.clock.tick(1000);
+    const listener = vi.fn();
+    repository.subscribe(listener);
+
+    await repository.writeTombstones([
+      { type: 'task', id: 'a' },
+      { type: 'task', id: 'b' },
+      { type: 'task', id: 'unbekannt' },
+    ]);
+    expect(d.tasks().map((t) => t.id)).toEqual(['c']);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(sync.getStatus().pendingCount).toBe(3);
+
+    // Nicht Gelöschtes wird nie zum Grabstein; dann wird gar nichts geschrieben.
+    const before = repository.getSnapshot();
+    await expect(repository.writeTombstones([{ type: 'task', id: 'c' }])).rejects.toBeInstanceOf(InvalidRecordError);
+    expect(repository.getSnapshot()).toBe(before);
+
+    // Ein zweites Tab liest denselben Stand aus der Datenbank.
+    const tab = d.openTab();
+    devices.push(tab);
+    await tab.store.ready;
+    expect(tab.tasks().map((t) => t.id)).toEqual(['c']);
+    expect(tab.store.sync.getStatus().pendingCount).toBe(3);
+    expect(d.clock.now()).toBe(t0 + 1000);
+  });
+
   it('verarbeitet dieselbe id mehrfach in einem Aufruf der Reihe nach', async () => {
     const d = device();
     const t0 = d.clock.now();

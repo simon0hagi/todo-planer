@@ -22,4 +22,4 @@ export {
   type TemplateTask,
 } from './template';
 export { localDate, localToInstant } from './time';
-export { parseRecord, mergeRecord, type ParseResult } from './codec';
+export { parseRecord, mergeRecord, tombstoneOf, type ParseResult } from './codec';
