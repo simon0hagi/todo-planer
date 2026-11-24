@@ -688,6 +688,13 @@ unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufb
   Hintergrund wie Dialoge. Handy und Rail: volle Breite. Mit Seitenleiste: nur über dem Inhaltsbereich,
   nicht über der Seitenleiste. Dahinter die Abdunklung aus der Farbtabelle; Tippen darauf oder Zurück
   schließt (ein schon getippter Titel geht dann verloren, wie bei Todoist; kein Nachfragen).
+- **Animation** (Wunsch des Nutzers, 2026-11-25, wie Todoist): Die Leiste wächst aus dem „+“ heraus.
+  Das „+“ verwandelt sich in die Leiste (Container-Transform: Form, Größe und Position gehen fließend vom
+  runden Knopf in die Leiste über, der Inhalt blendet ein), die Abdunklung blendet gleichzeitig ein.
+  Schließen läuft umgekehrt zurück ins „+“. Dauer 200 ms, Kurve „emphasized“ aus Material 3. Ausnahme
+  von der 150-ms-Grenze aus AP24, nur für diese Leiste. Die Tastatur geht parallel auf, ohne dass die
+  Leiste springt. Bei „Animationen entfernen“ erscheint sie sofort. Nach dem Senden bleibt die Leiste
+  stehen (keine Animation). Wird die Leiste ohne sichtbares „+“ geöffnet, blendet sie nur ein.
 - **Inhalt:** Titelfeld oben mit Fokus und Tastatur sofort offen, Hinweistext „Aufgabe“. Darunter eine
   waagrecht scrollbare Reihe Chips: **„+“** (weitere Felder), **Projekt**, **Datum**, **Priorität**,
   **Erinnerung**. Rechts der **Senden-Knopf**: runder Knopf in der Akzentfarbe mit Pfeil, gesperrt
