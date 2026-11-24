@@ -230,7 +230,7 @@ test('Nicht eingerichteter Server (kein Hash) lehnt jeden Schlüssel ab', () => 
 function spyStore(inner) {
   const calls = [];
   const spy = {};
-  for (const name of ['highWater', 'get', 'put', 'since', 'flush']) {
+  for (const name of ['highWater', 'get', 'put', 'since', 'flush', 'purgeState', 'setPurgeState', 'all', 'remove']) {
     spy[name] = (...args) => {
       calls.push(name);
       return inner[name](...args);
@@ -248,7 +248,8 @@ test('Schneller Weg: nichts zu tun -> nur Höchststand gelesen, keine Sperre', (
   const { deps, lockState } = makeDeps({ store: spy });
   const result = handleRequest(syncBody(2, []), deps);
   assert.deepEqual(result, { ok: true, epoch: 'e1', cursor: 2, changes: [], more: false });
-  assert.deepEqual(calls, ['highWater']);
+  // The purge state (script properties) is checked before the fast path (AP21).
+  assert.deepEqual(calls, ['purgeState', 'highWater']);
   assert.equal(lockState.acquired, 0);
 
   // ping also only reads the high-water mark.
@@ -261,6 +262,8 @@ test('Schneller Weg: nichts zu tun -> nur Höchststand gelesen, keine Sperre', (
   const behind = handleRequest(syncBody(1, []), deps);
   assert.equal(behind.changes.length, 1);
   assert.ok(calls.includes('since'));
+  // Checked again under the lock.
+  assert.equal(calls.filter((c) => c === 'purgeState').length, 2);
   assert.equal(lockState.acquired, 1);
 });
 

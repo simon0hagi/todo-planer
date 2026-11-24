@@ -60,6 +60,8 @@ function syncBody(cursor, changes, extra = {}) {
 function createSheetFake(counts) {
   const data = [];
   const formats = {};
+  // A new Google sheet has 1000 rows; the header (row 1) is frozen.
+  let maxRows = 1000;
   function cell(r, c) {
     const row = data[r];
     return row === undefined || row[c] === undefined ? '' : row[c];
@@ -68,7 +70,22 @@ function createSheetFake(counts) {
     data,
     formats,
     getLastRow() {
-      return data.length;
+      // Last row with content, like Sheets.
+      for (let r = data.length - 1; r >= 0; r--) {
+        if (data[r].some((v) => v !== '' && v !== undefined)) return r + 1;
+      }
+      return 0;
+    },
+    getMaxRows() {
+      return Math.max(maxRows, data.length);
+    },
+    deleteRows(start, count) {
+      counts.deleteRows += 1;
+      const total = Math.max(maxRows, data.length);
+      if (start < 2 || count < 1 || start + count - 1 > total) throw new Error('deleteRows out of range');
+      if (total - count < 2) throw new Error('cannot delete all non-frozen rows');
+      data.splice(start - 1, count);
+      maxRows = total - count;
     },
     getRange(a, b, c, d) {
       if (typeof a === 'string') {
@@ -94,6 +111,14 @@ function createSheetFake(counts) {
           }
           return out;
         },
+        clearContent() {
+          for (let r = 0; r < rows; r++) {
+            const line = data[row + r];
+            if (line === undefined) continue;
+            for (let k = 0; k < cols; k++) line[col + k] = '';
+          }
+          return this;
+        },
         setValues(values) {
           counts.setValues += 1;
           if (values.length !== rows) throw new Error('row count mismatch');
@@ -111,7 +136,8 @@ function createSheetFake(counts) {
 }
 
 function createGasEnvironment() {
-  const counts = { getActiveSpreadsheet: 0, getValues: 0, setValues: 0, flush: 0 };
+  const counts = { getActiveSpreadsheet: 0, getValues: 0, setValues: 0, flush: 0, deleteRows: 0 };
+  const triggers = [];
   const properties = new Map();
   const sheets = new Map();
   const alerts = [];
@@ -233,6 +259,32 @@ function createGasEnvironment() {
         };
       }
     },
+    ScriptApp: {
+      getProjectTriggers() {
+        return triggers.map((t) => ({ getHandlerFunction: () => t.handler }));
+      },
+      newTrigger(handler) {
+        const spec = { handler };
+        return {
+          timeBased() {
+            spec.kind = 'time';
+            return this;
+          },
+          everyDays(n) {
+            spec.everyDays = n;
+            return this;
+          },
+          atHour(h) {
+            spec.atHour = h;
+            return this;
+          },
+          create() {
+            triggers.push(spec);
+            return { getHandlerFunction: () => handler };
+          }
+        };
+      }
+    },
     HtmlService: {
       createHtmlOutput(html) {
         return {
@@ -273,7 +325,7 @@ function createGasEnvironment() {
       .replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   }
 
-  return { context, counts, properties, sheets, alerts, dialogs, logs, lockState, ui, post, setClock, lastDialogKey };
+  return { context, counts, properties, sheets, triggers, alerts, dialogs, logs, lockState, ui, post, setClock, lastDialogKey };
 }
 
 module.exports = {

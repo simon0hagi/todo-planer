@@ -19,7 +19,11 @@ function setUp() {
 test('onOpen legt das Menü an', () => {
   const env = createGasEnvironment();
   env.context.onOpen();
-  assert.deepEqual(env.ui.menu.items, [['Einrichten', 'setupServer'], ['Schlüssel neu erzeugen', 'regenerateKey']]);
+  assert.deepEqual(env.ui.menu.items, [
+    ['Einrichten', 'setupServer'],
+    ['Schlüssel neu erzeugen', 'regenerateKey'],
+    ['Jetzt aufräumen', 'purgeNow']
+  ]);
 });
 
 test('Einrichten: Blatt, epoch, Schlüssel-Hash; Schlüssel nur im Dialog', () => {

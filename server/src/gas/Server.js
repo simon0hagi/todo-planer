@@ -10,8 +10,12 @@
  * Storage:
  *   - sheet "Daten", one row per record, columns id, type, nummer, updatedAt, deleted, json.
  *     The json column is the source of truth; the other columns are for reading the sheet.
- *   - script properties: SYNC_KEY_HASH (SHA-256 of the key, hex), SYNC_EPOCH, SYNC_HIGH_WATER.
+ *   - script properties: SYNC_KEY_HASH (SHA-256 of the key, hex), SYNC_EPOCH, SYNC_HIGH_WATER,
+ *     and after the first purge run SYNC_PURGED_BEFORE and SYNC_PURGED_CURSOR (AP21).
  *     The key itself is never stored, logged or written into the sheet.
+ *
+ * Purge (AP21, docs/SYNC.md "Aufräumen"): "Einrichten" creates a daily time-driven trigger for
+ * runDailyPurge (never twice); "Jetzt aufräumen" in the menu runs the same purge at once.
  */
 
 var GAS_SHEET_NAME = 'Daten';
@@ -20,6 +24,11 @@ var GAS_COLUMNS = 6;
 var GAS_PROP_KEY_HASH = 'SYNC_KEY_HASH';
 var GAS_PROP_EPOCH = 'SYNC_EPOCH';
 var GAS_PROP_HIGH_WATER = 'SYNC_HIGH_WATER';
+var GAS_PROP_PURGED_BEFORE = 'SYNC_PURGED_BEFORE';
+var GAS_PROP_PURGED_CURSOR = 'SYNC_PURGED_CURSOR';
+var GAS_PURGE_HANDLER = 'runDailyPurge';
+// Hour of the day (time zone of the script) at which the daily purge runs.
+var GAS_PURGE_HOUR = 3;
 var GAS_LOCK_WAIT_MS = 10000;
 // Updated rows closer together than this are written with one setValues call.
 var GAS_ROW_MERGE_GAP = 20;
@@ -57,6 +66,7 @@ function onOpen() {
     .createMenu('ToDo-Planer')
     .addItem('Einrichten', 'setupServer')
     .addItem('Schlüssel neu erzeugen', 'regenerateKey')
+    .addItem('Jetzt aufräumen', 'purgeNow')
     .addToUi();
 }
 
@@ -72,10 +82,14 @@ function setupServer() {
   try {
     var props = PropertiesService.getScriptProperties();
     if (props.getProperty(GAS_PROP_KEY_HASH) && props.getProperty(GAS_PROP_EPOCH)) {
+      // Servers set up before AP21 get their purge trigger here.
+      var created = gasEnsurePurgeTrigger_();
       ui.alert(
         'Bereits eingerichtet',
         'Der Server ist schon eingerichtet. Einen neuen Schlüssel erzeugst du mit ' +
-        '„ToDo-Planer → Schlüssel neu erzeugen“.',
+        '„ToDo-Planer → Schlüssel neu erzeugen“.' +
+        (created ? ' Der tägliche Aufräum-Auslöser wurde jetzt angelegt.' :
+          ' Der tägliche Aufräum-Auslöser ist vorhanden.'),
         ui.ButtonSet.OK
       );
       return;
@@ -90,6 +104,7 @@ function setupServer() {
     values[GAS_PROP_HIGH_WATER] = String(highWater);
     values[GAS_PROP_KEY_HASH] = gasSha256Hex_(key);
     props.setProperties(values);
+    gasEnsurePurgeTrigger_();
   } finally {
     lock.releaseLock();
   }
@@ -143,6 +158,61 @@ function gasShowKeyDialog_(key, title) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Purge (AP21): daily trigger and menu item
+// ---------------------------------------------------------------------------------------------
+
+/** Handler of the daily time-driven trigger. Busy server -> skipped until the next day. */
+function runDailyPurge() {
+  var result = gasPurge_();
+  if (result.ok) {
+    gasLog_('purge: ' + result.removed.length + ' rows removed, purgedBefore ' + result.purgedBefore);
+  } else {
+    gasLog_('purge skipped: ' + result.error);
+  }
+}
+
+/** Menu "Jetzt aufräumen": same run as the trigger, with the result in a dialog. */
+function purgeNow() {
+  var ui = SpreadsheetApp.getUi();
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty(GAS_PROP_KEY_HASH) || !props.getProperty(GAS_PROP_EPOCH)) {
+    ui.alert('Noch nicht eingerichtet. Bitte zuerst „ToDo-Planer → Einrichten“ ausführen.');
+    return;
+  }
+  var result = gasPurge_();
+  if (!result.ok) {
+    ui.alert(result.error === 'busy' ?
+      'Der Server ist gerade beschäftigt. Bitte gleich noch einmal versuchen.' :
+      'Aufräumen fehlgeschlagen. Details unter Apps Script → Ausführungen.');
+    return;
+  }
+  var count = result.removed.length;
+  var created = gasEnsurePurgeTrigger_();
+  ui.alert(
+    'Aufgeräumt',
+    (count === 1 ? '1 Zeile' : count + ' Zeilen') + ' entfernt. Aufgeräumt bis ' +
+    result.purgedBefore + ' (UTC). Der tägliche Auslöser ' +
+    (created ? 'wurde jetzt angelegt.' : 'ist vorhanden.'),
+    ui.ButtonSet.OK
+  );
+}
+
+/** One purge run with the real services (SyncCore.js, syncRunPurge_). */
+function gasPurge_() {
+  return syncRunPurge_(gasCreateDeps_());
+}
+
+/** Creates the daily purge trigger unless one exists. Returns true if it was created. */
+function gasEnsurePurgeTrigger_() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === GAS_PURGE_HANDLER) return false;
+  }
+  ScriptApp.newTrigger(GAS_PURGE_HANDLER).timeBased().everyDays(1).atHour(GAS_PURGE_HOUR).create();
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Dependencies for SyncCore.handleRequest
 // ---------------------------------------------------------------------------------------------
 
@@ -185,7 +255,10 @@ function gasParseHighWater_(value) {
 function gasCreateSheetStore_(props, propertyHighWater) {
   var sheet = null;
   var rows = null; // data rows (without header), as read plus buffered changes
+  var rowIds = null; // rowIndex -> id of that row (null for empty or broken rows)
   var byId = null; // id -> { id, nummer, updatedAt, json, rowIndex }
+  var loadedRows = 0; // data rows on the sheet when it was read
+  var removedIds = null; // ids to remove (purge); flush() then rewrites the sheet
   var highWater = propertyHighWater;
   var firstNewRow = 0; // rows[firstNewRow..] are appended in this request
   var updatedRows = {}; // rowIndex -> true, for rows before firstNewRow
@@ -196,9 +269,12 @@ function gasCreateSheetStore_(props, propertyHighWater) {
     sheet = gasGetDataSheet_();
     var lastRow = sheet.getLastRow();
     rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, GAS_COLUMNS).getValues() : [];
+    loadedRows = rows.length;
+    rowIds = [];
     byId = new Map();
     for (var i = 0; i < rows.length; i++) {
       var entry = gasReadRow_(rows[i], i);
+      rowIds.push(entry === null ? null : entry.id);
       if (entry === null) continue; // empty or broken row: ignored
       var previous = byId.get(entry.id);
       if (previous === undefined || entry.nummer > previous.nummer) byId.set(entry.id, entry);
@@ -240,6 +316,7 @@ function gasCreateSheetStore_(props, propertyHighWater) {
       } else {
         rowIndex = rows.length;
         rows.push(row);
+        rowIds.push(record.id);
       }
       byId.set(record.id, {
         id: record.id,
@@ -262,8 +339,40 @@ function gasCreateSheetStore_(props, propertyHighWater) {
       });
       return list.slice(0, limit).map(publicEntry);
     },
+    purgeState: function () {
+      // Read fresh every time: it is checked before the fast path and again under the lock.
+      var values = props.getProperties();
+      return {
+        purgedBefore: values[GAS_PROP_PURGED_BEFORE] || null,
+        purgedCursor: gasParseHighWater_(values[GAS_PROP_PURGED_CURSOR])
+      };
+    },
+    setPurgeState: function (state) {
+      var values = {};
+      values[GAS_PROP_PURGED_BEFORE] = state.purgedBefore;
+      values[GAS_PROP_PURGED_CURSOR] = String(state.purgedCursor);
+      props.setProperties(values);
+    },
+    all: function () {
+      load();
+      var list = [];
+      byId.forEach(function (entry) {
+        list.push(publicEntry(entry));
+      });
+      return list;
+    },
+    remove: function (ids) {
+      load();
+      if (removedIds === null) removedIds = new Set();
+      for (var i = 0; i < ids.length; i++) removedIds.add(ids[i]);
+      changed = true;
+    },
     flush: function () {
       if (!changed) return;
+      if (removedIds !== null) {
+        rewrite();
+        return;
+      }
       // High-water mark first: if writing the rows fails afterwards, the property is too high
       // rather than too low. Too high only disables the fast path for a while; too low could
       // make the fast path hide new records.
@@ -287,6 +396,42 @@ function gasCreateSheetStore_(props, propertyHighWater) {
       firstNewRow = rows.length;
     }
   };
+
+  /**
+   * Purge: writes all remaining rows in one setValues call and deletes the rows that became
+   * empty, so the sheet really shrinks. Every row of a removed id goes (also an older duplicate
+   * that would otherwise come back). Empty and broken rows are kept as they are.
+   */
+  function rewrite() {
+    props.setProperty(GAS_PROP_HIGH_WATER, String(highWater));
+    var remaining = [];
+    for (var i = 0; i < rows.length; i++) {
+      if (rowIds[i] !== null && removedIds.has(rowIds[i])) continue;
+      remaining.push(rows[i]);
+    }
+    if (remaining.length > 0) {
+      sheet.getRange(2, 1, remaining.length, GAS_COLUMNS).setValues(remaining);
+    }
+    var onSheet = Math.max(loadedRows, rows.length);
+    if (onSheet > remaining.length) {
+      var first = 2 + remaining.length;
+      var count = onSheet - remaining.length;
+      sheet.getRange(first, 1, count, GAS_COLUMNS).clearContent();
+      // A sheet must keep at least one row below the frozen header.
+      var maxRows = sheet.getMaxRows();
+      if (maxRows - count < 2) count = maxRows - 2;
+      if (count > 0) sheet.deleteRows(first, count);
+    }
+    SpreadsheetApp.flush();
+    // Read again on next use; row indexes have changed.
+    rows = null;
+    rowIds = null;
+    byId = null;
+    removedIds = null;
+    updatedRows = {};
+    firstNewRow = 0;
+    changed = false;
+  }
 }
 
 /** Reads one sheet row; the json column is authoritative for id and updatedAt. */

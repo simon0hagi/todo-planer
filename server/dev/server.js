@@ -10,6 +10,10 @@
  *   --epoch <text>  or TODO_DEV_EPOCH   fixed epoch (default: stored in the data file, else random)
  *
  * The key is read from TODO_DEV_KEY only, hashed at start-up and never printed or stored.
+ *
+ * Purge (AP21): the server itself never purges. `node server/dev/purge.js --data <file> …` runs a
+ * purge on the data file while the server is stopped (see there). With --data the running
+ * server writes its process id to `<file>.pid`, so the purge tool can refuse to run meanwhile.
  */
 
 const http = require('node:http');
@@ -39,7 +43,14 @@ function loadDataFile(file) {
 
 function saveDataFile(file, epoch, store) {
   const snapshot = store.snapshot();
-  const data = { format: DATA_FORMAT, epoch, highWater: snapshot.highWater, records: snapshot.records };
+  const data = {
+    format: DATA_FORMAT,
+    epoch,
+    highWater: snapshot.highWater,
+    purgedBefore: snapshot.purgedBefore,
+    purgedCursor: snapshot.purgedCursor,
+    records: snapshot.records
+  };
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(data), 'utf8');
   fs.renameSync(tmp, file);
@@ -207,17 +218,39 @@ function main() {
     console.error('Fehler: Testserver konnte nicht starten (' + err.message + ')');
     process.exit(1);
   });
+  const pidFile = args.dataFile ? path.resolve(args.dataFile) + '.pid' : null;
   server.listen(args.port, HOST, () => {
+    if (pidFile) fs.writeFileSync(pidFile, String(process.pid), 'utf8');
     const { port } = server.address();
     const where = args.dataFile ? 'Datei ' + path.resolve(args.dataFile) : 'Arbeitsspeicher';
     console.log(`ToDo-Planer-Testserver läuft: http://${HOST}:${port}/ ` +
       `(Android-Emulator: http://10.0.2.2:${port}/), epoch ${server.epoch}, Ablage: ${where}`);
   });
-  const stop = () => server.close(() => process.exit(0));
+  const stop = () => {
+    if (pidFile) removePidFile(pidFile);
+    server.close(() => process.exit(0));
+  };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 }
 
+function removePidFile(file) {
+  try {
+    if (fs.readFileSync(file, 'utf8') === String(process.pid)) fs.unlinkSync(file);
+  } catch {
+    // already gone
+  }
+}
+
 if (require.main === module) main();
 
-module.exports = { createDevServer, parseArgs, sha256Hex, DEFAULT_PORT, HOST };
+module.exports = {
+  createDevServer,
+  parseArgs,
+  sha256Hex,
+  loadDataFile,
+  saveDataFile,
+  DEFAULT_PORT,
+  HOST,
+  DATA_FORMAT
+};
