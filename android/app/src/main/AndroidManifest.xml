@@ -36,6 +36,23 @@
             </intent-filter>
         </activity>
 
+        <!-- „Teilen an“ (AP18): nur Text (text/plain, ACTION_SEND). Eigene Task, damit man nach
+             Speichern oder Abbrechen wieder in der teilenden App ist; singleTask, damit es nie zwei
+             Schnelleingaben gibt. Eingaben sind fremd und werden in ShareActivity geprüft. -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="de.todoplaner.app.share"
+            android:autoRemoveFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Eigene Alarme und Aktionen aus der Benachrichtigung: nur über eigene PendingIntents. -->
         <receiver
             android:name=".notify.ReminderAlarmReceiver"
