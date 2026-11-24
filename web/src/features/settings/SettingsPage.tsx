@@ -8,6 +8,7 @@ import { localDate, resolveSettings, SETTINGS_ID, type Settings, type SettingsVa
 import { nowInstant, useClock, useDataEnvironment, useSnapshot, useSyncControl, useSyncStatus, useToday } from '../../app/data/context';
 import { useThemeMode, type ThemeMode } from '../../app/themeMode';
 import { useWriter } from '../../app/undo';
+import { APP_VERSION } from '../../app/version';
 import { useSingleKeyShortcuts } from '../../app/shortcuts/prefs';
 import { useCommands } from '../../app/shortcuts/ShortcutsProvider';
 import { Icon } from '../../app/ui/Icon';
@@ -45,6 +46,8 @@ export function SettingsPage() {
         <PairingCard />
         <ExportCard />
         {env.demo ? <DemoCard /> : null}
+        {/* Ganz unten, nicht synchronisiert (UI-LEITFADEN, Vorgaben für AP22). */}
+        <p className="mt-6 text-sm">Version {APP_VERSION}</p>
       </div>
     </>
   );

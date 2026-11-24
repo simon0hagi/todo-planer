@@ -31,6 +31,8 @@ android {
 
     buildFeatures {
         compose = true
+        // VERSION_NAME/VERSION_CODE für „Version …“ in den Einstellungen (einzige Quelle: defaultConfig).
+        buildConfig = true
     }
 
     testOptions {
