@@ -426,6 +426,18 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
   „Designsymbole“). Motiv vom Nutzer am 2026-11-24 bestätigt: wie die Website
   (`web/public/icon.svg`, weißes Häkchen auf Petrol `#0F766E`).
 
+W1, W2, W4 laufen als AP24 (Vorgaben in UI-LEITFADEN „Vorgaben für AP24“, Version 1.0.1).
+
+**Neue Wünsche (2026-11-25), noch nicht beauftragt:**
+
+- **W5 Sichtbar ab:** Aufgaben erscheinen erst ab einem Startdatum, vor allem wiederkehrende.
+  Beispiel: wöchentliche Aufgabe, taucht montags auf, Deadline donnerstags. Braucht ein neues Feld
+  (Arbeitsname `startDate`) in DATENMODELL, Schema, LOGIK (Ansichten, Wiederholung verschiebt den
+  Start um denselben Abstand wie die Deadline), gemeinsame Testfälle und Sync. Vorher klären, wo die
+  Aufgabe bis zum Start zu sehen ist.
+- **W6 Tablet-Oberfläche:** Die Android-App soll den Platz am Tab S8 besser nutzen. Vorlage:
+  Screenshots von Todoist am Tablet, die der Nutzer schickt.
+
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
 | AP21 Aufräumen (2026-11-23) | Endgültiges Entfernen aus der Tabelle nach einer Frist (Vorgabe 6 Monate, in den Einstellungen änderbar): gelöschte Datensätze, erledigte einmalige Aufgaben samt ihren Erinnerungen, Blöcken und Unteraufgaben, `completion`-Einträge. Server räumt per Zeitauslöser auf und meldet im Abgleich eine Grenze `purgedBefore`; Geräte entfernen dieselben Datensätze lokal und laden ältere nie wieder hoch. **Vorher legt der Orchestrator die Regeln in SYNC.md und LOGIK.md mit gemeinsamen Testfällen fest.** Nach AP20. | opus | Tabelle schrumpft; ein Gerät, das länger als die Frist offline war, bringt Entferntes nicht zurück; seine eigenen neuen Änderungen gehen nicht verloren |
