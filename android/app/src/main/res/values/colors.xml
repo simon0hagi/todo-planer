@@ -3,4 +3,6 @@
     <color name="window_background">#FAFAF9</color>
     <!-- Akzent (Petrol) für das Symbol der Benachrichtigung -->
     <color name="notification_accent">#0F766E</color>
+    <!-- Hintergrund des App-Symbols (Petrol wie web/public/icon.svg), hell und dunkel gleich -->
+    <color name="launcher_background">#0F766E</color>
 </resources>

@@ -306,6 +306,9 @@
     <string name="pair_not_implemented">In der Vorschau gibt es keinen Abgleich. Koppeln geht nur in der installierten App.</string>
     <string name="sync_now">Jetzt abgleichen</string>
     <string name="sync_status_line">Status: %1$s</string>
+    <!-- Sync-Symbol in der Kopfleiste (AP24, W1) -->
+    <string name="sync_indicator_sync">Jetzt abgleichen. Status: %1$s</string>
+    <string name="sync_indicator_unpaired">Nicht gekoppelt. Einstellungen öffnen</string>
     <string name="sync_state_unpaired">Nicht gekoppelt</string>
     <string name="sync_state_idle">Abgeglichen</string>
     <string name="sync_state_syncing">Gleicht ab …</string>

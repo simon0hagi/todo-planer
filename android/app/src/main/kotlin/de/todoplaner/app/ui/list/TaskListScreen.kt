@@ -159,7 +159,7 @@ fun TaskListScreen(
                     }
                 },
                 actions = {
-                    if (spec == ListSpec.Today || spec == ListSpec.Inbox) SyncIndicator(onClick = onOpenSettings)
+                    if (spec == ListSpec.Today || spec == ListSpec.Inbox) SyncIndicator(onOpenSettings = onOpenSettings)
                     if (spec is ListSpec.Project && state.project != null) {
                         val board = isBoard
                         IconButton(onClick = { vm.setViewMode(if (board) ViewMode.LIST else ViewMode.BOARD) }) {

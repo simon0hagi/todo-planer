@@ -24,8 +24,8 @@ import {
   TodayPage,
   UpcomingPage,
 } from '../features/views/ListPages';
-import { useClock, useSnapshot, useSyncStatus, useToday } from './data/context';
-import { filterPath, Link, labelPath, projectPath, useLocation, type Route } from './router';
+import { useClock, useSnapshot, useSyncControl, useSyncStatus, useToday } from './data/context';
+import { filterPath, Link, labelPath, navigate, projectPath, useLocation, type Route } from './router';
 import { prefillFor, ShortcutsProvider, useCommands } from './shortcuts/ShortcutsProvider';
 import { Icon, type IconName } from './ui/Icon';
 import { iconBtn } from './ui/styles';
@@ -260,27 +260,38 @@ function Sidebar({ route }: { route: Route }) {
   );
 }
 
-/** Unauffälliges Sync-Symbol; Text nur bei Fehler oder „nicht gekoppelt“. */
+/**
+ * Unauffälliges Sync-Symbol; Text nur bei Fehler oder „nicht gekoppelt“ (AP24, W1):
+ * gekoppelt startet ein Klick sofort einen Abgleich (läuft schon einer, passiert nichts weiter),
+ * nicht gekoppelt führt er in die Einstellungen.
+ */
 export function SyncIndicator() {
   const status = useSyncStatus();
-  const text =
-    status.state === 'unpaired'
-      ? 'Nicht gekoppelt'
-      : status.state === 'error'
-        ? status.lastError
-          ? `Abgleich fehlgeschlagen. ${SYNC_STATUS_ERROR_TEXT[status.lastError]}`
-          : 'Abgleich fehlgeschlagen.'
-        : null;
+  const sync = useSyncControl();
+  const unpaired = status.state === 'unpaired';
+  const text = unpaired
+    ? 'Nicht gekoppelt'
+    : status.state === 'error'
+      ? status.lastError
+        ? `Abgleich fehlgeschlagen. ${SYNC_STATUS_ERROR_TEXT[status.lastError]}`
+        : 'Abgleich fehlgeschlagen.'
+      : null;
   const label = text ?? (status.state === 'syncing' ? 'Gleicht ab' : 'Abgeglichen');
+  const onClick = () => {
+    if (unpaired) navigate('/settings');
+    else if (status.state !== 'syncing') sync.requestSync();
+  };
   return (
-    <Link
-      to="/settings"
-      className={`mt-1 flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs hover:bg-bg ${status.state === 'error' ? 'text-danger' : 'text-muted'}`}
-      aria-label={`Sync-Status: ${label}`}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`mt-1 flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-xs hover:bg-bg ${status.state === 'error' ? 'text-danger' : 'text-muted'}`}
+      aria-label={unpaired ? 'Nicht gekoppelt. Einstellungen öffnen' : `Jetzt abgleichen. Status: ${label}`}
+      title={unpaired ? undefined : 'Jetzt abgleichen'}
     >
       <Icon name={status.state === 'error' ? 'alert' : 'sync'} size={16} className={status.state === 'syncing' ? 'animate-spin' : ''} />
       {text ? <span className="line-clamp-2">{text}</span> : null}
-    </Link>
+    </button>
   );
 }
 

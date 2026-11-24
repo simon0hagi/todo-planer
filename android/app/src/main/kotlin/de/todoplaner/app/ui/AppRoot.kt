@@ -1,6 +1,13 @@
 package de.todoplaner.app.ui
 
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,17 +29,23 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -46,9 +59,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -90,6 +105,7 @@ import de.todoplaner.app.ui.nav.TodayRoute
 import de.todoplaner.app.ui.nav.UpcomingRoute
 import de.todoplaner.app.ui.planner.PlannerScreen
 import de.todoplaner.app.ui.theme.AppTheme
+import de.todoplaner.core.repo.SyncControl
 import de.todoplaner.core.repo.SyncErrorCode
 import de.todoplaner.core.repo.SyncState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -235,11 +251,53 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
     }
 }
 
+/** Längste erlaubte Überblendung zwischen Seiten (UI-LEITFADEN, Vorgaben für AP24). */
+internal const val NAV_FADE_MS = 150
+
+/** Übergang zwischen zwei Seiten im [NavHost]. */
+internal enum class NavTransition {
+    NONE,
+    FADE;
+
+    fun enter(): EnterTransition = if (this == NONE) EnterTransition.None else fadeIn(tween(NAV_FADE_MS))
+    fun exit(): ExitTransition = if (this == NONE) ExitTransition.None else fadeOut(tween(NAV_FADE_MS))
+}
+
+/**
+ * [targetIsTab]: Ziel ist einer der Hauptbereiche (Heute, Eingang, Planer, Mehr).
+ * [fromPredecessor]: das Ziel liegt im Stapel direkt über der bisherigen Seite (gewöhnliches
+ * Öffnen einer Unterseite) bzw. beim Zurück direkt darunter.
+ *
+ * Ein Tab-Wechsel führt immer auf einen Hauptbereich oder stellt dessen zuletzt offene Unterseite
+ * wieder her (dann liegt das Ziel nicht direkt über der bisherigen Seite): kein Übergang. Alles
+ * andere – in Unterseiten und zurück – blendet kurz über.
+ */
+internal fun navTransition(targetIsTab: Boolean, fromPredecessor: Boolean): NavTransition =
+    if (targetIsTab || !fromPredecessor) NavTransition.NONE else NavTransition.FADE
+
+private fun NavBackStackEntry.isTopLevel(): Boolean = TOP_LEVEL.any { destination.hasRoute(it.routeClass) }
+
 @Composable
 private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
     val back: () -> Unit = { navController.popBackStack() }
     val toSettings: () -> Unit = { navController.navigate(SettingsRoute) { launchSingleTop = true } }
-    NavHost(navController = navController, startDestination = TodayRoute, modifier = modifier) {
+    // AP24 (W2): Wechsel der unteren Tabs ohne Übergang, sonst kurze Überblendung. Die
+    // Systemeinstellung „Animationen entfernen“ wirkt auf die Überblendung wie auf jede Animation.
+    fun forward(scope: AnimatedContentTransitionScope<NavBackStackEntry>): NavTransition = navTransition(
+        targetIsTab = scope.targetState.isTopLevel(),
+        fromPredecessor = navController.previousBackStackEntry?.id == scope.initialState.id,
+    )
+    fun backward(scope: AnimatedContentTransitionScope<NavBackStackEntry>): NavTransition =
+        navTransition(targetIsTab = scope.targetState.isTopLevel(), fromPredecessor = true)
+    NavHost(
+        navController = navController,
+        startDestination = TodayRoute,
+        modifier = modifier,
+        enterTransition = { forward(this).enter() },
+        exitTransition = { forward(this).exit() },
+        popEnterTransition = { backward(this).enter() },
+        popExitTransition = { backward(this).exit() },
+    ) {
         composable<TodayRoute> { TaskListScreen(ListSpec.Today, onBack = null, onOpenSettings = toSettings) }
         composable<InboxRoute> { TaskListScreen(ListSpec.Inbox, onBack = null, onOpenSettings = toSettings) }
         composable<PlannerRoute> { PlannerScreen() }
@@ -316,23 +374,70 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
     }
 }
 
-/** Unauffälliges Sync-Symbol; Tippen öffnet die Einstellungen. */
-@Composable
-fun SyncIndicator(onClick: () -> Unit) {
-    val container = LocalAppContainer.current
-    val status by container.syncControl.status.collectAsStateWithLifecycle()
-    val (icon, description) = when (status.state) {
-        SyncState.UNPAIRED -> Icons.Outlined.CloudOff to stringResource(R.string.sync_state_unpaired)
-        SyncState.IDLE -> Icons.Outlined.CloudDone to stringResource(R.string.sync_state_idle)
-        SyncState.SYNCING -> Icons.Outlined.CloudSync to stringResource(R.string.sync_state_syncing)
-        SyncState.ERROR -> Icons.Outlined.Cloud to stringResource(R.string.sync_state_error)
+/** Was ein Tippen auf das Sync-Symbol bewirkt (AP24, W1). */
+internal enum class SyncIndicatorAction { OPEN_SETTINGS, SYNC, NOTHING }
+
+/** Nicht gekoppelt: Einstellungen; läuft schon ein Abgleich: nichts; sonst sofort abgleichen. */
+internal fun syncIndicatorAction(state: SyncState): SyncIndicatorAction = when (state) {
+    SyncState.UNPAIRED -> SyncIndicatorAction.OPEN_SETTINGS
+    SyncState.SYNCING -> SyncIndicatorAction.NOTHING
+    SyncState.IDLE, SyncState.ERROR -> SyncIndicatorAction.SYNC
+}
+
+/**
+ * Tippen auf das Sync-Symbol. Der Zustand wird erst beim Tippen gelesen (nicht aus der letzten
+ * Komposition), damit ein Doppeltippen keinen zweiten Abgleich nachschiebt.
+ */
+internal fun onSyncIndicatorClick(sync: SyncControl, onOpenSettings: () -> Unit) {
+    when (syncIndicatorAction(sync.status.value.state)) {
+        SyncIndicatorAction.OPEN_SETTINGS -> onOpenSettings()
+        SyncIndicatorAction.SYNC -> sync.requestSync()
+        SyncIndicatorAction.NOTHING -> Unit
     }
-    IconButton(onClick = onClick) {
-        Icon(
-            icon,
-            contentDescription = description,
-            tint = if (status.state == SyncState.ERROR) AppTheme.colors.overdue else AppTheme.colors.muted,
-        )
+}
+
+/** Zugänglicher Name: „Jetzt abgleichen. Status: …“ bzw. „Nicht gekoppelt. Einstellungen öffnen“. */
+internal fun syncIndicatorDescription(resources: Resources, state: SyncState): String = when (state) {
+    SyncState.UNPAIRED -> resources.getString(R.string.sync_indicator_unpaired)
+    SyncState.IDLE -> resources.getString(R.string.sync_indicator_sync, resources.getString(R.string.sync_state_idle))
+    SyncState.SYNCING -> resources.getString(R.string.sync_indicator_sync, resources.getString(R.string.sync_state_syncing))
+    SyncState.ERROR -> resources.getString(R.string.sync_indicator_sync, resources.getString(R.string.sync_state_error))
+}
+
+/**
+ * Unauffälliges Sync-Symbol (AP24, W1): gekoppelt gleicht Tippen sofort ab, nicht gekoppelt führt
+ * es in die Einstellungen. Langes Drücken zeigt gekoppelt den Hinweis „Jetzt abgleichen“.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SyncIndicator(onOpenSettings: () -> Unit) {
+    val container = LocalAppContainer.current
+    val sync = container.syncControl
+    val status by sync.status.collectAsStateWithLifecycle()
+    val icon = when (status.state) {
+        SyncState.UNPAIRED -> Icons.Outlined.CloudOff
+        SyncState.IDLE -> Icons.Outlined.CloudDone
+        SyncState.SYNCING -> Icons.Outlined.CloudSync
+        SyncState.ERROR -> Icons.Outlined.Cloud
+    }
+    val description = syncIndicatorDescription(LocalContext.current.resources, status.state)
+    val button = @Composable {
+        IconButton(onClick = { onSyncIndicatorClick(sync, onOpenSettings) }) {
+            Icon(
+                icon,
+                contentDescription = description,
+                tint = if (status.state == SyncState.ERROR) AppTheme.colors.overdue else AppTheme.colors.muted,
+            )
+        }
+    }
+    if (status.state == SyncState.UNPAIRED) {
+        button()
+    } else {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+            tooltip = { PlainTooltip { Text(stringResource(R.string.sync_now)) } },
+            state = rememberTooltipState(),
+        ) { button() }
     }
 }
 
