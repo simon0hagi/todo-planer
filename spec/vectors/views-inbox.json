@@ -5,6 +5,7 @@
     {
       "name": "Eingang: ohne Projekt oder mit unbekanntem/geloeschtem Projekt, ohne Unteraufgaben",
       "input": {
+        "today": "2026-11-15",
         "projects": [
           { "id": "p1", "name": "Uni" },
           { "id": "pd", "name": "Alt", "deleted": true }
@@ -21,6 +22,7 @@
         ]
       },
       "expected": ["e", "b", "a", "d"]
-    }
+    },
+    {"name":"Sichtbar ab (W5): erst ab dem Starttag im Eingang","input":{"today":"2026-11-23","projects":[],"tasks":[{"id":"a","startDate":"2026-11-24","sortOrder":1},{"id":"b","startDate":"2026-11-23","sortOrder":2},{"id":"c","startDate":"2026-11-01","sortOrder":3},{"id":"d","sortOrder":4}]},"expected":["b","c","d"]}
   ]
 }

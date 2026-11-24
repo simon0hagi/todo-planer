@@ -2632,6 +2632,8 @@
         "p",
         "q"
       ]
-    }
+    },
+    {"name":"Sichtbar ab (W5): noch nicht gestartete Aufgaben passen auf keinen Filter","input":{"criteria":{},"today":"2026-11-23","now":"2026-11-23T12:00:00.000Z","projects":[{"id":"p1","name":"Uni"}],"tasks":[{"id":"a","projectId":"p1","startDate":"2026-11-24","sortOrder":1},{"id":"b","projectId":"p1","startDate":"2026-11-23","sortOrder":2},{"id":"c","sortOrder":3}],"timeBlocks":[]},"expected":["b","c"]},
+    {"name":"Sichtbar ab (W5): Unteraufgabe gilt erst als gestartet, wenn auch die Elternaufgabe gestartet ist (Start der Elternaufgabe zaehlt mit)","input":{"criteria":{},"today":"2026-11-23","now":"2026-11-23T12:00:00.000Z","projects":[],"tasks":[{"id":"p","startDate":"2026-11-24","sortOrder":1},{"id":"p1","parentId":"p","sortOrder":2},{"id":"q","sortOrder":3},{"id":"q1","parentId":"q","startDate":"2026-11-24","sortOrder":4},{"id":"q2","parentId":"q","startDate":"2026-11-22","sortOrder":5}],"timeBlocks":[]},"expected":["q","q2"]}
   ]
 }

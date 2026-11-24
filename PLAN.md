@@ -436,6 +436,8 @@ W1, W2, W4 laufen als AP24 (Vorgaben in UI-LEITFADEN „Vorgaben für AP24“, V
   Start um denselben Abstand wie die Deadline), gemeinsame Testfälle und Sync. Vor dem Start (vom
   Nutzer am 2026-11-25 entschieden): ausgeblendet in Heute, Eingang, Demnächst, Planer-Ablage und
   Filtern; in der Projektliste und der Suche blass mit „ab <Tag>“.
+  **Vertrag steht (2026-11-25):** DATENMODELL `task.startDate`, LOGIK Abschnitt 16, Schema,
+  Testfälle; UI-LEITFADEN „Vorgaben für AP25“. Läuft als **AP25** nach AP24, Version 1.1.0.
 - **W6 Tablet-Oberfläche:** Die Android-App soll den Platz am Tab S8 besser nutzen. Vorlage vom
   Nutzer (2026-11-25): zwei Screenshots von Todoist am Tab S8 quer, dunkel. Was sie zeigen:
   - **Feste Seitenleiste links** (etwa ein Viertel der Breite) statt unterer Tab-Leiste: oben

@@ -478,6 +478,9 @@
         "newIds": []
       },
       "expected": []
-    }
+    },
+    {"name":"Sichtbar ab (W5): woechentlich, Start rueckt um denselben Abstand wie die Deadline","input":{"task":{"id":"t1","deadlineDate":"2026-11-26","startDate":"2026-11-23","recurrence":{"freq":"weekly","interval":1,"weekdays":[],"monthDay":null,"basis":"deadline"}},"subtasks":[],"now":"2026-11-25T10:00:00.000Z","zone":"Europe/Berlin","newIds":["n1"]},"expected":[{"type":"completion","id":"n1","createdAt":"2026-11-25T10:00:00.000Z","updatedAt":"2026-11-25T10:00:00.000Z","taskId":"t1","completedAt":"2026-11-25T10:00:00.000Z","deadlineDate":"2026-11-26"},{"type":"task","id":"t1","deadlineDate":"2026-12-03","startDate":"2026-11-30","recurrence":{"freq":"weekly","interval":1,"weekdays":[],"monthDay":null,"basis":"deadline"}}]},
+    {"name":"Sichtbar ab (W5): ab Erledigung, Abstand kann groesser als das Intervall sein","input":{"task":{"id":"t1","deadlineDate":"2026-11-20","startDate":"2026-11-18","recurrence":{"freq":"daily","interval":3,"weekdays":[],"monthDay":null,"basis":"completion"}},"subtasks":[],"now":"2026-11-25T10:00:00.000Z","zone":"Europe/Berlin","newIds":["n1"]},"expected":[{"type":"completion","id":"n1","createdAt":"2026-11-25T10:00:00.000Z","updatedAt":"2026-11-25T10:00:00.000Z","taskId":"t1","completedAt":"2026-11-25T10:00:00.000Z","deadlineDate":"2026-11-20"},{"type":"task","id":"t1","deadlineDate":"2026-11-28","startDate":"2026-11-26","recurrence":{"freq":"daily","interval":3,"weekdays":[],"monthDay":null,"basis":"completion"}}]},
+    {"name":"Sichtbar ab (W5): einmalig, Start bleibt unveraendert","input":{"task":{"id":"t1","deadlineDate":"2026-11-26","startDate":"2026-11-23"},"subtasks":[],"now":"2026-11-25T10:00:00.000Z","zone":"Europe/Berlin","newIds":[]},"expected":[{"type":"task","id":"t1","deadlineDate":"2026-11-26","startDate":"2026-11-23","completedAt":"2026-11-25T10:00:00.000Z"}]}
   ]
 }

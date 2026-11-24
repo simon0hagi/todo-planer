@@ -39,6 +39,7 @@
         { "date": "2027-01-01", "taskIds": [] },
         { "date": "2027-01-02", "taskIds": [] }
       ]
-    }
+    },
+    {"name":"Sichtbar ab (W5): massgeblich ist der erste Tag (von), nicht der jeweilige Tag","input":{"from":"2026-11-23","days":4,"zone":"Europe/Berlin","tasks":[{"id":"w","deadlineDate":"2026-11-26","startDate":"2026-11-23","recurrence":{"freq":"weekly","interval":1,"weekdays":[],"monthDay":null,"basis":"deadline"}},{"id":"x","deadlineDate":"2026-11-25","startDate":"2026-11-24"},{"id":"y","deadlineDate":"2026-11-24"}],"timeBlocks":[]},"expected":[{"date":"2026-11-23","taskIds":[]},{"date":"2026-11-24","taskIds":["y"]},{"date":"2026-11-25","taskIds":[]},{"date":"2026-11-26","taskIds":["w"]}]}
   ]
 }

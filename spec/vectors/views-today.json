@@ -65,6 +65,7 @@
       "name": "leer",
       "input": { "today": "2026-11-15", "zone": "Europe/Berlin", "tasks": [], "timeBlocks": [] },
       "expected": { "overdue": [], "today": [] }
-    }
+    },
+    {"name":"Sichtbar ab (W5): noch nicht gestartete Aufgaben fehlen, auch ueberfaellige und eingeplante","input":{"today":"2026-11-23","zone":"Europe/Berlin","tasks":[{"id":"a","deadlineDate":"2026-11-23","startDate":"2026-11-24"},{"id":"b","deadlineDate":"2026-11-23","startDate":"2026-11-23"},{"id":"c","deadlineDate":"2026-11-20","startDate":"2026-11-25"},{"id":"d","deadlineDate":"2026-11-20","startDate":"2026-11-16"},{"id":"e","startDate":"2026-11-30"},{"id":"f","deadlineDate":"2026-11-23"}],"timeBlocks":[{"id":"be","taskId":"e","startAt":"2026-11-23T09:00:00.000Z","endAt":"2026-11-23T10:00:00.000Z"}]},"expected":{"overdue":["d"],"today":["b","f"]}}
   ]
 }

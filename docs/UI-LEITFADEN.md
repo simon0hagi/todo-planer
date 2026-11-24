@@ -602,3 +602,35 @@ Die Tabelle „Farben“ ist dafür geändert: neue Rollen **Feldrand** und **Ab
   - Das Benachrichtigungssymbol bleibt.
 - **Version 1.0.1:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.0.1,
   `versionCode` 10001 (Formel in BETRIEB.md).
+
+## Vorgaben für AP25 (2026-11-25) – Sichtbar ab (W5), beide Apps
+
+Regeln: DATENMODELL `task.startDate`, LOGIK Abschnitt 16. Vom Nutzer entschieden: vor dem Start
+fehlt die Aufgabe in Heute, Eingang, Demnächst, Filtern, Labels und in der Einplanen-Ablage des
+Planers; im Projekt (Liste und Board) und in der Suche erscheint sie blass mit „ab <Tag>“.
+
+- **Editor:** neues Feld **„Sichtbar ab“** direkt unter der Deadline, mit derselben Datumsauswahl
+  (Kurzwahl Heute, Morgen, Nächste Woche, Datum wählen) und „Entfernen“. Nur bei Aufgaben ohne
+  Elternaufgabe; eine Unteraufgabe richtet sich nach ihrer Elternaufgabe. Leer = sofort sichtbar.
+- **Prüfung beim Speichern:** Liegt „Sichtbar ab“ nach der Deadline, zeigt das Feld „Liegt nach der
+  Deadline“ in Fehlerfarbe, und Speichern ist gesperrt. Wird die Deadline entfernt, bleibt der Start.
+- **Wiederholung:** Hinweis unter dem Feld bei wiederkehrenden Aufgaben: „Rückt bei jeder Wiederholung
+  mit“. Die Verschiebung macht `completeTask`.
+- **Anzeige vor dem Start** (Projektliste, Board, Suche, Detail): Zeile mit derselben Blässe wie
+  erledigte Aufgaben, aber ohne Durchstreichen, und ein Hinweis „ab Mo., 30.11.“ (Datumsformat wie
+  die Deadline in der Zeile, Uhrsymbol nicht nötig). Abhaken bleibt möglich. Bildschirmleser:
+  „Sichtbar ab Montag, 30. November“.
+- **Einplanen-Ablage des Planers** (`PlannerTray` bzw. Android-Gegenstück): nur am heutigen Tag
+  gestartete Aufgaben. Schon vorhandene Zeitblöcke bleiben im Raster sichtbar.
+- **Zähler** (Seitenleiste, Badges, Tabs) zählen wie die zugehörige Ansicht.
+- **Tageswechsel:** Die Ansichten rechnen mit dem aktuellen `heute`; wer die App über Mitternacht offen
+  hat, sieht neu gestartete Aufgaben spätestens beim nächsten Neuzeichnen der Ansicht (wie Überfälliges).
+- **Daten:** Ausnahme von LOGIK Abschnitt 7: AP25 ergänzt `startDate` in `web/src/core/model.ts`
+  (`string | null`) und `android/core/…/model/Records.kt` (`LocalDate?`) neben `deadlineTime`.
+  Android: Room-Migration auf die nächste Datenbankversion mit neuer Spalte (Vorgabe `NULL`), ohne
+  Datenverlust, mit Migrationstest. Website: bestehende gespeicherte Aufgaben ohne Feld gelten als `null`.
+  Sync und Server bleiben unverändert (der Server prüft nur den Umschlag).
+- **Version 1.1.0:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.1.0,
+  `versionCode` 10100.
+- **Ältere App-Fassungen** behalten das Feld als unbekanntes Feld und zeigen die Aufgabe sofort. Darum
+  beide Geräte und die Website zusammen aktualisieren.

@@ -5,7 +5,9 @@ Umsetzungen müssen alle Fälle in `spec/vectors/` bestehen. Die Logik ist rein:
 Netz, keine Datenbank – „jetzt“, „heute“ und die Zeitzone werden immer übergeben.
 
 Begriffe: **offen** = `deleted` ist `false` und `completedAt` ist `null`. **Sichtbar** = offen
-und, falls Unteraufgabe, die Elternaufgabe existiert und ist offen.
+und, falls Unteraufgabe, die Elternaufgabe existiert und ist offen. **Gestartet am Tag h** (Sichtbar
+ab, W5): Abschnitt 16; `todayView`, `upcomingView`, `inboxView` und `filterView` lassen nicht gestartete
+Aufgaben weg.
 
 ## 1. Wiederholung: `nextOccurrence(recurrence, deadlineDate, completionDate) → Datum`
 
@@ -90,7 +92,7 @@ folgende Tage ab `von`, je `dayView`. Leere Tage sind enthalten. Eine Aufgabe ka
 Tagen erscheinen (Deadline an einem, Block an einem anderen). Eine Überfällig-Liste gibt es hier
 nicht; eine überfällige Aufgabe erscheint nur an Tagen, an denen sie einen Zeitblock hat.
 
-**`inboxView(daten)`** – sichtbare Aufgaben mit `projectId: null` oder unbekanntem/gelöschtem
+**`inboxView(daten, heute)`** – sichtbare, am Tag `heute` gestartete Aufgaben (Abschnitt 16) mit `projectId: null` oder unbekanntem/gelöschtem
 Projekt, ohne Unteraufgaben, sortiert nach `sortOrder`, `id`.
 
 **`projectView(daten, projectId)`** – Abschnitte nach `sortOrder`; je Abschnitt (und für „ohne
@@ -127,7 +129,7 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `dayView` | Daten, Datum, Zone → ids |
 | `todayView` | Daten, heute, Zone → `TodayView` |
 | `upcomingView` | Daten, von, Anzahl Tage, Zone → Liste `UpcomingDay` |
-| `inboxView` | Daten → ids |
+| `inboxView` | Daten, heute → ids (seit W5, Abschnitt 16) |
 | `projectView` | Daten, Projekt-id → `ProjectView` |
 | `deleteCascade` | Daten, id → geänderte Datensätze |
 | `dayLoad` | Daten, Datum, Zone → `DayLoad` (Abschnitt 10) |
@@ -162,7 +164,7 @@ Jede Datei in `spec/vectors/` hat die Form
 | `title` | gleich der `id` |
 | `description` | `""` |
 | `priority` | 4 |
-| `projectId`, `sectionId`, `parentId`, `deadlineDate`, `deadlineTime`, `durationMin`, `recurrence`, `completedAt`, `at`, `offsetMin` | `null` |
+| `projectId`, `sectionId`, `parentId`, `deadlineDate`, `deadlineTime`, `startDate`, `durationMin`, `recurrence`, `completedAt`, `at`, `offsetMin` | `null` |
 | `labelIds` | `[]` |
 | `sortOrder` | 0 |
 | `settings` | Vorgaben aus `DATENMODELL.md` |
@@ -461,3 +463,39 @@ Ergebnis: jeder Datensatz höchstens einmal, sortiert nach `type`, dann `id`.
 
 Testfälle: `spec/vectors/purgeSet.json`. Die Eingabe ist `{ before, records }`, und `records`
 sind vollständige Rohfassungen ohne Auffüllen.
+
+## 16. Sichtbar ab: `startDate` (W5, AP25)
+
+Eine Aufgabe soll erst ab einem Tag in den Arbeitslisten auftauchen, etwa eine wöchentliche
+Aufgabe, die montags erscheint und bis Donnerstag erledigt sein muss.
+
+**Begriff:** Eine Aufgabe ist **gestartet am Tag h**, wenn ihr `startDate` `null` ist oder ≤ h,
+und, falls sie eine Unteraufgabe ist, auch ihre Elternaufgabe am Tag h gestartet ist.
+
+**Wirkung auf die Ansichten (Abschnitt 4 und 11):**
+
+| Funktion | Änderung |
+|---|---|
+| `todayView(daten, heute, zone)` | `overdue` und `today` enthalten nur Aufgaben, die am Tag `heute` gestartet sind. Das gilt auch für Aufgaben mit Zeitblock an diesem Tag |
+| `upcomingView(daten, von, tage, zone)` | Jeder Tag enthält nur Aufgaben, die am Tag **`von`** gestartet sind, nicht am jeweiligen Tag. Demnächst zeigt, was jetzt schon dran ist |
+| `inboxView(daten, heute)` | **neuer Parameter `heute`** (Datum); nur am Tag `heute` gestartete Aufgaben |
+| `filterView(daten, criteria, heute, jetzt)` | Kandidaten sind nur am Tag `heute` gestartete sichtbare Aufgaben |
+| `dayView`, `projectView`, `dayLoad`, `completedView`, `trashView` | unverändert. Die Oberfläche markiert noch nicht gestartete Aufgaben im Projekt (siehe UI-LEITFADEN) |
+| `computeNotifications` | unverändert: Erinnerungen feuern auch vor dem Start |
+
+**Erledigen (`completeTask`, Abschnitt 2):**
+- Mit Wiederholung und gesetztem `startDate`: Der Start rückt um denselben Abstand in Tagen wie die
+  Deadline: neues `startDate` = altes `startDate` + (neue `deadlineDate` − alte `deadlineDate`).
+  Ohne `startDate` bleibt es `null`.
+- Ohne Wiederholung bleibt `startDate` unverändert. `reopenTask` ändert es nicht.
+- Unteraufgaben werden beim Erledigen nicht verschoben; ihr eigenes `startDate` bleibt.
+
+**Lesen (`parseRecord`, Abschnitt 9):** `startDate` ist ein optionales Feld, das `null` sein darf
+(Ausnahme zur Regel „`null` in einem optionalen Feld → ungültig“). Fehlt es, ist es im Ergebnis
+`null`. Ein Text, der kein echtes Datum ist, oder ein anderer Typ → ungültig. Ein Start nach der
+Deadline ist beim Lesen gültig. `mergeRecord` schreibt das Feld wie jedes bekannte Feld.
+
+**Testfälle:** neue Fälle mit „(W5)“ bzw. „Sichtbar ab (W5)“ im Namen in `views-today.json`,
+`views-upcoming.json`, `views-inbox.json` (Eingabe hat jetzt `today`), `filterView.json`,
+`completeTask.json` und `parseRecord.json`. In älteren Fällen fehlt `startDate`; es gilt dort
+`null` (Auffüllen nach Abschnitt 8).

@@ -88,6 +88,7 @@
         "labelIds": { "type": "array", "items": { "$ref": "#/$defs/uuid" }, "maxItems": 20 },
         "deadlineDate": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
         "deadlineTime": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] },
+        "startDate": { "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }], "$comment": "optional seit W5; fehlt = null" },
         "durationMin": { "type": ["integer", "null"], "minimum": 5, "maximum": 1440 },
         "recurrence": { "oneOf": [{ "$ref": "#/$defs/recurrence" }, { "type": "null" }] },
         "completedAt": { "oneOf": [{ "$ref": "#/$defs/instant" }, { "type": "null" }] },

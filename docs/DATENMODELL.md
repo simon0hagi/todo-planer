@@ -65,6 +65,7 @@ Der **Eingang** ist kein Projekt-Datensatz: Aufgaben mit `projectId: null` liege
 | `labelIds` | Liste von Text | höchstens 20 |
 | `deadlineDate` | Datum oder `null` | |
 | `deadlineTime` | Uhrzeit oder `null` | nur zusammen mit `deadlineDate` |
+| `startDate` | Datum oder `null` | „Sichtbar ab“ (W5, seit 1.1.0). **Optional:** fehlt das Feld, gilt `null`. Liegt es vor der Deadline oder auf ihr (prüft die Oberfläche, nicht `parseRecord`). Wirkung: LOGIK Abschnitt 16 |
 | `durationMin` | Ganzzahl oder `null` | 5–1440 |
 | `recurrence` | Objekt oder `null` | siehe unten; nur zusammen mit `deadlineDate` |
 | `completedAt` | Zeitpunkt oder `null` | gesetzt = erledigt |
