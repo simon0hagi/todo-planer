@@ -24,6 +24,8 @@ data class BoardCardUi(
     val labels: List<LabelChipUi>,
     val subtasksDone: Int,
     val subtasksTotal: Int,
+    /** „Sichtbar ab“ (W5): Starttag einer noch nicht gestarteten Karte, sonst `null` (blass mit „ab …“). */
+    val startsOn: LocalDate? = null,
 )
 
 /** Eine Spalte; [name] `null` = „Ohne Abschnitt“. */
@@ -67,6 +69,7 @@ fun buildBoardState(data: DataSnapshot, projectId: String, today: LocalDate): Bo
                     labels = task.labelIds.mapNotNull { labels[it] }.map { LabelChipUi(it.name, it.color) },
                     subtasksDone = subs.count { it.completedAt != null },
                     subtasksTotal = subs.size,
+                    startsOn = task.startDate?.takeIf { it > today },
                 )
             },
             canMoveLeft = index > 0,

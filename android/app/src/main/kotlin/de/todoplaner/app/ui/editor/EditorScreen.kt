@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.ViewAgenda
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
@@ -78,6 +79,7 @@ import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
+import de.todoplaner.app.ui.common.VisibleFromPickerDialog
 import de.todoplaner.app.ui.common.savedAppViewModel
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.fieldErrorText
@@ -86,6 +88,7 @@ import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.describeRecurrence
 import de.todoplaner.app.ui.format.formatDeadline
 import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.list.CompleteCircle
 import de.todoplaner.app.ui.list.EmptyHint
 import de.todoplaner.app.ui.nav.EditorRoute
@@ -127,7 +130,10 @@ fun EditorScreen(route: EditorRoute, onClose: () -> Unit, vm: EditorViewModel = 
                 },
                 actions = {
                     if (state.mode != EditorMode.MISSING) {
-                        TextButton(onClick = { vm.save() }) { Text(stringResource(R.string.action_save)) }
+                        // Start nach der Deadline: Speichern gesperrt (UI-LEITFADEN „Vorgaben für AP25“).
+                        TextButton(onClick = { vm.save() }, enabled = EditorField.START !in state.errors) {
+                            Text(stringResource(R.string.action_save))
+                        }
                         if (state.mode == EditorMode.EDIT) {
                             EditorMenu(
                                 completed = state.completed,
@@ -184,7 +190,7 @@ private fun EditorMenu(completed: Boolean, onToggleComplete: () -> Unit, onDelet
     }
 }
 
-private enum class EditorDialog { DEADLINE, LABELS, DURATION, RECURRENCE, REMINDER }
+private enum class EditorDialog { DEADLINE, VISIBLE_FROM, LABELS, DURATION, RECURRENCE, REMINDER }
 
 @Composable
 private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: Modifier) {
@@ -244,6 +250,17 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
                 tint = if (deadline != null && deadline < state.today) AppTheme.colors.overdue else null,
                 onClick = { dialog = EditorDialog.DEADLINE },
             )
+            if (!state.isSubtask) {
+                // „Sichtbar ab“ direkt nach der Deadline; Unteraufgaben richten sich nach der Elternaufgabe.
+                val start = draft.startDate
+                EditorChip(
+                    icon = Icons.Outlined.Visibility,
+                    text = if (start == null) stringResource(R.string.field_visible_from)
+                    else stringResource(R.string.visible_from_value, formatRelativeDate(start, state.today, words)),
+                    tint = if (EditorField.START in state.errors) MaterialTheme.colorScheme.error else null,
+                    onClick = { dialog = EditorDialog.VISIBLE_FROM },
+                )
+            }
             PriorityChip(draft.priority, vm::setPriority)
             if (!state.isSubtask) {
                 ProjectChip(state, vm::setProject)
@@ -265,6 +282,21 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
                 icon = Icons.Outlined.Repeat,
                 text = draft.recurrence?.let { describeRecurrence(it, recurrenceWords()) } ?: stringResource(R.string.field_recurrence),
                 onClick = { dialog = EditorDialog.RECURRENCE },
+            )
+        }
+        state.errors[EditorField.START]?.let { error ->
+            Text(
+                fieldErrorText(error),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (!state.isSubtask && draft.startDate != null && draft.recurrence != null) {
+            Text(
+                stringResource(R.string.visible_from_recurring_hint),
+                color = AppTheme.colors.muted,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
         if (state.saveFailed) {
@@ -299,6 +331,13 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
             today = state.today,
             weekStart = state.weekStart,
             onConfirm = { date, time -> vm.setDeadline(date, time); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        EditorDialog.VISIBLE_FROM -> VisibleFromPickerDialog(
+            initialDate = draft.startDate,
+            today = state.today,
+            weekStart = state.weekStart,
+            onConfirm = { vm.setStartDate(it); dialog = null },
             onDismiss = { dialog = null },
         )
         EditorDialog.LABELS -> LabelsDialog(state.labels, draft.labelIds, vm::toggleLabel) { dialog = null }

@@ -148,6 +148,66 @@ fun DeadlinePickerDialog(
     }
 }
 
+/**
+ * „Sichtbar ab“ wählen (W5, UI-LEITFADEN „Vorgaben für AP25“): Kurzwahl Heute / Morgen / Nächste
+ * Woche / Entfernen, darunter Kalender. [onConfirm] mit `null` entfernt den Start.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VisibleFromPickerDialog(
+    initialDate: LocalDate?,
+    today: LocalDate,
+    weekStart: Int,
+    onConfirm: (LocalDate?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val dateState = rememberDatePickerState(
+        initialSelectedDateMillis = (initialDate ?: today).toPickerMillis(),
+        initialDisplayedMonthMillis = (initialDate ?: today).withDayOfMonth(1).toPickerMillis(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableYear(year: Int): Boolean = year in 1971..2999
+        },
+    )
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.padding(16.dp).widthIn(max = 420.dp),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
+                Text(
+                    stringResource(R.string.field_visible_from),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                FlowRow(
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AssistChip(onClick = { onConfirm(today) }, label = { Text(stringResource(R.string.date_today)) })
+                    AssistChip(onClick = { onConfirm(today.plusDays(1)) }, label = { Text(stringResource(R.string.date_tomorrow)) })
+                    AssistChip(onClick = { onConfirm(nextWeekStart(today, weekStart)) }, label = { Text(stringResource(R.string.date_next_week)) })
+                    if (initialDate != null) {
+                        AssistChip(onClick = { onConfirm(null) }, label = { Text(stringResource(R.string.visible_from_remove)) })
+                    }
+                }
+                DatePicker(
+                    state = dateState,
+                    title = null,
+                    headline = null,
+                    showModeToggle = false,
+                )
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                    TextButton(onClick = { onConfirm(dateState.selectedDateMillis?.toPickerDate()) }) {
+                        Text(stringResource(R.string.action_ok))
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Uhrzeit wählen (24 h). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

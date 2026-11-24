@@ -85,6 +85,8 @@ import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.format.formatDeadline
+import de.todoplaner.app.ui.format.formatLongDate
+import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.list.CompleteCircle
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.theme.AppTheme
@@ -465,6 +467,7 @@ private fun BoardCard(
     val description = buildList {
         add(card.title)
         add(stringResource(R.string.cd_priority, card.priority))
+        card.startsOn?.let { add(stringResource(R.string.cd_visible_from, formatLongDate(it, today))) }
         card.deadlineDate?.let { date ->
             add(stringResource(R.string.cd_deadline, formatDeadline(date, card.deadlineTime, today, words)))
             if (card.overdue) add(stringResource(R.string.cd_overdue))
@@ -516,17 +519,28 @@ private fun BoardCard(
             Text(
                 card.title,
                 style = MaterialTheme.typography.bodyLarge,
+                // Vor dem Start („Sichtbar ab“) blass wie Erledigtes, ohne Durchstreichen (AP25).
+                color = if (card.startsOn != null) muted else MaterialTheme.colorScheme.onBackground,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clearAndSetSemantics { },
             )
-            val hasMeta = card.priority < 4 || card.deadlineDate != null || card.subtasksTotal > 0 || card.labels.isNotEmpty()
+            val hasMeta = card.priority < 4 || card.deadlineDate != null || card.subtasksTotal > 0 || card.labels.isNotEmpty() ||
+                card.startsOn != null
             if (hasMeta) {
                 FlowRow(
                     Modifier.padding(top = 2.dp).clearAndSetSemantics { },
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
+                    card.startsOn?.let { start ->
+                        Text(
+                            stringResource(R.string.visible_from_row, formatRelativeDate(start, today, words)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = muted,
+                            maxLines = 1,
+                        )
+                    }
                     if (card.priority < 4) MetaItem(Icons.Outlined.Flag, "P${card.priority}", muted, iconTint = prioColor)
                     card.deadlineDate?.let { date ->
                         val color = when {

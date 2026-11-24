@@ -44,6 +44,13 @@ fun formatTime(time: LocalTime): String = timeFormat.format(time)
 /** Datum immer mit Jahr, ohne relative Wörter: `18. Nov. 2027` (z. B. „Aufgeräumt bis“). */
 fun formatAbsoluteDate(date: LocalDate): String = otherYear.format(date)
 
+private val longSameYear = DateTimeFormatter.ofPattern("EEEE, d. MMMM", GERMAN)
+private val longOtherYear = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", GERMAN)
+
+/** Für Bildschirmleser: `Montag, 30. November` bzw. mit Jahr in einem anderen Jahr (wie die Website). */
+fun formatLongDate(date: LocalDate, today: LocalDate): String =
+    if (date.year == today.year) longSameYear.format(date) else longOtherYear.format(date)
+
 /** `Morgen 14:30` bzw. nur das Datum. */
 fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate, words: DateWords): String {
     val day = formatRelativeDate(date, today, words)

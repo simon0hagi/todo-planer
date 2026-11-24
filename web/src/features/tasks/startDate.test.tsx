@@ -6,13 +6,13 @@
  */
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Label, Task } from '../../core';
+import type { Label, Recurrence, Task } from '../../core';
 import { block, project, T0, task } from '../planner/logic/fixtures';
 import { go, mockWide, setupPlanner } from '../planner/testSupport';
 
 // Uhr der Planer-Tests: Montag, 2026-11-16, 10:00 in Berlin.
 const label: Label = { type: 'label', id: 'L', createdAt: T0, updatedAt: T0, deleted: false, name: 'Haus', color: 'teal' };
-const weekly = { freq: 'weekly', interval: 1, weekdays: [], monthDay: null, basis: 'deadline' } as const;
+const weekly: Recurrence = { freq: 'weekly', interval: 1, weekdays: [], monthDay: null, basis: 'deadline' };
 
 function data(): unknown[] {
   return [

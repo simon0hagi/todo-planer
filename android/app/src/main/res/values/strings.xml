@@ -153,6 +153,15 @@
     <string name="error_recurrence_needs_deadline">Eine Wiederholung braucht eine Deadline. Wähle eine Deadline oder entferne die Wiederholung.</string>
     <string name="error_invalid_url">Das ist keine gültige Adresse. Sie beginnt mit https://.</string>
     <string name="error_insecure_url">Die Adresse muss mit https:// beginnen.</string>
+    <string name="error_start_after_deadline">Liegt nach der Deadline</string>
+
+    <!-- Sichtbar ab (W5, AP25) -->
+    <string name="field_visible_from">Sichtbar ab</string>
+    <string name="visible_from_value">Sichtbar ab %1$s</string>
+    <string name="visible_from_remove">Entfernen</string>
+    <string name="visible_from_recurring_hint">Rückt bei jeder Wiederholung mit</string>
+    <string name="visible_from_row">ab %1$s</string>
+    <string name="cd_visible_from">Sichtbar ab %1$s</string>
 
     <!-- Deadline und Zeit -->
     <string name="deadline_choose">Deadline wählen</string>
