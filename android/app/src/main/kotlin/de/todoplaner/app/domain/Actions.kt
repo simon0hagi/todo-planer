@@ -36,11 +36,24 @@ class TaskActions(
         val data = repository.snapshot.value
         val task = task(id) ?: return
         if (task.completedAt != null) {
-            undo.perform(UndoKind.REOPENED, reopenTask(task))
+            reopen(id)
         } else {
             val subtasks = data.tasks.filter { it.parentId == id }
             undo.perform(UndoKind.COMPLETED, completeTask(task, subtasks, clock.now(), clock.zone(), newId))
         }
+    }
+
+    /**
+     * Öffnet eine erledigte Aufgabe wieder, mit Rückgängig. Ist die Elternaufgabe einer
+     * Unteraufgabe ebenfalls erledigt, wird sie mit geöffnet, sonst stünde die Unteraufgabe
+     * unsichtbar unter einer erledigten (UI-LEITFADEN, Vorgaben für AP19). Ein Rückgängig-Schritt.
+     */
+    suspend fun reopen(id: String) {
+        val task = task(id) ?: return
+        val changes = reopenTask(task).toMutableList()
+        if (changes.isEmpty()) return
+        task.parentId?.let(::task)?.let { parent -> changes += reopenTask(parent) }
+        undo.perform(UndoKind.REOPENED, changes)
     }
 
     /**

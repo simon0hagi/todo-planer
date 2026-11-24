@@ -2,6 +2,7 @@ package de.todoplaner.core.testing
 
 import de.todoplaner.core.logic.ParseResult
 import de.todoplaner.core.logic.completeTask
+import de.todoplaner.core.logic.completedView
 import de.todoplaner.core.logic.computeNotifications
 import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.dayView
@@ -192,6 +193,30 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
         // Die Kriterien laufen wie im Betrieb durch den Codec (als Feld eines Filter-Datensatzes).
         val filter = recordOf(Filter.TYPE, buildJsonObject { put("id", "f"); put("criteria", input.getValue("criteria")) }) as Filter
         Outcome(ids(filterView(snapshotOf(input), filter.criteria, input.date("today"), input.instant("now"))), expected)
+    },
+    "completedView" to { input, expected ->
+        val projectFilter = input["projectFilter"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
+        val entries = completedView(
+            snapshotOf(input),
+            input.date("today"),
+            input.zone(),
+            input.getValue("weekStart").jsonPrimitive.int,
+            projectFilter,
+        )
+        val actual = buildJsonArray {
+            entries.forEach { e ->
+                add(
+                    buildJsonObject {
+                        put("kind", e.kind.json)
+                        put("id", e.id)
+                        put("taskId", e.taskId)
+                        put("at", formatInstant(e.at))
+                        put("group", e.group.json)
+                    },
+                )
+            }
+        }
+        Outcome(actual, expected)
     },
     "projectView" to { input, expected ->
         val v = projectView(snapshotOf(input), input.str("projectId"))

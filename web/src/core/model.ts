@@ -228,3 +228,19 @@ export interface ProjectViewSection {
 export interface ProjectView {
   sections: ProjectViewSection[];
 }
+
+/** Gruppe eines Eintrags der Erledigt-Ansicht (LOGIK.md 13). */
+export type CompletedGroup = 'today' | 'yesterday' | 'week' | 'older';
+
+/**
+ * Eintrag der Erledigt-Ansicht (`completedView`, LOGIK.md 13): eine erledigte Aufgabe
+ * (`kind: 'task'`, `id` = `taskId`) oder ein Verlaufseintrag einer wiederkehrenden Aufgabe
+ * (`kind: 'completion'`, `id` = id des `completion`-Datensatzes).
+ */
+export interface CompletedEntry {
+  kind: 'task' | 'completion';
+  id: Id;
+  taskId: Id;
+  at: Instant;
+  group: CompletedGroup;
+}

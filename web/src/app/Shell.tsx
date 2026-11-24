@@ -14,6 +14,7 @@ import { useEditorNav } from '../features/tasks/editorNav';
 import { colorVar, useTaskIndex } from '../features/tasks/taskIndex';
 import { PlannerPage } from '../features/planner/PlannerPage';
 import { FilterPage, FiltersPage, useFilters } from '../features/filters/FilterPages';
+import { CompletedPage } from '../features/completed/CompletedPage';
 import {
   InboxPage,
   LabelPage,
@@ -46,6 +47,8 @@ function Page({ route }: { route: Route }) {
       return <LabelsPage />;
     case 'filters':
       return <FiltersPage />;
+    case 'completed':
+      return <CompletedPage />;
     case 'settings':
       return <SettingsPage />;
     case 'more':
@@ -207,6 +210,11 @@ function Sidebar({ route }: { route: Route }) {
             {f.name}
           </NavLink>
         ))}
+        <div className="mt-2">
+          <NavLink to="/completed" active={isActive(route, 'completed')} icon="check">
+            Erledigt
+          </NavLink>
+        </div>
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/projects" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
@@ -281,7 +289,7 @@ function BottomNav({ route }: { route: Route }) {
       name: 'more',
       icon: 'more',
       label: 'Mehr',
-      also: ['upcoming', 'search', 'projects', 'labels', 'filters', 'settings', 'project', 'label', 'filter'],
+      also: ['upcoming', 'search', 'projects', 'labels', 'filters', 'completed', 'settings', 'project', 'label', 'filter'],
     },
   ];
   return (
@@ -328,6 +336,7 @@ function MorePage() {
         {row('/projects', 'folder', 'Projekte verwalten')}
         {row('/labels', 'tag', 'Labels verwalten')}
         {row('/filters', 'filter', 'Filter verwalten')}
+        {row('/completed', 'check', 'Erledigt')}
         {row('/settings', 'settings', 'Einstellungen')}
       </ul>
       {index.activeProjects.length > 0 ? (

@@ -66,10 +66,12 @@ import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.editor.EditorScreen
 import de.todoplaner.app.ui.list.ListSpec
 import de.todoplaner.app.ui.list.TaskListScreen
+import de.todoplaner.app.ui.completed.CompletedScreen
 import de.todoplaner.app.ui.manage.FiltersScreen
 import de.todoplaner.app.ui.manage.LabelsScreen
 import de.todoplaner.app.ui.manage.ProjectsScreen
 import de.todoplaner.app.ui.more.MoreScreen
+import de.todoplaner.app.ui.nav.CompletedRoute
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.nav.FilterRoute
 import de.todoplaner.app.ui.nav.FiltersRoute
@@ -243,6 +245,7 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
             MoreScreen(
                 onUpcoming = { navController.navigate(UpcomingRoute) },
                 onSearch = { navController.navigate(SearchRoute) },
+                onCompleted = { navController.navigate(CompletedRoute) },
                 onProject = { navController.navigate(ProjectRoute(it)) },
                 onManageProjects = { navController.navigate(ProjectsRoute) },
                 onLabel = { navController.navigate(LabelRoute(it)) },
@@ -254,6 +257,7 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
         }
         composable<UpcomingRoute> { TaskListScreen(ListSpec.Upcoming(), onBack = back, onOpenSettings = toSettings) }
         composable<SearchRoute> { TaskListScreen(ListSpec.Search, onBack = back, onOpenSettings = toSettings) }
+        composable<CompletedRoute> { CompletedScreen(onBack = back) }
         composable<ProjectRoute> { entry ->
             TaskListScreen(ListSpec.Project(entry.toRoute<ProjectRoute>().id), onBack = back, onOpenSettings = toSettings)
         }

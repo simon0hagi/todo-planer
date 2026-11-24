@@ -29,6 +29,7 @@ describe('Befehlspalette: Einträge', () => {
       'Projekte',
       'Labels',
       'Filter',
+      'Erledigt',
     ]);
   });
 

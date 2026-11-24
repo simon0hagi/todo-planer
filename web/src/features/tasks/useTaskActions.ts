@@ -18,7 +18,19 @@ export function useTaskActions() {
         const changes = completeTask(task, snapshot.tasks, nowInstant(clock), clock.zone, newId);
         return writer.write(changes, task.recurrence !== null && task.deadlineDate !== null ? 'Erledigt, kommt wieder' : 'Erledigt');
       },
-      reopen: (task: Task) => writer.write(reopenTask(task), 'Wieder geöffnet'),
+      /**
+       * Wieder öffnen. Ist die Elternaufgabe einer Unteraufgabe ebenfalls erledigt, wird sie mit
+       * geöffnet, sonst stünde die Unteraufgabe unsichtbar unter einer erledigten (UI-LEITFADEN,
+       * Vorgaben für AP19). Ein Schreibvorgang, also ein Rückgängig-Schritt.
+       */
+      reopen: (task: Task) => {
+        const changes = reopenTask(task);
+        if (changes.length > 0 && task.parentId !== null) {
+          const parent = repo.getSnapshot().tasks.find((t) => t.id === task.parentId && !t.deleted);
+          if (parent) changes.push(...reopenTask(parent));
+        }
+        return writer.write(changes, 'Wieder geöffnet');
+      },
       remove: (id: Id, message = 'Aufgabe gelöscht') => writer.write(deleteCascade(repo.getSnapshot(), id), message),
       /** Verschiebt innerhalb einer Liste (Anzeige-Reihenfolge) an die Stelle `toIndex`. */
       move: (list: readonly Task[], id: Id, toIndex: number) => writer.write(reorderChanges(list, id, toIndex)),
