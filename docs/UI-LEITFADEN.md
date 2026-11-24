@@ -486,3 +486,23 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   Der Hinweis „Gelöschtes bleibt 30 Tage im Papierkorb.“ bleibt.
 - **Neuabgleich nach `purge`:** keine eigene Meldung. Die Ansichten aktualisieren sich wie nach
   jedem Abgleich.
+
+## Vorgaben für AP22 (2026-11-24) – Feinschliff, beide Apps
+
+- **Suche (Android wie Website):** Schalter „Erledigte einbeziehen“ unter dem Suchfeld, Vorgabe aus.
+  Aus: nur offene Aufgaben. An: offene zuerst, dann erledigte, wie auf der Website. Der Zustand
+  gilt nur für die laufende Suche und wird nicht gespeichert. Damit entfällt der offene Punkt in
+  „Festlegungen nach AP15“.
+- **Rückgängig-Leiste im Planer (Handy):** Solange die Leiste sichtbar ist, bleiben alle Zeilen der
+  Einplan-Liste erreichbar. Die Liste bekommt unten so viel zusätzlichen Platz wie die Leiste hoch
+  ist, oder die Leiste sitzt über der Ablage. Die Leiste verdeckt keine Schaltfläche. Gilt sinngemäß
+  für die Website bei schmalem Fenster. Damit entfällt der offene Punkt in „Festlegungen nach AP9“.
+- **Dunkles Design:** Beide Apps in allen Ansichten dunkel durchsehen: Liste, Heute, Demnächst,
+  Planer, Board, Filter, Suche, Erledigt, Papierkorb, Einstellungen, Editor, Dialoge, Befehlspalette
+  (Website), Benachrichtigung (Android). Nur Farben aus der Tabelle „Farben“. Fest verdrahtete helle
+  Farben, Text unter 4,5:1 (große Schrift und Bedienelemente unter 3:1) und unsichtbare Fokusrahmen
+  werden behoben. Die Tabelle selbst bleibt; passt ein Wert dort nicht, wird es gemeldet.
+- **Version:** In den Einstellungen ganz unten, nicht synchronisiert: „Version 0.1.0“. Die Zahl kommt
+  aus genau einer Quelle je App: Website `web/package.json`, Android `versionName` in
+  `android/app/build.gradle.kts`. AP23 ändert dann nur diese Stelle auf 1.0.0. Auf Android darunter
+  in gedämpfter Schrift der `versionCode`: „Build 1“.
