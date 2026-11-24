@@ -15,10 +15,14 @@ Zweig `worktree-agent-a8dbe414cd3443416` (Worktree unter `.claude/worktrees/`), 
   typecheck/lint/build grün; Tests 896, davon 2–3 Zeitüberschreitungen nur unter Volllast
   (einzeln grün: completed, filters, Shortcuts).
 
+- Android: `core/logic/Purge.kt`, `purgeMonths`, `applyPurgeResponse`, `SyncReply.Purge`,
+  `LocalStore.applyPurge` (eine Transaktion), SyncEngine (sofortiger Neustart), Meta
+  `purgedBefore`, Abschnitt „Aufräumen“, Diagnose „Aufgeräumt bis“, Integrationstests mit
+  Testserver + Werkzeug. `test :app:assembleDebug` grün, 770 Tests.
+
 ## Als Nächstes
 
-1. Android: purgeSet, Records/Codec, SyncApply, SyncEngine, Einstellungen, Tests
-2. Sync-Probe
+1. Sync-Probe (Website + Emulator, Dev-Server mit `--data`, Werkzeug `purge.js`)
 
 ## Offene Fragen / Hinweise
 
