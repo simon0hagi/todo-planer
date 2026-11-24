@@ -579,3 +579,26 @@ Die Tabelle „Farben“ ist dafür geändert: neue Rollen **Feldrand** und **Ab
   - „Text gedämpft“ auf der getönten Planer-Fläche läge unter 4,5:1; dort steht deshalb „Text“.
 - **Unzuverlässiger Test:** `Shortcuts.test.tsx` „arbeiten im Board über die Spalten hinweg“ schlägt
   etwa jeden fünften Lauf fehl, auch schon vor AP22b. Noch nicht behoben.
+
+## Vorgaben für AP24 (2026-11-24) – Nachbesserung nach dem Echttest, beide Apps
+
+- **Sync-Symbol (W1, beide Apps gleich):** `SyncIndicator` (Website `web/src/app/Shell.tsx`,
+  Android `ui/AppRoot.kt`) ist eine Schaltfläche statt eines Links.
+  - Gekoppelt (abgeglichen oder Fehler): Klick bzw. Tippen startet sofort einen Abgleich über denselben
+    Weg wie der automatische Abgleich (nie zwei gleichzeitig; läuft schon einer, passiert nichts
+    weiter). Das Symbol dreht sich wie bisher, solange er läuft.
+  - Nicht gekoppelt: führt wie bisher in die Einstellungen.
+  - Zugänglicher Name: „Jetzt abgleichen. Status: <Status>“ bzw. „Nicht gekoppelt. Einstellungen
+    öffnen“; dazu ein Tooltip (Website `title`) „Jetzt abgleichen“.
+  - Der Weg in die Einstellungen bleibt über den Eintrag „Einstellungen“.
+- **Tab-Wechsel (W2, nur Android):** Wechsel zwischen den unteren Tabs (Heute, Eingang, Planer, Mehr)
+  ohne Übergangsanimation. Andere Wechsel (in Unterseiten und zurück) höchstens 150 ms
+  Überblendung. Die Systemeinstellung „Animationen entfernen“ wirkt weiter.
+- **App-Symbol (W4, nur Android):** adaptives Symbol nach `web/public/icon.svg`:
+  - Hintergrund Petrol `#0F766E`, Vordergrund das weiße Häkchen als Vektor, vollständig in der
+    sicheren Zone (mittlere 66 dp von 108 dp).
+  - Einfarbige Fassung (`<monochrome>`, Android 13 „Designsymbole“) = Häkchen.
+  - `android:icon` und `android:roundIcon` im Manifest; minSdk 26, daher keine PNG-Fassungen.
+  - Das Benachrichtigungssymbol bleibt.
+- **Version 1.0.1:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.0.1,
+  `versionCode` 10001 (Formel in BETRIEB.md).
