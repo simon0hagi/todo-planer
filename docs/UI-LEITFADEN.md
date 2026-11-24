@@ -326,3 +326,23 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   Ansicht, Projekt, Label, Filter) und das Kürzel. Die Pfeile laufen im Kreis.
 - **Neue Dialoge (Projekt, Aus Vorlage, Label, Filter)** öffnet die Shell zentral, damit die
   Palette sie nutzen kann.
+
+## Festlegungen nach AP18 (2026-11-24) – „Teilen an“, nur Android
+
+- **Empfang:** nur `ACTION_SEND` mit `text/plain`; gelesen werden nur `EXTRA_TEXT` und
+  `EXTRA_SUBJECT`. Eingaben gelten als fremd:
+  - Zeilenumbrüche werden vereinheitlicht.
+  - Entfernt werden Steuerzeichen (außer Zeilenumbruch und Tab), Bidi-Steuerzeichen
+    (U+202A–202E, U+2066–2069) und einzelne Surrogate.
+  - Gekürzt wird nach Codepunkten.
+- **Vorbefüllung:**
+  - Titel ist der Betreff, sonst die erste nicht-leere Zeile, immer einzeilig.
+  - Links (`http(s)`) und der übrige Text kommen in die Beschreibung, ohne Dopplungen.
+  - Wird der Titel gekürzt, steht die volle Zeile vorne in der Beschreibung.
+  - Ein Betreff allein reicht. Sind Betreff und Text leer: „Nichts zum Übernehmen“.
+- **Ablauf:**
+  - Eigene Schnelleingabe in einer eigenen Task. Ziel ist der Eingang, ohne Deadline.
+  - „Speichern“ zeigt „Aufgabe gespeichert“ und führt zurück in die teilende App.
+  - Ein zweites Teilen bei geändertem Entwurf fragt „Neuen geteilten Text übernehmen?“.
+  - Ein offener Editor in der App selbst bleibt unberührt.
+  - Entwürfe des Editors überstehen Drehen und Prozess-Neustart (gilt für alle Editoren).

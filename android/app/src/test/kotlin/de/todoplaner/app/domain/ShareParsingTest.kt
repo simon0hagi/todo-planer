@@ -93,6 +93,14 @@ class ShareParsingTest {
     }
 
     @Test
+    fun `bidi controls are removed, zero width joiner in emoji is kept`() {
+        val family = "👩‍👧"
+        val result = parse("Rechnung‮fdp.exe‬ $family\nA⁦B⁩C‪D", "")!!
+        assertEquals("Rechnungfdp.exe $family", result.title)
+        assertEquals("ABCD", result.description)
+    }
+
+    @Test
     fun `subject is made single-line`() {
         assertEquals("Zwei Zeilen im Betreff", parse("x", "Zwei\nZeilen\t im \u0001Betreff")!!.title)
     }

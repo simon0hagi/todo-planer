@@ -67,7 +67,9 @@ object ShareParsing {
 
     /**
      * Nur Zeichen behalten, die in einen Aufgabentext gehören: Zeilenumbrüche vereinheitlicht,
-     * Steuerzeichen (Unicode Cc) außer `\n` und `\t` entfernt, ebenso einzelne Surrogate.
+     * Steuerzeichen (Unicode Cc) außer `\n` und `\t` entfernt, ebenso Bidi-Steuerzeichen
+     * (U+202A–202E, U+2066–2069) und einzelne Surrogate. Andere Formatzeichen (z. B. ZWJ in Emoji)
+     * bleiben.
      */
     internal fun clean(input: CharSequence?): String {
         if (input == null) return ""
@@ -84,6 +86,9 @@ object ShareParsing {
                 c == ' ' || c == ' ' -> out.append('\n')
                 c == '\n' || c == '\t' -> out.append(c)
                 Character.isISOControl(c) -> Unit
+                // Bidi-Einbettung/-Überschreibung/-Isolierung (U+202A–202E, U+2066–2069): können die
+                // Anzeige verfälschen (z. B. Link-Text rückwärts), haben in Aufgaben keinen Nutzen.
+                c in '‪'..'‮' || c in '⁦'..'⁩' -> Unit
                 Character.isHighSurrogate(c) -> {
                     if (i + 1 < raw.length && Character.isLowSurrogate(raw[i + 1])) {
                         out.append(c).append(raw[i + 1])

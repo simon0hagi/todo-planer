@@ -289,6 +289,11 @@ UI-LEITFADEN. AP17 (Tastatur, Sonnet, nur Website; 795 Web-Tests) ist abgenommen
 Auf `main` im Browser geprüft: `g d` und `Strg+K` → „pla“ → Enter. Regeln in UI-LEITFADEN
 „Festlegungen nach AP17“.
 
+AP18 (Teilen an, Opus, nur Android; 694 Android-Tests) ist abgenommen und in `main`. Bidi-Steuerzeichen
+werden zusätzlich entfernt. Probe im Emulator mit dem Teilen-Intent, wie Chrome ihn sendet, über die
+System-Auswahl. Teilen direkt aus Chrome blieb ungeprüft, weil die Zeitkonto-App im AVD den Browser sperrt
+→ auf echtem Gerät nachholen. Regeln in UI-LEITFADEN „Festlegungen nach AP18“.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
