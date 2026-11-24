@@ -433,8 +433,9 @@ W1, W2, W4 laufen als AP24 (Vorgaben in UI-LEITFADEN „Vorgaben für AP24“, V
 - **W5 Sichtbar ab:** Aufgaben erscheinen erst ab einem Startdatum, vor allem wiederkehrende.
   Beispiel: wöchentliche Aufgabe, taucht montags auf, Deadline donnerstags. Braucht ein neues Feld
   (Arbeitsname `startDate`) in DATENMODELL, Schema, LOGIK (Ansichten, Wiederholung verschiebt den
-  Start um denselben Abstand wie die Deadline), gemeinsame Testfälle und Sync. Vorher klären, wo die
-  Aufgabe bis zum Start zu sehen ist.
+  Start um denselben Abstand wie die Deadline), gemeinsame Testfälle und Sync. Vor dem Start (vom
+  Nutzer am 2026-11-25 entschieden): ausgeblendet in Heute, Eingang, Demnächst, Planer-Ablage und
+  Filtern; in der Projektliste und der Suche blass mit „ab <Tag>“.
 - **W6 Tablet-Oberfläche:** Die Android-App soll den Platz am Tab S8 besser nutzen. Vorlage:
   Screenshots von Todoist am Tablet, die der Nutzer schickt.
 
