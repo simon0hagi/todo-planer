@@ -194,6 +194,8 @@ Abgleich (App-Start oder Hintergrund-Abgleich etwa alle 15 min).
 
 Modell je Paket (am 2026-11-15 auf Wunsch eine Stufe angehoben): **opus** für klar umrissene
 Umsetzung, **fable** für heikle Logik, **sonnet** für Fleißarbeit. Haiku wird nicht eingesetzt.
+**Seit 2026-11-24 (Wunsch des Nutzers): alle Subagents arbeiten mit opus**, auch wo die Tabellen
+unten noch „sonnet“ nennen.
 
 ### Phase 0 – Fundament (Orchestrator selbst)
 
