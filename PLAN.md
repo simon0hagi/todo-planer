@@ -399,7 +399,11 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
 5. **Inbetriebnahme durch den Nutzer** (Orchestrator leitet an): Script in seinem Google-Konto
    bereitstellen, Sync-Schlüssel in den Passwortmanager; Signaturschlüssel mit `keytool` erzeugen
    (Passwort nur vom Nutzer); APK auf Pixel 8 und Tab S8 bringen (kein USB-Zugriff durch Claude);
-   Website starten, Geräte koppeln.
+   Website starten, Geräte koppeln. *Erledigt 2026-11-24:* Server bereitgestellt (ein Auslöser
+   `runDailyPurge`, „Jetzt aufräumen“ ok), Website auf `localhost:4280` gekoppelt (CSP mit echtem
+   Apps Script ok), APK 1.0.0 auf Pixel 8 und Tab S8 installiert und gekoppelt. Nachgebessert:
+   `release.ps1` bekam im Terminal der Claude-App ein leeres verdecktes Passwort → jetzt
+   Windows-Dialog als Ersatz und sofortiger Abbruch ohne Passwort.
 6. **Echttest nach Prüfliste** (Pixel 8, Tab S8, Firefox-Laptop): Samsung-Akkusparen, „Teilen an“
    direkt aus Chrome, TalkBack, dunkles Design, Abgleich über alle Geräte. Fehler → Nachbesserung.
 7. **Danach O4 Kalender:** ICS-Freigabe bei Proton prüfen, dann entscheiden.
