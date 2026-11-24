@@ -298,6 +298,12 @@ AP19 (Erledigt-Ansicht, Opus; 822 Web-, 713 Android-Tests) ist abgenommen und in
 in LOGIK.md 13 (`completedView`, 7 Fälle). Sync-Probe bestanden: auf der Website erledigt, in Android unter
 „Erledigt“ wieder geöffnet, danach in beiden Apps offen in „Uni“. Regeln in UI-LEITFADEN „Festlegungen nach AP19“.
 
+AP20 (Papierkorb, Opus; 871 Web-, 750 Android-Tests) ist abgenommen und in `main`. Vertrag vorab: `deletedWith`,
+Grabstein (DATENMODELL), LOGIK.md 14 (`deletionGroup`, `restoreCascade`, `trashView`, 20 neue Fälle). Sync-Probe bestanden:
+Projekt mit Abschnitt, Unteraufgabe und Erinnerung auf der Website gelöscht, in Android wiederhergestellt → auf dem Server
+alle Datensätze bis auf `updatedAt` wie vorher; vorher allein gelöschte Aufgabe blieb im Papierkorb; endgültig gelöscht →
+nur noch der Umschlag, auf beiden Seiten weg. Regeln in UI-LEITFADEN „Festlegungen nach AP20“. Phase 3 ist damit fertig.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.

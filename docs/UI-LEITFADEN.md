@@ -448,3 +448,25 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
 - **Leer:** „Der Papierkorb ist leer“.
 - **Löschen anderswo:** Die Meldung nach dem Löschen bleibt wie bisher. Gelöschtes ist jetzt aber
   auch nach Ablauf der Rückgängig-Leiste noch 30 Tage wiederherstellbar.
+
+## Festlegungen nach AP20 (2026-11-24) – ergänzen die Vorgaben oben
+
+- **Grabsteine schreiben:** Beide Repository-Schnittstellen haben `writeTombstones`.
+  - Alle Grabsteine gehen in einem Schreibvorgang. Die Rohfassung wird ersetzt, nicht über
+    `mergeRecord` zusammengeführt.
+  - `updatedAt` ist jetzt, mindestens aber der alte Wert + 1 ms. Der Datensatz wird als
+    ungesendet markiert.
+  - Ein nicht gelöschter Datensatz wird abgelehnt.
+- **„Endgültig löschen“:** Website als zweiter Knopf in der Zeile, Android im Zeilenmenü (⋮).
+  Danach kommt „Endgültig gelöscht“ bzw. „Papierkorb geleert“, ohne Rückgängig.
+- **Bestätigung bei genau einem Eintrag:** „Den einen Eintrag endgültig löschen? …“.
+- **Gelöschtes Projekt:** Liegt eine Aufgabe in einem gelöschten Projekt, zeigt ihre Zeile
+  „Eingang“. So steht sie nach dem Wiederherstellen auch da.
+- **Fokus im Dialog:**
+  - Android: „Abbrechen“ bekommt den Fokus nur bei Tastaturbedienung. Im Touch-Modus vergibt
+    Compose keinen Fokus.
+  - Android-Liste: Tab überspringt die Zeilen, die Pfeiltasten erreichen sie.
+- **Ungeprüft:**
+  - TalkBack
+  - echte Geräte
+  - Firefox
