@@ -84,7 +84,20 @@ try {
 
     # --- Passwörter, verdeckt -----------------------------------------------------------------
     if (-not (Test-EnvSet 'TODO_KEYSTORE_PASSWORD')) {
-        Set-ScriptEnv 'TODO_KEYSTORE_PASSWORD' (Read-Secret 'Passwort der Schlüsseldatei')
+        $storePassword = Read-Secret 'Passwort der Schlüsseldatei'
+        if (-not $storePassword) {
+            # Manche eingebetteten Terminals liefern bei -AsSecureString nichts zurück (2026-11-24 im
+            # Terminal der Claude-App beobachtet). Dann das Passwort im Windows-Dialog abfragen.
+            Write-Host 'Keine Eingabe angekommen. Bitte das Passwort im Windows-Dialog eingeben.'
+            $credential = Get-Credential -UserName 'Schlüsseldatei' -Message 'Passwort der Schlüsseldatei (ToDo-Planer)'
+            if ($credential) { $storePassword = $credential.GetNetworkCredential().Password }
+            Remove-Variable credential -ErrorAction SilentlyContinue
+        }
+        if (-not $storePassword) {
+            throw 'Kein Passwort für die Schlüsseldatei erhalten. Abgebrochen, bevor gebaut wurde.'
+        }
+        Set-ScriptEnv 'TODO_KEYSTORE_PASSWORD' $storePassword
+        Remove-Variable storePassword
     }
     if (-not (Test-EnvSet 'TODO_KEY_PASSWORD')) {
         $keyPassword = Read-Secret 'Passwort des Schlüssels (Enter = wie Schlüsseldatei)'
