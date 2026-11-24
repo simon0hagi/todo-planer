@@ -318,6 +318,13 @@ nichts mehr folgt. Vorfall: Der Agent hat einmal `npx tsc` ohne installierte Abh
 fremde Paket `tsc@2.0.4` geladen und ausgeführt – geprüft: offizieller Platzhalter des TypeScript-Teams, nur ein
 Hinweistext, keine Installationsskripte. Echtes Apps Script (Auslöser, Blatt) wird bei der Inbetriebnahme geprüft.
 
+AP22 (Feinschliff, Opus; Server 88, Web 906, Android 778 Tests) ist abgenommen und in `main`. Vorgaben vorab in
+UI-LEITFADEN „Vorgaben für AP22“. Suche in beiden Apps gleich (Schalter „Erledigte einbeziehen“, offene zuerst),
+Rückgängig-Leiste im Planer im Seitenfluss statt über der Einplan-Liste, dunkles Design nachgerechnet und
+korrigiert, „Version 0.1.0“ in den Einstellungen. Belegt mit Screenshots (Emulator, Browser schmal und breit, hell
+und dunkel). Gemeldete Kontrastmängel im hellen Design stehen in UI-LEITFADEN „Festlegungen nach AP22“. Das Paket
+lief nach einem Nutzungslimit-Abbruch im selben Agenten weiter.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.

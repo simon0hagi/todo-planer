@@ -166,7 +166,8 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   Dauer ziehen rastet das Ende auf 15 min, Mindestlänge 15 min.
 - **Ohne Ziehen:** „Einplanen …“ (Datum, Start, Dauer) an jeder Aufgabe, „Verschieben …“ und
   „Block entfernen“ am Block, jeweils mit Rückgängig.
-- **Offen:** Auf dem Handy verdeckt die Rückgängig-Leiste die unteren Zeilen der Einplan-Liste (später glätten).
+- ~~**Offen:** Auf dem Handy verdeckt die Rückgängig-Leiste die unteren Zeilen der Einplan-Liste.~~
+  Erledigt mit AP22 (siehe Festlegungen nach AP22).
 
 ## Festlegungen nach AP10 (2026-11-23) – gelten sinngemäß auch für AP11
 
@@ -242,8 +243,8 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
   genau eine gewählt ist.
 - **Navigation:** Website-Seitenleiste „Filter“, Android unter „Mehr“; Reihenfolge per
   Nach oben/unten.
-- **Offen:** Die Suche auf Android zeigt erledigte Aufgaben immer mit an (offene zuerst), die
-  Website nur mit „Erledigte einbeziehen“. Später angleichen.
+- ~~**Offen:** Die Suche auf Android zeigt erledigte Aufgaben immer mit an.~~ Erledigt mit AP22
+  (siehe Festlegungen nach AP22).
 
 ## Festlegungen nach AP16 (2026-11-23) – Vorlagen, gelten für beide Apps
 
@@ -506,3 +507,32 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   aus genau einer Quelle je App: Website `web/package.json`, Android `versionName` in
   `android/app/build.gradle.kts`. AP23 ändert dann nur diese Stelle auf 1.0.0. Auf Android darunter
   in gedämpfter Schrift der `versionCode`: „Build 1“.
+
+## Festlegungen nach AP22 (2026-11-24) – ergänzen die Vorgaben oben
+
+- **Suche, beide Apps gleich** (`searchTasks`, je 5 gleiche Testfälle):
+  - Ohne „Erledigte einbeziehen“ nur sichtbare Aufgaben (offen, Elternaufgabe vorhanden und offen).
+  - Mit dem Schalter folgen danach die übrigen nicht gelöschten Treffer, deren Elternaufgabe (falls
+    vorhanden) da und nicht gelöscht ist. Jeder Teil nach der gewählten Sortierung.
+  - Die Website mischte vorher erledigte und offene Treffer; sie ist angeglichen.
+- **Rückgängig-Leiste im Planer:** steht im Seitenfluss unter dem Raster. Schmal sitzt sie zwischen
+  Raster und Einplan-Liste, breit unter dem Raster neben der Liste. Website: `NoticeSlot` in
+  `web/src/app/undo.tsx`; Seiten ohne Slot behalten die schwebende Leiste. Android: eigener
+  `SnackbarHost` in der Planer-Spalte. Wechselt man die Seite, solange sie steht, beginnt ihre Zeit neu.
+- **Dunkles Design:**
+  - Website: Feldränder über das Token `--field-border`, dunkel = „Text gedämpft“ (#A8A29E, 6,5:1),
+    hell weiter die Trennlinie. Kontrollkästchen und Optionsfelder in der Akzentfarbe
+    (`accent-color`).
+  - Uhrzeit im Planer-Block in beiden Apps in Textfarbe statt gedämpft (vorher unter 4,5:1 bei P2).
+  - Android dunkel nutzt nur Farben aus der Tabelle: Container = Akzent mit „Text auf Akzent“,
+    Rand = gedämpft. FAB und Navigationsanzeige damit im Akzent wie auf der Website.
+    Benachrichtigungsakzent dunkel #2DD4BF. Systemleisten-Hintergrund = Hintergrund der Tabelle.
+  - Die Android-Rückgängig-Leiste bleibt im Material-Standard (dunkel als helle Fläche).
+- **Version:** Website `__APP_VERSION__` per Vite `define` aus `web/package.json` (Form 1.2.3 wird
+  beim Bauen geprüft). Android `BuildConfig.VERSION_NAME`/`VERSION_CODE` (`buildConfig = true`).
+- **Offen (helles Design, gemeldet von AP22, noch nicht behoben):**
+  - Feldränder nutzen die Trennlinie, nur 1,26:1 (Bedienelemente brauchen 3:1).
+  - Orange (P2, `orange`) als Symbolfarbe 2,73:1.
+  - Prioritätstext im Board-Chip unter 4,5:1 (P1 3,87, P2 2,40, P3 3,93, P4 2,83).
+  - Android hell nutzt noch Farben außerhalb der Tabelle (#CCFBF1, #F0EFEE, Rand #8A8580).
+  - Abdunklung hinter Dialogen (Scrim) fehlt in der Tabelle; dunkel kaum sichtbar.
