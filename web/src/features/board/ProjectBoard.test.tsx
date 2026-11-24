@@ -251,3 +251,15 @@ describe('Archiviertes Projekt', () => {
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Bearbeiten']);
   });
 });
+
+describe('Farben (AP22b)', () => {
+  it('shows priority and label colors only on symbols, never as text color', () => {
+    setup();
+    const chip = card('a1').querySelector('[data-priority-chip]') as HTMLElement;
+    expect(chip.textContent).toBe('P1');
+    expect(chip.style.color).toBe('');
+    const colored = [...document.querySelectorAll<HTMLElement>('[style]')].filter((el) => /var\(--(prio|c)-/.test(el.style.color));
+    expect(colored.length).toBeGreaterThan(0);
+    for (const el of colored) expect(el.textContent?.trim()).toBe('');
+  });
+});
