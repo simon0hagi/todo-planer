@@ -39,7 +39,9 @@ import de.todoplaner.core.sync.LocalRecord
 import de.todoplaner.core.sync.SentRecord
 import de.todoplaner.core.sync.SyncReply
 import de.todoplaner.core.sync.SyncState
+import de.todoplaner.core.sync.applyPurgeResponse
 import de.todoplaner.core.sync.applySyncResponse
+import de.todoplaner.core.logic.purgeSet
 import de.todoplaner.core.sync.parseSyncReply
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -117,6 +119,7 @@ private fun settingsOf(short: JsonObject): Settings {
         weekStart = int("weekStart"),
         defaultReminderTime = full["defaultReminderTime"]?.let { LocalTime.parse(it.jsonPrimitive.content) },
         plannerStartHour = int("plannerStartHour"),
+        purgeMonths = int("purgeMonths"),
     )
 }
 
@@ -131,16 +134,22 @@ private fun runApplySyncResponse(input: JsonObject, expected: JsonElement): Outc
         cursor = stateJson.getValue("cursor").jsonPrimitive.content.toLong(),
         epoch = stateJson["epoch"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content,
         records = stateJson.getValue("records").jsonArray.map(::localRecordOf),
+        // Fehlt es, gilt null (AP21).
+        purgedBefore = stateJson["purgedBefore"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content,
     )
     val sent = input.getValue("sent").jsonArray.map { SentRecord(it.jsonObject.str("id"), it.jsonObject.str("updatedAt")) }
     // Die Antwort geht wie im Betrieb als Text durch die Prüfung.
-    val reply = parseSyncReply(input.getValue("response").toString())
-    val response = (reply as? SyncReply.Ok)?.response ?: error("response im Testfall nicht ok: $reply")
-    val result = applySyncResponse(state, sent, response)
+    val result = when (val reply = parseSyncReply(input.getValue("response").toString())) {
+        is SyncReply.Ok -> applySyncResponse(state, sent, reply.response)
+        // purge: der Zustand enthält die vollständigen Rohfassungen (SYNC.md „Aufräumen“).
+        is SyncReply.Purge -> applyPurgeResponse(state, reply.purge)
+        else -> error("response im Testfall weder ok noch purge: $reply")
+    }
     val actual = buildJsonObject {
         put("cursor", result.state.cursor)
         put("epoch", result.state.epoch)
         put("restart", result.restart)
+        put("purgedBefore", result.state.purgedBefore)
         put(
             "records",
             buildJsonArray {
@@ -154,6 +163,14 @@ private fun runApplySyncResponse(input: JsonObject, expected: JsonElement): Outc
 /** Alle Funktionen, für die es einen Läufer gibt. */
 val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
     "applySyncResponse" to ::runApplySyncResponse,
+    // purgeSet.json: Rohfassungen ohne Auffüllen (LOGIK.md 15).
+    "purgeSet" to { input, expected ->
+        val result = purgeSet(input.getValue("records").jsonArray.toList(), input.getValue("before").jsonPrimitive.content)
+        val actual = buildJsonArray {
+            result.forEach { e -> add(buildJsonObject { put("type", e.type); put("id", e.id) }) }
+        }
+        Outcome(actual, expected)
+    },
     "nextOccurrence" to { input, expected ->
         val recurrence = parseRecurrence(input.getValue("recurrence")) ?: error("recurrence ungültig")
         val result = nextOccurrence(recurrence, input.date("deadlineDate"), input.date("completionDate"))
@@ -321,6 +338,7 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
             put("weekStart", v.weekStart)
             put("defaultReminderTime", formatTime(v.defaultReminderTime))
             put("plannerStartHour", v.plannerStartHour)
+            put("purgeMonths", v.purgeMonths)
         }
         Outcome(actual, expected)
     },

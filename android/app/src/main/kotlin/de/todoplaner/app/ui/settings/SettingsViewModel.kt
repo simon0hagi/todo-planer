@@ -53,6 +53,12 @@ sealed interface PairMessage {
     data class Failed(val error: SyncErrorCode) : PairMessage
 }
 
+/**
+ * Karte „Aufräumen“ (AP21): gespeicherter Wert `purgeMonths` (aufgelöst, Vorgabe 6), die
+ * angebotenen Werte und ob gerade gespeichert wurde. Gespeichert wird sofort bei der Auswahl.
+ */
+data class PurgeUi(val months: Int, val options: List<Int>, val saved: Boolean = false)
+
 data class SettingsUiState(
     val form: SettingsForm,
     val capacityError: FieldError?,
@@ -60,6 +66,7 @@ data class SettingsUiState(
     val startHourError: FieldError?,
     val formDirty: Boolean,
     val saved: Boolean,
+    val purge: PurgeUi,
     val themeMode: ThemeMode,
     val demoOnStart: Boolean,
     val dataIsVolatile: Boolean,
@@ -79,11 +86,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         return SettingsForm(values.dailyCapacityMin.toString(), values.defaultBlockMin.toString(), values.weekStart, values.defaultReminderTime, values.plannerStartHour.toString())
     }
 
+    private fun purgeFromData(saved: Boolean): PurgeUi {
+        val months = resolveSettings(container.repository.snapshot.value.settings).purgeMonths
+        return PurgeUi(months, purgeMonthOptions(months), saved)
+    }
+
     private val savedForm = MutableStateFlow(formFromData())
     private val form = MutableStateFlow(savedForm.value)
     private val saved = MutableStateFlow(false)
     private val pairForm = MutableStateFlow(PairForm())
     private val pairedHost = MutableStateFlow<String?>(null)
+    private val purge = MutableStateFlow(purgeFromData(saved = false))
 
     init {
         viewModelScope.launch { refreshPairing() }
@@ -93,6 +106,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 val fresh = formFromData()
                 if (form.value == savedForm.value) form.value = fresh
                 savedForm.value = fresh
+                purge.update { old -> purgeFromData(saved = false).let { it.copy(saved = old.saved && old.months == it.months) } }
             }
         }
     }
@@ -101,10 +115,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         pairedHost.value = container.syncControl.pairing()?.url?.let { runCatching { URI(it).host }.getOrNull() ?: "?" }
     }
 
-    private data class Local(val form: SettingsForm, val saved: SettingsForm, val savedFlag: Boolean)
+    private data class Local(val form: SettingsForm, val saved: SettingsForm, val savedFlag: Boolean, val purge: PurgeUi)
 
     val state: StateFlow<SettingsUiState> = combine(
-        combine(form, savedForm, saved, ::Local),
+        combine(form, savedForm, saved, purge, ::Local),
         container.devicePrefs.themeMode,
         container.devicePrefs.demoOnStart,
         container.syncControl.status,
@@ -114,7 +128,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             viewModelScope,
             SharingStarted.Eagerly,
             build(
-                Local(form.value, savedForm.value, false), container.devicePrefs.themeMode.value,
+                Local(form.value, savedForm.value, false, purge.value), container.devicePrefs.themeMode.value,
                 container.devicePrefs.demoOnStart.value, container.syncControl.status.value, pairForm.value, null,
             ),
         )
@@ -130,6 +144,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             startHourError = (startHour as? IntInput.Error)?.error,
             formDirty = local.form != local.saved,
             saved = local.savedFlag,
+            purge = local.purge,
             themeMode = theme,
             demoOnStart = demo,
             dataIsVolatile = container.dataIsVolatile,
@@ -173,6 +188,21 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             )
             container.repository.write(listOf(record))
             saved.value = true
+        }
+    }
+
+    /** „Endgültig entfernen nach“: speichert `purgeMonths` sofort (1–120, sonst nichts). */
+    fun setPurgeMonths(months: Int) {
+        if (months !in PURGE_MONTHS_RANGE) return
+        purge.update { it.copy(saved = false) }
+        viewModelScope.launch {
+            val now = container.clock.now()
+            val existing = container.repository.snapshot.value.settings
+            // Schon gespeichert (auch als Vorgabe): nichts schreiben.
+            if (resolveSettings(existing).purgeMonths == months) return@launch
+            val record = (existing ?: Settings(createdAt = now, updatedAt = now)).copy(deleted = false, purgeMonths = months)
+            container.repository.write(listOf(record))
+            purge.value = purgeFromData(saved = true)
         }
     }
 
@@ -240,6 +270,15 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     companion object {
+        /** Erlaubte Werte für `purgeMonths` (DATENMODELL). */
+        val PURGE_MONTHS_RANGE = 1..120
+
+        /** Angebotene Fristen; ein anderer gültiger Wert erscheint zusätzlich (UI-LEITFADEN AP21). */
+        val PURGE_MONTH_CHOICES = listOf(1, 3, 6, 12, 24)
+
+        fun purgeMonthOptions(current: Int): List<Int> =
+            (PURGE_MONTH_CHOICES + current).filter { it in PURGE_MONTHS_RANGE }.distinct().sorted()
+
         /** Bereinigung der Eingaben; das Feld wendet dieselbe Regel an, bevor es den Text zeigt. */
         fun cleanMinutes(text: String): String = text.filter(Char::isDigit).take(4)
         fun cleanHour(text: String): String = text.filter(Char::isDigit).take(2)

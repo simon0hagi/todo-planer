@@ -41,6 +41,9 @@ fun formatShortDate(date: LocalDate, today: LocalDate): String =
 
 fun formatTime(time: LocalTime): String = timeFormat.format(time)
 
+/** Datum immer mit Jahr, ohne relative Wörter: `18. Nov. 2027` (z. B. „Aufgeräumt bis“). */
+fun formatAbsoluteDate(date: LocalDate): String = otherYear.format(date)
+
 /** `Morgen 14:30` bzw. nur das Datum. */
 fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate, words: DateWords): String {
     val day = formatRelativeDate(date, today, words)

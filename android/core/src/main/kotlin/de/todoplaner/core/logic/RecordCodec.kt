@@ -173,6 +173,7 @@ fun encodeRecord(record: Record): JsonObject = buildJsonObject {
             record.weekStart?.let { put("weekStart", it) }
             record.defaultReminderTime?.let { put("defaultReminderTime", formatTime(it)) }
             record.plannerStartHour?.let { put("plannerStartHour", it) }
+            record.purgeMonths?.let { put("purgeMonths", it) }
         }
     }
 }
@@ -240,7 +241,9 @@ private val BASE_OPTIONAL_FIELDS = setOf("deletedWith")
 
 /** Bekannte Felder, die [encodeRecord] weglässt, wenn sie `null` sind. */
 private val OPTIONAL_FIELDS: Map<String, Set<String>> = mapOf(
-    Settings.TYPE to setOf("dailyCapacityMin", "defaultBlockMin", "weekStart", "defaultReminderTime", "plannerStartHour"),
+    Settings.TYPE to setOf(
+        "dailyCapacityMin", "defaultBlockMin", "weekStart", "defaultReminderTime", "plannerStartHour", "purgeMonths",
+    ),
 )
 
 // ---------------------------------------------------------------------------------------------
@@ -510,6 +513,7 @@ private fun decode(type: String, r: Reader): Record {
                 },
                 defaultReminderTime = r.optional("defaultReminderTime") { time(it) },
                 plannerStartHour = r.optional("plannerStartHour") { int(it, 0, 23) },
+                purgeMonths = r.optional("purgeMonths") { int(it, 1, 120) },
             )
         }
 

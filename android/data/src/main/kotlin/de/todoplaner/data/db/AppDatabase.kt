@@ -32,6 +32,10 @@ interface RecordDao {
     @Query("UPDATE records SET dirty = 1")
     suspend fun markAllDirty()
 
+    /** Endgültig entfernen (AP21); höchstens [MAX_IDS_PER_QUERY] ids je Aufruf. */
+    @Query("DELETE FROM records WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
     companion object {
         const val MAX_IDS_PER_QUERY = 500
     }

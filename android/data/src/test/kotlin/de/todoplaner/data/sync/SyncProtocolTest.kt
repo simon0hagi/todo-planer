@@ -2,6 +2,7 @@ package de.todoplaner.data.sync
 
 import de.todoplaner.core.repo.SyncErrorCode
 import de.todoplaner.core.sync.PingReply
+import de.todoplaner.core.sync.SyncPurge
 import de.todoplaner.core.sync.SyncReply
 import de.todoplaner.core.sync.buildPingRequest
 import de.todoplaner.core.sync.buildSyncRequest
@@ -10,6 +11,7 @@ import de.todoplaner.core.sync.parseSyncReply
 import de.todoplaner.core.sync.uploadBatchSize
 import de.todoplaner.core.sync.utf8Length
 import de.todoplaner.data.parseJson
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -31,12 +33,44 @@ class SyncProtocolTest {
 
         val records = listOf("""{"id":"a","x":1}""", """{"id":"b","text":"ä"}""")
         val sync = parseJson(buildSyncRequest(key, "gerät-1", 42, records))
-        assertEquals(setOf("v", "key", "action", "deviceId", "cursor", "changes"), sync.keys)
+        assertEquals(setOf("v", "key", "action", "deviceId", "purgedBefore", "cursor", "changes"), sync.keys)
+        // Noch kein Aufräumstand: immer mitgesendet, als null (SYNC.md „Aufräumen“).
+        assertEquals(JsonNull, sync.getValue("purgedBefore"))
         assertEquals("sync", sync.getValue("action").jsonPrimitive.content)
         assertEquals(42, sync.getValue("cursor").jsonPrimitive.int)
         assertEquals("gerät-1", sync.getValue("deviceId").jsonPrimitive.content)
         assertEquals(records.map(::parseJson), sync.getValue("changes").jsonArray.map { it.jsonObject })
         assertEquals(0, parseJson(buildSyncRequest(key, "d", 0, emptyList())).getValue("changes").jsonArray.size)
+    }
+
+    @Test
+    fun `gemerkter Aufraeumstand wird mitgesendet und beim Upload-Limit mitgezaehlt`() {
+        val p = "2026-05-28T00:00:00.000Z"
+        val sync = parseJson(buildSyncRequest("k", "d", 3, emptyList(), purgedBefore = p))
+        assertEquals(p, sync.getValue("purgedBefore").jsonPrimitive.content)
+        val records = List(10) { """{"id":"t%02d","text":"%s"}""".format(it, "x".repeat(100)) }
+        val limit = utf8Length(buildSyncRequest("k", "d", 3, records.take(5))) + 1 // Rumpf muss darunter bleiben
+        assertEquals(5, uploadBatchSize(records, "k", "d", 3, maxBodyBytes = limit))
+        assertEquals(4, uploadBatchSize(records, "k", "d", 3, maxBodyBytes = limit, purgedBefore = p))
+    }
+
+    @Test
+    fun `purge-Antwort ist ein Auftrag, unbrauchbare purge-Antwort ist Malformed`() {
+        assertEquals(
+            SyncReply.Purge(SyncPurge("e1", "2026-05-28T00:00:00.000Z", 17)),
+            parseSyncReply("""{"ok":false,"error":"purge","epoch":"e1","purgedBefore":"2026-05-28T00:00:00.000Z","purgedCursor":17}"""),
+        )
+        val bad = listOf(
+            """{"ok":false,"error":"purge"}""",
+            """{"ok":false,"error":"purge","epoch":"","purgedBefore":"2026-05-28T00:00:00.000Z","purgedCursor":1}""",
+            """{"ok":false,"error":"purge","epoch":"e","purgedBefore":"gestern","purgedCursor":1}""",
+            """{"ok":false,"error":"purge","epoch":"e","purgedBefore":"2026-02-30T00:00:00.000Z","purgedCursor":1}""",
+            """{"ok":false,"error":"purge","epoch":"e","purgedBefore":"2026-05-28T00:00:00Z","purgedCursor":1}""",
+            """{"ok":false,"error":"purge","epoch":"e","purgedBefore":null,"purgedCursor":1}""",
+            """{"ok":false,"error":"purge","epoch":"e","purgedBefore":"2026-05-28T00:00:00.000Z","purgedCursor":-1}""",
+            """{"ok":false,"error":"purge","epoch":"e","purgedBefore":"2026-05-28T00:00:00.000Z"}""",
+        )
+        for (text in bad) assertEquals(text, SyncReply.Malformed, parseSyncReply(text))
     }
 
     @Test

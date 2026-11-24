@@ -3,6 +3,7 @@ package de.todoplaner.data
 import de.todoplaner.core.logic.deleteCascade
 import de.todoplaner.core.logic.deletionGroup
 import de.todoplaner.core.logic.encodeRecord
+import de.todoplaner.core.logic.formatInstant
 import de.todoplaner.core.logic.restoreCascade
 import de.todoplaner.core.model.Reminder
 import de.todoplaner.core.model.ReminderKind
@@ -26,6 +27,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,7 +43,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 import java.net.ServerSocket
+import java.nio.file.Files
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -428,6 +438,158 @@ class SyncIntegrationTest {
         } finally {
             other.stop()
         }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Aufräumen (AP21, SYNC.md „Aufräumen“). Geräte mit falscher, 200 Tage zurückgestellter Uhr
+    // schreiben Datensätze, die für den Server „alt“ sind. Aufgeräumt wird mit server/dev/purge.js
+    // auf der Datendatei des gestoppten Servers, der danach mit derselben Datei neu startet.
+
+    private val dataDirs = ArrayList<File>()
+
+    @After
+    fun removeDataDirs() {
+        dataDirs.forEach { it.deleteRecursively() }
+    }
+
+    private fun dataFile(): File {
+        val dir = Files.createTempDirectory("todo-purge-android-").toFile()
+        dataDirs += dir
+        return File(dir, "daten.json")
+    }
+
+    private fun purgeAndRestart(data: File, before: String): String {
+        val port = server.port
+        server.stop()
+        val output = TestServer.purgeDataFile(data, before)
+        server = TestServer.restartOn(port, data = data)
+        return output
+    }
+
+    /** Nur die ids der Datendatei. */
+    private fun storedIds(data: File): List<String> =
+        parseJson(data.readText()).getValue("records").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content }.sorted()
+
+    private fun TestDevice.syncBodies(): List<JsonObject> =
+        transport.bodies.map(::parseJson).filter { it.getValue("action").jsonPrimitive.content == "sync" }
+
+    private fun old(days: Long = 200): Instant = Instant.now().minus(days, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS)
+
+    @Test
+    fun `Aufraeumen - Geraet auf Stand raeumt lokal dasselbe auf, sofort und ohne Fehler`() = test {
+        val data = dataFile()
+        server.stop()
+        server = TestServer.start(data = data)
+        val a = pairedDevice()
+        val long = old()
+        a.clock.now = long // falsche Uhr
+        a.repository.write(
+            listOf(
+                task("done").copy(createdAt = long, updatedAt = long, completedAt = long),
+                task("del", deleted = true).copy(createdAt = long, updatedAt = long),
+                task("open").copy(createdAt = long, updatedAt = long),
+            ),
+        )
+        a.sync()
+        val b = pairedDevice()
+        b.sync()
+        assertEquals(setOf("del", "done", "open"), b.titles().keys)
+
+        val before = formatInstant(Instant.now().minus(100, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MILLIS))
+        val output = purgeAndRestart(data, before)
+        assertTrue(output, output.contains("Zeilen vorher: 3, nachher: 1, entfernt: 2"))
+        assertTrue(output, output.contains("purgedBefore: $before, purgedCursor: "))
+
+        // B: purge, lokal aufräumen, sofort erneut abgleichen, alles in einem Anstoß.
+        val sent = b.syncBodies().size
+        b.sync()
+        assertEquals(2, b.syncBodies().size - sent)
+        assertEquals(setOf("open"), b.titles().keys)
+        assertEquals(setOf("open"), b.rawRecords().keys)
+        val status = b.control.status.value
+        assertEquals(SyncState.IDLE, status.state)
+        assertNull(status.lastError)
+        assertEquals(0, status.pendingCount)
+        assertEquals(Instant.parse(before), status.purgedBefore)
+        assertEquals(before, b.syncBodies().last().getValue("purgedBefore").jsonPrimitive.content)
+
+        a.sync()
+        assertEquals(setOf("open"), a.rawRecords().keys)
+        assertEquals(listOf("open"), storedIds(data))
+    }
+
+    @Test
+    fun `Aufraeumen - laenger offline, Neuabgleich, eigene neuere Aenderung bleibt, Entferntes kommt nie zurueck`() = test {
+        val data = dataFile()
+        server.stop()
+        server = TestServer.start(data = data)
+        val a = pairedDevice()
+        val b = pairedDevice()
+        val long = old()
+        a.clock.now = long
+        a.repository.write(listOf(task("open").copy(createdAt = long, updatedAt = long), task("gone").copy(createdAt = long, updatedAt = long)))
+        a.sync()
+        b.sync()
+        assertEquals(setOf("gone", "open"), b.titles().keys)
+
+        // B geht offline. A löscht „gone“ und erledigt eine neue Aufgabe, beides „alt“.
+        b.transport.online = false
+        a.clock.advance(1_000)
+        val gone = a.repository.snapshot.value.tasks.single { it.id == "gone" }
+        a.repository.write(
+            listOf(
+                gone.copy(deleted = true, updatedAt = a.clock.now),
+                task("done").copy(createdAt = a.clock.now, updatedAt = a.clock.now, completedAt = a.clock.now),
+            ),
+        )
+        a.sync()
+
+        // B offline: löscht „gone“ mit falscher (alter) Uhr, ändert „open“ mit richtiger Uhr.
+        b.clock.now = long.plusSeconds(2)
+        val goneOnB = b.repository.snapshot.value.tasks.single { it.id == "gone" }
+        b.repository.write(listOf(goneOnB.copy(deleted = true, updatedAt = b.clock.now)))
+        b.clock.now = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+        val openOnB = b.repository.snapshot.value.tasks.single { it.id == "open" }
+        b.repository.write(listOf(openOnB.copy(title = "offline geändert", updatedAt = b.clock.now)))
+        assertEquals(2, b.control.status.value.pendingCount)
+        val cursorB = b.graph.store.meta().cursor
+
+        val before = formatInstant(Instant.now().minus(100, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MILLIS))
+        val output = purgeAndRestart(data, before)
+        assertTrue(output, output.contains("Zeilen vorher: 3, nachher: 1, entfernt: 2"))
+        assertEquals(listOf("open"), storedIds(data))
+
+        // B wieder online: cursor < purgedCursor, also Neuabgleich ab 0.
+        b.transport.online = true
+        val sent = b.syncBodies().size
+        b.sync()
+        val bodies = b.syncBodies().drop(sent)
+        assertEquals(cursorB, bodies.first().getValue("cursor").jsonPrimitive.long)
+        assertTrue(bodies.drop(1).any { it.getValue("cursor").jsonPrimitive.long == 0L })
+        assertEquals(mapOf("open" to "offline geändert"), b.titles())
+        assertEquals(setOf("open"), b.rawRecords().keys)
+        val status = b.control.status.value
+        assertEquals(SyncState.IDLE, status.state)
+        assertNull(status.lastError)
+        assertEquals(0, status.pendingCount)
+        assertEquals(Instant.parse(before), status.purgedBefore)
+        // Die alte Löschung ging nur in der einen Anfrage mit, die der Server mit purge abgewiesen
+        // hat, ohne etwas zu speichern; danach nie wieder.
+        assertEquals(1, b.syncBodies().count { it.getValue("changes").jsonArray.size == 2 })
+        assertTrue(bodies.drop(1).none { body -> body.getValue("changes").jsonArray.any { it.jsonObject.getValue("id").jsonPrimitive.content == "gone" } })
+        assertEquals(listOf("open"), storedIds(data))
+
+        // A (cursor = purgedCursor) räumt lokal auf und bekommt die neue Fassung.
+        a.sync()
+        assertEquals(mapOf("open" to "offline geändert"), a.titles())
+        assertEquals(setOf("open"), a.rawRecords().keys)
+        assertEquals(Instant.parse(before), a.control.status.value.purgedBefore)
+
+        // Ein neues Gerät bekommt nur, was übrig ist.
+        val c = pairedDevice()
+        c.sync()
+        assertEquals(mapOf("open" to "offline geändert"), c.titles())
+        assertEquals(listOf("open"), storedIds(data))
     }
 
     // ------------------------------------------------------------------------------------------

@@ -249,6 +249,8 @@ data class SettingsValues(
     val weekStart: Int = 1,
     val defaultReminderTime: LocalTime = LocalTime.of(9, 0),
     val plannerStartHour: Int = 6,
+    /** Frist fürs Aufräumen in Monaten zu 30 Tagen (AP21, SYNC.md „Aufräumen“), 1–120. */
+    val purgeMonths: Int = 6,
 )
 
 /** Der eine Einstellungs-Datensatz (id ist immer [ID]); `null` bedeutet „Vorgabe“. */
@@ -261,6 +263,7 @@ data class Settings(
     val weekStart: Int? = null,
     val defaultReminderTime: LocalTime? = null,
     val plannerStartHour: Int? = null,
+    val purgeMonths: Int? = null,
     override val deletedWith: String? = null,
 ) : Record {
     override val id: String get() = ID
