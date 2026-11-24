@@ -423,8 +423,8 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
 - **W4 Android, App-Symbol:** Die App hat kein eigenes Symbol (kein `android:icon`, keine
   `mipmap`-Ressourcen), der Launcher zeigt das Android-Standardsymbol. Gewünscht: eigenes Symbol,
   als adaptives Symbol mit Vordergrund, Hintergrund und einfarbiger Fassung (Android 13
-  „Designsymbole“). Vorschlag: dasselbe Motiv wie die Website (`web/public/icon.svg`, Häkchen auf
-  Petrol).
+  „Designsymbole“). Motiv vom Nutzer am 2026-11-24 bestätigt: wie die Website
+  (`web/public/icon.svg`, weißes Häkchen auf Petrol `#0F766E`).
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
