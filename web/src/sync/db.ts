@@ -11,7 +11,7 @@
  */
 import Dexie, { type Table } from 'dexie';
 import type { SyncErrorCode } from '../core/repository';
-import { isSyncErrorCode, type ServerRecord } from './protocol';
+import { isStrictInstant, isSyncErrorCode, type ServerRecord } from './protocol';
 
 export interface RecordRow {
   id: string;
@@ -30,6 +30,8 @@ export interface SyncMeta {
   key: string | null;
   lastSyncAt: string | null;
   lastError: SyncErrorCode | null;
+  /** Schon angewendeter Aufräumstand des Servers (AP21); `null` = keiner. */
+  purgedBefore: string | null;
 }
 
 type MetaName = keyof SyncMeta;
@@ -72,6 +74,7 @@ export async function readMeta(db: SyncDatabase): Promise<SyncMeta> {
   };
   const cursor = values.get('cursor');
   const lastError = values.get('lastError');
+  const purgedBefore = values.get('purgedBefore');
   return {
     cursor: typeof cursor === 'number' && Number.isSafeInteger(cursor) && cursor >= 0 ? cursor : 0,
     epoch: text('epoch'),
@@ -80,6 +83,7 @@ export async function readMeta(db: SyncDatabase): Promise<SyncMeta> {
     key: text('key'),
     lastSyncAt: text('lastSyncAt'),
     lastError: isSyncErrorCode(lastError) ? lastError : null,
+    purgedBefore: isStrictInstant(purgedBefore) ? purgedBefore : null,
   };
 }
 

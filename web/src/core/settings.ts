@@ -23,5 +23,6 @@ export function resolveSettings(settings: Settings | null): SettingsValues {
         ? s.defaultReminderTime
         : DEFAULT_SETTINGS.defaultReminderTime,
     plannerStartHour: intInRange(s.plannerStartHour, 0, 23, DEFAULT_SETTINGS.plannerStartHour),
+    purgeMonths: intInRange(s.purgeMonths, 1, 120, DEFAULT_SETTINGS.purgeMonths),
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applySyncResponse } from './apply';
+import { applySyncResponse, type ApplyState, type RecordStamp } from './apply';
 import { normalizeServerUrl, parsePingResponse, parseSyncResponse, syncBodyFrame } from './protocol';
 
 /**
@@ -59,6 +59,32 @@ describe('applySyncResponse', () => {
     expect(result.changes).toEqual([{ id: 'a', dirty: false, replacement: winner }]);
   });
 
+  it('purge nennt die lokal zu entfernenden ids und verändert die Eingabe nicht', () => {
+    const OLD = '2026-03-01T10:00:00.000Z';
+    const state: ApplyState<RecordStamp & Record<string, unknown>> = {
+      cursor: 9,
+      epoch: 'e1',
+      purgedBefore: null,
+      records: [
+        { dirty: false, record: { id: 'b', type: 'task', updatedAt: OLD, deleted: true } },
+        { dirty: true, record: { id: 'a', type: 'task', updatedAt: T1, deleted: false } },
+        { dirty: false, record: { id: 'kaputt', updatedAt: OLD } },
+      ],
+    };
+    const frozen = structuredClone(state);
+    const purge = { error: 'purge' as const, epoch: 'e1', purgedBefore: '2026-05-28T00:00:00.000Z', purgedCursor: 9 };
+    const result = applySyncResponse(state, [{ id: 'a', updatedAt: T1 }], purge);
+    expect(result).toMatchObject({ cursor: 9, restart: true, newEpoch: false, removed: ['b'], changes: [] });
+    // Gesendetes bleibt dirty: der Server hat nichts gespeichert.
+    expect(result.records.map((e) => [e.record.id, e.dirty])).toEqual([
+      ['a', true],
+      ['kaputt', false],
+    ]);
+    // Neuabgleich: auch der Datensatz ohne gültigen Umschlag geht, weil er nicht dirty ist.
+    expect(applySyncResponse(state, [], { ...purge, purgedCursor: 10 }).removed).toEqual(['b', 'kaputt']);
+    expect(state).toEqual(frozen);
+  });
+
   it('verändert die Eingabe nicht', () => {
     const state = { cursor: 0, epoch: 'e1', records: [{ dirty: true, record: { id: 'a', updatedAt: T1 } }] };
     const frozen = structuredClone(state);
@@ -84,7 +110,7 @@ describe('Protokoll', () => {
 
   it('baut einen gültigen Rumpf, auch mit Sonderzeichen im Schlüssel', () => {
     const key = 'a"b\\c\n€';
-    const frame = syncBodyFrame(key, 'gerät-1', 12);
+    const frame = syncBodyFrame(key, 'gerät-1', 12, null);
     const records = ['{"id":"a"}', '{"id":"b"}'];
     expect(JSON.parse(frame.head + records.join(',') + frame.tail)).toEqual({
       v: 1,
@@ -92,9 +118,29 @@ describe('Protokoll', () => {
       action: 'sync',
       deviceId: 'gerät-1',
       cursor: 12,
+      purgedBefore: null,
       changes: [{ id: 'a' }, { id: 'b' }],
     });
     expect(JSON.parse(frame.head + frame.tail)).toMatchObject({ changes: [] });
+    const purged = syncBodyFrame(key, 'gerät-1', 12, '2026-05-28T00:00:00.000Z');
+    expect(JSON.parse(purged.head + purged.tail)).toMatchObject({ purgedBefore: '2026-05-28T00:00:00.000Z', changes: [] });
+  });
+
+  it('liest die Antwort purge und lehnt unbrauchbare ab', () => {
+    const good = { ok: false, error: 'purge', epoch: 'e1', purgedBefore: '2026-05-28T00:00:00.000Z', purgedCursor: 8 };
+    expect(parseSyncResponse(good)).toEqual(good);
+    for (const bad of [
+      { ...good, epoch: '' },
+      { ...good, purgedBefore: '2026-02-30T00:00:00.000Z' },
+      { ...good, purgedBefore: null },
+      { ...good, purgedCursor: -1 },
+      { ...good, purgedCursor: 1.5 },
+      { ok: false, error: 'purge' },
+    ]) {
+      expect(parseSyncResponse(bad)).toEqual({ ok: false, error: 'server' });
+    }
+    // ping kennt purge nicht.
+    expect(parsePingResponse(good)).toEqual({ ok: false, error: 'server' });
   });
 
   it('lässt nur https und den lokalen Testserver als Adresse zu', () => {

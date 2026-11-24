@@ -128,6 +128,8 @@ export interface SettingsValues {
   weekStart: 1 | 7;
   defaultReminderTime: LocalTime;
   plannerStartHour: number;
+  /** Frist fürs Aufräumen in Monaten zu 30 Tagen (AP21, SYNC.md „Aufräumen“). */
+  purgeMonths: number;
 }
 
 export const DEFAULT_SETTINGS: SettingsValues = {
@@ -136,6 +138,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   weekStart: 1,
   defaultReminderTime: '09:00',
   plannerStartHour: 6,
+  purgeMonths: 6,
 };
 
 export const SETTINGS_ID = 'settings';

@@ -60,6 +60,8 @@ export interface SyncStatus {
   /** Anzahl noch nicht hochgeladener Datensätze. */
   pendingCount: number;
   lastError: SyncErrorCode | null;
+  /** Aufräumstand des Servers, den dieses Gerät angewendet hat (AP21, Diagnose „Aufgeräumt bis“). */
+  purgedBefore: Instant | null;
 }
 
 export type PairResult = { ok: true } | { ok: false; error: SyncErrorCode };

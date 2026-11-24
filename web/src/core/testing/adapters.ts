@@ -13,6 +13,7 @@ import { dayLoad } from '../dayload';
 import { filterView } from '../filter';
 import { completedView } from '../completed';
 import { deletionGroup, restoreCascade, trashView } from '../trash';
+import { purgeSet } from '../purge';
 import { instantiateTemplate, templateFromProject } from '../template';
 import { localDate } from '../time';
 import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
@@ -88,6 +89,8 @@ export const ADAPTERS: Record<string, Adapter> = {
   deletionGroup: { run: (i) => deletionGroup(snapshotFrom(i), s(i.id)) },
   restoreCascade: { run: (i) => restoreCascade(snapshotFrom(i), s(i.id)), expected: fillList },
   trashView: { run: (i) => trashView(snapshotFrom(i), s(i.now)) },
+  // purgeSet.json: Rohfassungen ohne Auffüllen (LOGIK.md 15).
+  purgeSet: { run: (i) => purgeSet(i.records as unknown[], s(i.before)) },
   sortOrderBetween: { run: (i) => sortOrderBetween(i.before as number | null, i.after as number | null) },
   needsRenumber: { run: (i) => needsRenumber(i.before as number | null, i.after as number | null) },
   renumber: { run: (i) => renumber(n(i.n)) },
@@ -108,18 +111,21 @@ export const ADAPTERS: Record<string, Adapter> = {
     },
   },
   mergeRecord: { run: (i) => mergeRecord(i.stored ?? null, i.record as AppRecord) },
-  // sync-client.json: Umsetzung in web/src/sync (AP3). Die Antwort läuft durch dieselbe Prüfung
-  // wie im Betrieb; verglichen werden `cursor`, `epoch`, `restart` und `records`.
+  // sync-client.json: Umsetzung in web/src/sync (AP3, AP21). Die Antwort läuft durch dieselbe
+  // Prüfung wie im Betrieb; verglichen werden `cursor`, `epoch`, `restart`, `purgedBefore` und
+  // `records`. Bei `purge` stehen im Zustand die vollständigen Rohfassungen.
   applySyncResponse: {
     run: (i) => {
       const response = parseSyncResponse(i.response);
-      if (!response.ok) throw new Error('Antwort im Testfall ist keine gültige sync-Antwort');
-      const { cursor, epoch, restart, records } = applySyncResponse(
+      if (!response.ok && response.error !== 'purge') {
+        throw new Error('Antwort im Testfall ist keine gültige sync-Antwort');
+      }
+      const { cursor, epoch, restart, purgedBefore, records } = applySyncResponse(
         i.state as ApplyState<ServerRecord>,
         i.sent as RecordStamp[],
         response,
       );
-      return { cursor, epoch, restart, records };
+      return { cursor, epoch, restart, purgedBefore, records };
     },
   },
 };

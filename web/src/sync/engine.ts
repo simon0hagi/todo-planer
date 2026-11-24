@@ -1,6 +1,7 @@
 /**
- * Ein einzelner Abgleich gegen den Server – docs/SYNC.md, „Ein Abgleich“, Schritte 1–6.
- * Wann und wie oft abgeglichen wird, entscheidet store.ts.
+ * Ein einzelner Abgleich gegen den Server – docs/SYNC.md, „Ein Abgleich“, Schritte 1–6, und die
+ * Reaktion auf `purge` (SYNC.md „Aufräumen“). Wann und wie oft abgeglichen wird, entscheidet
+ * store.ts.
  */
 import type { SyncErrorCode } from '../core/repository';
 import { applySyncResponse, type RecordStamp } from './apply';
@@ -26,7 +27,10 @@ export type RoundOutcome =
   | { kind: 'stale' }
   /** Fehler; in der Datenbank als `lastError` vermerkt, sonst nichts geändert. */
   | { kind: 'error'; error: SyncErrorCode }
-  /** Antwort angewendet. `again`: sofort weiter abgleichen (Schritt 7 bzw. neue `epoch`). */
+  /**
+   * Antwort angewendet. `again`: sofort weiter abgleichen (Schritt 7, neue `epoch` oder `purge`;
+   * ohne Wartezeit und ohne Zählung als Fehler). `changedIds` enthält auch lokal entfernte ids.
+   */
   | { kind: 'applied'; changedIds: string[]; again: boolean };
 
 export function toInstant(ms: number): string {
@@ -47,12 +51,26 @@ function selectBatch(rows: readonly RecordRow[], frameBytes: number, maxRecords:
   return batch;
 }
 
+/** Rohfassung einer Zeile für `purgeSet`; Unlesbares wird zum bloßen Stempel (nie entfernt). */
+function rawRecord(row: RecordRow): RecordStamp & Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(row.json);
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      const raw = parsed as Record<string, unknown>;
+      if (raw.id === row.id && typeof raw.updatedAt === 'string') return raw as RecordStamp & Record<string, unknown>;
+    }
+  } catch {
+    // unten
+  }
+  return { id: row.id, updatedAt: row.updatedAt };
+}
+
 export async function runSyncRound(db: SyncDatabase, deps: RoundDeps): Promise<RoundOutcome> {
   const meta = await readMeta(db);
   const { url, key } = meta;
   if (url === null || key === null) return { kind: 'unpaired' };
 
-  const frame = syncBodyFrame(key, meta.deviceId ?? 'unknown', meta.cursor);
+  const frame = syncBodyFrame(key, meta.deviceId ?? 'unknown', meta.cursor, meta.purgedBefore);
   const dirtyRows = await db.records.where('dirty').equals(1).limit(deps.maxBatchRecords).toArray();
   const batch = selectBatch(
     dirtyRows,
@@ -71,11 +89,36 @@ export async function runSyncRound(db: SyncDatabase, deps: RoundDeps): Promise<R
   return db.transaction('rw', db.records, db.meta, async (): Promise<RoundOutcome> => {
     const current = await readMeta(db);
     if (current.url !== url || current.key !== key) return { kind: 'stale' };
-    if (!response.ok) {
+    if (!response.ok && response.error !== 'purge') {
       await writeMeta(db, { lastError: response.error });
       return { kind: 'error', error: response.error };
     }
-    if (current.cursor !== meta.cursor || current.epoch !== meta.epoch) return { kind: 'stale' };
+    if (current.cursor !== meta.cursor || current.epoch !== meta.epoch || current.purgedBefore !== meta.purgedBefore) {
+      return { kind: 'stale' };
+    }
+
+    if (!response.ok) {
+      // `purge`: alles in dieser Transaktion, auf den Rohfassungen aller lokalen Datensätze.
+      const rows = await db.records.toArray();
+      const result = applySyncResponse(
+        {
+          cursor: current.cursor,
+          epoch: current.epoch,
+          purgedBefore: current.purgedBefore,
+          records: rows.map((row) => ({ dirty: row.dirty === 1, record: rawRecord(row) })),
+        },
+        sent,
+        response,
+      );
+      if (result.newEpoch) {
+        await markAllDirty(db);
+        await writeMeta(db, { cursor: 0, epoch: result.epoch, purgedBefore: null });
+        return { kind: 'applied', changedIds: [], again: true };
+      }
+      await db.records.bulkDelete(result.removed);
+      await writeMeta(db, { cursor: result.cursor, epoch: result.epoch, purgedBefore: result.purgedBefore });
+      return { kind: 'applied', changedIds: result.removed, again: true };
+    }
 
     // Schritte 3–6 auf den betroffenen Datensätzen.
     const ids = [...new Set([...sent.map((s) => s.id), ...response.changes.map((c) => c.id)])];
@@ -91,8 +134,9 @@ export async function runSyncRound(db: SyncDatabase, deps: RoundDeps): Promise<R
     );
 
     if (result.restart) {
+      // Neue `epoch`: alles erneut hochladen, der Aufräumstand gilt nicht mehr.
       await markAllDirty(db);
-      await writeMeta(db, { cursor: 0, epoch: result.epoch });
+      await writeMeta(db, { cursor: 0, epoch: result.epoch, purgedBefore: null });
       return { kind: 'applied', changedIds: [], again: true };
     }
 

@@ -175,6 +175,7 @@ const EMPTY_META: SyncMeta = {
   key: null,
   lastSyncAt: null,
   lastError: null,
+  purgedBefore: null,
 };
 
 export function createSyncedStore(options: SyncedStoreOptions = {}): SyncedStore {
@@ -204,7 +205,7 @@ export function createSyncedStore(options: SyncedStoreOptions = {}): SyncedStore
   let pendingCount = 0;
   let syncing = false;
   let closed = false;
-  let status: SyncStatus = { state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null };
+  let status: SyncStatus = { state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null, purgedBefore: null };
 
   /** `version`/`bad_request`: bis zu einem ausdrücklichen Anstoß, einer neuen lokalen Änderung oder Neustart nicht wiederholen. */
   let sessionHalt = false;
@@ -232,11 +233,12 @@ export function createSyncedStore(options: SyncedStoreOptions = {}): SyncedStore
       status.state === state &&
       status.lastSyncAt === meta.lastSyncAt &&
       status.pendingCount === pendingCount &&
-      status.lastError === meta.lastError
+      status.lastError === meta.lastError &&
+      status.purgedBefore === meta.purgedBefore
     ) {
       return;
     }
-    status = { state, lastSyncAt: meta.lastSyncAt, pendingCount, lastError: meta.lastError };
+    status = { state, lastSyncAt: meta.lastSyncAt, pendingCount, lastError: meta.lastError, purgedBefore: meta.purgedBefore };
     emit(statusListeners);
   }
 
@@ -553,9 +555,9 @@ export function createSyncedStore(options: SyncedStoreOptions = {}): SyncedStore
       await db.transaction('rw', db.records, db.meta, async () => {
         const current = await readMeta(db);
         if (current.epoch !== null && current.epoch !== ping.epoch) {
-          // Anderer Datenbestand als bisher: von vorn, alles erneut hochladen.
+          // Anderer Datenbestand als bisher: von vorn, alles erneut hochladen, Aufräumstand vergessen.
           await markAllDirty(db);
-          await writeMeta(db, { cursor: 0 });
+          await writeMeta(db, { cursor: 0, purgedBefore: null });
         }
         await writeMeta(db, { url, key, epoch: ping.epoch, lastError: null });
       });

@@ -22,7 +22,7 @@ export interface MemorySyncControlOptions {
 }
 
 export class MemorySyncControl implements SyncControl {
-  private status: SyncStatus = { state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null };
+  private status: SyncStatus = { state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null, purgedBefore: null };
   private readonly listeners = new Set<() => void>();
   private pairing: { url: string; key: string } | null = null;
   private pairResult: PairResult;
