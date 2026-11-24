@@ -5,6 +5,7 @@
  * (z. B. ein `completion`-Eintrag) werden als gelöscht markiert (LOGIK.md Abschnitt 2).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { AppRecord, DataSnapshot } from '../core';
 import { useRepository } from './data/context';
 
@@ -24,6 +25,18 @@ interface Writer {
 }
 
 const WriterContext = createContext<Writer | null>(null);
+
+/**
+ * Platz für die Leiste im Seitenfluss. Eine Seite, deren untere Zeilen die schwebende Leiste
+ * verdecken würde (Planer mit Einplan-Liste), setzt `<NoticeSlot />`; solange er da ist, steht die
+ * Leiste dort und nimmt Platz ein, statt etwas zu verdecken (UI-LEITFADEN, Vorgaben für AP22).
+ */
+const NoticeSlotContext = createContext<(el: HTMLElement | null) => void>(() => {});
+
+export function NoticeSlot() {
+  const register = useContext(NoticeSlotContext);
+  return <div ref={register} data-notice-slot="" className="shrink-0" />;
+}
 
 function findPrevious(snapshot: DataSnapshot, record: AppRecord): AppRecord | undefined {
   if (record.type === 'settings') return snapshot.settings ?? undefined;
@@ -49,6 +62,7 @@ export function inverseOf(snapshot: DataSnapshot, changes: readonly AppRecord[])
 export function WriterProvider({ children }: { children: ReactNode }) {
   const repo = useRepository();
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const counter = useRef(0);
 
   const show = useCallback((n: Omit<Notice, 'key'>) => {
@@ -87,14 +101,25 @@ export function WriterProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const bar = notice ? <NoticeBar key={notice.key} notice={notice} onUndo={undo} onDone={dismiss} /> : null;
+
   return (
     <WriterContext.Provider value={writer}>
-      {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 wide:bottom-6">
-        <div role="status" aria-live="polite" className="contents">
-          {notice ? <NoticeBar key={notice.key} notice={notice} onUndo={undo} onDone={dismiss} /> : null}
+      <NoticeSlotContext.Provider value={setSlot}>{children}</NoticeSlotContext.Provider>
+      {slot ? (
+        createPortal(
+          <div role="status" aria-live="polite">
+            {bar ? <div className="flex justify-center border-t border-line bg-bg px-2 py-2">{bar}</div> : null}
+          </div>,
+          slot,
+        )
+      ) : (
+        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 wide:bottom-6">
+          <div role="status" aria-live="polite" className="contents">
+            {bar}
+          </div>
         </div>
-      </div>
+      )}
     </WriterContext.Provider>
   );
 }
@@ -117,7 +142,7 @@ function NoticeBar({
 
   return (
     <div
-      className={`pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-lg border px-4 py-2 shadow-lg bg-surface-raised ${notice.error ? 'border-danger text-danger' : 'border-line text-text'}`}
+      className={`pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-lg border px-4 py-2 shadow-lg bg-surface-raised ${notice.error ? 'border-danger text-danger' : 'border-line text-text'}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

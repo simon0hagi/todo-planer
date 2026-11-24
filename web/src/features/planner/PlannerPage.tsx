@@ -7,6 +7,7 @@ import type { Id } from '../../core/model';
 import { localDate } from '../../core/time';
 import { useClock, useSnapshot } from '../../app/data/context';
 import { Icon } from '../../app/ui/Icon';
+import { NoticeSlot } from '../../app/undo';
 import { iconBtn } from '../../app/ui/styles';
 import { readPref, writePref } from '../shared/useLocalPref';
 import { useEditorNav } from '../tasks/editorNav';
@@ -186,6 +187,8 @@ export function PlannerPage() {
             draggedBlockId={drag.draggedBlockId}
             target={drag.target}
           />
+          {/* Rückgängig-Leiste unter dem Raster, also über bzw. neben der Einplan-Liste (AP22). */}
+          <NoticeSlot />
         </div>
         {tray}
       </div>

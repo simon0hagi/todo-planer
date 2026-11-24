@@ -7,7 +7,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TimeBlock } from '../../core/model';
 import { T0, block, iso, task } from './logic/fixtures';
-import { go, setupPlanner } from './testSupport';
+import { go, mockWide, setupPlanner } from './testSupport';
 
 beforeEach(() => {
   localStorage.clear();
@@ -109,6 +109,36 @@ describe('Einplanen ohne Ziehen', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Erledigte einbeziehen' }));
     await user.click(await screen.findByRole('button', { name: 'Aktionen für Fertig' }));
     expect(screen.queryByRole('menuitem', { name: 'Einplanen …' })).toBeNull();
+  });
+});
+
+describe('Rückgängig-Leiste im Planer (AP22)', () => {
+  const following = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  it.each([false, true])('sits in the page flow below the grid and before the tray, wide = %s', async (wide) => {
+    mockWide(wide);
+    const { user } = setupPlanner([task('a', { title: 'Steuer' }), task('b', { title: 'Post' })]);
+    await user.click(screen.getByRole('button', { name: /^Einplanen: Steuer/ }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Einplanen' })).getByRole('button', { name: 'Einplanen' }));
+    const undo = await screen.findByRole('button', { name: 'Rückgängig' });
+    const slot = undo.closest('[data-notice-slot]');
+    expect(slot).not.toBeNull();
+    // Nicht schwebend: kein fester Rahmen um die Leiste.
+    expect(undo.closest('.fixed')).toBeNull();
+    const tray = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
+    expect(following(slot as Node, tray)).toBe(true);
+    expect(following(screen.getByTestId('now-line'), slot as Node)).toBe(true);
+    // Alle Zeilen der Einplan-Liste bleiben erreichbar.
+    expect(within(tray).getByRole('button', { name: /^Einplanen: Post/ })).toBeTruthy();
+  });
+
+  it('other pages keep the floating bar', async () => {
+    const { user } = setupPlanner([task('a', { title: 'Steuer' })]);
+    go('/inbox');
+    await user.click(screen.getByRole('button', { name: 'Erledigen: Steuer' }));
+    const undo = await screen.findByRole('button', { name: 'Rückgängig' });
+    expect(undo.closest('[data-notice-slot]')).toBeNull();
+    expect(undo.closest('.fixed')).not.toBeNull();
   });
 });
 
