@@ -33,7 +33,7 @@ describe('Repository', () => {
     const d = device();
     expect(d.store.repository.getSnapshot()).toBe(EMPTY_SNAPSHOT);
     await d.store.ready;
-    expect(d.store.sync.getStatus()).toEqual({ state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null });
+    expect(d.store.sync.getStatus()).toEqual({ state: 'unpaired', lastSyncAt: null, pendingCount: 0, lastError: null, purgedBefore: null });
     expect(await d.store.sync.getPairing()).toBeNull();
   });
 

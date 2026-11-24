@@ -167,12 +167,16 @@ internal class TestServer private constructor(private val process: Process, val 
     companion object {
         private val ADDRESS = Regex("""http://127\.0\.0\.1:(\d+)/""")
 
-        /** [port] 0 = freier Port. Ohne `--data` beginnt jeder Start leer und mit neuer `epoch`. */
-        fun start(key: String = TEST_KEY, port: Int = 0): TestServer {
-            val serverDir = System.getProperty("serverDir") ?: error("Systemeigenschaft serverDir fehlt")
-            val script = File(serverDir, "dev/server.js")
+        /**
+         * [port] 0 = freier Port. Ohne [data] (`--data`) beginnt jeder Start leer und mit neuer
+         * `epoch`; mit [data] liest und schreibt der Server diese Datei.
+         */
+        fun start(key: String = TEST_KEY, port: Int = 0, data: File? = null): TestServer {
+            val script = File(serverDir(), "dev/server.js")
             check(script.isFile) { "Testserver nicht gefunden: $script" }
-            val builder = ProcessBuilder("node", script.absolutePath, "--port", port.toString())
+            val args = mutableListOf("node", script.absolutePath, "--port", port.toString())
+            if (data != null) args += listOf("--data", data.absolutePath)
+            val builder = ProcessBuilder(args)
                 .redirectErrorStream(true)
             builder.environment()["TODO_DEV_KEY"] = key
             val process = builder.start()
@@ -192,12 +196,30 @@ internal class TestServer private constructor(private val process: Process, val 
             }
         }
 
+        private fun serverDir(): String = System.getProperty("serverDir") ?: error("Systemeigenschaft serverDir fehlt")
+
+        /**
+         * Aufräumlauf auf der Datendatei eines **gestoppten** Testservers (`server/dev/purge.js`,
+         * AP21) mit der Grenze [before]. Liefert die Ausgabe (Zeilenzahlen, Aufräumstand).
+         */
+        fun purgeDataFile(data: File, before: String): String {
+            val script = File(serverDir(), "dev/purge.js")
+            check(script.isFile) { "Aufräumwerkzeug nicht gefunden: $script" }
+            val process = ProcessBuilder("node", script.absolutePath, "--data", data.absolutePath, "--before", before)
+                .redirectErrorStream(true)
+                .start()
+            val output = process.inputStream.bufferedReader().readText()
+            check(process.waitFor(30, TimeUnit.SECONDS)) { "Aufräumwerkzeug hängt" }
+            check(process.exitValue() == 0) { "Aufräumwerkzeug fehlgeschlagen: $output" }
+            return output
+        }
+
         /** Neustart auf demselben Port; wartet kurz, bis das Betriebssystem ihn freigibt. */
-        fun restartOn(port: Int, key: String = TEST_KEY): TestServer {
+        fun restartOn(port: Int, key: String = TEST_KEY, data: File? = null): TestServer {
             var last: Exception? = null
             repeat(20) {
                 try {
-                    return start(key, port)
+                    return start(key, port, data)
                 } catch (e: IllegalStateException) {
                     last = e
                     Thread.sleep(250)

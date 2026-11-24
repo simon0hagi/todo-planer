@@ -2,7 +2,7 @@
  * Testhilfen für den Abgleich: Uhr und Zeitgeber von Hand, simulierte Geräte mit eigener
  * Datenbank, der Testserver aus `server/dev/` als Kindprozess.
  */
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
@@ -14,7 +14,9 @@ import { createSyncedStore, type SyncedStore, type SyncedStoreOptions } from '..
 export const TEST_KEY = 'test-key-for-vitest-only';
 export const OTHER_TEST_KEY = 'another-test-key-for-vitest-only';
 
-const SERVER_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'server', 'dev', 'server.js');
+const SERVER_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'server', 'dev');
+const SERVER_SCRIPT = join(SERVER_DIR, 'server.js');
+const PURGE_SCRIPT = join(SERVER_DIR, 'purge.js');
 
 export interface ManualClock {
   now: () => number;
@@ -182,8 +184,16 @@ export interface DevServer {
   stop(): Promise<void>;
 }
 
+export interface DevServerOptions {
+  port?: number;
+  key?: string;
+  epoch?: string;
+  /** Datendatei (`--data`); dann übersteht der Bestand einen Neustart und lässt sich aufräumen. */
+  data?: string;
+}
+
 /** Startet `server/dev/server.js` als Kindprozess. Der Schlüssel geht nur über die Umgebung hinein. */
-export async function startDevServer(options: { port?: number; key?: string; epoch?: string } = {}): Promise<DevServer> {
+export async function startDevServer(options: DevServerOptions = {}): Promise<DevServer> {
   // Ein eben freigegebener fester Port ist unter Windows nicht immer sofort wieder nutzbar.
   for (let attempt = 0; ; attempt++) {
     try {
@@ -195,9 +205,10 @@ export async function startDevServer(options: { port?: number; key?: string; epo
   }
 }
 
-async function spawnDevServer(options: { port?: number; key?: string; epoch?: string }): Promise<DevServer> {
+async function spawnDevServer(options: DevServerOptions): Promise<DevServer> {
   const args = [SERVER_SCRIPT, '--port', String(options.port ?? 0)];
   if (options.epoch) args.push('--epoch', options.epoch);
+  if (options.data) args.push('--data', options.data);
   const child: ChildProcess = spawn(process.execPath, args, {
     env: { ...process.env, TODO_DEV_KEY: options.key ?? TEST_KEY },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -224,6 +235,20 @@ async function spawnDevServer(options: { port?: number; key?: string; epoch?: st
   };
 }
 
+/**
+ * Aufräumlauf auf der Datendatei eines **gestoppten** Testservers (`server/dev/purge.js`).
+ * Rückgabe: die Ausgabe des Werkzeugs (nur Zahlen und Zeitpunkte).
+ */
+export function purgeDevData(data: string, before: string): string {
+  return execFileSync(process.execPath, [PURGE_SCRIPT, '--data', data, '--before', before], { encoding: 'utf8' });
+}
+
+/**
+ * Prüfabfragen geben einen Aufräumstand weit in der Zukunft an: Sie lesen nur und sollen nie die
+ * Antwort `purge` bekommen.
+ */
+const PROBE_PURGED_BEFORE = '9999-12-31T23:59:59.999Z';
+
 /** Direkter Aufruf des Servers, um seinen Bestand zu prüfen oder vorzubereiten. */
 export async function rawSync(
   url: string,
@@ -234,7 +259,15 @@ export async function rawSync(
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ v: 1, key, action: 'sync', deviceId: 'test-probe', cursor, changes }),
+    body: JSON.stringify({
+      v: 1,
+      key,
+      action: 'sync',
+      deviceId: 'test-probe',
+      cursor,
+      changes,
+      purgedBefore: PROBE_PURGED_BEFORE,
+    }),
   });
   return (await response.json()) as { ok: boolean; cursor: number; more: boolean; changes: Record<string, unknown>[] };
 }

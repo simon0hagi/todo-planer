@@ -75,6 +75,33 @@ export interface ServerError {
   error: SyncErrorCode;
 }
 
+/** Antwort `purge` (SYNC.md „Aufräumen“): kein Fehler im üblichen Sinn, sondern ein Auftrag. */
+export interface SyncPurge {
+  ok: false;
+  error: 'purge';
+  epoch: string;
+  purgedBefore: string;
+  purgedCursor: number;
+}
+
+/** Streng `JJJJ-MM-TTThh:mm:ss.sssZ` mit echtem Datum. */
+export function isStrictInstant(value: unknown): value is string {
+  if (typeof value !== 'string' || !INSTANT.test(value)) return false;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) && new Date(ms).toISOString() === value;
+}
+
+function parsePurge(raw: Record<string, unknown>): SyncPurge | ServerError {
+  const { epoch, purgedBefore, purgedCursor } = raw;
+  if (typeof epoch !== 'string' || epoch.length === 0 || !isStrictInstant(purgedBefore)) {
+    return { ok: false, error: 'server' };
+  }
+  if (typeof purgedCursor !== 'number' || !Number.isSafeInteger(purgedCursor) || purgedCursor < 0) {
+    return { ok: false, error: 'server' };
+  }
+  return { ok: false, error: 'purge', epoch, purgedBefore, purgedCursor };
+}
+
 function parseHead(raw: unknown): { epoch: string; cursor: number; body: Record<string, unknown> } | ServerError {
   if (!isPlainObject(raw)) return { ok: false, error: 'server' };
   if (raw.ok === false) {
@@ -89,7 +116,8 @@ function parseHead(raw: unknown): { epoch: string; cursor: number; body: Record<
 }
 
 /** Liest die Antwort auf `sync`. Unbrauchbarer Aufbau → Fehler `server`. Wirft nie. */
-export function parseSyncResponse(raw: unknown): SyncOk | ServerError {
+export function parseSyncResponse(raw: unknown): SyncOk | SyncPurge | ServerError {
+  if (isPlainObject(raw) && raw.ok === false && raw.error === 'purge') return parsePurge(raw);
   const head = parseHead(raw);
   if ('ok' in head) return head;
   const { changes, more } = head.body;
@@ -113,9 +141,17 @@ export function pingBody(key: string, deviceId: string): string {
   return JSON.stringify({ v: PROTOCOL_VERSION, key, action: 'ping', deviceId });
 }
 
-/** Anfang und Ende eines `sync`-Rumpfs; dazwischen stehen die Datensätze, mit Komma getrennt. */
-export function syncBodyFrame(key: string, deviceId: string, cursor: number): { head: string; tail: string } {
-  const head = JSON.stringify({ v: PROTOCOL_VERSION, key, action: 'sync', deviceId, cursor });
+/**
+ * Anfang und Ende eines `sync`-Rumpfs; dazwischen stehen die Datensätze, mit Komma getrennt.
+ * `purgedBefore`: der schon angewendete Aufräumstand, immer mitgesendet (auch `null`).
+ */
+export function syncBodyFrame(
+  key: string,
+  deviceId: string,
+  cursor: number,
+  purgedBefore: string | null,
+): { head: string; tail: string } {
+  const head = JSON.stringify({ v: PROTOCOL_VERSION, key, action: 'sync', deviceId, cursor, purgedBefore });
   return { head: `${head.slice(0, -1)},"changes":[`, tail: ']}' };
 }
 

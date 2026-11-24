@@ -62,6 +62,8 @@ data class SyncStatus(
     /** Anzahl noch nicht hochgeladener Datensätze. */
     val pendingCount: Int = 0,
     val lastError: SyncErrorCode? = null,
+    /** Aufräumstand des Servers, den dieses Gerät angewendet hat (AP21, Diagnose „Aufgeräumt bis“). */
+    val purgedBefore: Instant? = null,
 )
 
 sealed interface PairResult {

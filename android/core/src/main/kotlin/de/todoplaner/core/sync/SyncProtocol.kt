@@ -1,5 +1,6 @@
 package de.todoplaner.core.sync
 
+import de.todoplaner.core.logic.strictInstantOrNull
 import de.todoplaner.core.repo.SyncErrorCode
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -36,6 +37,9 @@ private val TIME_PATTERN = Regex("""^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z
 /** Geprüfte Antwort auf `sync`. */
 sealed interface SyncReply {
     data class Ok(val response: SyncResponse) : SyncReply
+
+    /** `ok: false`, `error: "purge"` (SYNC.md „Aufräumen“): kein Fehler, sondern ein Auftrag. */
+    data class Purge(val purge: SyncPurge) : SyncReply
 
     /** `ok: false` mit einem Fehler aus der Tabelle in SYNC.md (unbekannte Werte → `SERVER`). */
     data class Failed(val error: SyncErrorCode) : SyncReply
@@ -85,10 +89,18 @@ fun buildPingRequest(key: String, deviceId: String): String = requestHead(key, "
 
 /**
  * Rumpf für `sync`. [changes] sind vollständige Datensätze als JSON-Text (so, wie sie lokal
- * gespeichert sind); sie werden unverändert eingesetzt.
+ * gespeichert sind); sie werden unverändert eingesetzt. [purgedBefore] ist der schon angewendete
+ * Aufräumstand und wird immer mitgesendet, auch als `null` (AP21).
  */
-fun buildSyncRequest(key: String, deviceId: String, cursor: Long, changes: List<String>): String {
+fun buildSyncRequest(
+    key: String,
+    deviceId: String,
+    cursor: Long,
+    changes: List<String>,
+    purgedBefore: String? = null,
+): String {
     val sb = StringBuilder(requestHead(key, "sync", deviceId))
+    sb.append(",\"purgedBefore\":").append(purgedBefore?.let(::quote) ?: "null")
     sb.append(""","cursor":""").append(cursor).append(""","changes":[""")
     changes.forEachIndexed { i, raw ->
         if (i > 0) sb.append(',')
@@ -109,8 +121,9 @@ fun uploadBatchSize(
     cursor: Long,
     maxChanges: Int = SyncLimits.MAX_CHANGES,
     maxBodyBytes: Int = SyncLimits.MAX_BODY_BYTES,
+    purgedBefore: String? = null,
 ): Int {
-    var bytes = utf8Length(buildSyncRequest(key, deviceId, cursor, emptyList()))
+    var bytes = utf8Length(buildSyncRequest(key, deviceId, cursor, emptyList(), purgedBefore))
     var count = 0
     for (raw in candidates) {
         if (count >= maxChanges) break
@@ -177,7 +190,10 @@ fun parseSyncReply(text: String): SyncReply {
     val obj = (parseJsonOrNull(text) ?: return SyncReply.NotJson) as? JsonObject ?: return SyncReply.Malformed
     return when (obj["ok"].asBooleanOrNull()) {
         null -> SyncReply.Malformed
-        false -> SyncReply.Failed(errorCode(obj["error"].asStringOrNull()))
+        false -> {
+            val error = obj["error"].asStringOrNull()
+            if (error == "purge") parsePurge(obj) else SyncReply.Failed(errorCode(error))
+        }
         true -> {
             val epoch = obj["epoch"].asStringOrNull()?.takeIf { it.isNotEmpty() } ?: return SyncReply.Malformed
             val cursor = obj["cursor"].asCursorOrNull() ?: return SyncReply.Malformed
@@ -193,6 +209,15 @@ fun parseSyncReply(text: String): SyncReply {
             )
         }
     }
+}
+
+/** `purge` mit `epoch`, `purgedBefore` (Zeitpunkt) und `purgedCursor`; sonst [SyncReply.Malformed]. */
+private fun parsePurge(obj: JsonObject): SyncReply {
+    val epoch = obj["epoch"].asStringOrNull()?.takeIf { it.isNotEmpty() } ?: return SyncReply.Malformed
+    val purgedBefore = obj["purgedBefore"].asStringOrNull()?.takeIf { strictInstantOrNull(it) != null }
+        ?: return SyncReply.Malformed
+    val purgedCursor = obj["purgedCursor"].asCursorOrNull() ?: return SyncReply.Malformed
+    return SyncReply.Purge(SyncPurge(epoch, purgedBefore, purgedCursor))
 }
 
 /** Prüft die Antwort auf `ping`. Wirft nie. */

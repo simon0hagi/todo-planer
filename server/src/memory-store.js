@@ -10,6 +10,9 @@
 function createMemoryStore(snapshot) {
   const byId = new Map();
   let highWater = 0;
+  // Purge state (AP21); persisted together with the records by the dev server.
+  let purgedBefore = null;
+  let purgedCursor = 0;
 
   if (snapshot !== undefined && snapshot !== null) {
     if (!Number.isSafeInteger(snapshot.highWater) || snapshot.highWater < 0 ||
@@ -27,6 +30,16 @@ function createMemoryStore(snapshot) {
       byId.set(r.id, copy(r));
     }
     highWater = snapshot.highWater;
+    if (snapshot.purgedBefore !== undefined && snapshot.purgedBefore !== null) {
+      if (typeof snapshot.purgedBefore !== 'string') throw new Error('invalid purgedBefore in store snapshot');
+      purgedBefore = snapshot.purgedBefore;
+    }
+    if (snapshot.purgedCursor !== undefined) {
+      if (!Number.isSafeInteger(snapshot.purgedCursor) || snapshot.purgedCursor < 0) {
+        throw new Error('invalid purgedCursor in store snapshot');
+      }
+      purgedCursor = snapshot.purgedCursor;
+    }
   }
 
   function copy(r) {
@@ -63,13 +76,26 @@ function createMemoryStore(snapshot) {
       return result;
     },
     flush() {},
+    purgeState() {
+      return { purgedBefore, purgedCursor };
+    },
+    setPurgeState(state) {
+      purgedBefore = state.purgedBefore;
+      purgedCursor = state.purgedCursor;
+    },
+    all() {
+      return Array.from(byId.values(), copy);
+    },
+    remove(ids) {
+      for (const id of ids) byId.delete(id);
+    },
     /** Number of stored records (one per id). */
     size() {
       return byId.size;
     },
     /** Plain data for persisting (dev server) or inspecting (tests). */
     snapshot() {
-      return { highWater, records: Array.from(byId.values(), copy) };
+      return { highWater, purgedBefore, purgedCursor, records: Array.from(byId.values(), copy) };
     }
   };
 }

@@ -44,8 +44,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -66,11 +68,13 @@ import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.common.rememberTextInput
+import de.todoplaner.app.ui.format.formatAbsoluteDate
 import de.todoplaner.app.ui.format.formatDeadline
 import de.todoplaner.app.ui.format.formatDuration
 import de.todoplaner.app.ui.format.formatTime
 import de.todoplaner.app.ui.syncErrorText
 import de.todoplaner.app.ui.theme.AppTheme
+import de.todoplaner.core.model.SettingsValues
 import de.todoplaner.core.repo.SyncState
 import java.time.LocalDate
 
@@ -104,6 +108,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PlanningSection(state, vm)
+            HorizontalDivider(color = AppTheme.colors.divider)
+            PurgeSection(state.purge, vm::setPurgeMonths)
             HorizontalDivider(color = AppTheme.colors.divider)
             NotificationSettingsSection()
             HorizontalDivider(color = AppTheme.colors.divider)
@@ -200,6 +206,33 @@ private fun PlanningSection(state: SettingsUiState, vm: SettingsViewModel) {
     if (pickTime) {
         TimePickerDialog(state.form.reminderTime, onConfirm = { vm.setReminderTime(it); pickTime = false }, onDismiss = { pickTime = false })
     }
+}
+
+/** Karte „Aufräumen“ (UI-LEITFADEN „Vorgaben für AP21“). */
+@Composable
+private fun PurgeSection(purge: PurgeUi, onSelect: (Int) -> Unit) {
+    SectionTitle(stringResource(R.string.settings_purge))
+    Text(stringResource(R.string.settings_planning_hint), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
+    val groupLabel = stringResource(R.string.settings_purge_after)
+    Text(groupLabel, style = MaterialTheme.typography.labelLarge)
+    Column(Modifier.selectableGroup().semantics { contentDescription = groupLabel }) {
+        purge.options.forEach { months ->
+            val label = pluralStringResource(R.plurals.settings_purge_months, months, months)
+            RadioRow(
+                if (months == SettingsValues().purgeMonths) stringResource(R.string.settings_purge_default, label) else label,
+                purge.months == months,
+            ) { onSelect(months) }
+        }
+    }
+    if (purge.saved) {
+        Text(
+            stringResource(R.string.settings_saved),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AppTheme.colors.muted,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    Text(stringResource(R.string.settings_purge_hint), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
 }
 
 @Composable
@@ -321,6 +354,13 @@ private fun SyncStatusText(state: SettingsUiState) {
             color = AppTheme.colors.muted,
         )
         Text(stringResource(R.string.sync_pending, sync.pendingCount), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
+        sync.purgedBefore?.let {
+            Text(
+                stringResource(R.string.sync_purged_before, formatAbsoluteDate(it.atZone(zone).toLocalDate())),
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.muted,
+            )
+        }
         sync.lastError?.let {
             Text(syncErrorText(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }

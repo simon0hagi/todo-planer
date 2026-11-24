@@ -70,18 +70,25 @@ internal class SyncEngine(
             val candidates = store.dirtyBatch(limits.maxChanges)
             val count = uploadBatchSize(
                 candidates.map { it.json }, key, meta.deviceId, meta.cursor, limits.maxChanges, limits.maxBodyBytes,
+                meta.purgedBefore,
             )
             val batch = candidates.take(count)
             val sent = batch.map { SentRecord(it.id, it.updatedAt) }
 
             // Schritt 2: Aufruf. Bei Fehlern bleibt der lokale Stand unverändert.
             val text = try {
-                transport.post(url, buildSyncRequest(key, meta.deviceId, meta.cursor, batch.map { it.json }))
+                transport.post(url, buildSyncRequest(key, meta.deviceId, meta.cursor, batch.map { it.json }, meta.purgedBefore))
             } catch (e: SyncTransportException) {
                 return fail(e.code)
             }
             val response = when (val reply = parseSyncReply(text)) {
                 is SyncReply.Ok -> reply.response
+                is SyncReply.Purge -> {
+                    // Aufräumstand nachholen (eine Transaktion) und sofort erneut abgleichen, ohne
+                    // Wartezeit und ohne Zählung als Fehler (SYNC.md „Aufräumen“).
+                    store.applyPurge(reply.purge, meta.cursor, meta.epoch, meta.purgedBefore)
+                    return@repeat
+                }
                 is SyncReply.Failed -> return fail(reply.error)
                 // Kein JSON (Fehler- oder Anmeldeseite, falsche Adresse) zählt wie „nicht erreichbar“.
                 SyncReply.NotJson -> return fail(SyncErrorCode.NETWORK)
@@ -90,7 +97,7 @@ internal class SyncEngine(
 
             // Schritte 3–6 in einer Transaktion; Schritt 7: weiter, solange etwas offen ist.
             // Hat sich der Stand seit dem Senden geändert, wird die Antwort verworfen (null).
-            val outcome = store.applySync(sent, response, clock(), meta.cursor, meta.epoch) ?: return@repeat
+            val outcome = store.applySync(sent, response, clock(), meta.cursor, meta.epoch, meta.purgedBefore) ?: return@repeat
             if (!outcome.restart && !response.more && outcome.pendingCount == 0) return SyncOutcome.Success
         }
         // Sollte nie erreicht werden; schützt vor einer Endlosschleife bei einem fehlerhaften Server.

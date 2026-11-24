@@ -34,6 +34,7 @@ fun resolveSettings(settings: Settings?): SettingsValues {
         weekStart = settings.weekStart?.takeIf { it == 1 || it == 7 } ?: defaults.weekStart,
         defaultReminderTime = settings.defaultReminderTime ?: defaults.defaultReminderTime,
         plannerStartHour = settings.plannerStartHour?.takeIf { it in 0..23 } ?: defaults.plannerStartHour,
+        purgeMonths = settings.purgeMonths?.takeIf { it in 1..120 } ?: defaults.purgeMonths,
     )
 }
 

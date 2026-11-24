@@ -26,8 +26,17 @@
  *                (highWater + 1); replaces any stored record with the same id.
  *     since:     function (cursor, limit) -> StoredRecord[] with nummer > cursor, ascending by
  *                nummer, at most `limit` entries.
- *     flush:     function () -> persists all puts of this request (called before the lock is
- *                released).
+ *     flush:     function () -> persists all puts (and removals) of this request (called before
+ *                the lock is released).
+ *
+ *     For the purge run (AP21, docs/SYNC.md "Aufräumen"):
+ *     purgeState:    function () -> { purgedBefore: string | null, purgedCursor: number }.
+ *                    Must be cheap and current (script properties): it is read before the fast
+ *                    path and again under the lock.
+ *     setPurgeState: function ({ purgedBefore, purgedCursor }) -> persists immediately.
+ *     all:           function () -> every StoredRecord, any order.
+ *     remove:        function (ids: string[]) -> removes these records; flush() then rewrites the
+ *                    storage in one go. highWater stays (numbers are never handed out twice).
  *   }
  *   StoredRecord = { id: string, nummer: number, updatedAt: string, json: string }
  */
@@ -46,6 +55,15 @@ var SYNC_LIMITS = Object.freeze({
   maxDeviceIdLength: 128,
   pageSize: 500,
   maxFutureSkewMs: 5 * 60 * 1000
+});
+
+// Purge (AP21): period in months from the settings record, one month = 30 days.
+var SYNC_PURGE = Object.freeze({
+  settingsId: 'settings',
+  defaultMonths: 6,
+  minMonths: 1,
+  maxMonths: 120,
+  monthMs: 30 * 24 * 60 * 60 * 1000
 });
 
 var SYNC_TYPE_PATTERN_ = /^[A-Za-z]{1,32}$/;
@@ -105,6 +123,11 @@ function syncHandle_(rawBody, deps) {
   var request = syncValidateSync_(body);
   if (request === null) return syncError_('bad_request');
 
+  // Purge state first (AP21): a device that has not applied the latest purge must catch up
+  // before anything else, even on the fast path.
+  var purgeError = syncCheckPurged_(request, deps);
+  if (purgeError !== null) return purgeError;
+
   // Fast path: nothing to upload and nothing new -> answer without opening the spreadsheet
   // and without taking the lock.
   if (request.changes.length === 0 && request.cursor === syncHighWater_(deps.store)) {
@@ -113,6 +136,9 @@ function syncHandle_(rawBody, deps) {
 
   if (deps.lock.tryAcquire() !== true) return syncError_('busy');
   try {
+    // Again under the lock: a purge may have finished in the meantime.
+    purgeError = syncCheckPurged_(request, deps);
+    if (purgeError !== null) return purgeError;
     return syncApply_(request, deps);
   } finally {
     try {
@@ -123,10 +149,18 @@ function syncHandle_(rawBody, deps) {
   }
 }
 
-/** Returns { cursor, changes: [{ record, timeMs }] } or null when the request is invalid. */
+/**
+ * Returns { cursor, purgedBeforeMs, changes: [{ record, timeMs }] } or null when the request is
+ * invalid. purgedBeforeMs is NaN when the device reports no purge state (missing or null).
+ */
 function syncValidateSync_(body) {
   var cursor = body.cursor;
   if (typeof cursor !== 'number' || !syncIsSafeNonNegativeInteger_(cursor)) return null;
+  var purgedBeforeMs = NaN;
+  if (body.purgedBefore !== undefined && body.purgedBefore !== null) {
+    purgedBeforeMs = syncParseTime_(body.purgedBefore);
+    if (purgedBeforeMs !== purgedBeforeMs) return null;
+  }
   var changes = body.changes;
   if (!Array.isArray(changes) || changes.length > SYNC_LIMITS.maxChanges) return null;
   var validated = [];
@@ -143,7 +177,43 @@ function syncValidateSync_(body) {
     if (size > SYNC_LIMITS.maxRecordBytes) return null;
     validated.push({ record: record, timeMs: timeMs });
   }
-  return { cursor: cursor, changes: validated };
+  return { cursor: cursor, purgedBeforeMs: purgedBeforeMs, changes: validated };
+}
+
+/**
+ * docs/SYNC.md "Abgleich mit Aufräumstand": the server has purged, the device reports no purge
+ * state or an older one -> error "purge" with the server's state. Returns null when all is well.
+ */
+function syncCheckPurged_(request, deps) {
+  var state = syncPurgeState_(deps.store);
+  if (state.purgedBefore === null) return null;
+  var serverMs = syncParseTime_(state.purgedBefore);
+  if (request.purgedBeforeMs === request.purgedBeforeMs && request.purgedBeforeMs >= serverMs) {
+    return null;
+  }
+  return {
+    ok: false,
+    error: 'purge',
+    epoch: syncEpoch_(deps),
+    purgedBefore: state.purgedBefore,
+    purgedCursor: state.purgedCursor
+  };
+}
+
+/** Reads and checks the purge state of the store. */
+function syncPurgeState_(store) {
+  var state = store.purgeState();
+  if (!syncIsPlainObject_(state)) throw new Error('store returned no purge state');
+  var before = state.purgedBefore;
+  var cursor = state.purgedCursor;
+  if (before !== null) {
+    var ms = syncParseTime_(before);
+    if (ms !== ms) throw new Error('store returned an invalid purgedBefore');
+  }
+  if (typeof cursor !== 'number' || !syncIsSafeNonNegativeInteger_(cursor)) {
+    throw new Error('store returned an invalid purgedCursor');
+  }
+  return { purgedBefore: before, purgedCursor: cursor };
 }
 
 function syncApply_(request, deps) {
@@ -203,6 +273,210 @@ function syncApply_(request, deps) {
   }
 
   return { ok: true, epoch: epoch, cursor: cursor, changes: changes, more: more };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Purge run (AP21, docs/SYNC.md "Aufräumlauf des Servers")
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * One purge run. Never throws.
+ *
+ * `beforeOverride` (optional, a "Zeitpunkt") replaces the limit C = now - purgeMonths x 30 days.
+ * Only the local test tools pass it; Apps Script never does.
+ *
+ * Returns
+ *   { ok: true, purgedBefore, purgedCursor, removed: [ids, sorted] }   (also when nothing changed)
+ *   { ok: false, error: 'busy' }     lock taken -> the run is skipped
+ *   { ok: false, error: 'server' }   internal failure (logged without details of records)
+ */
+function syncRunPurge_(deps, beforeOverride) {
+  try {
+    if (deps.lock.tryAcquire() !== true) return syncError_('busy');
+    try {
+      return syncPurgeLocked_(deps, beforeOverride);
+    } finally {
+      try {
+        deps.lock.release();
+      } catch (releaseError) {
+        syncLog_(deps, 'lock release failed' + syncDescribeError_(releaseError));
+      }
+    }
+  } catch (err) {
+    syncLog_(deps, 'purge failed' + syncDescribeError_(err));
+    return syncError_('server');
+  }
+}
+
+function syncPurgeLocked_(deps, beforeOverride) {
+  var store = deps.store;
+  var state = syncPurgeState_(store);
+  var limitMs;
+  if (beforeOverride !== undefined && beforeOverride !== null) {
+    limitMs = syncParseTime_(beforeOverride);
+    if (limitMs !== limitMs) throw new Error('invalid purge limit');
+  } else {
+    var now = deps.now();
+    if (typeof now !== 'number' || !isFinite(now)) throw new Error('clock returned no time');
+    limitMs = now - syncPurgeMonths_(store) * SYNC_PURGE.monthMs;
+  }
+  var limit = new Date(limitMs).toISOString();
+
+  // Step 2: the limit only grows (e.g. after the period was made longer).
+  if (state.purgedBefore !== null && limitMs <= syncParseTime_(state.purgedBefore)) {
+    return { ok: true, purgedBefore: state.purgedBefore, purgedCursor: state.purgedCursor, removed: [] };
+  }
+
+  // Step 3: purgeSet on all raw records. Unreadable JSON is never removed.
+  var stored = store.all();
+  var raws = [];
+  var nummerById = new Map();
+  for (var i = 0; i < stored.length; i++) {
+    var raw;
+    try {
+      raw = JSON.parse(stored[i].json);
+    } catch (parseError) {
+      continue;
+    }
+    raws.push(raw);
+    nummerById.set(stored[i].id, stored[i].nummer);
+  }
+  var purge = syncPurgeSet_(raws, limit);
+  var removed = [];
+  var seen = new Set();
+  var maxNummer = state.purgedCursor;
+  for (var p = 0; p < purge.length; p++) {
+    var id = purge[p].id;
+    // The id inside the JSON is authoritative (gas store), but must match a stored row.
+    if (seen.has(id) || !nummerById.has(id)) continue;
+    seen.add(id);
+    removed.push(id);
+    if (nummerById.get(id) > maxNummer) maxNummer = nummerById.get(id);
+  }
+  removed.sort(syncCompareText_);
+
+  // Step 4: the purge state is stored before the rows go. If writing the rows fails afterwards,
+  // devices clean up locally and the rows stay one more day; the other order could let a device
+  // upload a removed record again.
+  var next = { purgedBefore: limit, purgedCursor: maxNummer };
+  store.setPurgeState(next);
+  if (removed.length > 0) {
+    store.remove(removed);
+    store.flush();
+  }
+  return { ok: true, purgedBefore: next.purgedBefore, purgedCursor: next.purgedCursor, removed: removed };
+}
+
+/** purgeMonths of the settings record (id "settings", not deleted), else the default. */
+function syncPurgeMonths_(store) {
+  var stored = store.get(SYNC_PURGE.settingsId);
+  if (!stored) return SYNC_PURGE.defaultMonths;
+  var settings;
+  try {
+    settings = JSON.parse(stored.json);
+  } catch (err) {
+    return SYNC_PURGE.defaultMonths;
+  }
+  if (!syncIsPlainObject_(settings) || settings.deleted !== false) return SYNC_PURGE.defaultMonths;
+  var months = settings.purgeMonths;
+  if (typeof months !== 'number' || !Number.isInteger(months) ||
+      months < SYNC_PURGE.minMonths || months > SYNC_PURGE.maxMonths) {
+    return SYNC_PURGE.defaultMonths;
+  }
+  return months;
+}
+
+/**
+ * purgeSet(records, before) -> [{ type, id }] (docs/LOGIK.md 15, test cases
+ * spec/vectors/purgeSet.json). Works on raw records as stored; reads only the envelope,
+ * completedAt/parentId of tasks, taskId of reminder/timeBlock/completion and completedAt of
+ * completion. Result: each record at most once, sorted by type, then id (UTF-16 code units).
+ */
+function syncPurgeSet_(records, before) {
+  var limit = syncParseTime_(before);
+  if (limit !== limit) throw new Error('purgeSet: invalid limit');
+
+  var result = new Map(); // id -> { type, id }
+  function add(record) {
+    if (!result.has(record.id)) result.set(record.id, { type: record.type, id: record.id });
+  }
+  function older(ms) {
+    return ms === ms && ms < limit;
+  }
+
+  var tasks = new Map(); // id -> entry, valid and not deleted
+  var children = new Map(); // parentId -> [entry]
+  var attached = new Map(); // taskId -> [entry] (reminder, timeBlock)
+  function push(map, key, entry) {
+    var list = map.get(key);
+    if (list === undefined) map.set(key, (list = []));
+    list.push(entry);
+  }
+
+  for (var i = 0; i < records.length; i++) {
+    var record = records[i];
+    var timeMs = syncEnvelopeTime_(record);
+    if (timeMs !== timeMs) continue; // no valid envelope: never removed
+    var entry = { record: record, timeMs: timeMs };
+    if (record.deleted === true) {
+      // Rule 1: deleted, of any type, older than the limit.
+      if (timeMs < limit) add(record);
+      continue;
+    }
+    if (record.type === 'task') {
+      tasks.set(record.id, entry);
+      if (typeof record.parentId === 'string') push(children, record.parentId, entry);
+    } else if (record.type === 'reminder' || record.type === 'timeBlock') {
+      if (typeof record.taskId === 'string') push(attached, record.taskId, entry);
+    } else if (record.type === 'completion') {
+      // Rule 3: history entry, completedAt and updatedAt older than the limit.
+      if (older(syncParseTime_(record.completedAt)) && timeMs < limit) add(record);
+    }
+  }
+
+  // Rule 2: completed one-off tasks with everything that belongs to them, as a whole.
+  tasks.forEach(function (entry, id) {
+    var task = entry.record;
+    if (!older(syncParseTime_(task.completedAt))) return;
+    var hasParent = typeof task.parentId === 'string';
+    if (hasParent) {
+      var parent = tasks.get(task.parentId);
+      // Subtask of a present, completed parent: belongs to the parent's tree.
+      if (parent !== undefined && !isNaN(syncParseTime_(parent.record.completedAt))) return;
+    }
+    var tree = [entry];
+    if (!hasParent) tree = tree.concat(children.get(id) || []);
+    var taskCount = tree.length;
+    for (var t = 0; t < taskCount; t++) tree = tree.concat(attached.get(tree[t].record.id) || []);
+    for (var k = 0; k < tree.length; k++) {
+      if (!(tree[k].timeMs < limit)) return;
+    }
+    for (var m = 0; m < tree.length; m++) add(tree[m].record);
+  });
+
+  var list = [];
+  result.forEach(function (value) {
+    list.push(value);
+  });
+  list.sort(function (a, b) {
+    return syncCompareText_(a.type, b.type) || syncCompareText_(a.id, b.id);
+  });
+  return list;
+}
+
+/** updatedAt in ms if `record` has a valid envelope (docs/SYNC.md, step 2), else NaN. */
+function syncEnvelopeTime_(record) {
+  if (!syncIsPlainObject_(record)) return NaN;
+  if (typeof record.id !== 'string' || record.id.length < 1 ||
+      record.id.length > SYNC_LIMITS.maxIdLength) return NaN;
+  if (typeof record.type !== 'string' || !SYNC_TYPE_PATTERN_.test(record.type)) return NaN;
+  if (typeof record.deleted !== 'boolean') return NaN;
+  return syncParseTime_(record.updatedAt);
+}
+
+/** Comparison by UTF-16 code units (not locale-dependent). */
+function syncCompareText_(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
@@ -305,6 +579,9 @@ function syncLog_(deps, message) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     handleRequest: handleRequest,
+    runPurge: syncRunPurge_,
+    purgeSet: syncPurgeSet_,
+    PURGE: SYNC_PURGE,
     createKeyVerifier: syncCreateKeyVerifier_,
     parseTime: syncParseTime_,
     utf8Length: syncUtf8Length_,

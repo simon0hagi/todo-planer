@@ -240,6 +240,37 @@ describe('Weitere Abläufe', () => {
     expect(env.repository.getSnapshot().settings).toMatchObject({ id: 'settings', dailyCapacityMin: 300, weekStart: 1 });
   });
 
+  it('Aufräumen: Frist wählen speichert purgeMonths, fremder Wert erscheint zusätzlich', async () => {
+    const { env, user } = setup([], '/settings');
+    const select = screen.getByLabelText('Endgültig entfernen nach') as HTMLSelectElement;
+    expect(select.value).toBe('6');
+    expect([...select.options].map((o) => o.text)).toEqual(['1 Monat', '3 Monate', '6 Monate (Vorgabe)', '12 Monate', '24 Monate']);
+    // Der Hinweis beschreibt die Auswahl.
+    const hintId = select.getAttribute('aria-describedby')!;
+    expect(document.getElementById(hintId)?.textContent).toMatch(/^Erledigte Aufgaben, gelöschte Einträge .* Neuere Änderungen bleiben erhalten\.$/);
+
+    await user.selectOptions(select, '12');
+    expect(env.repository.getSnapshot().settings).toMatchObject({ id: 'settings', purgeMonths: 12, deleted: false });
+    expect(await screen.findByText('Gespeichert.')).toBeTruthy();
+
+    // Wert von einem anderen Gerät, der nicht in der Auswahl steht.
+    const settings = env.repository.getSnapshot().settings!;
+    await act(() => env.repository.write([{ ...settings, purgeMonths: 9 }]));
+    expect(select.value).toBe('9');
+    expect([...select.options].map((o) => o.value)).toEqual(['1', '3', '6', '9', '12', '24']);
+    // Planung speichern lässt die Frist stehen.
+    await user.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(env.repository.getSnapshot().settings).toMatchObject({ purgeMonths: 9 });
+  });
+
+  it('Diagnose zeigt „Aufgeräumt bis“ erst mit gemerktem Aufräumstand', () => {
+    const { env } = setup([], '/settings');
+    expect(screen.queryByText('Aufgeräumt bis')).toBeNull();
+    act(() => env.sync.setStatus({ purgedBefore: '2026-05-28T00:00:00.000Z' }));
+    expect(screen.getByText('Aufgeräumt bis')).toBeTruthy();
+    expect(screen.getByText('Do., 28. Mai')).toBeTruthy();
+  });
+
   it('meldet beim Koppeln ohne Abgleich einen verständlichen Fehler', async () => {
     const { user } = setup([], '/settings');
     await user.type(screen.getByLabelText('Server-Adresse'), 'https://example.invalid/exec');

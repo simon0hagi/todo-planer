@@ -179,6 +179,7 @@ const SCHEMAS = {
     weekStart: z.union([z.literal(1), z.literal(7)]).optional(),
     defaultReminderTime: time.optional(),
     plannerStartHour: int(0, 23).optional(),
+    purgeMonths: int(1, 120).optional(),
   }),
 } satisfies Record<RecordType, z.ZodType>;
 

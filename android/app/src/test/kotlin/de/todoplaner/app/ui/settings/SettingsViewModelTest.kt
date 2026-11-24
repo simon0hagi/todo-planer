@@ -107,6 +107,39 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `purge period - default 6 months, saved immediately, other fields kept`() = runBlocking {
+        val vm = SettingsViewModel(c)
+        assertEquals(PurgeUi(6, listOf(1, 3, 6, 12, 24)), vm.state.value.purge)
+
+        // Schon die Vorgabe: nichts zu schreiben.
+        vm.setPurgeMonths(6)
+        assertNull(c.repository.snapshot.value.settings)
+
+        val now = c.clock.now()
+        c.repository.write(listOf(Settings(createdAt = now, updatedAt = now, dailyCapacityMin = 300)))
+        vm.setPurgeMonths(12)
+        val settings = c.repository.snapshot.value.settings!!
+        assertEquals(12, settings.purgeMonths)
+        assertEquals(300, settings.dailyCapacityMin)
+        assertEquals(PurgeUi(12, listOf(1, 3, 6, 12, 24), saved = true), vm.state.value.purge)
+
+        // Ungültige Werte werden nicht gespeichert.
+        vm.setPurgeMonths(0)
+        vm.setPurgeMonths(121)
+        assertEquals(12, c.repository.snapshot.value.settings?.purgeMonths)
+    }
+
+    @Test
+    fun `purge period from another device appears as an extra option`() = runBlocking {
+        val vm = SettingsViewModel(c)
+        val now = c.clock.now()
+        c.repository.write(listOf(Settings(createdAt = now, updatedAt = now, purgeMonths = 9)))
+        assertEquals(PurgeUi(9, listOf(1, 3, 6, 9, 12, 24)), vm.state.value.purge)
+        assertEquals(listOf(1, 3, 6, 12, 24, 120), SettingsViewModel.purgeMonthOptions(120))
+        assertEquals(listOf(1, 3, 6, 12, 24), SettingsViewModel.purgeMonthOptions(0))
+    }
+
+    @Test
     fun `theme is a device setting`() {
         val vm = SettingsViewModel(c)
         vm.setThemeMode(ThemeMode.DARK)

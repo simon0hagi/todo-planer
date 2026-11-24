@@ -20,11 +20,14 @@ import de.todoplaner.core.model.Task
 import de.todoplaner.core.model.Template
 import de.todoplaner.core.model.TimeBlock
 import de.todoplaner.core.repo.SyncErrorCode
+import de.todoplaner.core.logic.strictInstantOrNull
 import de.todoplaner.core.sync.LocalRecord
 import de.todoplaner.core.sync.SentRecord
 import de.todoplaner.core.sync.SyncLimits
+import de.todoplaner.core.sync.SyncPurge
 import de.todoplaner.core.sync.SyncResponse
 import de.todoplaner.core.sync.SyncState
+import de.todoplaner.core.sync.applyPurgeResponse
 import de.todoplaner.core.sync.applySyncResponse
 import de.todoplaner.core.sync.isStorableRecord
 import de.todoplaner.core.sync.utf8Length
@@ -56,6 +59,8 @@ internal data class SyncMeta(
     val deviceId: String = "",
     val lastSyncAt: Instant? = null,
     val lastError: SyncErrorCode? = null,
+    /** Schon angewendeter Aufräumstand des Servers (AP21), wie gesendet; `null` = keiner. */
+    val purgedBefore: String? = null,
 )
 
 /** Ergebnis von [LocalStore.applySync]. */
@@ -106,11 +111,13 @@ internal class LocalStore(
             deviceId = values.getValue(META_DEVICE_ID),
             lastSyncAt = values[META_LAST_SYNC_AT]?.let(::parseInstantOrNull),
             lastError = values[META_LAST_ERROR]?.let { name -> SyncErrorCode.entries.firstOrNull { it.name == name } },
+            purgedBefore = values[META_PURGED_BEFORE]?.takeIf { strictInstantOrNull(it) != null },
         )
         loaded = true
         publish()
         tracker.setPending(pending)
         tracker.setResult(meta.lastSyncAt, meta.lastError)
+        tracker.setPurgedBefore(strictInstantOrNull(meta.purgedBefore))
     }
 
     suspend fun meta(): SyncMeta = mutex.withLock {
@@ -204,9 +211,9 @@ internal class LocalStore(
      * Datensätze anwenden und `cursor`/`epoch` merken. Bei Erfolg (kein Neustart) wird auch
      * [syncedAt] als letzter erfolgreicher Abgleich gemerkt und der letzte Fehler gelöscht.
      *
-     * [sentCursor]/[sentEpoch] sind die Werte, mit denen die Anfrage gebaut wurde. Stimmen sie
-     * nicht mehr mit dem gemerkten Stand überein (neu gekoppelt, zurückgesetzt), passt die Antwort
-     * nicht mehr dazu: Sie wird verworfen und `null` geliefert.
+     * [sentCursor]/[sentEpoch]/[sentPurgedBefore] sind die Werte, mit denen die Anfrage gebaut
+     * wurde. Stimmen sie nicht mehr mit dem gemerkten Stand überein (neu gekoppelt, zurückgesetzt),
+     * passt die Antwort nicht mehr dazu: Sie wird verworfen und `null` geliefert.
      */
     suspend fun applySync(
         sent: List<SentRecord>,
@@ -214,10 +221,13 @@ internal class LocalStore(
         syncedAt: Instant,
         sentCursor: Long,
         sentEpoch: String?,
+        sentPurgedBefore: String? = meta.purgedBefore,
     ): ApplyOutcome? =
         mutex.withLock {
             loadLocked()
-            if (meta.cursor != sentCursor || meta.epoch != sentEpoch) return@withLock null
+            if (meta.cursor != sentCursor || meta.epoch != sentEpoch || meta.purgedBefore != sentPurgedBefore) {
+                return@withLock null
+            }
             val changed = ArrayList<RecordEntity>()
             var newMeta = meta
             var restart = false
@@ -231,11 +241,12 @@ internal class LocalStore(
                     // falls doch, gilt der Datensatz als nicht vorhanden und die Serverfassung gewinnt.
                     parseObjectOrNull(row.json)?.let { LocalRecord(it, row.dirty) }
                 }
-                val result = applySyncResponse(SyncState(meta.cursor, meta.epoch, locals), sent, response)
+                val result = applySyncResponse(SyncState(meta.cursor, meta.epoch, locals, meta.purgedBefore), sent, response)
                 restart = result.restart
                 if (restart) {
+                    // Neue epoch: alles erneut hochladen, der Aufräumstand gilt nicht mehr.
                     db.records().markAllDirty()
-                    newMeta = meta.copy(cursor = 0, epoch = result.state.epoch)
+                    newMeta = meta.copy(cursor = 0, epoch = result.state.epoch, purgedBefore = null)
                 } else {
                     for (local in result.state.records) {
                         if (!isStorableRecord(local.record)) continue
@@ -263,7 +274,64 @@ internal class LocalStore(
             }
             tracker.setPending(pending)
             tracker.setResult(meta.lastSyncAt, meta.lastError)
+            tracker.setPurgedBefore(strictInstantOrNull(meta.purgedBefore))
             ApplyOutcome(restart, pending)
+        }
+
+    /**
+     * Reaktion auf `purge` (SYNC.md „Aufräumen“), alles in **einer** Transaktion: über
+     * [applyPurgeResponse] auf den Rohfassungen aller lokalen Datensätze die betroffenen
+     * entfernen (bei kleinerem `cursor` alles nicht dirty) und `cursor`, `epoch`, `purgedBefore`
+     * merken. Danach muss der Abgleich sofort neu starten ([ApplyOutcome.restart] ist immer wahr).
+     * Kein Fehler: `lastError` und `lastSyncAt` bleiben. `null` wie bei [applySync].
+     */
+    suspend fun applyPurge(
+        purge: SyncPurge,
+        sentCursor: Long,
+        sentEpoch: String?,
+        sentPurgedBefore: String?,
+    ): ApplyOutcome? =
+        mutex.withLock {
+            loadLocked()
+            if (meta.cursor != sentCursor || meta.epoch != sentEpoch || meta.purgedBefore != sentPurgedBefore) {
+                return@withLock null
+            }
+            var newMeta = meta
+            var removed: List<String> = emptyList()
+            var pending = 0
+            db.withTransaction {
+                val rows = db.records().all()
+                val locals = rows.map { row ->
+                    // Unlesbares wird zum bloßen Stempel: purgeSet entfernt es nie.
+                    val raw = parseObjectOrNull(row.json)
+                        ?: JsonObject(mapOf("id" to JsonPrimitive(row.id), "updatedAt" to JsonPrimitive(row.updatedAt)))
+                    LocalRecord(raw, row.dirty)
+                }
+                val result = applyPurgeResponse(SyncState(meta.cursor, meta.epoch, locals, meta.purgedBefore), purge)
+                if (result.newEpoch) {
+                    db.records().markAllDirty()
+                    newMeta = meta.copy(cursor = 0, epoch = result.state.epoch, purgedBefore = null)
+                    removed = emptyList()
+                } else {
+                    removed = result.removed
+                    removed.chunked(RecordDao.MAX_IDS_PER_QUERY).forEach { db.records().deleteByIds(it) }
+                    newMeta = meta.copy(
+                        cursor = result.state.cursor,
+                        epoch = result.state.epoch,
+                        purgedBefore = result.state.purgedBefore,
+                    )
+                }
+                writeMeta(newMeta)
+                pending = db.records().dirtyCount()
+            }
+            meta = newMeta
+            if (removed.isNotEmpty()) {
+                removed.forEach { valid.remove(it) }
+                publish()
+            }
+            tracker.setPending(pending)
+            tracker.setPurgedBefore(strictInstantOrNull(meta.purgedBefore))
+            ApplyOutcome(restart = true, pendingCount = pending)
         }
 
     /** Merkt den letzten Fehler (`null` löscht ihn). */
@@ -284,7 +352,13 @@ internal class LocalStore(
     suspend fun onPaired(epoch: String) = mutex.withLock {
         loadLocked()
         val reset = meta.epoch != null && meta.epoch != epoch
-        val newMeta = meta.copy(epoch = epoch, cursor = if (reset) 0 else meta.cursor, lastError = null)
+        val newMeta = meta.copy(
+            epoch = epoch,
+            cursor = if (reset) 0 else meta.cursor,
+            lastError = null,
+            // Anderer Datenbestand: dessen Aufräumstand ist unbekannt.
+            purgedBefore = if (reset) null else meta.purgedBefore,
+        )
         var pending = 0
         db.withTransaction {
             if (reset) db.records().markAllDirty()
@@ -294,6 +368,7 @@ internal class LocalStore(
         meta = newMeta
         tracker.setPending(pending)
         tracker.setResult(meta.lastSyncAt, meta.lastError)
+        tracker.setPurgedBefore(strictInstantOrNull(meta.purgedBefore))
     }
 
     private suspend fun writeMeta(m: SyncMeta) {
@@ -305,8 +380,10 @@ internal class LocalStore(
                 m.epoch?.let { MetaEntity(META_EPOCH, it) },
                 m.lastSyncAt?.let { MetaEntity(META_LAST_SYNC_AT, formatInstant(it)) },
                 m.lastError?.let { MetaEntity(META_LAST_ERROR, it.name) },
+                m.purgedBefore?.let { MetaEntity(META_PURGED_BEFORE, it) },
             ),
         )
+        if (m.purgedBefore == null) dao.delete(META_PURGED_BEFORE)
         if (m.epoch == null) dao.delete(META_EPOCH)
         if (m.lastSyncAt == null) dao.delete(META_LAST_SYNC_AT)
         if (m.lastError == null) dao.delete(META_LAST_ERROR)
@@ -334,6 +411,7 @@ internal class LocalStore(
         const val META_DEVICE_ID = "deviceId"
         const val META_LAST_SYNC_AT = "lastSyncAt"
         const val META_LAST_ERROR = "lastError"
+        const val META_PURGED_BEFORE = "purgedBefore"
 
         suspend fun loadByIds(dao: RecordDao, ids: List<String>): Map<String, RecordEntity> =
             ids.chunked(RecordDao.MAX_IDS_PER_QUERY).flatMap { dao.byIds(it) }.associateBy { it.id }

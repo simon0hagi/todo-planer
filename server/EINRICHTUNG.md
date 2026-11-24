@@ -31,9 +31,11 @@ Reihenfolge der Dateien spielt keine Rolle. Unter **Projekteinstellungen** muss
 2. **ToDo-Planer → Einrichten** wählen.
 3. Beim ersten Mal fragt Google nach Berechtigungen: Konto wählen → „Erweitert“ →
    „Zu … wechseln (unsicher)“ → **Zulassen**. Das Script verlangt nur Zugriff auf **diese eine
-   Tabelle** (`@OnlyCurrentDoc`) und auf Dialoge in der Tabelle. Danach **Einrichten noch
-   einmal** wählen, falls nichts passiert ist.
-4. Es entsteht das Blatt **„Daten“**, und ein Dialog zeigt deinen **Sync-Schlüssel**.
+   Tabelle** (`@OnlyCurrentDoc`), auf Dialoge in der Tabelle und darauf, **Trigger zu verwalten**
+   („Ausführung, wenn Sie nicht anwesend sind“) – das braucht der tägliche Aufräum-Auslöser.
+   Danach **Einrichten noch einmal** wählen, falls nichts passiert ist.
+4. Es entsteht das Blatt **„Daten“**, ein täglicher Zeitauslöser fürs Aufräumen (siehe
+   „Aufräumen“ unten), und ein Dialog zeigt deinen **Sync-Schlüssel**.
 
 ## 4. Schlüssel notieren
 
@@ -71,9 +73,40 @@ Handy den QR-Code der Website scannen.
 
 ## Später: Script aktualisieren
 
-Neue Fassung der beiden Dateien einfügen, speichern, dann **Bereitstellen → Bereitstellungen
-verwalten → Bearbeiten (Stift) → Version: Neue Version → Bereitstellen**. So bleibt die Adresse
-gleich. (Eine „Neue Bereitstellung“ würde eine neue Adresse erzeugen.)
+1. Neue Fassung der beiden Dateien einfügen und speichern.
+2. **Bereitstellen → Bereitstellungen verwalten → Bearbeiten (Stift) → Version: Neue Version →
+   Bereitstellen**. So bleibt die Adresse gleich. (Eine „Neue Bereitstellung“ würde eine neue
+   Adresse erzeugen, und alle Geräte müssten neu gekoppelt werden.)
+3. Tabelle neu laden und **ToDo-Planer → Einrichten** wählen. Auf einem schon eingerichteten
+   Server ändert das nichts an Schlüssel und Daten; es legt nur den täglichen Aufräum-Auslöser an,
+   falls er fehlt (Server von vor AP21), und meldet das. Google fragt dabei einmal nach der
+   zusätzlichen Berechtigung für Trigger.
+
+## Aufräumen
+
+Erledigtes und Gelöschtes bleibt nicht ewig in der Tabelle. Einmal täglich (gegen 3 Uhr, Zeitzone
+des Scripts) entfernt der Server endgültig:
+
+- gelöschte Einträge jeder Art,
+- erledigte einmalige Aufgaben samt Unteraufgaben, Erinnerungen und Zeitblöcken,
+- den Verlauf wiederkehrender Aufgaben,
+
+jeweils erst, wenn sie älter als die **Frist** sind. Die Frist stellst du in den Apps unter
+**Einstellungen → Aufräumen** ein (1, 3, 6, 12 oder 24 Monate, Vorgabe 6; ein Monat zählt hier
+als 30 Tage).
+Was danach noch geändert wurde, bleibt stehen. Die Geräte räumen beim nächsten Abgleich
+dasselbe auf; ein Gerät, das länger offline war, holt dabei alles neu und lädt Entferntes nicht
+wieder hoch.
+
+- **Jetzt aufräumen:** **ToDo-Planer → Jetzt aufräumen** führt denselben Lauf sofort aus und
+  zeigt, wie viele Zeilen entfernt wurden und bis wann aufgeräumt ist. Gut zum Prüfen nach der
+  Einrichtung; fehlt der Auslöser, wird er dabei angelegt.
+- **Auslöser prüfen:** Im Script-Editor links **Trigger** (Wecker-Symbol): Es gibt genau einen
+  Eintrag `runDailyPurge`, zeitgesteuert, täglich. Fehlgeschlagene Läufe stehen unter
+  **Ausführungen**. Ist der Server bei einem Lauf gerade beschäftigt, entfällt er bis zum
+  nächsten Tag.
+- Das Blatt wird beim Aufräumen in einem Zug neu geschrieben und schrumpft; die Nummern in der
+  Spalte `nummer` werden nie wieder vergeben.
 
 ## Was du in der Tabelle nicht tun solltest
 
@@ -81,9 +114,11 @@ gleich. (Eine „Neue Bereitstellung“ würde eine neue Adresse erzeugen.)
 - Keine Zeilen von Hand ändern. Lesen, filtern und sortieren ist unbedenklich; maßgeblich ist die
   Spalte `json`, die anderen Spalten dienen nur der Übersicht.
 - Die Script-Eigenschaften (Projekteinstellungen) nicht von Hand ändern. Dort liegen nur
-  `SYNC_KEY_HASH` (Fingerabdruck des Schlüssels), `SYNC_EPOCH` und `SYNC_HIGH_WATER`.
+  `SYNC_KEY_HASH` (Fingerabdruck des Schlüssels), `SYNC_EPOCH`, `SYNC_HIGH_WATER` und nach dem
+  ersten Aufräumen `SYNC_PURGED_BEFORE` und `SYNC_PURGED_CURSOR` (Aufräumstand).
+- Den Trigger `runDailyPurge` nicht doppelt anlegen; „Einrichten“ legt ihn bei Bedarf an.
 
-**Ganz von vorn anfangen:** Blatt „Daten“ löschen, in den Projekteinstellungen alle drei
+**Ganz von vorn anfangen:** Blatt „Daten“ löschen, in den Projekteinstellungen alle
 Script-Eigenschaften löschen und **Einrichten** erneut ausführen. Es entsteht eine neue `epoch`;
 die Apps laden dann ihre lokalen Daten neu hoch.
 
@@ -93,7 +128,8 @@ die Apps laden dann ihre lokalen Daten neu hoch.
 |---|---|
 | Schlüssel falsch (`auth`) | Schlüssel falsch eingegeben, neu erzeugt, oder „Einrichten“ wurde nie ausgeführt |
 | Server-Fehler (`server`) | Blatt „Daten“ fehlt oder ein Google-Dienst hatte einen Fehler; Details unter Apps Script → **Ausführungen** |
-| Server beschäftigt (`busy`) | ein anderer Abgleich lief gerade länger als 10 s; die App versucht es später erneut |
+| Server beschäftigt (`busy`) | ein anderer Abgleich oder das Aufräumen lief gerade länger als 10 s; die App versucht es später erneut |
+| Unter „Ausführungen“ Fehler bei `runDailyPurge` | Aufräumen fehlgeschlagen, z. B. Blatt „Daten“ fehlt; die Daten bleiben, der nächste Lauf versucht es erneut |
 
 ---
 
@@ -103,10 +139,11 @@ die Apps laden dann ihre lokalen Daten neu hoch.
 
 | Datei | Inhalt |
 |---|---|
-| `src/SyncCore.js` | reine Logik `handleRequest(rohRumpfText, deps)` nach `docs/SYNC.md`, ohne Google- oder Node-Zugriffe |
-| `src/gas/Server.js` | Apps-Script-Anbindung: `doPost`, `doGet`, Menü, Einrichten, Tabellen-Speicher |
+| `src/SyncCore.js` | reine Logik `handleRequest(rohRumpfText, deps)` nach `docs/SYNC.md`, dazu Aufräumlauf (`syncRunPurge_`) und `purgeSet` (LOGIK.md 15), ohne Google- oder Node-Zugriffe |
+| `src/gas/Server.js` | Apps-Script-Anbindung: `doPost`, `doGet`, Menü, Einrichten, Aufräum-Auslöser, Tabellen-Speicher |
 | `src/memory-store.js` | Speicher im Arbeitsspeicher (nur Node: Tests, Testserver) |
 | `dev/server.js` | lokaler Testserver |
+| `dev/purge.js` | Aufräumlauf auf der Datendatei des Testservers, nur für Tests |
 | `tests/` | `node:test`, ohne Abhängigkeiten |
 
 **Modulformat:** `SyncCore.js` ist ein gewöhnliches Skript im globalen Gültigkeitsbereich
@@ -138,6 +175,24 @@ TODO_DEV_KEY=mein-testschluessel npm --prefix server run dev -- --port 8790 --da
   Neustart. `--epoch <text>` (oder `TODO_DEV_EPOCH`) legt die `epoch` fest.
 - Beantwortet `POST` (Rumpf `text/plain`), `OPTIONS` (CORS-Vorab-Anfrage) und mit einem
   Hinweistext `GET`; setzt `Access-Control-Allow-Origin: *`.
+- Der Testserver räumt nie selbst auf. Mit `--data` legt er `<datei>.pid` an, solange er läuft.
+
+### Aufräumen im Test
+
+```bash
+# Testserver vorher beenden (er hält die Daten im Arbeitsspeicher).
+node server/dev/purge.js --data dev-daten.json --before 2026-11-24T10:00:00.000Z
+node server/dev/purge.js --data dev-daten.json --now 2027-06-01T00:00:00.000Z
+```
+
+- `--before`: Grenze C direkt; `--now`: Serveruhr, C = Uhr − `purgeMonths` × 30 Tage wie beim
+  täglichen Lauf; ohne beides gilt die echte Uhr.
+- Läuft noch ein Testserver mit dieser Datei (`<datei>.pid` gehört zu einem lebenden Prozess),
+  bricht das Werkzeug ab.
+- Ausgabe: Zeilen vorher und nachher, Anzahl entfernter Zeilen, `purgedBefore` und
+  `purgedCursor`; keine Inhalte.
+- Danach den Testserver mit derselben Datei neu starten; er meldet Geräten mit älterem
+  Aufräumstand `purge`.
 
 ### Grenzen
 

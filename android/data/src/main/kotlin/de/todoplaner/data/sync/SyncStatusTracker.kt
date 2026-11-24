@@ -19,6 +19,7 @@ internal class SyncStatusTracker {
     private var pendingCount = 0
     private var lastSyncAt: Instant? = null
     private var lastError: SyncErrorCode? = null
+    private var purgedBefore: Instant? = null
 
     private val mutable = MutableStateFlow(SyncStatus())
     val status: StateFlow<SyncStatus> = mutable.asStateFlow()
@@ -34,6 +35,8 @@ internal class SyncStatusTracker {
         this.lastError = lastError
     }
 
+    fun setPurgedBefore(value: Instant?) = change { purgedBefore = value }
+
     private inline fun change(block: () -> Unit) {
         synchronized(lock) {
             block()
@@ -43,7 +46,7 @@ internal class SyncStatusTracker {
                 lastError != null -> SyncState.ERROR
                 else -> SyncState.IDLE
             }
-            mutable.value = SyncStatus(state, lastSyncAt, pendingCount, lastError)
+            mutable.value = SyncStatus(state, lastSyncAt, pendingCount, lastError, purgedBefore)
         }
     }
 }

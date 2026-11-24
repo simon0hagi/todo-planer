@@ -267,6 +267,14 @@
     <string name="settings_reminder_time">Bezugszeit für Erinnerungen</string>
     <string name="settings_reminder_time_hint">Für Deadlines ohne Uhrzeit</string>
     <string name="settings_saved">Gespeichert</string>
+    <string name="settings_purge">Aufräumen</string>
+    <string name="settings_purge_after">Endgültig entfernen nach</string>
+    <plurals name="settings_purge_months">
+        <item quantity="one">%1$d Monat</item>
+        <item quantity="other">%1$d Monate</item>
+    </plurals>
+    <string name="settings_purge_default">%1$s (Vorgabe)</string>
+    <string name="settings_purge_hint">Erledigte Aufgaben, gelöschte Einträge und der Verlauf wiederkehrender Aufgaben werden nach dieser Frist endgültig vom Server entfernt. Der Server räumt einmal täglich auf. Neuere Änderungen bleiben erhalten.</string>
     <string name="settings_appearance">Darstellung</string>
     <string name="settings_device_only">Gilt nur für dieses Gerät.</string>
     <string name="theme_system">Wie das System</string>
@@ -303,6 +311,7 @@
     <string name="sync_last">Letzter Abgleich: %1$s</string>
     <string name="sync_last_never">Noch kein Abgleich</string>
     <string name="sync_pending">Noch nicht hochgeladen: %1$d</string>
+    <string name="sync_purged_before">Aufgeräumt bis: %1$s</string>
     <string name="sync_error_network">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.</string>
     <string name="sync_error_auth">Der Sync-Schlüssel passt nicht. Übernimm ihn erneut von der Website.</string>
     <string name="sync_error_version">Diese App-Version passt nicht zum Server. Aktualisiere die App.</string>
