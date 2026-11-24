@@ -14,9 +14,15 @@ Zweig `worktree-agent-ac60c3268a69b7319`, Basis `82b7fe3` (Worktree war sauber a
 - Tests: Web 984 grün, typecheck/lint/build grün; Android 783 grün + assembleDebug;
   assembleRelease ohne Variablen bricht mit Meldung ab.
 
+- Server-Tests (`server/`): 88 grün.
+- Probe Website erledigt: Der eingebaute Browser der App lädt keine Service-Worker-Skripte
+  („unknown error when fetching the script“, Anfrage kommt nie am Server an). Deshalb Firefox 160
+  headless mit Wegwerf-Profil über WebDriver BiDi (nur `node:`), Port 5192. SW aktiv, Start ohne
+  Server mit Daten, Update-Leiste + „Neu laden“ → 1.0.1, Konsole leer, Dev-Server per CSP blockiert.
+  Aufgeräumt (SW abgemeldet, Caches/IndexedDB geleert, Server und Firefox beendet).
+
 ## Als Nächstes
-- Probe Website (Port 5191–5195), Probe Android (Wegwerf-Schlüssel im Scratchpad, Emulator zk-test)
-- Server-Tests (`server/`, nur Kontrolle)
+- Probe Android (Wegwerf-Schlüssel im Scratchpad, Emulator zk-test)
 
 ## Offene Fragen
 - keine
