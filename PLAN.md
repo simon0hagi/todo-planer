@@ -406,7 +406,20 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
    Windows-Dialog als Ersatz und sofortiger Abbruch ohne Passwort.
 6. **Echttest nach Prüfliste** (Pixel 8, Tab S8, Firefox-Laptop): Samsung-Akkusparen, „Teilen an“
    direkt aus Chrome, TalkBack, dunkles Design, Abgleich über alle Geräte. Fehler → Nachbesserung.
+   *Erledigt 2026-11-24:* alle Punkte in B, C und D ok, keine Fehler. A3 (nächtlicher Aufräumlauf)
+   am 2026-11-25 nachsehen.
 7. **Danach O4 Kalender:** ICS-Freigabe bei Proton prüfen, dann entscheiden.
+
+**Nach dem Echttest – Wünsche des Nutzers (2026-11-24), noch nicht beauftragt:**
+
+- **W1 Website, Sync-Symbol:** Klick auf das Sync-Symbol unten in der Seitenleiste
+  (`SyncIndicator` in `web/src/app/Shell.tsx`) führt in die Einstellungen. Gewünscht: Der Klick
+  gleicht sofort ab („aktualisieren“). Der Weg zu den Einstellungen bleibt über „Einstellungen“.
+- **W2 Android, Wechsel zwischen Tabs:** Am Pixel 8 wirkt die App etwas langsam, weil jeder
+  Wechsel der unteren Tabs animiert ist (Standard-Übergang von `NavHost` in
+  `android/app/.../ui/AppRoot.kt`). Gewünscht: Tabs ohne oder mit sehr kurzem Übergang.
+- **W3 Website, dauerhafter Speicher:** `navigator.storage.persist()` anfordern (siehe Notiz bei
+  AP23), damit Firefox die Daten bei Speichermangel nicht verwirft.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
