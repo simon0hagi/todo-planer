@@ -123,6 +123,8 @@ const SCHEMAS = {
     labelIds: z.array(ref).max(20),
     deadlineDate: date.nullable(),
     deadlineTime: time.nullable(),
+    /** Optional seit W5 (LOGIK.md 16): fehlt = `null`; `null` ist hier ausdrücklich erlaubt. */
+    startDate: date.nullable().default(null),
     durationMin: int(5, 1440).nullable(),
     recurrence: recurrence.nullable(),
     completedAt: instant.nullable(),

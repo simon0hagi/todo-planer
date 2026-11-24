@@ -36,9 +36,32 @@ export function isVisible(task: Task, byId: ReadonlyMap<Id, Task>): boolean {
   return parent !== undefined && isOpen(parent);
 }
 
+/**
+ * Gestartet am Tag `day` (LOGIK.md 16): `startDate` fehlt oder ist ≤ `day`, und bei einer
+ * Unteraufgabe ist auch die Elternaufgabe gestartet (fehlt sie, entscheidet allein die Aufgabe).
+ */
+export function isStarted(task: Task, byId: ReadonlyMap<Id, Task>, day: LocalDate): boolean {
+  if (!startedOwn(task, day)) return false;
+  if (task.parentId === null) return true;
+  const parent = byId.get(task.parentId);
+  return parent === undefined || startedOwn(parent, day);
+}
+
+function startedOwn(task: Task, day: LocalDate): boolean {
+  // `?? null`: Datensätze aus älteren Fassungen im Speicher können das Feld noch nicht haben.
+  const start = task.startDate ?? null;
+  return start === null || start <= day;
+}
+
 export function visibleTasks(data: DataSnapshot): Task[] {
   const byId = indexTasks(data.tasks);
   return data.tasks.filter((t) => isVisible(t, byId));
+}
+
+/** Sichtbare Aufgaben, die am Tag `day` gestartet sind (LOGIK.md 16). */
+export function visibleStartedTasks(data: DataSnapshot, day: LocalDate): Task[] {
+  const byId = indexTasks(data.tasks);
+  return data.tasks.filter((t) => isVisible(t, byId) && isStarted(t, byId, day));
 }
 
 /** Sortierung nach `sortOrder`, dann `id`. */
@@ -67,8 +90,9 @@ interface DayIndex {
   blocksByTask: Map<Id, BlockStart[]>;
 }
 
-function buildDayIndex(data: DataSnapshot, zone: string): DayIndex {
-  const tasks = visibleTasks(data);
+/** `startedOn`: nur Aufgaben, die an diesem Tag gestartet sind (LOGIK.md 16); `null` = alle. */
+function buildDayIndex(data: DataSnapshot, zone: string, startedOn: LocalDate | null = null): DayIndex {
+  const tasks = startedOn === null ? visibleTasks(data) : visibleStartedTasks(data, startedOn);
   const visibleIds = new Set(tasks.map((t) => t.id));
   const blocksByTask = new Map<Id, BlockStart[]>();
   for (const b of data.timeBlocks) {
@@ -130,8 +154,9 @@ export function dayView(data: DataSnapshot, date: LocalDate, zone: string): Id[]
   return dayEntries(buildDayIndex(data, zone), date).map((e) => e.task.id);
 }
 
+/** Überfällig und heute; nur am Tag `today` gestartete Aufgaben (LOGIK.md 16). */
 export function todayView(data: DataSnapshot, today: LocalDate, zone: string): TodayView {
-  const index = buildDayIndex(data, zone);
+  const index = buildDayIndex(data, zone, today);
   const overdueTasks = index.tasks
     .filter((t) => t.deadlineDate !== null && t.deadlineDate < today)
     .sort(
@@ -149,10 +174,13 @@ export function todayView(data: DataSnapshot, today: LocalDate, zone: string): T
   };
 }
 
-/** `days` aufeinander folgende Tage ab `from`, je `dayView`; leere Tage sind enthalten. */
+/**
+ * `days` aufeinander folgende Tage ab `from`, je `dayView`; leere Tage sind enthalten. Nur am Tag
+ * `from` gestartete Aufgaben (LOGIK.md 16): Demnächst zeigt, was jetzt schon dran ist.
+ */
 export function upcomingView(data: DataSnapshot, from: LocalDate, days: number, zone: string): UpcomingDay[] {
   const count = Number.isFinite(days) && days > 0 ? Math.floor(days) : 0;
-  const index = buildDayIndex(data, zone);
+  const index = buildDayIndex(data, zone, from);
   const result: UpcomingDay[] = [];
   for (let i = 0; i < count; i++) {
     const date = addDays(from, i);
@@ -165,10 +193,13 @@ export function upcomingView(data: DataSnapshot, from: LocalDate, days: number, 
 // Eingang und Projekt
 // ---------------------------------------------------------------------------
 
-/** Sichtbare Aufgaben ohne (gültiges) Projekt, ohne Unteraufgaben, nach `sortOrder`, `id`. */
-export function inboxView(data: DataSnapshot): Id[] {
+/**
+ * Sichtbare, am Tag `today` gestartete Aufgaben ohne (gültiges) Projekt, ohne Unteraufgaben, nach
+ * `sortOrder`, `id` (LOGIK.md 4 und 16).
+ */
+export function inboxView(data: DataSnapshot, today: LocalDate): Id[] {
   const liveProjects = new Set(data.projects.filter((p) => !p.deleted).map((p) => p.id));
-  return visibleTasks(data)
+  return visibleStartedTasks(data, today)
     .filter((t) => t.parentId === null && (t.projectId === null || !liveProjects.has(t.projectId)))
     .sort(bySortOrder)
     .map((t) => t.id);

@@ -25,6 +25,7 @@ export function task(id: string, patch: Partial<Task> = {}): Task {
     labelIds: [],
     deadlineDate: null,
     deadlineTime: null,
+    startDate: null,
     durationMin: null,
     recurrence: null,
     completedAt: null,

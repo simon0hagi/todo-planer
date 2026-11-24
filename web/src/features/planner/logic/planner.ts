@@ -19,7 +19,7 @@
  */
 import type { DataSnapshot, Id, Instant, LocalDate, Task, TimeBlock } from '../../../core/model';
 import { addDays, instantToMs, isoWeekday, localDate, localTimeOfDayMs, localToMs, msToInstant, toEpochDay } from '../../../core/time';
-import { inboxView, indexTasks, isVisible, todayView } from '../../../core/views';
+import { inboxView, indexTasks, isStarted, isVisible, todayView } from '../../../core/views';
 
 export const SNAP_MIN = 15;
 export const MINUTES_PER_DAY = 1440;
@@ -264,6 +264,9 @@ export interface Candidate {
  *
  * Mit Suchtext: alle sichtbaren Aufgaben, deren Titel ihn enthält (auch schon eingeplante, damit
  * eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
+ *
+ * In beiden Fällen nur Aufgaben, die am Tag `today` gestartet sind („Sichtbar ab“, LOGIK.md 16).
+ * Schon vorhandene Zeitblöcke nicht gestarteter Aufgaben zeigt das Raster weiter.
  */
 export function planningCandidates(
   data: DataSnapshot,
@@ -273,7 +276,7 @@ export function planningCandidates(
   query = '',
 ): Candidate[] {
   const byId = indexTasks(data.tasks);
-  const visible = (t: Task) => isVisible(t, byId);
+  const visible = (t: Task) => isVisible(t, byId) && isStarted(t, byId, today);
 
   const needle = query.trim().toLowerCase();
   if (needle !== '') {
@@ -308,6 +311,6 @@ export function planningCandidates(
   add(lists.overdue, 'overdue');
   add(lists.today, 'today');
   add(dueInView, 'dueInView');
-  add(inboxView(data), 'inbox');
+  add(inboxView(data, today), 'inbox');
   return result;
 }

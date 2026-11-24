@@ -67,6 +67,8 @@ export interface Task extends RecordBase<'task'> {
   labelIds: Id[];
   deadlineDate: LocalDate | null;
   deadlineTime: LocalTime | null;
+  /** „Sichtbar ab“ (W5, seit 1.1.0): vor diesem Tag fehlt die Aufgabe in den Arbeitslisten (LOGIK.md 16). */
+  startDate: LocalDate | null;
   durationMin: number | null;
   recurrence: Recurrence | null;
   completedAt: Instant | null;

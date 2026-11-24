@@ -40,6 +40,7 @@ export function buildDemoData(now: Instant, today: LocalDate, zone: string): App
       labelIds: [],
       deadlineDate: null,
       deadlineTime: null,
+      startDate: null,
       durationMin: null,
       recurrence: null,
       completedAt: null,

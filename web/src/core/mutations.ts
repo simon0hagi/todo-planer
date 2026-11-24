@@ -9,7 +9,7 @@
 import type { AppRecord, Completion, DataSnapshot, Id, Instant, Task } from './model';
 import { compareText } from './order';
 import { nextOccurrence } from './recurrence';
-import { localDate } from './time';
+import { addDays, localDate, toEpochDay } from './time';
 
 export function sortChanges<T extends AppRecord>(records: T[]): T[] {
   return records.sort((a, b) => compareText(a.type, b.type) || compareText(a.id, b.id));
@@ -23,7 +23,8 @@ export function sortChanges<T extends AppRecord>(records: T[]): T[] {
  * - Mit Wiederholung (und `deadlineDate`): neue Deadline nach `nextOccurrence` mit
  *   C = lokales Datum von `now` in `zone`; `completedAt` bleibt bzw. wird `null`; erledigte
  *   Unteraufgaben werden wieder geöffnet; dazu ein neuer `completion`-Datensatz mit der bisherigen
- *   Deadline (id von `newId`, `createdAt = updatedAt = now`).
+ *   Deadline (id von `newId`, `createdAt = updatedAt = now`). Ein gesetztes `startDate` rückt um
+ *   denselben Abstand in Tagen wie die Deadline (LOGIK.md 16); ohne Wiederholung bleibt es.
  * - Wiederholung ohne `deadlineDate` (laut Datenmodell unzulässig) zählt als „ohne Wiederholung“.
  * - Unteraufgabe (`parentId` gesetzt): `subtasks` wird nicht beachtet.
  *
@@ -53,7 +54,10 @@ export function completeTask(
       completedAt: now,
       deadlineDate: task.deadlineDate,
     };
-    const changes: AppRecord[] = [{ ...task, deadlineDate: next, completedAt: null }, completion];
+    // LOGIK.md 16: Der Start rückt um denselben Abstand wie die Deadline.
+    const startDate =
+      task.startDate === null ? null : addDays(task.startDate, toEpochDay(next) - toEpochDay(task.deadlineDate));
+    const changes: AppRecord[] = [{ ...task, deadlineDate: next, startDate, completedAt: null }, completion];
     for (const s of children) if (s.completedAt !== null) changes.push({ ...s, completedAt: null });
     return sortChanges(changes);
   }

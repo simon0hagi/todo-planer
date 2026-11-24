@@ -1,6 +1,6 @@
 /** Ansichten Heute, Eingang, Demnächst, Label und Suche (S1, S5). */
 import { useDeferredValue, useId, useMemo, useState } from 'react';
-import { inboxView, isVisible, todayView, upcomingView, type Id, type Task } from '../../core';
+import { inboxView, isStarted, isVisible, todayView, upcomingView, type Id, type Task } from '../../core';
 import { addDays } from '../../core/time';
 import { useClock, useToday } from '../../app/data/context';
 import { Icon } from '../../app/ui/Icon';
@@ -54,15 +54,17 @@ export function TodayPage() {
 
 export function InboxPage() {
   const index = useTaskIndex();
+  const today = useToday();
   const editor = useEditorNav();
   const [sort, setSort] = useLocalPref<SortMode>('sort.inbox', SORT_MODES, 'manual');
-  const tasks = sortTasks(pick(inboxView(index.snapshot), index.tasks), sort);
+  const tasks = sortTasks(pick(inboxView(index.snapshot, today), index.tasks), sort);
   const subtaskIds = useMemo(() => {
     const map = new Map<Id, Id[]>();
-    const visible = (t: Task) => isVisible(t, index.tasks);
+    // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIK.md 16).
+    const visible = (t: Task) => isVisible(t, index.tasks) && isStarted(t, index.tasks, today);
     for (const [parent, subs] of index.subtasks) map.set(parent, subs.filter(visible).map((s) => s.id));
     return map;
-  }, [index]);
+  }, [index, today]);
 
   return (
     <>
@@ -127,13 +129,17 @@ export function UpcomingPage() {
 
 export function LabelPage({ id }: { id: Id }) {
   const index = useTaskIndex();
+  const today = useToday();
   const editor = useEditorNav();
   // UI-LEITFADEN (Festlegungen nach AP7): ohne gewählte Sortierung nach sortOrder, dann id.
   const [sort, setSort] = useLocalPref<SortMode>('sort.label', SORT_MODES, 'manual');
   const label = index.labels.get(id);
   if (!label) return <NotFound text="Dieses Label gibt es nicht mehr." />;
   const tasks = sortTasks(
-    [...index.tasks.values()].filter((t) => t.labelIds.includes(id) && isVisible(t, index.tasks)).sort(bySortOrderId),
+    // Wie Filter: noch nicht gestartete Aufgaben fehlen (UI-LEITFADEN „Vorgaben für AP25“).
+    [...index.tasks.values()]
+      .filter((t) => t.labelIds.includes(id) && isVisible(t, index.tasks) && isStarted(t, index.tasks, today))
+      .sort(bySortOrderId),
     sort,
   );
   return (

@@ -4,7 +4,7 @@ export type { Repository, SyncControl, SyncStatus, SyncState, SyncErrorCode, Pai
 export { nextOccurrence } from './recurrence';
 export { completeTask, reopenTask, deleteCascade } from './mutations';
 export { computeNotifications } from './notifications';
-export { dayView, todayView, upcomingView, inboxView, projectView, isOpen, isVisible } from './views';
+export { dayView, todayView, upcomingView, inboxView, projectView, isOpen, isVisible, isStarted, visibleStartedTasks } from './views';
 export { sortOrderBetween, needsRenumber, renumber, SORT_STEP, RENUMBER_THRESHOLD } from './order';
 export { resolveSettings } from './settings';
 export { dayLoad, type DayLoad } from './dayload';

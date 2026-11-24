@@ -54,7 +54,7 @@ export const ADAPTERS: Record<string, Adapter> = {
   dayView: { run: (i) => dayView(snapshotFrom(i), s(i.date), s(i.zone)) },
   todayView: { run: (i) => todayView(snapshotFrom(i), s(i.today), s(i.zone)) },
   upcomingView: { run: (i) => upcomingView(snapshotFrom(i), s(i.from), n(i.days), s(i.zone)) },
-  inboxView: { run: (i) => inboxView(snapshotFrom(i)) },
+  inboxView: { run: (i) => inboxView(snapshotFrom(i), s(i.today)) },
   projectView: { run: (i) => projectView(snapshotFrom(i), s(i.projectId)) },
   filterView: { run: (i) => filterView(snapshotFrom(i), i.criteria as FilterCriteria, s(i.today), s(i.now)) },
   completedView: {
@@ -108,6 +108,13 @@ export const ADAPTERS: Record<string, Adapter> = {
       if (r.status === 'valid') return { status: 'valid', record: r.record };
       if (r.status === 'unknown') return { status: 'unknown', type: r.type };
       return { status: 'invalid' };
+    },
+    // LOGIK.md 16: In älteren Fällen fehlt `startDate` im erwarteten Datensatz; es gilt dort `null`.
+    expected: (e) => {
+      const exp = e as { status: string; record?: Raw };
+      const rec = exp.record;
+      if (exp.status !== 'valid' || rec === undefined || rec.type !== 'task' || 'startDate' in rec) return e;
+      return { ...exp, record: { ...rec, startDate: null } };
     },
   },
   mergeRecord: { run: (i) => mergeRecord(i.stored ?? null, i.record as AppRecord) },

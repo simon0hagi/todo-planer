@@ -170,7 +170,7 @@ function useCounts() {
   const today = useToday();
   return useMemo(() => {
     const t = todayView(index.snapshot, today, clock.zone);
-    return { today: t.overdue.length + t.today.length, inbox: inboxView(index.snapshot).length };
+    return { today: t.overdue.length + t.today.length, inbox: inboxView(index.snapshot, today).length };
   }, [index, today, clock.zone]);
 }
 

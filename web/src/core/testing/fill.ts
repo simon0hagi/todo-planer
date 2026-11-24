@@ -27,6 +27,7 @@ const TYPE_DEFAULTS: Record<RecordType, (id: string) => Raw> = {
     labelIds: [],
     deadlineDate: null,
     deadlineTime: null,
+    startDate: null,
     durationMin: null,
     recurrence: null,
     completedAt: null,
