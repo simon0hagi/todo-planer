@@ -284,8 +284,12 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
           {task.priority < 4 ? (
-            <span className="inline-flex items-center gap-1" style={{ color: prioColor }} aria-hidden="true">
-              <Icon name="flag" size={14} />P{task.priority}
+            <span className="inline-flex items-center gap-1" aria-hidden="true" data-priority-chip>
+              {/* Farbe nur am Fähnchen, der Text bleibt gedämpft (AP22b). */}
+              <span className="inline-flex" style={{ color: prioColor }}>
+                <Icon name="flag" size={14} />
+              </span>
+              P{task.priority}
             </span>
           ) : null}
           {task.deadlineDate !== null ? (

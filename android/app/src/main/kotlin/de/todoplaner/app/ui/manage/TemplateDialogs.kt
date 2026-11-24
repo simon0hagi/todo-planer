@@ -52,6 +52,7 @@ import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.logic.templateFromProject
 import kotlinx.coroutines.launch
+import de.todoplaner.app.ui.theme.FieldColors
 
 /*
  * Vorlagen (O15, AP16): „Als Vorlage speichern“ und „Aus Vorlage anlegen“. Gegenstück zu
@@ -207,7 +208,7 @@ fun NewFromTemplateDialog(
                                 }),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = isSelected, onClick = null)
+                            RadioButton(selected = isSelected, onClick = null, colors = FieldColors.radio())
                             Column(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp)) {
                                 Text(t.name)
                                 Text(

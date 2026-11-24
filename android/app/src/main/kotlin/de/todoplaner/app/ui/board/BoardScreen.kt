@@ -527,7 +527,7 @@ private fun BoardCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (card.priority < 4) MetaItem(Icons.Outlined.Flag, "P${card.priority}", prioColor)
+                    if (card.priority < 4) MetaItem(Icons.Outlined.Flag, "P${card.priority}", muted, iconTint = prioColor)
                     card.deadlineDate?.let { date ->
                         val color = when {
                             card.overdue -> AppTheme.colors.overdue
@@ -537,7 +537,7 @@ private fun BoardCard(
                         MetaItem(if (card.overdue) Icons.Outlined.EventBusy else Icons.Outlined.Event, formatDeadline(date, card.deadlineTime, today, words), color)
                     }
                     if (card.subtasksTotal > 0) MetaItem(Icons.Outlined.Checklist, "${card.subtasksDone}/${card.subtasksTotal}", muted)
-                    card.labels.forEach { MetaItem(Icons.AutoMirrored.Outlined.Label, it.name, AppTheme.colors.key(it.color)) }
+                    card.labels.forEach { MetaItem(Icons.AutoMirrored.Outlined.Label, it.name, muted, iconTint = AppTheme.colors.key(it.color)) }
                 }
             }
         }
@@ -561,10 +561,11 @@ private fun BoardCard(
     }
 }
 
+/** Prioritäts- und Labelfarben nur am Symbol, nie als Schriftfarbe (AP22b). */
 @Composable
-private fun MetaItem(icon: ImageVector, text: String, color: Color) {
+private fun MetaItem(icon: ImageVector, text: String, color: Color, iconTint: Color = color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

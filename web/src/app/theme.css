@@ -16,19 +16,21 @@
   --surface: #ffffff;
   --surface-raised: #ffffff;
   --line: #e7e5e4;
-  /* Rand von Eingabefeldern; hell wie bisher (siehe AP22-Bericht), dunkel „Text gedämpft“. */
-  --field-border: var(--line);
+  /* Feldrand: Eingabefelder, Auswahl, Kontrollkästchen, Optionsfelder (beide Modi gleich, AP22b). */
+  --field-border: #8a8580;
+  /* Abdunklung hinter Dialogen und der Befehlspalette. */
+  --scrim: rgb(0 0 0 / 0.4);
   --text: #1c1917;
   --muted: #6b6661;
   --danger: #c62828;
 
   --prio-1: #d93025;
-  --prio-2: #e8830c;
+  --prio-2: #c76a0a;
   --prio-3: #2f6fde;
   --prio-4: #8a8f98;
 
   --c-red: #d93025;
-  --c-orange: #e8830c;
+  --c-orange: #c76a0a;
   --c-yellow: #b58900;
   --c-green: #2e8b57;
   --c-teal: #0f766e;
@@ -47,8 +49,8 @@
     --surface: #1f1f1e;
     --surface-raised: #292928;
     --line: #3a3a38;
-    /* Trennlinie wäre als Feldrand nur 1,45:1 (AP22); gedämpft 6,5:1. */
-    --field-border: #a8a29e;
+    --field-border: #8a8580;
+    --scrim: rgb(0 0 0 / 0.6);
     --text: #f5f5f4;
     --muted: #a8a29e;
     --danger: #ef9a9a;
@@ -78,7 +80,8 @@
   --surface: #1f1f1e;
   --surface-raised: #292928;
   --line: #3a3a38;
-  --field-border: #a8a29e;
+  --field-border: #8a8580;
+  --scrim: rgb(0 0 0 / 0.6);
   --text: #f5f5f4;
   --muted: #a8a29e;
   --danger: #ef9a9a;
@@ -107,6 +110,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-line: var(--line);
   --color-field: var(--field-border);
+  --color-scrim: var(--scrim);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-danger: var(--danger);
@@ -126,6 +130,62 @@
 /* Kontrollkästchen, Optionsfelder: Akzent aus der Farbtabelle statt Browser-Blau (AP22). */
 :root {
   accent-color: var(--accent);
+}
+
+/*
+ * Kontrollkästchen und Optionsfelder selbst gezeichnet (AP22b): Rand = Feldrand, gewählt = Akzent
+ * mit „Text auf Akzent“. Der Browser-Rand (#767676 o. ä.) gehört nicht zur Farbtabelle.
+ * Im Kontrastmodus von Windows bleibt die Systemdarstellung.
+ */
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: 2px solid var(--field-border);
+    border-radius: 0.25rem;
+    background-color: transparent;
+    cursor: pointer;
+  }
+  input[type='radio'] {
+    border-radius: 9999px;
+  }
+  input[type='checkbox']:checked,
+  input[type='radio']:checked {
+    border-color: var(--accent);
+    background-color: var(--accent);
+  }
+  input[type='checkbox']::before {
+    content: '';
+    width: 0.625rem;
+    height: 0.625rem;
+    background-color: var(--on-accent);
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    transform: scale(0);
+  }
+  input[type='checkbox']:checked::before {
+    transform: scale(1);
+  }
+  input[type='radio']:checked {
+    background-color: transparent;
+    background-image: radial-gradient(circle, var(--accent) 0 42%, transparent 48%);
+  }
+  input[type='checkbox']:disabled,
+  input[type='radio']:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  @media (forced-colors: active) {
+    input[type='checkbox'],
+    input[type='radio'] {
+      appearance: auto;
+    }
+  }
 }
 
 :focus-visible {

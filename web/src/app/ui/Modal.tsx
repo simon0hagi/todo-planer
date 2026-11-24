@@ -68,7 +68,7 @@ export function Modal({ title, onClose, variant = 'dialog', children, footer, in
 
   return createPortal(
     <div className="fixed inset-0 z-40" onKeyDown={onKeyDown}>
-      <div className="absolute inset-0 bg-black/40" aria-hidden="true" onClick={() => onCloseRef.current()} />
+      <div className="absolute inset-0 bg-scrim" aria-hidden="true" onClick={() => onCloseRef.current()} />
       <div
         ref={boxRef}
         role="dialog"

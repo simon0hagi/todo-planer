@@ -51,6 +51,8 @@ abstract class AppActivity : ComponentActivity() {
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
                     navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
                 )
+                // Abdunklung hinter Dialogen nach dem App-Design, nicht nur nach dem System (AP22b).
+                theme.applyStyle(dialogDimStyle(dark), true)
                 onDispose { }
             }
             TodoTheme(darkTheme = dark) {
@@ -64,9 +66,13 @@ abstract class AppActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
+    companion object {
+        /** Theme-Überlagerung mit der Abdunklung hinter Dialogen (hell 40 %, dunkel 60 %). */
+        fun dialogDimStyle(dark: Boolean): Int =
+            if (dark) R.style.ThemeOverlay_TodoPlaner_DimDark else R.style.ThemeOverlay_TodoPlaner_DimLight
+
         // Hintergrund aus der Farbtabelle (#FAFAF9 / #161615), leicht durchscheinend.
-        val LIGHT_SCRIM = Color.argb(0xe6, 0xFA, 0xFA, 0xF9)
-        val DARK_SCRIM = Color.argb(0x80, 0x16, 0x16, 0x15)
+        private val LIGHT_SCRIM = Color.argb(0xe6, 0xFA, 0xFA, 0xF9)
+        private val DARK_SCRIM = Color.argb(0x80, 0x16, 0x16, 0x15)
     }
 }
