@@ -418,8 +418,13 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
 - **W2 Android, Wechsel zwischen Tabs:** Am Pixel 8 wirkt die App etwas langsam, weil jeder
   Wechsel der unteren Tabs animiert ist (Standard-Übergang von `NavHost` in
   `android/app/.../ui/AppRoot.kt`). Gewünscht: Tabs ohne oder mit sehr kurzem Übergang.
-- **W3 Website, dauerhafter Speicher:** `navigator.storage.persist()` anfordern (siehe Notiz bei
-  AP23), damit Firefox die Daten bei Speichermangel nicht verwirft.
+- ~~**W3 Website, dauerhafter Speicher:**~~ `navigator.storage.persist()` – vom Nutzer am
+  2026-11-24 zurückgestellt (Nutzen gering, die Daten liegen auf dem Server).
+- **W4 Android, App-Symbol:** Die App hat kein eigenes Symbol (kein `android:icon`, keine
+  `mipmap`-Ressourcen), der Launcher zeigt das Android-Standardsymbol. Gewünscht: eigenes Symbol,
+  als adaptives Symbol mit Vordergrund, Hintergrund und einfarbiger Fassung (Android 13
+  „Designsymbole“). Vorschlag: dasselbe Motiv wie die Website (`web/public/icon.svg`, Häkchen auf
+  Petrol).
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
