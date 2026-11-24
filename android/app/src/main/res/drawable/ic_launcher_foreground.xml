@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-Symbol, Vordergrund (AP24, W4): das weiße Häkchen aus web/public/icon.svg.
+     Umrechnung aus dem 512er-Raster der Website: Faktor 9/64, Mitte des Häkchens auf (54, 54).
+     Alle Punkte samt halber Strichbreite liegen höchstens 25 dp von der Mitte, also in der sicheren
+     Zone (Kreis mit 66 dp Durchmesser). Dient auch als einfarbige Fassung (Designsymbole). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M37.6875,55.6875l10.96875,10.96875l21.65625,-25.3125"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7.875"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
