@@ -1,7 +1,7 @@
 # ToDo-Planer – Projektplan
 
 Stand: 2026-11-15 (3. Fassung) · Arbeitstitel „ToDo-Planer“ (Name frei änderbar) ·
-Status: **Phase 0 abgeschlossen (Verträge, Testfälle, leere Projekte); nächster Schritt: Phase 1**
+Status: **Phasen 0–3 abgeschlossen; Phase 4 (Inbetriebnahme) läuft, Stand 2026-11-24**
 
 Aufgabenverwaltung nach dem Vorbild von Todoist mit Kalender-Planer, synchronisiert zwischen
 mehreren Android-Geräten und dem Browser. Dieses Dokument ist zugleich die Grundlage für die
@@ -28,7 +28,11 @@ gewünscht), Kotlin Multiplatform für geteilte Logik (Werkzeugrisiko höher als
 
 ### Offene Entscheidungen
 
-- **E2 Web-Hosting:** statisch, z. B. GitHub Pages oder Cloudflare Pages – erst in Phase 4.
+- ~~E2 Web-Hosting~~ – am 2026-11-24 entschieden: Die Website läuft **lokal** auf dem Firefox-Laptop
+  (feste Adresse `http://localhost:<Port>`, Service Worker für den Start ohne laufenden Server).
+  Später änderbar (z. B. Cloudflare Pages). Der Sync-Server bleibt Apps Script.
+- **E4 GitHub:** am 2026-11-24 freigegeben: `main` liegt in einem **privaten** GitHub-Repo. Gepusht
+  wird weiterhin nur auf ausdrücklichen Auftrag.
 - ~~E3 Git~~ – am 2026-11-15 freigegeben: lokales Repo, ein Commit pro abgenommenem Arbeitspaket
   (Subagents committen auf ihrem eigenen Zweig, der Orchestrator führt nach Abnahme in `main` zusammen). Kein Push ohne ausdrücklichen Auftrag.
 
@@ -346,10 +350,24 @@ Jedes Paket hat einen Web- und einen Android-Teil, die parallel an zwei Subagent
 
 ### Phase 4 – Inbetriebnahme
 
-- Endgültige Script-Bereitstellung, Sync-Schlüssel erzeugen (machst du in deinem Google-Konto)
-- Website veröffentlichen, signierte Release-APK (Schlüsseldatei sicher verwahren)
-- Test auf echten Geräten (Pixel 8, Tab S8, Firefox-Laptop) – Samsung-Akkusparen gezielt prüfen
-- `ANLEITUNG.md` für Einrichtung und Bedienung
+Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
+
+1. **AP21 Aufräumen** – zuerst, weil es Server und Abgleich ändert; so wird das Script nur einmal
+   bereitgestellt. Vorher legt der Orchestrator die Regeln fest (siehe Tabelle).
+2. **AP22 Feinschliff** – Reste aus Phase 1–3: Android-Suche blendet Erledigte aus wie die Website;
+   Rückgängig-Leiste verdeckt am Handy nicht die Planer-Ablage; dunkles Design in beiden Apps
+   durchsehen; Versionsnummer in den Einstellungen.
+3. **AP23 Release-Bau** – Website: Service Worker und Manifest (Start ohne laufenden Server), feste
+   Adresse, Startskript. Android: Signatur aus Umgebungsvariablen (Schlüsseldatei außerhalb des
+   Repos), Version 1.0.0, Release-Build prüfen.
+4. **`ANLEITUNG.md`** für Einrichtung und Bedienung, dazu eine Prüfliste für echte Geräte.
+5. **Inbetriebnahme durch den Nutzer** (Orchestrator leitet an): Script in seinem Google-Konto
+   bereitstellen, Sync-Schlüssel in den Passwortmanager; Signaturschlüssel mit `keytool` erzeugen
+   (Passwort nur vom Nutzer); APK auf Pixel 8 und Tab S8 bringen (kein USB-Zugriff durch Claude);
+   Website starten, Geräte koppeln.
+6. **Echttest nach Prüfliste** (Pixel 8, Tab S8, Firefox-Laptop): Samsung-Akkusparen, „Teilen an“
+   direkt aus Chrome, TalkBack, dunkles Design, Abgleich über alle Geräte. Fehler → Nachbesserung.
+7. **Danach O4 Kalender:** ICS-Freigabe bei Proton prüfen, dann entscheiden.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
