@@ -39,6 +39,8 @@ Akzentfarbe (Schaltflächen, Auswahl, „Heute“-Markierung): Petrol.
 | Fläche (Karten, Leisten) | `#FFFFFF` | `#1F1F1E` |
 | Fläche erhöht (Dialoge) | `#FFFFFF` | `#292928` |
 | Trennlinie | `#E7E5E4` | `#3A3A38` |
+| Feldrand (Eingabefelder, Auswahl, Kontrollkästchen) | `#8A8580` | `#8A8580` |
+| Abdunklung hinter Dialogen | `#000000` mit 40 % | `#000000` mit 60 % |
 | Text | `#1C1917` | `#F5F5F4` |
 | Text gedämpft | `#6B6661` | `#A8A29E` |
 | Fehler / überfällig | `#C62828` | `#EF9A9A` |
@@ -48,7 +50,7 @@ Prioritäten (Rand und Füllung des Erledigt-Kreises, Fähnchen):
 | Priorität | Hell | Dunkel |
 |---|---|---|
 | 1 | `#D93025` | `#F28B82` |
-| 2 | `#E8830C` | `#FBBC6A` |
+| 2 | `#C76A0A` | `#FBBC6A` |
 | 3 | `#2F6FDE` | `#8AB4F8` |
 | 4 | `#8A8F98` | `#9AA0A6` |
 
@@ -57,7 +59,7 @@ Farbschlüssel für Projekte, Labels, Filter (`color`-Feld):
 | Schlüssel | Hell | Dunkel |
 |---|---|---|
 | `red` | `#D93025` | `#F28B82` |
-| `orange` | `#E8830C` | `#FBBC6A` |
+| `orange` | `#C76A0A` | `#FBBC6A` |
 | `yellow` | `#B58900` | `#FDD663` |
 | `green` | `#2E8B57` | `#81C995` |
 | `teal` | `#0F766E` | `#2DD4BF` |
@@ -536,3 +538,22 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   - Prioritätstext im Board-Chip unter 4,5:1 (P1 3,87, P2 2,40, P3 3,93, P4 2,83).
   - Android hell nutzt noch Farben außerhalb der Tabelle (#CCFBF1, #F0EFEE, Rand #8A8580).
   - Abdunklung hinter Dialogen (Scrim) fehlt in der Tabelle; dunkel kaum sichtbar.
+
+## Vorgaben für AP22b (2026-11-24) – Kontraste im hellen Design, beide Apps
+
+Die Tabelle „Farben“ ist dafür geändert: neue Rollen **Feldrand** und **Abdunklung**, Orange (P2 und
+`orange`) hell jetzt `#C76A0A` (3,66:1 auf Hintergrund). Nachgerechnet nach WCAG 2.1.
+
+- **Feldrand** `#8A8580` in beiden Modi für Rahmen von Eingabefeldern, Auswahlfeldern,
+  Kontrollkästchen und Optionsfeldern (hell ≥ 3,5:1, dunkel ≥ 3,9:1 auf allen Flächen). Ersetzt auf
+  der Website das Token `--field-border` aus AP22 (dunkel bisher „Text gedämpft“). Trennlinien
+  zwischen Zeilen bleiben „Trennlinie“.
+- **Prioritäts- und Projektfarben sind nie Schriftfarbe.** Text in Chips, Etiketten und Badges
+  (z. B. Prioritäts-Chip im Board) steht in „Text“ oder „Text gedämpft“; die Farbe erscheint als
+  Rand, Punkt, Fähnchen oder Füllung des Erledigt-Kreises. Ausnahme bleibt die Akzentfarbe.
+- **Abdunklung** hinter Dialogen, Menüs als Blatt und der Befehlspalette: hell Schwarz mit 40 %,
+  dunkel Schwarz mit 60 %.
+- **Android hell** nutzt wie dunkel nur Tabellenfarben: Container = Akzent mit „Text auf Akzent“,
+  `surfaceVariant`/`surfaceContainer*` = Fläche bzw. Fläche erhöht, `outline` = Feldrand,
+  `outlineVariant` = Trennlinie.
+- Danach in beiden Modi alle Ansichten wie in den Vorgaben für AP22 auf Kontrast prüfen.
