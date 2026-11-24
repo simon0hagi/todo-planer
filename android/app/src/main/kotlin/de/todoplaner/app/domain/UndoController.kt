@@ -30,6 +30,9 @@ enum class UndoKind {
 
     /** Vorlagen (AP16). */
     TEMPLATE_SAVED, TEMPLATE_DELETED, PROJECT_FROM_TEMPLATE,
+
+    /** Aus dem Papierkorb wiederhergestellt (AP20). */
+    RESTORED,
 }
 
 /**

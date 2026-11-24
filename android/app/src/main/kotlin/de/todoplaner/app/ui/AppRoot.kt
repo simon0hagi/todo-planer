@@ -67,11 +67,13 @@ import de.todoplaner.app.ui.editor.EditorScreen
 import de.todoplaner.app.ui.list.ListSpec
 import de.todoplaner.app.ui.list.TaskListScreen
 import de.todoplaner.app.ui.completed.CompletedScreen
+import de.todoplaner.app.ui.trash.TrashScreen
 import de.todoplaner.app.ui.manage.FiltersScreen
 import de.todoplaner.app.ui.manage.LabelsScreen
 import de.todoplaner.app.ui.manage.ProjectsScreen
 import de.todoplaner.app.ui.more.MoreScreen
 import de.todoplaner.app.ui.nav.CompletedRoute
+import de.todoplaner.app.ui.nav.TrashRoute
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.nav.FilterRoute
 import de.todoplaner.app.ui.nav.FiltersRoute
@@ -246,6 +248,7 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
                 onUpcoming = { navController.navigate(UpcomingRoute) },
                 onSearch = { navController.navigate(SearchRoute) },
                 onCompleted = { navController.navigate(CompletedRoute) },
+                onTrash = { navController.navigate(TrashRoute) },
                 onProject = { navController.navigate(ProjectRoute(it)) },
                 onManageProjects = { navController.navigate(ProjectsRoute) },
                 onLabel = { navController.navigate(LabelRoute(it)) },
@@ -258,6 +261,7 @@ private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
         composable<UpcomingRoute> { TaskListScreen(ListSpec.Upcoming(), onBack = back, onOpenSettings = toSettings) }
         composable<SearchRoute> { TaskListScreen(ListSpec.Search, onBack = back, onOpenSettings = toSettings) }
         composable<CompletedRoute> { CompletedScreen(onBack = back) }
+        composable<TrashRoute> { TrashScreen(onBack = back) }
         composable<ProjectRoute> { entry ->
             TaskListScreen(ListSpec.Project(entry.toRoute<ProjectRoute>().id), onBack = back, onOpenSettings = toSettings)
         }
@@ -293,6 +297,7 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
         UndoKind.TEMPLATE_SAVED to stringResource(R.string.undo_template_saved),
         UndoKind.TEMPLATE_DELETED to stringResource(R.string.undo_template_deleted),
         UndoKind.PROJECT_FROM_TEMPLATE to stringResource(R.string.undo_project_from_template),
+        UndoKind.RESTORED to stringResource(R.string.undo_restored),
     )
     val action = stringResource(R.string.action_undo)
     LaunchedEffect(container) {

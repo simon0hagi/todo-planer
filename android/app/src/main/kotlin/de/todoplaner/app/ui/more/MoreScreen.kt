@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TaskAlt
@@ -54,13 +55,14 @@ import de.todoplaner.app.ui.syncErrorText
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.repo.SyncState
 
-/** „Mehr“: Demnächst, Suche, Erledigt, Projekte, Labels, Filter, Einstellungen. */
+/** „Mehr“: Demnächst, Suche, Erledigt, Papierkorb, Projekte, Labels, Filter, Einstellungen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreScreen(
     onUpcoming: () -> Unit,
     onSearch: () -> Unit,
     onCompleted: () -> Unit,
+    onTrash: () -> Unit,
     onProject: (String) -> Unit,
     onManageProjects: () -> Unit,
     onLabel: (String) -> Unit,
@@ -100,6 +102,7 @@ fun MoreScreen(
             item { NavRow(Icons.Outlined.CalendarMonth, stringResource(R.string.nav_upcoming), onClick = onUpcoming) }
             item { NavRow(Icons.Outlined.Search, stringResource(R.string.nav_search), onClick = onSearch) }
             item { NavRow(Icons.Outlined.TaskAlt, stringResource(R.string.nav_completed), onClick = onCompleted) }
+            item { NavRow(Icons.Outlined.Delete, stringResource(R.string.nav_trash), onClick = onTrash) }
 
             item {
                 GroupHeader(stringResource(R.string.projects_title), stringResource(R.string.action_manage), onManageProjects)
