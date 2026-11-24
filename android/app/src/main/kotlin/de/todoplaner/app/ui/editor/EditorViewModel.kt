@@ -1,5 +1,6 @@
 package de.todoplaner.app.ui.editor
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.todoplaner.app.AppContainer
@@ -100,10 +101,13 @@ data class EditorUiState(
 /**
  * Editor für eine neue oder bestehende Aufgabe. Gespeichert wird in einem einzigen
  * `Repository.write` (Aufgabe, Unteraufgaben, Erinnerungen).
+ *
+ * Mit [savedState] übersteht der Entwurf auch einen Prozess-Neustart (AP18), nicht nur das Drehen.
  */
 class EditorViewModel(
     private val args: EditorRoute,
     private val container: AppContainer,
+    private val savedState: SavedStateHandle? = null,
 ) : ViewModel() {
 
     private val repository = container.repository
@@ -125,7 +129,9 @@ class EditorViewModel(
     }
 
     private val initialDraft: EditorDraft = existing?.let(::draftFromTask) ?: draftFromPresets()
-    private val draftFlow = MutableStateFlow(initialDraft)
+    private val draftFlow = MutableStateFlow(
+        savedState?.get<String>(SAVED_DRAFT)?.let(EditorDraftCodec::decode) ?: initialDraft,
+    )
     private val showErrors = MutableStateFlow(false)
     private val saveFailed = MutableStateFlow(false)
     private val closedFlow = MutableStateFlow(false)
@@ -172,7 +178,11 @@ class EditorViewModel(
         val labelIds = listOfNotNull(args.labelId?.takeIf { lid -> data.labels.any { it.id == lid && !it.deleted } })
         val deadline = args.deadline?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         val priority = args.priority?.takeIf { it in 1..4 } ?: 4
-        return EditorDraft(projectId = projectId, sectionId = sectionId, labelIds = labelIds, deadlineDate = deadline, priority = priority)
+        return EditorDraft(
+            title = args.title.orEmpty(),
+            description = args.description.orEmpty(),
+            projectId = projectId, sectionId = sectionId, labelIds = labelIds, deadlineDate = deadline, priority = priority,
+        )
     }
 
     private fun buildState(draft: EditorDraft, data: DataSnapshot, today: LocalDate, show: Boolean, failed: Boolean): EditorUiState {
@@ -255,6 +265,7 @@ class EditorViewModel(
     private fun update(transform: (EditorDraft) -> EditorDraft) {
         draftFlow.update(transform)
         saveFailed.value = false
+        savedState?.set(SAVED_DRAFT, EditorDraftCodec.encode(draftFlow.value))
     }
 
     fun setTitle(value: String) = update { it.copy(title = value) }
@@ -460,6 +471,9 @@ class EditorViewModel(
     }
 
     companion object {
+        /** Schlüssel des Entwurfs im [SavedStateHandle]. */
+        internal const val SAVED_DRAFT = "draft"
+
         /** Dauer-Eingabe prüfen (5–1440 min, leer = keine). */
         fun parseDuration(text: String): IntInput = parseIntInput(text, Limits.DURATION, optional = true)
 

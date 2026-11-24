@@ -31,11 +31,17 @@ data class EditorRoute(
     val deadline: String? = null,
     /** Aus einem Filter mit genau einer Priorität (AP15). */
     val priority: Int? = null,
+    /** Vorbelegter Titel und Beschreibung, z. B. aus „Teilen an“ (AP18). */
+    val title: String? = null,
+    val description: String? = null,
     /** Unterscheidet mehrfaches Öffnen mit denselben Angaben (eigenes ViewModel je Öffnen). */
     val nonce: Long = 0,
 ) {
     /** Schlüssel für das ViewModel; eine neue Aufgabe bekommt bei jedem Öffnen eine eigene Nummer. */
     fun encode(): String = Json.encodeToString(serializer(), this)
+
+    /** Schlüssel für das ViewModel, ohne die (bis zu 10 000 Zeichen langen) Texte; [nonce] trennt. */
+    fun viewModelKey(): String = "editor-" + copy(title = null, description = null).encode()
 
     companion object {
         fun decode(text: String): EditorRoute? = runCatching { Json.decodeFromString(serializer(), text) }.getOrNull()
