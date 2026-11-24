@@ -447,7 +447,11 @@ W1, W2, W4 laufen als AP24 (Vorgaben in UI-LEITFADEN „Vorgaben für AP24“, V
   - Vorschlag des Orchestrators: Aufbau wie die Website im breiten Fenster (dort gibt es die
     Seitenleiste schon). Ab 840 dp Breite (Tab S8 quer) feste Seitenleiste; 600–840 dp (Tab S8
     hochkant) Navigationsleiste am Rand (Navigation Rail) mit denselben Zielen; darunter wie bisher.
-    Nach W2 (AP24), weil beides `ui/AppRoot.kt` betrifft.
+    Nach W2 (AP24), weil beides `ui/AppRoot.kt` betrifft. **Vom Nutzer am 2026-11-25 bestätigt.**
+  - **Schnelleingabe auch am Handy als Leiste** (Nutzer, 2026-11-25, mit Screenshot von Todoist am
+    Pixel 8): abgerundete Leiste direkt über der Tastatur, Titelfeld oben, darunter Chips (`+` für
+    weitere Felder, Projekt, Datum; bei Platz Priorität, Erinnerung), Senden-Knopf rechts in der
+    Akzentfarbe. Der Rest der Ansicht bleibt sichtbar und abgedunkelt.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
