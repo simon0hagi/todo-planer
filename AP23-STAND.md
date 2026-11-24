@@ -11,18 +11,19 @@ Zweig `worktree-agent-ac60c3268a69b7319`, Basis `82b7fe3` (Worktree war sauber a
 - `Website-starten.cmd`, `.gitattributes` (`*.cmd`, `*.ps1` CRLF).
 - Android: Signatur aus Umgebungsvariablen, `checkReleaseSigning`, `android/release.ps1` (UTF-8 mit BOM).
 - README „Release bauen“.
-- Tests: Web 984 grün, typecheck/lint/build grün; Android 783 grün + assembleDebug;
+- Tests: Web 984 grün, typecheck/lint/build grün; Android 783 grün + assembleDebug; Server 88 grün.
   assembleRelease ohne Variablen bricht mit Meldung ab.
-
-- Server-Tests (`server/`): 88 grün.
-- Probe Website erledigt: Der eingebaute Browser der App lädt keine Service-Worker-Skripte
+- Probe Website: Der eingebaute Browser der App lädt keine Service-Worker-Skripte
   („unknown error when fetching the script“, Anfrage kommt nie am Server an). Deshalb Firefox 160
   headless mit Wegwerf-Profil über WebDriver BiDi (nur `node:`), Port 5192. SW aktiv, Start ohne
   Server mit Daten, Update-Leiste + „Neu laden“ → 1.0.1, Konsole leer, Dev-Server per CSP blockiert.
   Aufgeräumt (SW abgemeldet, Caches/IndexedDB geleert, Server und Firefox beendet).
+- Probe Android: Wegwerf-Schlüssel, `release.ps1` → signierte APK (14,5 MB), `apksigner verify` OK (v2),
+  Emulator zeigt „Version 1.0.0“ / „Build 10000“. Passwort in keiner Datei unter `android/` gefunden.
+  Debug-APK wieder installiert, Emulator beendet, Schlüssel- und Passwortdatei gelöscht.
 
 ## Als Nächstes
-- Probe Android (Wegwerf-Schlüssel im Scratchpad, Emulator zk-test)
+- Abnahme durch den Orchestrator; Anleitung (ANLEITUNG.md) schreibt der Orchestrator.
 
 ## Offene Fragen
 - keine
