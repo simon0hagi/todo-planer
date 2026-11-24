@@ -3,11 +3,11 @@
  * darunter Nebenangaben (Deadline, Zeitblock, Projekt, Labels, Wiederholung, Unteraufgaben).
  */
 import { useState, type HTMLAttributes } from 'react';
-import { localDate, type Task } from '../../core';
+import { isStarted, localDate, type Task } from '../../core';
 import { useClock, useToday } from '../../app/data/context';
 import { Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
-import { formatDeadline, formatDuration, formatInstant } from '../shared/format';
+import { formatDeadline, formatDuration, formatInstant, formatLongDate, formatRelativeDate } from '../shared/format';
 import { ScheduleDialog } from '../planner/ScheduleDialog';
 import { colorVar, type TaskIndex } from './taskIndex';
 
@@ -30,6 +30,9 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
   const done = task.completedAt !== null;
   const overdue = !done && task.deadlineDate !== null && task.deadlineDate < today;
   const prioColor = `var(--prio-${task.priority})`;
+  // „Sichtbar ab“ (W5): vor dem Start blass wie Erledigtes, ohne Durchstreichen, mit „ab …“.
+  const notStarted = !done && !isStarted(task, index.tasks, today);
+  const shownStart = notStarted ? startShown(task, index, today) : null;
 
   const subtasks = task.parentId === null ? (index.subtasks.get(task.id) ?? []) : [];
   const subDone = subtasks.filter((s) => s.completedAt !== null).length;
@@ -50,7 +53,8 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
     <div
       data-task-id={task.id}
       data-task-readonly={readOnly ? '' : undefined}
-      className={`group flex items-start gap-1 py-1 ${done ? 'opacity-60' : ''}`}
+      data-task-not-started={notStarted ? '' : undefined}
+      className={`group flex items-start gap-1 py-1 ${done || notStarted ? 'opacity-60' : ''}`}
     >
       {handle ? (
         <button
@@ -114,6 +118,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
           </span>
         </button>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
+          {shownStart !== null ? <StartHint date={shownStart} today={today} /> : null}
           {task.deadlineDate !== null ? (
             <span className={`inline-flex items-center gap-1 ${overdue ? 'text-danger' : ''}`}>
               <Icon name={overdue ? 'alert' : 'calendar'} size={14} />
@@ -173,5 +178,29 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
       </div>
       {scheduling ? <ScheduleDialog taskId={task.id} onClose={() => setScheduling(false)} /> : null}
     </div>
+  );
+}
+
+/**
+ * Tag, ab dem die Aufgabe sichtbar wird: der eigene Start oder, bei einer Unteraufgabe, der spätere
+ * von eigenem Start und Start der Elternaufgabe (LOGIK.md 16).
+ */
+function startShown(task: Task, index: TaskIndex, today: string): string | null {
+  const own = task.startDate ?? null;
+  const parent = task.parentId !== null ? index.tasks.get(task.parentId) : undefined;
+  const fromParent = parent?.startDate ?? null;
+  const candidates = [own, fromParent].filter((d): d is string => d !== null && d > today);
+  return candidates.length === 0 ? null : candidates.sort().at(-1) ?? null;
+}
+
+/** „ab Montag“; Bildschirmleser: „Sichtbar ab Montag, 30. November“. */
+export function StartHint({ date, today, prefix = '' }: { date: string; today: string; prefix?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1" data-start-hint>
+      <span aria-hidden="true">ab {formatRelativeDate(date, today)}</span>
+      <span className="sr-only">
+        {prefix}Sichtbar ab {formatLongDate(date, today)}
+      </span>
+    </span>
   );
 }

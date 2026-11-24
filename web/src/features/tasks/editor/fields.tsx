@@ -1,10 +1,10 @@
-/** Felder des Aufgaben-Editors: Deadline, Priorität, Wiederholung, Erinnerungen. */
+/** Felder des Aufgaben-Editors: Deadline, Sichtbar ab, Priorität, Wiederholung, Erinnerungen. */
 import { useId } from 'react';
 import type { LocalDate, Priority, ReminderKind } from '../../../core';
 import { addDays, isoWeekday } from '../../../core/time';
 import { Icon } from '../../../app/ui/Icon';
 import { chip, chipActive, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
-import { formatDeadline, formatOffset, weekdayLong, weekdayShort } from '../../shared/format';
+import { formatDeadline, formatOffset, formatRelativeDate, weekdayLong, weekdayShort } from '../../shared/format';
 import { newId } from '../../shared/ids';
 import {
   isRealDate,
@@ -109,6 +109,86 @@ export function DeadlineField({
       {date !== '' && isRealDate(date) ? (
         <p className={`${hint} mt-1`} aria-live="polite">
           {formatDeadline(date, time === '' ? null : time, today)}
+        </p>
+      ) : null}
+      <FieldError id={errorId} text={error} />
+    </fieldset>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+/**
+ * „Sichtbar ab“ (W5, UI-LEITFADEN „Vorgaben für AP25“): Kurzwahl wie bei der Deadline, Datum wählen,
+ * „Entfernen“. Leer = sofort sichtbar.
+ */
+export function StartField({
+  date,
+  today,
+  weekStart,
+  recurring,
+  error,
+  onChange,
+}: {
+  date: string;
+  today: LocalDate;
+  weekStart: 1 | 7;
+  recurring: boolean;
+  error: string | undefined;
+  onChange: (date: string) => void;
+}) {
+  const dateId = useId();
+  const errorId = useId();
+  const hintId = useId();
+  const quick: { label: string; value: string }[] = [
+    { label: 'Heute', value: today },
+    { label: 'Morgen', value: addDays(today, 1) },
+    { label: 'Nächste Woche', value: nextWeekStart(today, weekStart) },
+  ];
+  const describedBy = [error ? errorId : null, recurring && date !== '' ? hintId : null].filter((x) => x !== null).join(' ');
+  return (
+    <fieldset aria-describedby={describedBy === '' ? undefined : describedBy}>
+      <legend className={labelClass}>Sichtbar ab</legend>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {quick.map((q) => {
+          const active = date === q.value;
+          return (
+            <button key={q.label} type="button" aria-pressed={active} className={active ? chipActive : chip} onClick={() => onChange(q.value)}>
+              {q.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor={dateId} className={hint}>
+            Datum wählen
+          </label>
+          <input
+            id={dateId}
+            type="date"
+            className={`${input} mt-0.5 w-auto`}
+            value={date}
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        </div>
+        {date !== '' ? (
+          <button type="button" className={chip} onClick={() => onChange('')}>
+            Entfernen
+          </button>
+        ) : null}
+      </div>
+      {date === '' ? (
+        <p className={`${hint} mt-1`}>Ohne Datum sofort sichtbar.</p>
+      ) : isRealDate(date) ? (
+        <p className={`${hint} mt-1`} aria-live="polite">
+          {`Ab ${formatRelativeDate(date, today)}`}
+        </p>
+      ) : null}
+      {recurring && date !== '' ? (
+        <p id={hintId} className={`${hint} mt-1`}>
+          Rückt bei jeder Wiederholung mit
         </p>
       ) : null}
       <FieldError id={errorId} text={error} />

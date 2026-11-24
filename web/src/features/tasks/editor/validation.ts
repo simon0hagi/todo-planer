@@ -142,7 +142,8 @@ const draftSchema = z
       ctx.addIssue({ code: 'custom', path: ['deadlineTime'], message: 'Eine Uhrzeit geht nur zusammen mit einem Datum.' });
     }
     // „Sichtbar ab“ liegt vor der Deadline oder auf ihr (DATENMODELL task.startDate, UI-LEITFADEN AP25).
-    if (d.startDate !== '' && d.deadlineDate !== '' && d.startDate > d.deadlineDate) {
+    // Bei Unteraufgaben gibt es das Feld nicht; ein vorhandener Wert bleibt ungeprüft.
+    if (d.parentId === null && startAfterDeadline(d as unknown as TaskDraft)) {
       ctx.addIssue({ code: 'custom', path: ['startDate'], message: START_AFTER_DEADLINE });
     }
     if (d.recurrence !== null && d.deadlineDate === '') {
@@ -166,6 +167,11 @@ const draftSchema = z
 
 /** Fehlermeldung, wenn „Sichtbar ab“ nach der Deadline liegt. */
 export const START_AFTER_DEADLINE = 'Liegt nach der Deadline';
+
+/** „Sichtbar ab“ und Deadline gesetzt, und der Start liegt nach der Deadline. */
+export function startAfterDeadline(d: Pick<TaskDraft, 'startDate' | 'deadlineDate'>): boolean {
+  return d.startDate !== '' && d.deadlineDate !== '' && d.startDate > d.deadlineDate;
+}
 
 const FIELD_OF: Record<string, keyof DraftErrors> = {
   title: 'title',

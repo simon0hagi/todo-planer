@@ -6,7 +6,7 @@
  * vorgelesen. Archivierte Projekte: nur lesend (Antippen öffnet den Editor).
  */
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import type { Id, Project, Section, Task } from '../../core';
+import { isStarted, type Id, type Project, type Section, type Task } from '../../core';
 import { useToday } from '../../app/data/context';
 import { useWriter } from '../../app/undo';
 import { Icon } from '../../app/ui/Icon';
@@ -15,6 +15,7 @@ import { Modal } from '../../app/ui/Modal';
 import { btnGhost, btnSecondary } from '../../app/ui/styles';
 import { formatDeadline } from '../shared/format';
 import { useEditorNav } from '../tasks/editorNav';
+import { StartHint } from '../tasks/TaskRow';
 import { colorVar, type TaskIndex } from '../tasks/taskIndex';
 import { useTaskActions } from '../tasks/useTaskActions';
 import { buildBoard, isNoOp, moveCardChanges, moveMessage, stepTarget, type BoardColumn, type CardTarget } from './logic';
@@ -239,6 +240,8 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
   const subDone = subtasks.filter((s) => s.completedAt !== null).length;
   const labels = task.labelIds.map((id) => index.labels.get(id)).filter((l) => l !== undefined);
   const position = column.tasks.findIndex((t) => t.id === task.id);
+  // „Sichtbar ab“ (W5): vor dem Start blass, mit „ab …“ (UI-LEITFADEN „Vorgaben für AP25“).
+  const notStarted = !isStarted(task, index.tasks, today);
 
   const menu: MenuItem[] = [{ label: 'Bearbeiten', onSelect: () => onOpen(task) }];
   if (!readOnly) {
@@ -256,7 +259,8 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
       data-task-id={task.id}
       data-task-readonly={readOnly ? '' : undefined}
       onPointerDown={(e) => onPointerDown(e, task.id, task.title)}
-      className={`flex select-none items-start gap-1 rounded-lg border border-line bg-bg py-1 pr-1 ${readOnly ? '' : 'cursor-grab'} ${dragged ? 'opacity-40' : ''}`}
+      data-task-not-started={notStarted ? '' : undefined}
+      className={`flex select-none items-start gap-1 rounded-lg border border-line bg-bg py-1 pr-1 ${readOnly ? '' : 'cursor-grab'} ${dragged ? 'opacity-40' : notStarted ? 'opacity-60' : ''}`}
       style={{ WebkitTouchCallout: 'none', borderLeft: `3px solid ${prioColor}` }}
     >
       {readOnly ? (
@@ -283,6 +287,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
           , Priorität {task.priority}, Platz {position + 1} von {column.tasks.length} in {column.name}
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
+          {notStarted && task.startDate !== null ? <StartHint date={task.startDate} today={today} prefix=", " /> : null}
           {task.priority < 4 ? (
             <span className="inline-flex items-center gap-1" aria-hidden="true" data-priority-chip>
               {/* Farbe nur am Fähnchen, der Text bleibt gedämpft (AP22b). */}
