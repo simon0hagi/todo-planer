@@ -603,6 +603,22 @@ Die Tabelle „Farben“ ist dafür geändert: neue Rollen **Feldrand** und **Ab
 - **Version 1.0.1:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.0.1,
   `versionCode` 10001 (Formel in BETRIEB.md).
 
+## Festlegungen nach AP24 (2026-11-25) – ergänzen die Vorgaben oben
+
+- **Sync-Symbol:** Läuft schon ein Abgleich, bewirkt ein Klick nichts (Prüfung in der Oberfläche, weil
+  `requestSync` sonst genau einen Abgleich nachholt). Android liest den Zustand erst beim Tippen, damit
+  ein Doppeltippen keinen zweiten Abgleich auslöst. Website: `title` „Jetzt abgleichen“ nur gekoppelt.
+  Android: Hinweis „Jetzt abgleichen“ beim langen Drücken, nur gekoppelt. Das Android-Symbol dreht
+  sich nicht (hat es nie getan).
+- **Übergänge Android:** Ziel ist ein Haupt-Tab oder eine wiederhergestellte Unterseite → kein
+  Übergang; Öffnen einer Unterseite und Zurück dorthin → Überblendung 150 ms (`NAV_FADE_MS`); Zurück
+  auf einen Haupt-Tab ohne Übergang. Logik in `navTransition()` (getestet).
+- **App-Symbol:** Häkchen aus dem 512er-Raster der Website mit Faktor 9/64 umgerechnet, ein Test
+  prüft die 66-dp-Zone. Ordner `mipmap-anydpi`.
+- **Beobachtung (offen):** Im Emulator mit Debug-Bau braucht der Wechsel auf Heute/Eingang einen
+  einzelnen Frame von etwa 350–400 ms (Listenaufbau), Planer/Mehr 65–81 ms. Am Pixel 8 mit dem
+  Release-Bau ungeprüft; wirkt die App dort weiter träge, eigenes Paket zur Listenleistung.
+
 ## Vorgaben für AP25 (2026-11-25) – Sichtbar ab (W5), beide Apps
 
 Regeln: DATENMODELL `task.startDate`, LOGIK Abschnitt 16. Vom Nutzer entschieden: vor dem Start
@@ -627,8 +643,8 @@ Planers; im Projekt (Liste und Board) und in der Suche erscheint sie blass mit �
   hat, sieht neu gestartete Aufgaben spätestens beim nächsten Neuzeichnen der Ansicht (wie Überfälliges).
 - **Daten:** Ausnahme von LOGIK Abschnitt 7: AP25 ergänzt `startDate` in `web/src/core/model.ts`
   (`string | null`) und `android/core/…/model/Records.kt` (`LocalDate?`) neben `deadlineTime`.
-  Android: Room-Migration auf die nächste Datenbankversion mit neuer Spalte (Vorgabe `NULL`), ohne
-  Datenverlust, mit Migrationstest. Website: bestehende gespeicherte Aufgaben ohne Feld gelten als `null`.
+  Beide Apps speichern Datensätze als JSON (Android `RecordEntity.json`), daher keine Datenbank-
+  Migration: gespeicherte Aufgaben ohne Feld gelten beim Lesen als `null` (`parseRecord`).
   Sync und Server bleiben unverändert (der Server prüft nur den Umschlag).
 - **Version 1.1.0:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.1.0,
   `versionCode` 10100.

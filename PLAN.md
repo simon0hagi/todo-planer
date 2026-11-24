@@ -427,6 +427,10 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
   (`web/public/icon.svg`, weißes Häkchen auf Petrol `#0F766E`).
 
 W1, W2, W4 laufen als AP24 (Vorgaben in UI-LEITFADEN „Vorgaben für AP24“, Version 1.0.1).
+**AP24 abgenommen (2026-11-25):** Merge b806518; Web 991 Tests (+7), Android 799 (+16), Server 88.
+Sync-Symbol gleicht per Klick ab, Android-Tabs ohne Übergang, adaptives App-Symbol, Version 1.0.1.
+Festlegungen in UI-LEITFADEN. Offen: am Pixel 8 mit dem Release-Bau prüfen, ob der Tab-Wechsel nun
+flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame von etwa 350–400 ms).
 
 **Neue Wünsche (2026-11-25), noch nicht beauftragt:**
 
