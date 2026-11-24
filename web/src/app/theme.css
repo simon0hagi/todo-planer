@@ -16,6 +16,8 @@
   --surface: #ffffff;
   --surface-raised: #ffffff;
   --line: #e7e5e4;
+  /* Rand von Eingabefeldern; hell wie bisher (siehe AP22-Bericht), dunkel „Text gedämpft“. */
+  --field-border: var(--line);
   --text: #1c1917;
   --muted: #6b6661;
   --danger: #c62828;
@@ -45,6 +47,8 @@
     --surface: #1f1f1e;
     --surface-raised: #292928;
     --line: #3a3a38;
+    /* Trennlinie wäre als Feldrand nur 1,45:1 (AP22); gedämpft 6,5:1. */
+    --field-border: #a8a29e;
     --text: #f5f5f4;
     --muted: #a8a29e;
     --danger: #ef9a9a;
@@ -74,6 +78,7 @@
   --surface: #1f1f1e;
   --surface-raised: #292928;
   --line: #3a3a38;
+  --field-border: #a8a29e;
   --text: #f5f5f4;
   --muted: #a8a29e;
   --danger: #ef9a9a;
@@ -101,6 +106,7 @@
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-line: var(--line);
+  --color-field: var(--field-border);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-danger: var(--danger);
@@ -115,6 +121,11 @@
 :root {
   --qr-dark: #000000;
   --qr-light: #ffffff;
+}
+
+/* Kontrollkästchen, Optionsfelder: Akzent aus der Farbtabelle statt Browser-Blau (AP22). */
+:root {
+  accent-color: var(--accent);
 }
 
 :focus-visible {

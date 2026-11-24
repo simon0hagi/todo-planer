@@ -65,7 +65,8 @@ abstract class AppActivity : ComponentActivity() {
     }
 
     private companion object {
-        val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-        val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+        // Hintergrund aus der Farbtabelle (#FAFAF9 / #161615), leicht durchscheinend.
+        val LIGHT_SCRIM = Color.argb(0xe6, 0xFA, 0xFA, 0xF9)
+        val DARK_SCRIM = Color.argb(0x80, 0x16, 0x16, 0x15)
     }
 }

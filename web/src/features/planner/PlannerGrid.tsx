@@ -351,7 +351,7 @@ function PlannerBlock({
             {block.title}
           </span>
           {height >= 40 ? (
-            <span className="block overflow-hidden whitespace-nowrap text-[11px] leading-[14px] text-muted">
+            <span className="block overflow-hidden whitespace-nowrap text-[11px] leading-[14px] text-text">
               {narrow ? formatMinute(s.startMin) : formatMinuteRange(s.startMin, s.endMin)}
             </span>
           ) : null}
