@@ -294,6 +294,10 @@ werden zusätzlich entfernt. Probe im Emulator mit dem Teilen-Intent, wie Chrome
 System-Auswahl. Teilen direkt aus Chrome blieb ungeprüft, weil die Zeitkonto-App im AVD den Browser sperrt
 → auf echtem Gerät nachholen. Regeln in UI-LEITFADEN „Festlegungen nach AP18“.
 
+AP19 (Erledigt-Ansicht, Opus; 822 Web-, 713 Android-Tests) ist abgenommen und in `main`. Vertrag vorab
+in LOGIK.md 13 (`completedView`, 7 Fälle). Sync-Probe bestanden: auf der Website erledigt, in Android unter
+„Erledigt“ wieder geöffnet, danach in beiden Apps offen in „Uni“. Regeln in UI-LEITFADEN „Festlegungen nach AP19“.
+
 Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
 dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
 Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.

@@ -353,7 +353,7 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   die Zone wie in den übrigen Ansichten. Die Liste aktualisiert sich bei Datenänderungen, auch
   nach dem Abgleich.
 - **Navigation:**
-  - Website: Seitenleiste „Erledigt“ unter „Filter“, Befehlspalette (Ansichten) und Kürzel `g` dann
+  - Website: Seitenleiste „Erledigt“ nach „Suche“ (siehe Festlegungen nach AP19), Befehlspalette (Ansichten) und Kürzel `g` dann
     `c`. Die Kürzel-Übersicht wird ergänzt.
   - Android und schmale Website: unter „Mehr“.
 - **Kopf:** Titel „Erledigt“ und die Auswahl „Projekt“ mit diesen Einträgen:
@@ -392,3 +392,22 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   - `j`/`k` laufen über alle Zeilen.
   - `e` öffnet Aufgabenzeilen wieder und wirkt auf Verlaufszeilen nicht.
   - `Enter` öffnet den Editor.
+
+## Festlegungen nach AP19 (2026-11-24) – ergänzen die Vorgaben oben
+
+- **Wiederöffnen mit Elternaufgabe** gilt überall, wo eine Aufgabe wieder geöffnet wird (Haken,
+  `e`, Suche), nicht nur in der Erledigt-Ansicht. Eine erledigte, nicht gelöschte Elternaufgabe
+  wird mit geöffnet, und Rückgängig ist ein Schritt.
+- **Seitenleiste:** „Erledigt“ steht bei den Ansichten nach „Suche“, nicht unter „Filter“. Dort sah
+  es wie ein gespeicherter Filter aus.
+- **Projektwahl:** Ist das gewählte Projekt gelöscht, fällt die Wahl auf „Alle Projekte“ zurück.
+- **Nachladen:**
+  - Website: `IntersectionObserver` mit 600 px Vorlauf, dazu der Knopf „Mehr laden“ mit dem Zusatz
+    „x von y angezeigt“ für Screenreader.
+  - Android: Nachladen, wenn noch 10 Einträge fehlen.
+- **Verlaufszeilen** tragen auf der Website `data-task-readonly`. `e` wirkt dort nicht.
+- **Ungeprüft:**
+  - echte Geräte, TalkBack und Screenreader
+  - schmale Website im echten Browser
+  - Nachladen mit vielen echten Einträgen (nur jsdom bzw. ViewModel)
+  - die Sync-Gegenrichtung Android → Website

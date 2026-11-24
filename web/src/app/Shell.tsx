@@ -196,6 +196,10 @@ function Sidebar({ route }: { route: Route }) {
         <NavLink to="/search" active={isActive(route, 'search')} icon="search">
           Suche
         </NavLink>
+        {/* Bei den Ansichten, nicht unter „Filter“ – dort sähe es wie ein gespeicherter Filter aus. */}
+        <NavLink to="/completed" active={isActive(route, 'completed')} icon="check">
+          Erledigt
+        </NavLink>
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/filters" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
@@ -210,11 +214,6 @@ function Sidebar({ route }: { route: Route }) {
             {f.name}
           </NavLink>
         ))}
-        <div className="mt-2">
-          <NavLink to="/completed" active={isActive(route, 'completed')} icon="check">
-            Erledigt
-          </NavLink>
-        </div>
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/projects" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
