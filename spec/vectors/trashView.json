@@ -1,0 +1,216 @@
+{
+  "area": "views",
+  "function": "trashView",
+  "description": "Eingabe: now (Zeitpunkt), projects, tasks (verkuerzt; deletedWith fehlt, wenn nicht angegeben). Ergebnis: Liste { kind, id, deletedAt } der Wurzeln mit updatedAt >= now - 30 x 24 h, nach deletedAt absteigend, dann id (LOGIK.md 14).",
+  "cases": [
+    {
+      "name": "Wurzeln mit deletedWith: 30-Tage-Grenze, Gleichstand nach id, Zukunft zaehlt, Mitgenommenes nicht",
+      "input": {
+        "now": "2026-11-24T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "p1",
+            "deleted": true,
+            "deletedWith": "p1",
+            "updatedAt": "2026-11-23T08:00:00.000Z"
+          },
+          {
+            "id": "p2"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "t1",
+            "deleted": true,
+            "deletedWith": "t1",
+            "updatedAt": "2026-11-24T10:00:00.000Z"
+          },
+          {
+            "id": "s1",
+            "parentId": "t1",
+            "deleted": true,
+            "deletedWith": "t1",
+            "updatedAt": "2026-11-24T10:00:00.000Z"
+          },
+          {
+            "id": "s2",
+            "parentId": "t1",
+            "deleted": true,
+            "deletedWith": "s2",
+            "updatedAt": "2026-11-20T10:00:00.000Z"
+          },
+          {
+            "id": "t2",
+            "deleted": true,
+            "deletedWith": "t2",
+            "updatedAt": "2026-10-25T12:00:00.000Z"
+          },
+          {
+            "id": "t3",
+            "deleted": true,
+            "deletedWith": "t3",
+            "updatedAt": "2026-10-25T11:59:59.999Z"
+          },
+          {
+            "id": "t4",
+            "updatedAt": "2026-11-24T11:00:00.000Z"
+          },
+          {
+            "id": "a",
+            "projectId": "p1",
+            "deleted": true,
+            "deletedWith": "p1",
+            "updatedAt": "2026-11-23T08:00:00.000Z"
+          },
+          {
+            "id": "t5",
+            "deleted": true,
+            "deletedWith": "t5",
+            "updatedAt": "2026-11-24T10:00:00.000Z"
+          },
+          {
+            "id": "t6",
+            "deleted": true,
+            "deletedWith": "t6",
+            "updatedAt": "2026-11-25T09:00:00.000Z"
+          },
+          {
+            "id": "x",
+            "deleted": true,
+            "deletedWith": "andere",
+            "updatedAt": "2026-11-24T09:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "task",
+          "id": "t6",
+          "deletedAt": "2026-11-25T09:00:00.000Z"
+        },
+        {
+          "kind": "task",
+          "id": "t1",
+          "deletedAt": "2026-11-24T10:00:00.000Z"
+        },
+        {
+          "kind": "task",
+          "id": "t5",
+          "deletedAt": "2026-11-24T10:00:00.000Z"
+        },
+        {
+          "kind": "project",
+          "id": "p1",
+          "deletedAt": "2026-11-23T08:00:00.000Z"
+        },
+        {
+          "kind": "task",
+          "id": "s2",
+          "deletedAt": "2026-11-20T10:00:00.000Z"
+        },
+        {
+          "kind": "task",
+          "id": "t2",
+          "deletedAt": "2026-10-25T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "name": "Altbestand ohne deletedWith: mitgenommen nur bei gleichem updatedAt von Elternaufgabe bzw. Projekt ohne deletedWith",
+      "input": {
+        "now": "2026-11-24T12:00:00.000Z",
+        "projects": [
+          {
+            "id": "lp",
+            "deleted": true,
+            "updatedAt": "2026-11-23T09:00:00.000Z"
+          },
+          {
+            "id": "lq",
+            "deleted": true,
+            "deletedWith": "lq",
+            "updatedAt": "2026-11-23T07:00:00.000Z"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "lt",
+            "deleted": true,
+            "updatedAt": "2026-11-22T10:00:00.000Z"
+          },
+          {
+            "id": "ls",
+            "parentId": "lt",
+            "deleted": true,
+            "updatedAt": "2026-11-22T10:00:00.000Z"
+          },
+          {
+            "id": "ls2",
+            "parentId": "lt",
+            "deleted": true,
+            "updatedAt": "2026-11-21T10:00:00.000Z"
+          },
+          {
+            "id": "la",
+            "projectId": "lp",
+            "deleted": true,
+            "updatedAt": "2026-11-23T09:00:00.000Z"
+          },
+          {
+            "id": "lb",
+            "projectId": "lp",
+            "deleted": true,
+            "updatedAt": "2026-11-23T09:00:00.001Z"
+          },
+          {
+            "id": "lc",
+            "projectId": "lq",
+            "deleted": true,
+            "updatedAt": "2026-11-23T07:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "kind": "task",
+          "id": "lb",
+          "deletedAt": "2026-11-23T09:00:00.001Z"
+        },
+        {
+          "kind": "project",
+          "id": "lp",
+          "deletedAt": "2026-11-23T09:00:00.000Z"
+        },
+        {
+          "kind": "task",
+          "id": "lc",
+          "deletedAt": "2026-11-23T07:00:00.000Z"
+        },
+        {
+          "kind": "project",
+          "id": "lq",
+          "deletedAt": "2026-11-23T07:00:00.000Z"
+        },
+        {
+          "kind": "task",
+          "id": "lt",
+          "deletedAt": "2026-11-22T10:00:00.000Z"
+        },
+        {
+          "kind": "task",
+          "id": "ls2",
+          "deletedAt": "2026-11-21T10:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "name": "leerer Datenbestand",
+      "input": {
+        "now": "2026-11-24T12:00:00.000Z",
+        "projects": [],
+        "tasks": []
+      },
+      "expected": []
+    }
+  ]
+}

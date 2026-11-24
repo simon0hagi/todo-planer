@@ -29,7 +29,8 @@
         "id": { "$ref": "#/$defs/uuid" },
         "createdAt": { "$ref": "#/$defs/instant" },
         "updatedAt": { "$ref": "#/$defs/instant" },
-        "deleted": { "type": "boolean" }
+        "deleted": { "type": "boolean" },
+        "deletedWith": { "$ref": "#/$defs/uuid" }
       }
     },
     "project": {

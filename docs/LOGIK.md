@@ -101,7 +101,8 @@ Elternaufgabe, ebenfalls nach `sortOrder`, `id`.
 
 Liefert alle Datensätze, die sich durch das Löschen des Datensatzes `id` ändern, in ihrer neuen
 Fassung (Regeln: Tabelle „Löschen mit Folgen“ in `DATENMODELL.md`). Enthält den Datensatz selbst
-mit `deleted: true`. Schon gelöschte Datensätze werden nicht erneut geliefert. Unbekannte `id` →
+mit `deleted: true`. Jeder gelieferte Datensatz mit `deleted: true` (auch der gelöschte selbst) trägt
+`deletedWith` = `id` (seit AP20, Abschnitt 14). Schon gelöschte Datensätze werden nicht erneut geliefert. Unbekannte `id` →
 leere Liste. Die Oberfläche merkt sich für „Rückgängig“ die vorherigen Fassungen und schreibt
 sie zurück.
 
@@ -132,6 +133,7 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `dayLoad` | Daten, Datum, Zone → `DayLoad` (Abschnitt 10) |
 | `filterView` | Daten, Kriterien, heute, jetzt → ids (Abschnitt 11) |
 | `completedView` | Daten, heute, Zone, Wochenanfang, Projektfilter → Liste `CompletedEntry` (Abschnitt 13) |
+| `trashView`, `deletionGroup`, `restoreCascade` | siehe Abschnitt 14 |
 | `templateFromProject`, `instantiateTemplate` | siehe Abschnitt 12 |
 | `sortOrderBetween`, `needsRenumber`, `renumber` | siehe Abschnitt 6 |
 | `resolveSettings` | Einstellungs-Datensatz oder keiner → `SettingsValues` |
@@ -350,3 +352,63 @@ seitenweise Anzeigen ist Sache der Oberfläche.
 
 Testfälle: `spec/vectors/completedView.json`, Eingabe `{ today, zone, weekStart, projectFilter,
 projects, tasks, completions }`.
+
+## 14. Papierkorb (O18, AP20)
+
+Eine **Wurzel** ist eine gelöschte Aufgabe oder ein gelöschtes Projekt, die der Nutzer selbst
+gelöscht hat. Was sie beim Löschen mitgenommen hat, ist ihre **Gruppe**. Grabsteine
+(DATENMODELL „Löschen mit Folgen“) sind ungültig und kommen in `daten` nicht vor.
+
+**`deletionGroup(daten, id) → Liste { type, id }`**: Die Gruppe des gelöschten Datensatzes `id`,
+er selbst eingeschlossen. Ist `id` unbekannt, nicht gelöscht oder weder Aufgabe noch Projekt, ist
+das Ergebnis eine leere Liste.
+- **Mit `deletedWith`**: Zur Gruppe gehören `id` selbst und alle gelöschten Datensätze jeder Art
+  mit `deletedWith` = `id`.
+- **Ohne `deletedWith`** (Altbestand von vor AP20 oder Löschung von einem älteren Gerät): Zur
+  Gruppe gehören `id` und die Folgen nach der Tabelle „Löschen mit Folgen“, die drei Bedingungen
+  erfüllen: gelöscht, ohne `deletedWith` und mit genau demselben `updatedAt` wie `id`.
+  - Bei einer Aufgabe zählen dazu ihre Unteraufgaben, die die Bedingungen erfüllen, sowie
+    Erinnerungen und Zeitblöcke der Aufgabe und der so gefundenen Unteraufgaben.
+  - Bei einem Projekt zählen dazu seine Abschnitte und seine Aufgaben (`projectId`), die die
+    Bedingungen erfüllen, sowie Erinnerungen und Zeitblöcke der so gefundenen Aufgaben.
+- Das Ergebnis ist sortiert nach `type`, dann `id`.
+
+**`restoreCascade(daten, id) → geänderte Datensätze`**: Holt alles zurück, was mit demselben
+Löschen verschwunden ist.
+- Alle Datensätze aus `deletionGroup(id)` bekommen `deleted: false` und verlieren `deletedWith`.
+- Ist die Wurzel eine Unteraufgabe, kommt es auf die Elternaufgabe an:
+  - Ist die Elternaufgabe gelöscht, wird sie mit ihrer Gruppe ebenfalls wiederhergestellt
+    (`restoreCascade` der Elternaufgabe). Ohne sie bliebe die Unteraufgabe unsichtbar.
+  - Fehlt die Elternaufgabe, etwa weil sie endgültig gelöscht ist, bekommt die Unteraufgabe
+    `parentId: null` und wird eine eigenständige Aufgabe.
+- Ein gelöschtes Projekt oder ein gelöschter Abschnitt einer wiederhergestellten Aufgabe wird
+  **nicht** mit zurückgeholt. Die Aufgabe steht dann nach „Robustheit“ im Eingang bzw. ohne
+  Abschnitt. Wird das Projekt später wiederhergestellt, steht sie wieder darin.
+- Ist `id` unbekannt oder nicht gelöscht, ist das Ergebnis eine leere Liste. Jeder Datensatz
+  kommt höchstens einmal vor.
+
+**Endgültig löschen**: Jeder Datensatz aus `deletionGroup(id)` wird zum Grabstein. Dafür gibt es
+keine eigene Logikfunktion, das Schreiben ist Sache der Datenhaltung. Andere Wurzeln bleiben
+unberührt, etwa eine vorher allein gelöschte Unteraufgabe. Wird sie später wiederhergestellt,
+fehlt ihre Elternaufgabe (siehe oben).
+
+**`trashView(daten, jetzt) → Liste TrashEntry`**: Die Einträge des Papierkorbs.
+- Ein Eintrag ist eine Wurzel mit `updatedAt` ≥ jetzt − 30 × 24 h. Zeitpunkte in der Zukunft
+  zählen mit.
+- Wurzel heißt:
+  - Hat der Datensatz `deletedWith`, muss es gleich seiner eigenen id sein.
+  - Hat er keins, darf er nicht von einem anderen mitgenommen worden sein. Das wäre er, wenn
+    seine Elternaufgabe oder sein Projekt gelöscht ist, kein `deletedWith` hat und genau dasselbe
+    `updatedAt`.
+- `TrashEntry` = `{ kind: "task" | "project", id, deletedAt }` mit `deletedAt` = `updatedAt`.
+- Sortiert nach `deletedAt` absteigend, dann `id` aufsteigend (UTF-16-Codeeinheiten).
+
+Testfälle:
+
+| Datei | Eingabe | Ergebnis |
+|---|---|---|
+| `spec/vectors/deletionGroup.json` | `{ id, projects, sections, tasks, reminders, timeBlocks }` | Liste `{ type, id }` |
+| `spec/vectors/restoreCascade.json` | dieselbe Eingabe | geänderte Datensätze wie bei `deleteCascade` |
+| `spec/vectors/trashView.json` | `{ now, projects, tasks }` | Liste `TrashEntry` |
+
+`deletedWith` fehlt beim Auffüllen, wenn es nicht angegeben ist.

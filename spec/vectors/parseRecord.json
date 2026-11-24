@@ -3185,6 +3185,10 @@
         }
       },
       "expected": { "status": "invalid" }
-    }
+    },
+    {"name":"geloeschte Aufgabe mit deletedWith (AP20)","input":{"raw":{"type":"task","id":"t1","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T11:00:00.000Z","deleted":true,"title":"Einkaufen","description":"","priority":4,"projectId":null,"sectionId":null,"parentId":null,"labelIds":[],"deadlineDate":null,"deadlineTime":null,"durationMin":null,"recurrence":null,"completedAt":null,"sortOrder":1024,"deletedWith":"p1"}},"expected":{"status":"valid","record":{"type":"task","id":"t1","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T11:00:00.000Z","deleted":true,"title":"Einkaufen","description":"","priority":4,"projectId":null,"sectionId":null,"parentId":null,"labelIds":[],"deadlineDate":null,"deadlineTime":null,"durationMin":null,"recurrence":null,"completedAt":null,"sortOrder":1024,"deletedWith":"p1"}}},
+    {"name":"deletedWith ist kein Text: ungueltig","input":{"raw":{"type":"task","id":"t1","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T11:00:00.000Z","deleted":true,"title":"Einkaufen","description":"","priority":4,"projectId":null,"sectionId":null,"parentId":null,"labelIds":[],"deadlineDate":null,"deadlineTime":null,"durationMin":null,"recurrence":null,"completedAt":null,"sortOrder":1024,"deletedWith":5}},"expected":{"status":"invalid"}},
+    {"name":"deletedWith null: ungueltig (optionales Feld)","input":{"raw":{"type":"task","id":"t1","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-15T11:00:00.000Z","deleted":true,"title":"Einkaufen","description":"","priority":4,"projectId":null,"sectionId":null,"parentId":null,"labelIds":[],"deadlineDate":null,"deadlineTime":null,"durationMin":null,"recurrence":null,"completedAt":null,"sortOrder":1024,"deletedWith":null}},"expected":{"status":"invalid"}},
+    {"name":"Grabstein ohne Inhalt: ungueltig","input":{"raw":{"type":"task","id":"t1","createdAt":"2026-11-15T10:00:00.000Z","updatedAt":"2026-11-20T10:00:00.000Z","deleted":true}},"expected":{"status":"invalid"}}
   ]
 }

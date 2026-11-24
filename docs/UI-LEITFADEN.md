@@ -411,3 +411,40 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
   - schmale Website im echten Browser
   - Nachladen mit vielen echten Einträgen (nur jsdom bzw. ViewModel)
   - die Sync-Gegenrichtung Android → Website
+
+## Vorgaben für AP20 (2026-11-24) – Papierkorb, beide Apps
+
+- **Inhalt:** `trashView` (LOGIK.md 14), die neuesten zuerst. Darüber steht der Hinweis
+  „Gelöschtes bleibt 30 Tage im Papierkorb.“ Die Liste aktualisiert sich bei Datenänderungen.
+- **Navigation:**
+  - Website: Seitenleiste „Papierkorb“ nach „Erledigt“ und in der Befehlspalette (Ansichten).
+    Ein Kürzel gibt es nicht.
+  - Android und schmale Website: unter „Mehr“.
+- **Zeile:**
+  - Symbol für die Art: Aufgabe (Kreis) oder Projekt (Farbpunkt).
+  - Titel bzw. Name, durchgestrichen.
+  - Nebenangaben bei einer Aufgabe: Projekt bzw. „Eingang“, bei einer Unteraufgabe
+    „in: <Elternaufgabe>“, und „mit n Unteraufgaben“, wenn die Gruppe welche enthält.
+  - Nebenangaben bei einem Projekt: „n Aufgaben“ (Aufgaben der Gruppe).
+  - Dazu „Gelöscht <Zeit>“: heute und gestern mit Uhrzeit, sonst mit Datum.
+  - Die Zeile öffnet keinen Editor, Gelöschtes ist nur lesbar.
+- **„Wiederherstellen“:**
+  - Knopf in der Zeile, wirkt mit `restoreCascade` als ein Schritt.
+  - Es erscheint die Leiste „Wiederhergestellt · Rückgängig“. Rückgängig schreibt die vorherigen
+    Fassungen zurück, also wieder gelöscht mit `deletedWith`.
+  - Kommt die Elternaufgabe mit zurück, lautet die Meldung „Wiederhergestellt, mit „<Elternaufgabe>““.
+- **„Endgültig löschen“:**
+  - Im Zeilenmenü bzw. als zweiter Knopf.
+  - Vorher fragt ein Dialog: „„<Titel>“ endgültig löschen? Das lässt sich nicht rückgängig
+    machen.“ Die Knöpfe heißen „Endgültig löschen“ (Gefahr) und „Abbrechen“ (Vorgabe-Fokus).
+  - Danach werden alle Datensätze aus `deletionGroup` zu Grabsteinen. Ein Rückgängig gibt es nicht.
+- **„Papierkorb leeren“:**
+  - Im Kopf, nur wenn Einträge da sind.
+  - Bestätigung: „Alle n Einträge endgültig löschen? Das lässt sich nicht rückgängig machen.“
+  - Betroffen sind alle Einträge aus `trashView`. Ältere Löschungen außerhalb der 30 Tage bleiben
+    für AP21.
+- **Seiten:** wie in der Erledigt-Ansicht, je 50 Einträge mit Nachladen und auf der Website mit
+  „Mehr laden“.
+- **Leer:** „Der Papierkorb ist leer“.
+- **Löschen anderswo:** Die Meldung nach dem Löschen bleibt wie bisher. Gelöschtes ist jetzt aber
+  auch nach Ablauf der Rückgängig-Leiste noch 30 Tage wiederherstellbar.

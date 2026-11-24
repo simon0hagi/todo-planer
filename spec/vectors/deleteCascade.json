@@ -1,7 +1,7 @@
 {
   "area": "cascade",
   "function": "deleteCascade",
-  "description": "Eingabe: id und die Sammlungen projects, sections, tasks, labels, reminders, timeBlocks, completions (verkuerzt; fehlend = leer). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIK.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Die Reihenfolge des Ergebnisses ist nicht festgelegt, die Testhilfe sortiert. completion-Eintraege bleiben unberuehrt; schon geloeschte Datensaetze werden weder geliefert noch weiter aufgeraeumt.",
+  "description": "Eingabe: id und die Sammlungen projects, sections, tasks, labels, reminders, timeBlocks, completions (verkuerzt; fehlend = leer). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIK.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Die Reihenfolge des Ergebnisses ist nicht festgelegt, die Testhilfe sortiert. Jeder dabei auf deleted gesetzte Datensatz bekommt deletedWith = id (LOGIK.md 5). completion-Eintraege bleiben unberuehrt; schon geloeschte Datensaetze werden weder geliefert noch weiter aufgeraeumt.",
   "cases": [
     {
       "name": "Aufgabe: Unteraufgaben, Erinnerungen und Zeitbloecke mit",
@@ -56,7 +56,7 @@
           "taskId": "t1",
           "kind": "absolute",
           "at": "2026-11-16T07:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         },
         {
           "type": "reminder",
@@ -64,18 +64,18 @@
           "taskId": "s3",
           "kind": "beforeBlock",
           "offsetMin": 10,
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         },
-        { "type": "task", "id": "s1", "parentId": "t1", "deleted": true },
-        { "type": "task", "id": "s3", "parentId": "t1", "deleted": true },
-        { "type": "task", "id": "t1", "deleted": true },
+        { "type": "task", "id": "s1", "parentId": "t1", "deleted": true, "deletedWith": "t1" },
+        { "type": "task", "id": "s3", "parentId": "t1", "deleted": true, "deletedWith": "t1" },
+        { "type": "task", "id": "t1", "deleted": true, "deletedWith": "t1" },
         {
           "type": "timeBlock",
           "id": "b1",
           "taskId": "t1",
           "startAt": "2026-11-16T08:00:00.000Z",
           "endAt": "2026-11-16T09:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         },
         {
           "type": "timeBlock",
@@ -83,7 +83,7 @@
           "taskId": "s3",
           "startAt": "2026-11-16T10:00:00.000Z",
           "endAt": "2026-11-16T11:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         }
       ]
     },
@@ -102,14 +102,14 @@
         ]
       },
       "expected": [
-        { "type": "task", "id": "s1", "parentId": "t1", "deleted": true },
+        { "type": "task", "id": "s1", "parentId": "t1", "deleted": true, "deletedWith": "s1" },
         {
           "type": "timeBlock",
           "id": "b1",
           "taskId": "s1",
           "startAt": "2026-11-16T08:00:00.000Z",
           "endAt": "2026-11-16T09:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "s1"
         }
       ]
     },
@@ -137,20 +137,20 @@
         ]
       },
       "expected": [
-        { "type": "project", "id": "p1", "deleted": true },
+        { "type": "project", "id": "p1", "deleted": true, "deletedWith": "p1" },
         {
           "type": "reminder",
           "id": "ra",
           "taskId": "a",
           "kind": "beforeDeadline",
           "offsetMin": 30,
-          "deleted": true
+          "deleted": true, "deletedWith": "p1"
         },
-        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true },
-        { "type": "task", "id": "a", "projectId": "p1", "sectionId": "s1", "deleted": true },
-        { "type": "task", "id": "b", "projectId": "p1", "deleted": true },
-        { "type": "task", "id": "c", "projectId": "p1", "parentId": "b", "deleted": true },
-        { "type": "task", "id": "d", "projectId": "p2", "parentId": "b", "deleted": true }
+        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true, "deletedWith": "p1" },
+        { "type": "task", "id": "a", "projectId": "p1", "sectionId": "s1", "deleted": true, "deletedWith": "p1" },
+        { "type": "task", "id": "b", "projectId": "p1", "deleted": true, "deletedWith": "p1" },
+        { "type": "task", "id": "c", "projectId": "p1", "parentId": "b", "deleted": true, "deletedWith": "p1" },
+        { "type": "task", "id": "d", "projectId": "p2", "parentId": "b", "deleted": true, "deletedWith": "p1" }
       ]
     },
     {
@@ -166,7 +166,7 @@
         ]
       },
       "expected": [
-        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true },
+        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true, "deletedWith": "s1" },
         { "type": "task", "id": "a", "projectId": "p1", "sectionId": null }
       ]
     },
@@ -183,7 +183,7 @@
         ]
       },
       "expected": [
-        { "type": "label", "id": "l1", "deleted": true },
+        { "type": "label", "id": "l1", "deleted": true, "deletedWith": "l1" },
         { "type": "task", "id": "a", "labelIds": ["l2"] },
         { "type": "task", "id": "d", "labelIds": [] }
       ]
@@ -202,7 +202,7 @@
           "taskId": "t1",
           "kind": "absolute",
           "at": "2026-11-16T07:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "r1"
         }
       ]
     },
@@ -279,7 +279,7 @@
           "taskId": "t1",
           "kind": "absolute",
           "at": "2026-11-16T07:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         },
         {
           "type": "reminder",
@@ -287,17 +287,17 @@
           "taskId": "t1a",
           "kind": "beforeDeadline",
           "offsetMin": 0,
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         },
-        { "type": "task", "id": "t1", "deadlineDate": "2026-11-20", "deleted": true },
-        { "type": "task", "id": "t1a", "parentId": "t1", "deleted": true },
+        { "type": "task", "id": "t1", "deadlineDate": "2026-11-20", "deleted": true, "deletedWith": "t1" },
+        { "type": "task", "id": "t1a", "parentId": "t1", "deleted": true, "deletedWith": "t1" },
         {
           "type": "timeBlock",
           "id": "b1",
           "taskId": "t1",
           "startAt": "2026-11-18T09:00:00.000Z",
           "endAt": "2026-11-18T10:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         },
         {
           "type": "timeBlock",
@@ -305,7 +305,7 @@
           "taskId": "t1a",
           "startAt": "2026-11-19T09:00:00.000Z",
           "endAt": "2026-11-19T10:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "t1"
         }
       ]
     },
@@ -326,9 +326,9 @@
           "taskId": "s",
           "kind": "absolute",
           "at": "2026-11-16T07:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "s"
         },
-        { "type": "task", "id": "s", "parentId": "p", "deleted": true }
+        { "type": "task", "id": "s", "parentId": "p", "deleted": true, "deletedWith": "s" }
       ]
     },
     {
@@ -360,32 +360,32 @@
         ]
       },
       "expected": [
-        { "type": "project", "id": "p1", "deleted": true },
+        { "type": "project", "id": "p1", "deleted": true, "deletedWith": "p1" },
         {
           "type": "reminder",
           "id": "r1",
           "taskId": "b1",
           "kind": "absolute",
           "at": "2026-11-16T07:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "p1"
         },
-        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true },
-        { "type": "task", "id": "a", "projectId": "p1", "sectionId": "s1", "deleted": true },
+        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true, "deletedWith": "p1" },
+        { "type": "task", "id": "a", "projectId": "p1", "sectionId": "s1", "deleted": true, "deletedWith": "p1" },
         {
           "type": "task",
           "id": "b",
           "projectId": "p1",
           "completedAt": "2026-11-14T10:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "p1"
         },
-        { "type": "task", "id": "b1", "projectId": "p1", "parentId": "b", "deleted": true },
+        { "type": "task", "id": "b1", "projectId": "p1", "parentId": "b", "deleted": true, "deletedWith": "p1" },
         {
           "type": "timeBlock",
           "id": "bl",
           "taskId": "a",
           "startAt": "2026-11-18T09:00:00.000Z",
           "endAt": "2026-11-18T10:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "p1"
         }
       ]
     },
@@ -404,7 +404,7 @@
         ]
       },
       "expected": [
-        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true },
+        { "type": "section", "id": "s1", "projectId": "p1", "deleted": true, "deletedWith": "s1" },
         { "type": "task", "id": "a", "projectId": "p1" },
         { "type": "task", "id": "a1", "projectId": "p1", "parentId": "a" },
         { "type": "task", "id": "b", "projectId": "p1", "completedAt": "2026-11-14T10:00:00.000Z" }
@@ -423,7 +423,7 @@
         ]
       },
       "expected": [
-        { "type": "label", "id": "l1", "deleted": true },
+        { "type": "label", "id": "l1", "deleted": true, "deletedWith": "l1" },
         { "type": "task", "id": "a", "labelIds": ["l3", "l2"] },
         { "type": "task", "id": "d", "labelIds": [] }
       ]
@@ -442,7 +442,7 @@
           "taskId": "t1",
           "kind": "beforeDeadline",
           "offsetMin": 30,
-          "deleted": true
+          "deleted": true, "deletedWith": "r1"
         }
       ]
     },
@@ -468,7 +468,7 @@
           "taskId": "t1",
           "startAt": "2026-11-18T09:00:00.000Z",
           "endAt": "2026-11-18T10:00:00.000Z",
-          "deleted": true
+          "deleted": true, "deletedWith": "b1"
         }
       ]
     }

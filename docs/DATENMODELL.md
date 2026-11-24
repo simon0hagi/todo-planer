@@ -15,6 +15,7 @@ Verbindlich für Website, Android-App und Testfälle. Maschinenlesbar in
 | `createdAt` | Zeitpunkt | Anlage |
 | `updatedAt` | Zeitpunkt | letzte Änderung; entscheidet Konflikte (siehe `SYNC.md`) |
 | `deleted` | Wahrheitswert | Löschen = `true` setzen, nie entfernen |
+| `deletedWith` | Text, optional | nur bei gelöschten Datensätzen: id des Datensatzes, dessen Löschen diesen mitgenommen hat; beim selbst gelöschten die eigene id (seit AP20, LOGIK.md 5 und 14). Fehlt bei nicht gelöschten und bei älteren Löschungen |
 
 - **Zeitpunkt** = ISO 8601 in UTC mit Millisekunden, z. B. `2026-11-15T14:30:00.000Z`.
 - **Datum** = `JJJJ-MM-TT`, **Uhrzeit** = `HH:mm` (24 h). Beide sind „lokal“: Sie gelten in der
@@ -152,6 +153,15 @@ Mittelwert. Wird der Abstand kleiner als 0,000001, die betroffene Liste neu durc
 | Label | nichts; die id wird aus `labelIds` der Aufgaben entfernt |
 
 „Rückgängig“ setzt bei genau diesen Datensätzen `deleted` wieder auf `false`.
+
+Jeder dabei auf `deleted: true` gesetzte Datensatz bekommt `deletedWith` = id des gelöschten
+Datensatzes. Daran erkennt der Papierkorb (O18, AP20), was zusammen gelöscht wurde; Wiederherstellen
+entfernt `deletedWith` wieder (LOGIK.md 14).
+
+**Grabstein:** „Endgültig löschen“ ersetzt die Rohfassung eines gelöschten Datensatzes durch
+`{ type, id, createdAt, updatedAt, deleted: true }` – ohne Inhalt, ohne unbekannte Felder (also
+**nicht** über `mergeRecord`). Er bleibt für den Abgleich stehen. Er ist nach `parseRecord`
+ungültig, wird also gespeichert und weitergereicht, aber nirgends angezeigt oder ausgewertet.
 
 ## Robustheit
 
