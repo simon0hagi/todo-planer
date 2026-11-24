@@ -124,6 +124,7 @@ fun encodeRecord(record: Record): JsonObject = buildJsonObject {
             put("labelIds", buildJsonArray { record.labelIds.forEach { add(JsonPrimitive(it)) } })
             put("deadlineDate", record.deadlineDate?.toString())
             put("deadlineTime", record.deadlineTime?.let(::formatTime))
+            put("startDate", record.startDate?.toString())
             put("durationMin", record.durationMin)
             put("recurrence", record.recurrence?.let(::encodeRecurrence) ?: JsonNull)
             put("completedAt", record.completedAt?.let(::formatInstant))
@@ -454,6 +455,8 @@ private fun decode(type: String, r: Reader): Record {
             labelIds = r.stringList("labelIds", maxItems = 20),
             deadlineDate = r.dateOrNull("deadlineDate"),
             deadlineTime = r.timeOrNull("deadlineTime"),
+            // Optional seit W5 (LOGIK.md 16): fehlt = `null`; `null` ist hier ausdrücklich erlaubt.
+            startDate = if (r.has("startDate")) r.dateOrNull("startDate") else null,
             durationMin = r.intOrNull("durationMin", 5, 1440),
             recurrence = if (r.isNull("recurrence")) null else decodeRecurrence(r.element("recurrence"), "recurrence."),
             completedAt = r.instantOrNull("completedAt"),

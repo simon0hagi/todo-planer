@@ -1,6 +1,7 @@
 package de.todoplaner.app.domain.planner
 
 import de.todoplaner.core.logic.inboxView
+import de.todoplaner.core.logic.isStarted
 import de.todoplaner.core.logic.todayView
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Task
@@ -233,6 +234,9 @@ data class Candidate(val task: Task, val group: CandidateGroup)
  *
  * Mit Suchtext: alle sichtbaren Aufgaben, deren Titel ihn enthält (auch schon eingeplante, damit
  * eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
+ *
+ * In beiden Fällen nur Aufgaben, die am Tag [today] gestartet sind („Sichtbar ab“, LOGIK.md 16).
+ * Schon vorhandene Zeitblöcke nicht gestarteter Aufgaben zeigt das Raster weiter.
  */
 fun planningCandidates(
     data: DataSnapshot,
@@ -244,6 +248,7 @@ fun planningCandidates(
     val byId = data.tasks.associateBy { it.id }
     fun visible(task: Task): Boolean {
         if (task.deleted || task.completedAt != null) return false
+        if (!isStarted(task, task.parentId?.let(byId::get), today)) return false
         val parent = task.parentId ?: return true
         return byId[parent]?.let { !it.deleted && it.completedAt == null } == true
     }
@@ -279,6 +284,6 @@ fun planningCandidates(
     add(todayLists.overdue, CandidateGroup.OVERDUE)
     add(todayLists.today, CandidateGroup.TODAY)
     add(dueInView, CandidateGroup.DUE_IN_VIEW)
-    add(inboxView(data), CandidateGroup.INBOX)
+    add(inboxView(data, today), CandidateGroup.INBOX)
     return result
 }

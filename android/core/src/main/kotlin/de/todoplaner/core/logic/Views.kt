@@ -37,6 +37,21 @@ internal class TaskIndex(tasks: List<Task>) {
     }
 
     fun visibleTasks(): List<Task> = byId.values.filter(::isVisible)
+
+    /** Sichtbar und am Tag [day] gestartet (LOGIK.md 16). */
+    fun visibleStartedTasks(day: LocalDate): List<Task> =
+        byId.values.filter { isVisible(it) && isStarted(it, it.parentId?.let(byId::get), day) }
+}
+
+/**
+ * Gestartet am Tag [day] (LOGIK.md 16, „Sichtbar ab“): `startDate` fehlt oder ist ≤ [day], und bei
+ * einer Unteraufgabe ist auch die Elternaufgabe [parent] gestartet (fehlt sie, entscheidet allein
+ * die Aufgabe).
+ */
+fun isStarted(task: Task, parent: Task?, day: LocalDate): Boolean {
+    fun own(t: Task) = t.startDate.let { it == null || it <= day }
+    if (!own(task)) return false
+    return task.parentId == null || parent == null || own(parent)
 }
 
 /** priority, sortOrder, id – der gemeinsame Schluss aller Sortierungen. */
@@ -56,9 +71,10 @@ private val bySortOrderId: Comparator<Task> = Comparator { a, b ->
  * [day]; ohne Uhrzeit zuletzt), `priority`, `sortOrder`, `id`.
  */
 fun dayView(data: DataSnapshot, day: LocalDate, zone: ZoneId): List<String> =
-    dayViewOf(TaskIndex(data.tasks), data, day, zone)
+    dayViewOf(TaskIndex(data.tasks), data, day, zone, startedOn = null)
 
-private fun dayViewOf(index: TaskIndex, data: DataSnapshot, day: LocalDate, zone: ZoneId): List<String> {
+/** [startedOn]: nur Aufgaben, die an diesem Tag gestartet sind (LOGIK.md 16); `null` = alle. */
+private fun dayViewOf(index: TaskIndex, data: DataSnapshot, day: LocalDate, zone: ZoneId, startedOn: LocalDate?): List<String> {
     // LOGIK.md 9: Von mehreren Blöcken am Tag zählt der früheste nach Zeitpunkt; verglichen wird
     // dann dessen lokale Uhrzeit (doppelte Herbststunde: gleiche Uhrzeit gilt als gleich).
     val firstBlockStart = HashMap<String, Instant>()
@@ -71,7 +87,8 @@ private fun dayViewOf(index: TaskIndex, data: DataSnapshot, day: LocalDate, zone
 
     data class Entry(val task: Task, val time: LocalTime?)
 
-    val entries = index.visibleTasks()
+    val candidates = if (startedOn == null) index.visibleTasks() else index.visibleStartedTasks(startedOn)
+    val entries = candidates
         .filter { it.deadlineDate == day || it.id in blockTimes }
         .map { task -> Entry(task, blockTimes[task.id] ?: task.deadlineTime.takeIf { task.deadlineDate == day }) }
 
@@ -90,36 +107,41 @@ private fun dayViewOf(index: TaskIndex, data: DataSnapshot, day: LocalDate, zone
 
 /**
  * `overdue`: sichtbare Aufgaben mit `deadlineDate` < [today], nach `deadlineDate`, `priority`,
- * `sortOrder`, `id`. `today`: [dayView] für [today] ohne die überfälligen Aufgaben.
+ * `sortOrder`, `id`. `today`: [dayView] für [today] ohne die überfälligen Aufgaben. Beide nur mit
+ * Aufgaben, die am Tag [today] gestartet sind (LOGIK.md 16).
  */
 fun todayView(data: DataSnapshot, today: LocalDate, zone: ZoneId): TodayView {
     val index = TaskIndex(data.tasks)
-    val overdue = index.visibleTasks()
+    val overdue = index.visibleStartedTasks(today)
         .filter { val d = it.deadlineDate; d != null && d < today }
         .sortedWith(compareBy<Task> { it.deadlineDate }.then(byPrioritySortOrderId))
         .map { it.id }
     val overdueSet = overdue.toSet()
-    val todayIds = dayViewOf(index, data, today, zone).filter { it !in overdueSet }
+    val todayIds = dayViewOf(index, data, today, zone, startedOn = today).filter { it !in overdueSet }
     return TodayView(overdue = overdue, today = todayIds)
 }
 
-/** [days] aufeinander folgende Tage ab [from], je [dayView]; leere Tage sind enthalten. */
+/**
+ * [days] aufeinander folgende Tage ab [from], je [dayView]; leere Tage sind enthalten. Nur Aufgaben,
+ * die am Tag [from] gestartet sind (LOGIK.md 16): Demnächst zeigt, was jetzt schon dran ist.
+ */
 fun upcomingView(data: DataSnapshot, from: LocalDate, days: Int, zone: ZoneId): List<UpcomingDay> {
     if (days <= 0) return emptyList()
     val index = TaskIndex(data.tasks)
     return (0 until days).map { i ->
         val date = from.plusDays(i.toLong())
-        UpcomingDay(date, dayViewOf(index, data, date, zone))
+        UpcomingDay(date, dayViewOf(index, data, date, zone, startedOn = from))
     }
 }
 
 /**
  * Sichtbare Aufgaben ohne Elternaufgabe mit `projectId: null` oder unbekanntem/gelöschtem
- * Projekt, nach `sortOrder`, `id`. (Archivierte Projekte zählen als vorhanden.)
+ * Projekt, nach `sortOrder`, `id`. (Archivierte Projekte zählen als vorhanden.) Nur am Tag [today]
+ * gestartete Aufgaben (LOGIK.md 16).
  */
-fun inboxView(data: DataSnapshot): List<String> {
+fun inboxView(data: DataSnapshot, today: LocalDate): List<String> {
     val liveProjects = data.projects.filter { !it.deleted }.map { it.id }.toSet()
-    return TaskIndex(data.tasks).visibleTasks()
+    return TaskIndex(data.tasks).visibleStartedTasks(today)
         .filter { it.parentId == null && (it.projectId == null || it.projectId !in liveProjects) }
         .sortedWith(bySortOrderId)
         .map { it.id }

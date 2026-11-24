@@ -9,6 +9,7 @@ import de.todoplaner.app.domain.TemplateCounts
 import de.todoplaner.app.domain.sortedTemplates
 import de.todoplaner.app.domain.templateCounts
 import de.todoplaner.app.domain.isOpen
+import de.todoplaner.app.domain.isStartedOn
 import de.todoplaner.app.domain.sortedFilters
 import de.todoplaner.core.logic.filterView
 import de.todoplaner.core.model.FilterCriteria
@@ -50,6 +51,9 @@ fun buildCatalog(
     now: Instant = Instant.now(),
 ): CatalogUiState {
     val open = data.tasks.filter { it.isOpen() }
+    // Labels und Eingang zählen wie ihre Ansicht: ohne noch nicht gestartete Aufgaben (AP25).
+    val byId = data.tasks.associateBy { it.id }
+    val openStarted = open.filter { isStartedOn(it, byId, today) }
     val liveProjects = data.projects.filter { !it.deleted }
     val byProject = open.groupingBy { it.projectId }.eachCount()
     val sorted = liveProjects.sortedWith(compareBy({ it.sortOrder }, { it.id }))
@@ -60,10 +64,10 @@ fun buildCatalog(
         archivedProjects = sorted.filter { it.archived },
         labels = data.labels.filter { !it.deleted }
             .sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
-            .map { label -> LabelItem(label.id, label.name, label.color, open.count { label.id in it.labelIds }) },
+            .map { label -> LabelItem(label.id, label.name, label.color, openStarted.count { label.id in it.labelIds }) },
         filters = sortedFilters(data).map { FilterItem(it.id, it.name, it.color, it.criteria, filterView(data, it.criteria, today, now).size) },
         templates = sortedTemplates(data).map { TemplateItem(it.id, it.name, templateCounts(it.content)) },
-        inboxCount = open.count { it.parentId == null && (it.projectId == null || it.projectId !in liveIds) },
+        inboxCount = openStarted.count { it.parentId == null && (it.projectId == null || it.projectId !in liveIds) },
         sync = sync,
     )
 }

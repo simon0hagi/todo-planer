@@ -80,8 +80,9 @@ class ReorderTest {
                 task("other", description = "mit BROT in der Beschreibung"),
             ),
         )
-        assertEquals(listOf("soon", "late", "none"), labelView(data, "l1"))
-        assertTrue(labelView(data, "unknown").isEmpty())
+        val today = LocalDate.of(2026, 11, 16)
+        assertEquals(listOf("soon", "late", "none"), labelView(data, "l1", today))
+        assertTrue(labelView(data, "unknown", today).isEmpty())
         // Vorgabe ohne Erledigte; mit „Erledigte einbeziehen“ folgen sie den offenen (AP22).
         assertEquals(listOf("none", "other"), searchTasks(data, " brot "))
         assertEquals(listOf("none", "other", "done"), searchTasks(data, " brot ", includeDone = true))

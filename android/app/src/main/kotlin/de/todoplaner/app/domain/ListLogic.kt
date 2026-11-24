@@ -1,10 +1,12 @@
 package de.todoplaner.app.domain
 
+import de.todoplaner.core.logic.isStarted
 import de.todoplaner.core.logic.needsRenumber
 import de.todoplaner.core.logic.renumber
 import de.todoplaner.core.logic.sortOrderBetween
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Task
+import java.time.LocalDate
 import java.util.Locale
 
 /*
@@ -21,6 +23,19 @@ fun isVisible(task: Task, byId: Map<String, Task>): Boolean {
     if (!task.isOpen()) return false
     val parentId = task.parentId ?: return true
     return byId[parentId]?.isOpen() == true
+}
+
+/** Am Tag [day] gestartet („Sichtbar ab“, LOGIK.md 16); die Elternaufgabe kommt aus [byId]. */
+fun isStartedOn(task: Task, byId: Map<String, Task>, day: LocalDate): Boolean =
+    isStarted(task, task.parentId?.let(byId::get), day)
+
+/**
+ * Tag, ab dem eine am Tag [today] noch nicht gestartete Aufgabe sichtbar wird: der spätere von
+ * eigenem Start und Start der Elternaufgabe. `null`, wenn sie schon gestartet ist.
+ */
+fun visibleFrom(task: Task, byId: Map<String, Task>, today: LocalDate): LocalDate? {
+    val parent = task.parentId?.let(byId::get)
+    return listOfNotNull(task.startDate, parent?.startDate).filter { it > today }.maxOrNull()
 }
 
 private fun compareIds(a: String, b: String): Int = a.compareTo(b)
@@ -69,14 +84,15 @@ fun comparatorFor(mode: SortMode): Comparator<Task> = when (mode) {
 
 /**
  * Label-Ansicht: sichtbare Aufgaben mit [labelId] aus allen Projekten, nach Deadline sortiert.
- * Gelöschtes oder unbekanntes Label → leer.
+ * Gelöschtes oder unbekanntes Label → leer. Wie Filter ohne am Tag [today] noch nicht gestartete
+ * Aufgaben (UI-LEITFADEN „Vorgaben für AP25“).
  */
-fun labelView(data: DataSnapshot, labelId: String): List<String> {
+fun labelView(data: DataSnapshot, labelId: String, today: LocalDate): List<String> {
     val label = data.labels.lastOrNull { it.id == labelId }
     if (label == null || label.deleted) return emptyList()
     val byId = data.tasks.associateBy { it.id }
     return byId.values
-        .filter { isVisible(it, byId) && labelId in it.labelIds }
+        .filter { isVisible(it, byId) && isStartedOn(it, byId, today) && labelId in it.labelIds }
         .sortedWith(byDeadline)
         .map { it.id }
 }
