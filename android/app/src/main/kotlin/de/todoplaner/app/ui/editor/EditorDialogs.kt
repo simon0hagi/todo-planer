@@ -290,7 +290,8 @@ fun ReminderDialog(
     onlyAbsolute: Boolean = false,
 ) {
     val zone = LocalAppZone.current
-    var kind by rememberSaveable { mutableStateOf(if (deadline != null && !onlyAbsolute) ReminderKind.BEFORE_DEADLINE else ReminderKind.ABSOLUTE) }    var date by rememberSaveable { mutableStateOf((deadline ?: today).toString()) }
+    var kind by rememberSaveable { mutableStateOf(if (deadline != null && !onlyAbsolute) ReminderKind.BEFORE_DEADLINE else ReminderKind.ABSOLUTE) }
+    var date by rememberSaveable { mutableStateOf((deadline ?: today).toString()) }
     var time by rememberSaveable { mutableStateOf(LocalTime.of(9, 0).toString()) }
     var offsetText by rememberSaveable { mutableStateOf("30") }
     var pickDate by remember { mutableStateOf(false) }
