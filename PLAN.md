@@ -463,6 +463,23 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   - **Vorgaben stehen (2026-11-25):** UI-LEITFADEN „Vorgaben für AP26“; nur Android, Version 1.2.0.
     Läuft als **AP26** nach AP25.
 
+**Weitere Wünsche (2026-11-25), Entscheidungen des Nutzers, geplant als AP27 nach AP26:**
+
+- **W7 Planer-Ablage mit allen Aufgaben, Eingang als Ordner.** Der Nutzer sieht Projekte als Ordner;
+  der Eingang ist der Ordner für Allgemeines.
+  - Ablage: eine Liste untereinander wie bisher, aber mit allen offenen, gestarteten Aufgaben ohne
+    Block im sichtbaren Zeitraum, auch aus Projekten und ohne Deadline. Sortierung wählbar: **Deadline**
+    (Vorgabe) oder **Priorität**.
+  - Eingang „nur Darstellung“: erster, fester Ordner oben in der Projektliste; Seite im Aussehen einer
+    Projektseite, ohne Abschnitte und Board. Keine Datenänderung.
+  - Handy-Leiste unten: **Heute · Projekte · Planer · Mehr**; „Projekte“ ist die Ordnerliste mit dem
+    Eingang zuerst.
+- **W8 Erledigt und Papierkorb nach hinten.** Vorschlag des Orchestrators (Nutzer: „überlege, wo es
+  passt“): Website und Tablet-Seitenleiste ohne diese beiden Einträge; sie stehen in den
+  **Einstellungen** (Abschnitt „Erledigt und Papierkorb“) und bleiben über Befehlspalette und Kürzel
+  erreichbar. Handy: unter **Mehr** im unteren Teil über den Einstellungen.
+- Vorgaben: UI-LEITFADEN „Vorgaben für AP27“. Beide Apps; Website 1.2.0, Android 1.3.0.
+
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
 | AP21 Aufräumen (2026-11-23) | Endgültiges Entfernen aus der Tabelle nach einer Frist (Vorgabe 6 Monate, in den Einstellungen änderbar): gelöschte Datensätze, erledigte einmalige Aufgaben samt ihren Erinnerungen, Blöcken und Unteraufgaben, `completion`-Einträge. Server räumt per Zeitauslöser auf und meldet im Abgleich eine Grenze `purgedBefore`; Geräte entfernen dieselben Datensätze lokal und laden ältere nie wieder hoch. **Vorher legt der Orchestrator die Regeln in SYNC.md und LOGIK.md mit gemeinsamen Testfällen fest.** Nach AP20. | opus | Tabelle schrumpft; ein Gerät, das länger als die Frist offline war, bringt Entferntes nicht zurück; seine eigenen neuen Änderungen gehen nicht verloren |

@@ -733,3 +733,51 @@ unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufb
 - Version Android **1.2.0**, `versionCode` 10200. Die Website bleibt bei ihrer Version.
 - Tests: Aufbau je Breite (reine Logik wie `navTransition`), Inhalt der Seitenleiste, Vorbelegung und
   Zurücksetzen der Schnelleingabe, Senden gesperrt bei leerem Titel, „+“ übergibt die Werte an den Editor.
+
+## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Erledigt/Papierkorb (W7, W8), beide Apps
+
+Vom Nutzer entschieden (PLAN.md, W7/W8). Keine Änderung an Datenmodell, LOGIK oder Sync.
+
+**Eingang als Ordner („nur Darstellung“):**
+- Navigation (Website-Seitenleiste, Android-Seitenleiste ab 840 dp, Ordnerliste): Der Eingang steht
+  nicht mehr oben bei den Ansichten, sondern als **erster Eintrag im Abschnitt „Projekte“**, mit
+  Eingangssymbol statt Farbpunkt und Zähler wie bisher. Er lässt sich nicht umbenennen, löschen,
+  archivieren, umfärben oder verschieben; sein Menü fehlt bzw. enthält nur, was für ihn Sinn ergibt.
+- Die Eingang-Seite übernimmt Kopf und Aussehen der Projektseite (Titel mit Symbol, Sortierwahl wie im
+  Projekt, „Aufgabe hinzufügen“), ohne Abschnitte, ohne Board-Umschalter und ohne Projektmenü.
+- Auswahlen „Projekt“ (Editor, Schnelleingabe, Verschieben, Filter) zeigen den Eingang wie bisher
+  als ersten Eintrag; Bezeichnung bleibt „Eingang“.
+- Oberste Ansichten danach: **Heute, Demnächst, Planer, Suche** (Website und Android-Seitenleiste).
+
+**Android-Handy und Rail:** untere Leiste bzw. Rail **Heute · Projekte · Planer · Mehr**. „Projekte“
+öffnet die Ordnerliste (Eingang zuerst, dann die Projekte in ihrer Reihenfolge, archivierte wie bisher
+eingeklappt). „Mehr“ enthält Demnächst, Labels, Filter, Suche und, abgetrennt im unteren Teil,
+Erledigt, Papierkorb, Einstellungen. Projekte stehen nicht mehr unter „Mehr“. Teilen-an und
+Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter dem Tab „Projekte“).
+
+**Planer-Ablage („Einplanen“):**
+- Kandidaten ohne Suchtext: alle sichtbaren, am Tag `heute` gestarteten offenen Aufgaben **ohne
+  Elternaufgabe**, die im angezeigten Zeitraum noch keinen Block haben, aus allen Ordnern (Eingang und
+  nicht archivierte Projekte), mit oder ohne Deadline. Unteraufgaben nur, wenn sie überfällig oder im
+  angezeigten Zeitraum fällig sind (wie bisher). Die Suche bleibt wie bisher.
+- Eine Liste untereinander, ohne Gruppenüberschriften nach Herkunft. **Sortierung wählbar** über ein
+  kleines Auswahlfeld im Kopf der Ablage: **„Deadline“** (Vorgabe): Überfälliges zuerst, dann nach
+  `deadlineDate`, Aufgaben ohne Deadline am Ende; bei Gleichstand `priority`, Ordner (Eingang, dann
+  Projektreihenfolge), `sortOrder`, `id`. **„Priorität“**: `priority`, dann wie „Deadline“. Die Wahl
+  merkt sich das Gerät (wie die anderen Sortierwahlen).
+- Jede Zeile zeigt wie bisher Deadline (überfällig rot) und zusätzlich den Ordner (Farbpunkt und
+  Name, beim Eingang „Eingang“). Der Zähler „Einplanen (n)“ zählt die ganze Liste.
+- Die Logik bleibt eine reine Funktion je App (`planningCandidates` bzw. Android-Gegenstück) mit Tests
+  für beide Sortierungen, ausgeschlossene archivierte Projekte, nicht gestartete Aufgaben und schon
+  eingeplante Aufgaben.
+
+**Erledigt und Papierkorb (W8):**
+- Website und Android-Seitenleiste (ab 840 dp): Einträge „Erledigt“ und „Papierkorb“ entfallen.
+- **Einstellungen** bekommen oben einen Abschnitt „Erledigt und Papierkorb“ mit zwei Zeilen, die die
+  Seiten öffnen (Website und Android, alle Breiten). Zurück aus diesen Seiten führt in die
+  Einstellungen bzw. dorthin, woher man kam.
+- Website: Befehlspalette (Ansichten) und Kürzel bleiben. Android-Handy: zusätzlich unter „Mehr“ (s. o.).
+- Hinweise im Programm, die auf „Erledigt“ oder „Papierkorb“ in der Seitenleiste verweisen (Texte,
+  Rückgängig-Leisten, Leer-Zustände), auf den neuen Ort anpassen.
+
+**Version:** Website **1.2.0**, Android **1.3.0**, `versionCode` 10300.
