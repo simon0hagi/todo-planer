@@ -898,3 +898,32 @@ Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter de
   an die Stelle der Linie); Ausrücken setzt sie direkt hinter die frühere Elternaufgabe. Anzeige beim
   Ziehen: Versatz ±40 px/dp mit Akzentrand. Menü nur in Listen mit eigener Reihenfolge. `Tab`/
   `Umschalt+Tab` entfällt (Fokusführung).
+
+## Vorgaben für AP28 (2026-11-25) – Planer-Ablage nach Ordnern und Abschnitten (W15), beide Apps
+
+Vom Nutzer entschieden: Die Ablage („Einplanen“) zeigt ihre Aufgaben in **aufklappbaren Gruppen**
+nach Ordner und darin nach Abschnitt (Unterordner). Ersetzt die „eine Liste untereinander“ aus den
+Vorgaben für AP27; Kandidaten, Restzeit, Sortierwahl und Unteraufgaben-Regeln von AP27 bleiben.
+
+- **Gruppen:** Eingang zuerst, dann die nicht archivierten Projekte in ihrer Reihenfolge. Innerhalb
+  eines Projekts zuerst die Aufgaben ohne Abschnitt (ohne eigene Überschrift, direkt unter dem
+  Projekt), dann je Abschnitt eine eingerückte Untergruppe in Abschnitts-Reihenfolge. Gruppen und
+  Untergruppen ohne Kandidaten fehlen.
+- **Kopfzeile** je Gruppe: Pfeil (auf/zu), Farbpunkt bzw. Eingangssymbol beim Ordner, Name, Anzahl
+  der Einträge in Klammern bzw. gedämpft rechts. Klick/Tippen auf die ganze Kopfzeile klappt.
+  Bildschirmleser: Schaltfläche „Arbeit, 12 Aufgaben, ausgeklappt“ (`aria-expanded`).
+- **Auf/zu:** Vorgabe ausgeklappt. Der Zustand wird je Gerät gemerkt (Website `localStorage`, Android
+  `DevicePrefs`), Schlüssel = Projekt- bzw. Abschnitts-id (Eingang: `inbox`). Ein zugeklappter Ordner
+  verbirgt auch seine Abschnitte.
+- **Innerhalb einer Gruppe** gilt die gewählte Sortierung (Deadline/Priorität) wie in AP27, ohne das
+  Ordner-Kriterium. Unteraufgaben stehen eingerückt unter ihrer Elternaufgabe; fehlt die Eltern-
+  aufgabe in der Ablage, steht die Unteraufgabe mit Vorsatz „Eltern › Kind“ in der Gruppe ihrer
+  Elternaufgabe.
+- **Zeilen:** Die Ordnerangabe in der Zeile (AP27) entfällt, weil die Gruppe sie zeigt. Deadline,
+  „noch …“, Priorität bleiben.
+- **Suche** in der Ablage: wie bisher eine flache Liste ohne Gruppen.
+- „Einplanen (n)“ zählt weiter alle Einträge, auch in zugeklappten Gruppen.
+- Ziehen ins Raster und „Einplanen …“ wie bisher, aus jeder Gruppe.
+- Gruppierung als reine Funktion je App mit Tests (Reihenfolge der Gruppen, leere Gruppen fehlen,
+  Unteraufgaben-Zuordnung, Sortierung innerhalb der Gruppe, archivierte Projekte fehlen).
+- **Version:** Website 1.3.0, Android 1.4.0 (`versionCode` 10400).

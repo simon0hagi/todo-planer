@@ -494,6 +494,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
 - Vorgaben: UI-LEITFADEN „Vorgaben für AP27“ (W7–W14). Beide Apps; Website 1.2.0, Android 1.3.0.
 - **AP27 abgenommen (2026-11-25):** Merge 795c007; Web 1070 Tests, Android 881, Server 88.
   Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau, Einrücken per Ziehen im Android-Emulator.
+- **W15 Ablage nach Ordnern (2026-11-25):** Planer-Ablage in aufklappbaren Gruppen nach Ordner und
+  Abschnitt (Nutzer). Vorgaben: UI-LEITFADEN „Vorgaben für AP28“; startet nach Rückfrage.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
