@@ -36,6 +36,11 @@ data class EditorRoute(
     /** Vorbelegter Titel und Beschreibung, z. B. aus „Teilen an“ (AP18). */
     val title: String? = null,
     val description: String? = null,
+    /**
+     * Eingaben aus der Schnelleingabe (AP26, „+“ für weitere Felder) als Entwurf
+     * (`EditorDraftCodec`); gilt nur für eine neue Aufgabe und geht der Vorbelegung vor.
+     */
+    val quickDraft: String? = null,
     /** Unterscheidet mehrfaches Öffnen mit denselben Angaben (eigenes ViewModel je Öffnen). */
     val nonce: Long = 0,
 ) {
@@ -43,7 +48,7 @@ data class EditorRoute(
     fun encode(): String = Json.encodeToString(serializer(), this)
 
     /** Schlüssel für das ViewModel, ohne die (bis zu 10 000 Zeichen langen) Texte; [nonce] trennt. */
-    fun viewModelKey(): String = "editor-" + copy(title = null, description = null).encode()
+    fun viewModelKey(): String = "editor-" + copy(title = null, description = null, quickDraft = null).encode()
 
     companion object {
         fun decode(text: String): EditorRoute? = runCatching { Json.decodeFromString(serializer(), text) }.getOrNull()

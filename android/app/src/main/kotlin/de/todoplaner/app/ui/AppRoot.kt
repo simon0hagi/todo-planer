@@ -104,6 +104,13 @@ import de.todoplaner.app.ui.nav.SettingsRoute
 import de.todoplaner.app.ui.nav.TodayRoute
 import de.todoplaner.app.ui.nav.UpcomingRoute
 import de.todoplaner.app.ui.planner.PlannerScreen
+import de.todoplaner.app.ui.common.appViewModel
+import de.todoplaner.app.ui.quickadd.LocalQuickAdd
+import de.todoplaner.app.ui.quickadd.QuickAddHost
+import de.todoplaner.app.ui.quickadd.QuickAddViewModel
+import de.todoplaner.app.ui.quickadd.rememberQuickAddLauncher
+import de.todoplaner.app.ui.sidebar.AppSidebar
+import de.todoplaner.app.ui.sidebar.SidebarTarget
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.repo.SyncControl
 import de.todoplaner.core.repo.SyncErrorCode
@@ -120,12 +127,6 @@ val LocalSnackbarHost = staticCompositionLocalOf { SnackbarHostState() }
 
 /** Zeitzone des Geräts für die Anzeige. */
 val LocalAppZone = staticCompositionLocalOf<ZoneId> { ZoneId.systemDefault() }
-
-/** Ab dieser Breite: Navigationsleiste links. */
-private const val RAIL_MIN_WIDTH_DP = 600
-
-/** Ab dieser Breite: Liste und Editor nebeneinander. */
-private const val TWO_PANE_MIN_WIDTH_DP = 840
 
 private data class TopLevel(val route: Any, val routeClass: KClass<*>, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
 
@@ -148,8 +149,8 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
     val navController = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val widthDp = LocalConfiguration.current.screenWidthDp
-    val useRail = widthDp >= RAIL_MIN_WIDTH_DP
-    val twoPane = widthDp >= TWO_PANE_MIN_WIDTH_DP
+    val layout = navLayoutFor(widthDp)
+    val twoPane = layout.editorInPane
     var paneEditor by rememberSaveable(stateSaver = editorRouteSaver) { mutableStateOf<EditorRoute?>(null) }
     val zone = remember(container.clock.today.collectAsStateWithLifecycle().value) { container.clock.zone() }
 
@@ -161,17 +162,22 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
 
     UndoSnackbarEffect(container, snackbar)
 
+    CompositionLocalProvider(LocalAppContainer provides container) {
+        val quickAddVm = appViewModel { QuickAddViewModel(it) }
+        val quickAdd = rememberQuickAddLauncher(quickAddVm)
     CompositionLocalProvider(
-        LocalAppContainer provides container,
         LocalSnackbarHost provides snackbar,
         LocalEditorOpener provides opener,
         LocalAppZone provides zone,
+        LocalNavLayout provides layout,
+        LocalQuickAdd provides quickAdd,
     ) {
         val backStack by navController.currentBackStackEntryAsState()
         // Im Editor bleibt der Bereich markiert, aus dem er geöffnet wurde.
-        val destination = backStack?.destination?.let { current ->
-            if (current.hasRoute(EditorRoute::class)) navController.previousBackStackEntry?.destination else current
+        val currentEntry = backStack?.let { entry ->
+            if (entry.destination.hasRoute(EditorRoute::class)) navController.previousBackStackEntry else entry
         }
+        val destination = currentEntry?.destination
         fun isSelected(item: TopLevel): Boolean {
             val d = destination ?: return false
             if (d.hasRoute(item.routeClass)) return true
@@ -185,40 +191,50 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
                 restoreState = true
             }
         }
+        // Seitenleiste: jedes Ziel wie ein Tab (ohne Übergang, Stapel ab „Heute“).
+        val navigateSidebar: (SidebarTarget) -> Unit = { target ->
+            navController.navigate(target.route()) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = target.keepsState
+                restoreState = target.keepsState
+            }
+        }
+        val quickAddHost = @Composable { modifier: Modifier ->
+            QuickAddHost(vm = quickAddVm, launcher = quickAdd, onOpenEditor = { opener.open(it) }, modifier = modifier)
+        }
 
-        if (useRail) {
-            Row(Modifier.fillMaxSize()) {
-                NavigationRail {
-                    TOP_LEVEL.forEach { item ->
-                        val selected = isSelected(item)
-                        NavigationRailItem(
-                            selected = selected,
-                            onClick = { navigateTop(item) },
-                            icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
-                            label = { Text(stringResource(item.label)) },
-                        )
-                    }
-                }
+        when (layout) {
+            NavLayout.SIDEBAR -> Row(Modifier.fillMaxSize()) {
+                AppSidebar(
+                    selected = sidebarTargetOf(currentEntry),
+                    onNavigate = navigateSidebar,
+                    modifier = Modifier.width(SIDEBAR_WIDTH_DP.dp),
+                )
+                VerticalDivider(color = AppTheme.colors.divider)
+                // Inhaltsbereich: Liste und Editor; die Schnelleingabe liegt nur hierüber.
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    AppNavHost(navController, Modifier.fillMaxSize())
-                }
-                val editor = paneEditor
-                if (twoPane && editor != null) {
-                    BackHandler { paneEditor = null }
-                    VerticalDivider(color = AppTheme.colors.divider)
-                    Box(Modifier.width((widthDp * 0.42f).coerceIn(360f, 560f).dp).fillMaxHeight()) {
-                        EditorScreen(route = editor, onClose = { paneEditor = null })
+                    Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            AppNavHost(navController, layout, Modifier.fillMaxSize())
+                        }
+                        val editor = paneEditor
+                        if (editor != null) {
+                            BackHandler { paneEditor = null }
+                            VerticalDivider(color = AppTheme.colors.divider)
+                            Box(Modifier.width(editorPaneWidthDp(widthDp).dp).fillMaxHeight()) {
+                                EditorScreen(route = editor, onClose = { paneEditor = null })
+                            }
+                        }
                     }
+                    quickAddHost(Modifier.fillMaxSize())
                 }
             }
-        } else {
-            Scaffold(
-                contentWindowInsets = WindowInsets(0),
-                bottomBar = {
-                    NavigationBar {
+            NavLayout.RAIL -> Box(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize()) {
+                    NavigationRail {
                         TOP_LEVEL.forEach { item ->
                             val selected = isSelected(item)
-                            NavigationBarItem(
+                            NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateTop(item) },
                                 icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
@@ -226,10 +242,38 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
                             )
                         }
                     }
-                },
-            ) { padding ->
-                AppNavHost(navController, Modifier.padding(padding).consumeWindowInsets(padding))
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        AppNavHost(navController, layout, Modifier.fillMaxSize())
+                    }
+                }
+                quickAddHost(Modifier.fillMaxSize())
             }
+            NavLayout.BOTTOM_BAR -> Box(Modifier.fillMaxSize()) {
+                Scaffold(
+                    contentWindowInsets = WindowInsets(0),
+                    bottomBar = {
+                        NavigationBar {
+                            TOP_LEVEL.forEach { item ->
+                                val selected = isSelected(item)
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTop(item) },
+                                    icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) },
+                                    label = { Text(stringResource(item.label)) },
+                                )
+                            }
+                        }
+                    },
+                ) { padding ->
+                    AppNavHost(navController, layout, Modifier.padding(padding).consumeWindowInsets(padding))
+                }
+                quickAddHost(Modifier.fillMaxSize())
+            }
+        }
+        // „Mehr“ gibt es mit Seitenleiste nicht (z. B. nach dem Drehen): dann „Heute“.
+        val onMore = destination?.hasRoute(MoreRoute::class) == true
+        LaunchedEffect(layout, onMore) {
+            if (!layout.hasMoreTab && onMore) navigateSidebar(SidebarTarget.TODAY)
         }
         // Aus einer Benachrichtigung: Aufgabe öffnen, sofern es sie (noch) gibt.
         val openTask by openTaskRequest.collectAsStateWithLifecycle()
@@ -248,6 +292,30 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
                 navController.navigate(editor)
             }
         }
+    }
+    }
+}
+
+/** Ziel der Seitenleiste zur Seite [entry] (`null`: keines, z. B. „Mehr“ oder der Editor). */
+private fun sidebarTargetOf(entry: NavBackStackEntry?): SidebarTarget? {
+    val d = entry?.destination ?: return null
+    fun simple(kind: SidebarTarget.Kind) = SidebarTarget(kind)
+    return when {
+        d.hasRoute(InboxRoute::class) -> SidebarTarget.INBOX
+        d.hasRoute(TodayRoute::class) -> SidebarTarget.TODAY
+        d.hasRoute(UpcomingRoute::class) -> SidebarTarget.UPCOMING
+        d.hasRoute(PlannerRoute::class) -> SidebarTarget.PLANNER
+        d.hasRoute(SearchRoute::class) -> SidebarTarget.SEARCH
+        d.hasRoute(CompletedRoute::class) -> SidebarTarget.COMPLETED
+        d.hasRoute(TrashRoute::class) -> SidebarTarget.TRASH
+        d.hasRoute(SettingsRoute::class) -> SidebarTarget.SETTINGS
+        d.hasRoute(FiltersRoute::class) -> simple(SidebarTarget.Kind.FILTERS)
+        d.hasRoute(ProjectsRoute::class) -> simple(SidebarTarget.Kind.PROJECTS)
+        d.hasRoute(LabelsRoute::class) -> simple(SidebarTarget.Kind.LABELS)
+        d.hasRoute(FilterRoute::class) -> SidebarTarget(SidebarTarget.Kind.FILTER, entry.toRoute<FilterRoute>().id)
+        d.hasRoute(ProjectRoute::class) -> SidebarTarget(SidebarTarget.Kind.PROJECT, entry.toRoute<ProjectRoute>().id)
+        d.hasRoute(LabelRoute::class) -> SidebarTarget(SidebarTarget.Kind.LABEL, entry.toRoute<LabelRoute>().id)
+        else -> null
     }
 }
 
@@ -278,17 +346,20 @@ internal fun navTransition(targetIsTab: Boolean, fromPredecessor: Boolean): NavT
 private fun NavBackStackEntry.isTopLevel(): Boolean = TOP_LEVEL.any { destination.hasRoute(it.routeClass) }
 
 @Composable
-private fun AppNavHost(navController: NavHostController, modifier: Modifier) {
+private fun AppNavHost(navController: NavHostController, layout: NavLayout, modifier: Modifier) {
     val back: () -> Unit = { navController.popBackStack() }
     val toSettings: () -> Unit = { navController.navigate(SettingsRoute) { launchSingleTop = true } }
     // AP24 (W2): Wechsel der unteren Tabs ohne Übergang, sonst kurze Überblendung. Die
     // Systemeinstellung „Animationen entfernen“ wirkt auf die Überblendung wie auf jede Animation.
+    // AP26: Mit Seitenleiste gilt jedes ihrer Ziele als Tab.
+    fun isTab(entry: NavBackStackEntry): Boolean =
+        targetIsTab(layout, isBottomTab = entry.isTopLevel(), isSidebarTarget = sidebarTargetOf(entry) != null)
     fun forward(scope: AnimatedContentTransitionScope<NavBackStackEntry>): NavTransition = navTransition(
-        targetIsTab = scope.targetState.isTopLevel(),
+        targetIsTab = isTab(scope.targetState),
         fromPredecessor = navController.previousBackStackEntry?.id == scope.initialState.id,
     )
     fun backward(scope: AnimatedContentTransitionScope<NavBackStackEntry>): NavTransition =
-        navTransition(targetIsTab = scope.targetState.isTopLevel(), fromPredecessor = true)
+        navTransition(targetIsTab = isTab(scope.targetState), fromPredecessor = true)
     NavHost(
         navController = navController,
         startDestination = TodayRoute,
