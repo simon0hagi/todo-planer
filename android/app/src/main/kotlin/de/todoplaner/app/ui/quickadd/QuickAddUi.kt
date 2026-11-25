@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -85,6 +83,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -225,6 +224,11 @@ internal fun QuickAddHost(
     val closeLabel = stringResource(R.string.quick_add_close)
     var overlayPos by remember { mutableStateOf(Offset.Zero) }
     var barRect by remember { mutableStateOf<Rect?>(null) }
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val navBottom = WindowInsets.navigationBars.getBottom(density)
+    val outerBottom = with(density) { (imeBottom - navBottom).coerceAtLeast(0).toDp() }
+    val innerBottom = with(density) { navBottom.toDp() }
 
     Box(modifier.fillMaxSize().onGloballyPositioned { overlayPos = it.positionInRoot() }) {
         // Abdunklung: blendet mit der Verwandlung ein; Tippen schließt (Titel geht verloren).
@@ -273,7 +277,9 @@ internal fun QuickAddHost(
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 // Direkt über der Tastatur; die Fläche reicht hinter die Navigationsleiste des Systems.
-                .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
+                // Abstände direkt aus den Insets (windowInsetsPadding würde sie verbrauchen, dann
+                // fehlte innen der Abstand zur Navigationsleiste und der Inhalt läge unter der Tastatur).
+                .padding(bottom = outerBottom)
                 .onGloballyPositioned {
                     val pos = it.positionInRoot() - overlayPos
                     barRect = Rect(pos, Size(it.size.width.toFloat(), it.size.height.toFloat()))
@@ -291,10 +297,8 @@ internal fun QuickAddHost(
                         clip = false
                     }
                 }
-                .windowInsetsPadding(
-                    WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
-                        .union(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                ),
+                .padding(bottom = innerBottom)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         )
     }
 }
@@ -502,8 +506,8 @@ private fun ValueChip(
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
     shownText: String = value ?: name,
+    selected: Boolean = value != null,
 ) {
-    val selected = value != null
     val description = if (value == null) name else stringResource(R.string.quick_add_chip_value, name, value)
     AssistChip(
         onClick = onClick,
@@ -558,12 +562,13 @@ private fun ProjectChip(
         else -> current.project.name
     }
     Box {
-        val accent = MaterialTheme.colorScheme.primary
+        // Eingang ist der Normalfall: Wert sichtbar, aber nicht in Akzentfarbe.
         ValueChip(
             name = stringResource(R.string.quick_add_project),
             value = value,
+            selected = current != null,
             icon = {
-                if (current == null) chipIcon(Icons.Outlined.Inbox, accent)
+                if (current == null) chipIcon(Icons.Outlined.Inbox, AppTheme.colors.muted)
                 else ColorDot(current.project.color, size = 10.dp)
             },
             onClick = onOpen,
