@@ -5,6 +5,7 @@
 import type { AppRecord, FilterCriteria, Label, Recurrence, Settings, Task } from '../model';
 import { mergeRecord, parseRecord } from '../codec';
 import { completeTask, deleteCascade, reopenTask } from '../mutations';
+import { duplicateTask } from '../duplicate';
 import { computeNotifications } from '../notifications';
 import { needsRenumber, renumber, sortOrderBetween } from '../order';
 import { nextOccurrence } from '../recurrence';
@@ -86,6 +87,10 @@ export const ADAPTERS: Record<string, Adapter> = {
   },
   reopenTask: { run: (i) => reopenTask(fillRecord<Task>('task', i.task as Raw)), expected: fillList },
   deleteCascade: { run: (i) => deleteCascade(snapshotFrom(i), s(i.id)), expected: fillList },
+  duplicateTask: {
+    run: (i) => duplicateTask(snapshotFrom(i), s(i.id), s(i.now), idsFrom((i.newIds as string[] | undefined) ?? [])),
+    expected: fillList,
+  },
   deletionGroup: { run: (i) => deletionGroup(snapshotFrom(i), s(i.id)) },
   restoreCascade: { run: (i) => restoreCascade(snapshotFrom(i), s(i.id)), expected: fillList },
   trashView: { run: (i) => trashView(snapshotFrom(i), s(i.now)) },
