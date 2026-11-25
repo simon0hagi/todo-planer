@@ -119,6 +119,7 @@ fun ProjectBoard(projectId: String, readOnly: Boolean, sections: BoardSectionCal
     val vm = appViewModel(key = "board-$projectId") { BoardViewModel(projectId, it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val editor = LocalEditorOpener.current
+    val quickAdd = de.todoplaner.app.ui.quickadd.LocalQuickAdd.current
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val drag = remember { BoardDragState() }
@@ -208,7 +209,10 @@ fun ProjectBoard(projectId: String, readOnly: Boolean, sections: BoardSectionCal
                     width = columnWidth,
                     scrollStates = columnScrolls,
                     onAddTask = {
-                        editor.open(EditorRoute(projectId = projectId, sectionId = column.sectionId, nonce = System.nanoTime()))
+                        // AP26: Schnelleingabe mit diesem Abschnitt; ohne das schwebende „+“ blendet sie nur ein.
+                        val route = EditorRoute(projectId = projectId, sectionId = column.sectionId)
+                        if (quickAdd != null) quickAdd.open(route, origin = null)
+                        else editor.open(route.copy(nonce = System.nanoTime()))
                     },
                     onOpen = { editor.open(EditorRoute(taskId = it)) },
                     onToggleComplete = vm::toggleComplete,

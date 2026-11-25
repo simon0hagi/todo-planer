@@ -73,8 +73,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.R
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.domain.SortMode
+import de.todoplaner.app.ui.LocalNavLayout
 import de.todoplaner.app.ui.LocalSnackbarHost
+import de.todoplaner.app.ui.NavLayout
 import de.todoplaner.app.ui.SyncIndicator
+import de.todoplaner.app.ui.quickadd.LocalQuickAdd
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
@@ -113,6 +119,9 @@ fun TaskListScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val isBoard = spec is ListSpec.Project && state.project?.viewMode == ViewMode.BOARD
     val editor = LocalEditorOpener.current
+    val quickAdd = LocalQuickAdd.current
+    // Mit Seitenleiste ist jede Seite direkt erreichbar: kein Zurück-Pfeil, Sync-Symbol in der Leiste.
+    val withSidebar = LocalNavLayout.current == NavLayout.SIDEBAR
 
     var deadlineFor by remember { mutableStateOf<TaskRowUi?>(null) }
     var scheduleTaskId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -152,14 +161,14 @@ fun TaskListScreen(
             TopAppBar(
                 title = { ListTitle(spec, state, vm::setQuery) },
                 navigationIcon = {
-                    if (onBack != null) {
+                    if (onBack != null && !withSidebar) {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     }
                 },
                 actions = {
-                    if (spec == ListSpec.Today || spec == ListSpec.Inbox) SyncIndicator(onOpenSettings = onOpenSettings)
+                    if ((spec == ListSpec.Today || spec == ListSpec.Inbox) && !withSidebar) SyncIndicator(onOpenSettings = onOpenSettings)
                     if (spec is ListSpec.Project && state.project != null) {
                         val board = isBoard
                         IconButton(onClick = { vm.setViewMode(if (board) ViewMode.LIST else ViewMode.BOARD) }) {
@@ -194,7 +203,17 @@ fun TaskListScreen(
         },
         floatingActionButton = {
             if (newTaskRoute != null && !state.readOnly) {
-                FloatingActionButton(onClick = { editor.open(newTaskRoute.copy(nonce = System.nanoTime())) }) {
+                // AP26: „+“ öffnet die Schnelleingabe; die Leiste wächst aus diesem Knopf heraus.
+                var fabBounds by remember { mutableStateOf<Rect?>(null) }
+                FloatingActionButton(
+                    onClick = {
+                        if (quickAdd != null) quickAdd.open(newTaskRoute, fabBounds)
+                        else editor.open(newTaskRoute.copy(nonce = System.nanoTime()))
+                    },
+                    modifier = Modifier
+                        .onGloballyPositioned { fabBounds = it.boundsInRoot() }
+                        .graphicsLayer { alpha = if (quickAdd?.covering == true) 0f else 1f },
+                ) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_new_task))
                 }
             }
@@ -242,9 +261,12 @@ fun TaskListScreen(
                     onToggleCollapsed = vm::toggleCollapsed,
                     onSectionAction = { header, action ->
                         when (action) {
-                            SectionAction.ADD_TASK -> editor.open(
-                                EditorRoute(projectId = (spec as ListSpec.Project).projectId, sectionId = header.sectionId, nonce = System.nanoTime()),
-                            )
+                            SectionAction.ADD_TASK -> {
+                                val route = EditorRoute(projectId = (spec as ListSpec.Project).projectId, sectionId = header.sectionId)
+                                // Ohne sichtbares „+“: die Schnelleingabe blendet nur ein.
+                                if (quickAdd != null) quickAdd.open(route, origin = null)
+                                else editor.open(route.copy(nonce = System.nanoTime()))
+                            }
                             SectionAction.RENAME -> sectionDialog = SectionDialog(header.sectionId, header.name.orEmpty())
                             SectionAction.UP -> vm.moveSection(header.sectionId!!, -1)
                             SectionAction.DOWN -> vm.moveSection(header.sectionId!!, 1)

@@ -1,5 +1,7 @@
 package de.todoplaner.app.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
@@ -49,3 +51,8 @@ internal fun targetIsTab(layout: NavLayout, isBottomTab: Boolean, isSidebarTarge
 
 /** Aktueller Aufbau, z. B. damit Seiten mit Seitenleiste keinen Zurück-Pfeil zeigen. */
 internal val LocalNavLayout = staticCompositionLocalOf { NavLayout.BOTTOM_BAR }
+
+/** Zurück-Pfeil in der Kopfzeile nur ohne Seitenleiste (mit ihr ist jede Seite direkt erreichbar). */
+@Composable
+@ReadOnlyComposable
+internal fun showsBackArrow(): Boolean = LocalNavLayout.current != NavLayout.SIDEBAR
