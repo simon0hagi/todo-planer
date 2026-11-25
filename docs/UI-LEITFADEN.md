@@ -748,7 +748,7 @@ unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufb
   Erinnerung. Der Chip „Eingang“ ist nicht in Akzentfarbe (kein gewählter Wert). Mit offener Tastatur
   scrollt die Seitenleiste im verbleibenden Platz.
 
-## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Erledigt/Papierkorb (W7–W11), beide Apps
+## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Tastatur, Erledigt/Papierkorb (W7–W12), beide Apps
 
 Vom Nutzer entschieden (PLAN.md, W7–W11). Keine Änderung an Datenmodell und Sync; neu in LOGIK nur
 `duplicateTask` (Abschnitt 17, Testfälle `spec/vectors/duplicateTask.json`).
@@ -822,6 +822,16 @@ Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter de
   Erledigte Unteraufgaben bleiben durchgestrichen sichtbar, solange die Karte aufgeklappt ist.
 - Aufgeklappt bleibt eine Karte, bis man sie zuklappt oder die Seite verlässt. Bildschirmleser: Zähler als
   Schaltfläche „Unteraufgaben anzeigen, 2 von 5 erledigt“.
+
+**Speichern per Tastatur im Editor (W12, Fehler):**
+- Website: `Strg+Enter` (Mac `⌘+Enter`) speichert bzw. legt an, egal welches Feld den Fokus hat,
+  auch in der Beschreibung und im Unteraufgaben-Feld (ein dort getippter Unteraufgaben-Text wird
+  vorher übernommen). Ist Speichern gesperrt (Fehler, Start nach der Deadline), passiert nichts außer
+  der Fehleranzeige. `Enter` in der Beschreibung bleibt ein Zeilenumbruch. In Kürzel-Übersicht und
+  als Hinweis (`title`) am Speichern-Knopf aufnehmen.
+- Gilt genauso im Dialog „Neue Aufgabe“ und in anderen Dialogen mit mehrzeiligem Feld (z. B. Projekt
+  mit Beschreibung, falls vorhanden).
+- Android mit Hardware-Tastatur (Tablet): `Strg+Enter` im Editor speichert ebenso.
 
 **Erledigt und Papierkorb (W8):**
 - Website und Android-Seitenleiste (ab 840 dp): Einträge „Erledigt“ und „Papierkorb“ entfallen.

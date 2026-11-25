@@ -486,7 +486,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   „Aufteilen …“ am Block; Unteraufgaben einzeln einplanbar. Ablage zeigt alle Aufgaben, nicht nur die
   der Deadline-Woche.
 - **W11 Fehler:** Unteraufgaben im Board abhaken (aufklappbar über den Zähler „2/5“).
-- Vorgaben: UI-LEITFADEN „Vorgaben für AP27“. Beide Apps; Website 1.2.0, Android 1.3.0.
+- **W12 Fehler:** Im Editor speichert `Strg+Enter` auch aus der Beschreibung heraus.
+- Vorgaben: UI-LEITFADEN „Vorgaben für AP27“ (W7–W12). Beide Apps; Website 1.2.0, Android 1.3.0.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
