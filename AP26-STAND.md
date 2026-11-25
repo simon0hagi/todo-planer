@@ -3,11 +3,11 @@
 Zweig `worktree-agent-ae7ffe1a4b593fc89`, Basis `35c609c` (Worktree stand vorher auf `c131af3`,
 sauber, per `git reset --hard 35c609c` umgesetzt).
 
-**Pausiert auf Wunsch des Nutzers (Orchestrator) vor dem Testen.** Bisher wurde weder kompiliert
-noch getestet; Gradle, Emulator und Sichtprüfung wurden nicht gestartet.
+**Umsetzung, Tests und Sichtprüfung abgeschlossen.** Emulator aufgeräumt (`wm size reset`,
+`wm density reset`, `adb emu kill`).
 
-## Fertig (Code geschrieben, ungeprüft)
-- Version 1.2.0 / 10200 in `android/app/build.gradle.kts`
+## Fertig
+- Version 1.2.0 / 10200 in `android/app/build.gradle.kts` (in den Einstellungen sichtbar geprüft)
 - `ui/AppLayout.kt`: `navLayoutFor` (unter 600 untere Leiste, 600–839 Rail, ab 840 Seitenleiste),
   `editorPaneWidthDp`, `targetIsTab`, `LocalNavLayout`, `showsBackArrow()`
 - `ui/sidebar/`: `buildSidebar` (Ansichten, Filter, Projekte, Labels; Zähler Eingang/Heute über
@@ -20,17 +20,26 @@ noch getestet; Gradle, Emulator und Sichtprüfung wurden nicht gestartet.
   Eingaben an den vollen Editor
 - `ui/quickadd/`: `QuickAddViewModel` + `QuickAddLogic`, Leiste mit Titel, Chips (+, Projekt, Datum,
   Priorität, Erinnerung), Senden-Knopf; Container-Transform 200 ms, Kurve emphasized
-- Schnelleingabe aus schwebendem „+“ (Listen, Projekt, Board), Abschnittsmenü „Neue Aufgabe“ und
-  Board-Spalten-„+“ (die beiden ohne Transform, nur Einblenden)
-- `ReminderDialog(onlyAbsolute)`; Zurück-Pfeile und Sync-Symbol in Kopfzeilen mit Seitenleiste aus
-- Tests geschrieben: `AppLayoutTest`, `sidebar/SidebarModelTest`, `quickadd/QuickAddTest`
+- Korrekturen nach der Sichtprüfung: Leiste lag teils hinter der Tastatur (Insets wurden verbraucht),
+  „Eingang“-Chip nicht mehr in Akzentfarbe, App-Name der Seitenleiste im dunklen Design lesbar
 
-## Als Nächstes
-- Build und Tests: `./gradlew --no-daemon --console=plain test :app:assembleDebug` (vorher 821),
-  Kompilierfehler beheben
-- Server-Kontrolle `npm test` in `server/` (88)
-- Sichtprüfung im Emulator (Screenshots nach `scratchpad/shots-ap26/`), Animation per screenrecord
-- Danach `wm size reset`, `wm density reset`, `adb emu kill`
+## Tests
+- Android: 843 Tests, 0 Fehler (vorher 821, neu 22: `AppLayoutTest` 5, `SidebarModelTest` 5,
+  `QuickAddTest` 12)
+- Server `npm test`: 88/88
+
+## Sichtprüfung (Emulator `zk-test`, Screenshots in `scratchpad/shots-ap26/`)
+- Telefon: `01`–`03` Schnelleingabe, Tastatur offen, Senden leert Titel und bleibt offen;
+  `04` Datum-Menü, `06` Projekt-Menü mit Abschnitten, `07` gewähltes Projekt, `08` „+“ übergibt
+  Titel/Datum/Projekt an den Editor
+- Tablet quer (1280 dp): `10` Seitenleiste hell, `11` hell mit Editor rechts, `12` dunkel mit Editor,
+  `13` Schnelleingabe nur über dem Inhalt (Senden per Enter erhöht „Heute“ 19 → 20)
+- Tablet hoch (800 dp): `14` Rail, `15` Schnelleingabe über die ganze Breite
+- TalkBack-Texte per uiautomator: „Heute, 19 Aufgaben“, „Datum: Heute“, „Aufgabe hinzufügen“,
+  „Hauptnavigation“
+- Animation: `17-animation-frames-phone2.png` (aus `qa-phone-open2.mp4`): bei 0 ms wird das „+“
+  breiter, bei ~100 ms ist der Container halb gewachsen (Mischfarbe, Abdunklung halb), bei ~220 ms
+  fertig. Der Encoder des Emulators liefert nur wenige Zwischenbilder.
 
 ## Offene Fragen / Entscheidungen zum Melden
 - Abschnittsmenü „Neue Aufgabe“ und Board-Spalten-„+“ öffnen ebenfalls die Schnelleingabe (mit
@@ -40,3 +49,6 @@ noch getestet; Gradle, Emulator und Sichtprüfung wurden nicht gestartet.
 - Editorbreite neben der Liste jetzt 45 % des Platzes neben der Seitenleiste (320–560 dp) statt
   42 % der Fensterbreite.
 - Schnelleingabe hat genau eine Erinnerung; Entfernen des Datums löscht eine relative Erinnerung.
+- Mit offener Tastatur schrumpft die Seitenleiste auf den Platz darüber (sie scrollt).
+- Während Bildschirmaufnahme lief die Leiste der Tastatur ein bis zwei Bilder hinterher; ohne
+  Aufnahme nicht beobachtet. Auf echten Geräten ungeprüft.
