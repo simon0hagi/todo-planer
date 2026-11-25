@@ -1,0 +1,140 @@
+package de.todoplaner.app.ui.sidebar
+
+import de.todoplaner.app.domain.sortedFilters
+import de.todoplaner.app.ui.nav.CompletedRoute
+import de.todoplaner.app.ui.nav.FilterRoute
+import de.todoplaner.app.ui.nav.FiltersRoute
+import de.todoplaner.app.ui.nav.InboxRoute
+import de.todoplaner.app.ui.nav.LabelRoute
+import de.todoplaner.app.ui.nav.LabelsRoute
+import de.todoplaner.app.ui.nav.PlannerRoute
+import de.todoplaner.app.ui.nav.ProjectRoute
+import de.todoplaner.app.ui.nav.ProjectsRoute
+import de.todoplaner.app.ui.nav.SearchRoute
+import de.todoplaner.app.ui.nav.SettingsRoute
+import de.todoplaner.app.ui.nav.TodayRoute
+import de.todoplaner.app.ui.nav.TrashRoute
+import de.todoplaner.app.ui.nav.UpcomingRoute
+import de.todoplaner.core.logic.inboxView
+import de.todoplaner.core.logic.todayView
+import de.todoplaner.core.model.DataSnapshot
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Ein Ziel der Seitenleiste (AP26); [id] bei einem Filter, Projekt oder Label. */
+data class SidebarTarget(val kind: Kind, val id: String? = null) {
+    enum class Kind {
+        INBOX, TODAY, UPCOMING, PLANNER, SEARCH, COMPLETED, TRASH, SETTINGS,
+        /** Verwaltungsseiten hinter den Überschriften (wie die Links der Website). */
+        FILTERS, PROJECTS, LABELS,
+        FILTER, PROJECT, LABEL,
+    }
+
+    /** Ziel im Navigationsgraphen. */
+    fun route(): Any = when (kind) {
+        Kind.INBOX -> InboxRoute
+        Kind.TODAY -> TodayRoute
+        Kind.UPCOMING -> UpcomingRoute
+        Kind.PLANNER -> PlannerRoute
+        Kind.SEARCH -> SearchRoute
+        Kind.COMPLETED -> CompletedRoute
+        Kind.TRASH -> TrashRoute
+        Kind.SETTINGS -> SettingsRoute
+        Kind.FILTERS -> FiltersRoute
+        Kind.PROJECTS -> ProjectsRoute
+        Kind.LABELS -> LabelsRoute
+        Kind.FILTER -> FilterRoute(id.orEmpty())
+        Kind.PROJECT -> ProjectRoute(id.orEmpty())
+        Kind.LABEL -> LabelRoute(id.orEmpty())
+    }
+
+    /**
+     * Ohne eigene id lässt sich der Zustand der Seite beim Wechsel sichern und wiederherstellen.
+     * Bei Projekten usw. nicht: Navigation stellt je Ziel nur einen Stand her, das wäre ggf. der
+     * eines anderen Projekts.
+     */
+    val keepsState: Boolean get() = id == null
+
+    companion object {
+        val INBOX = SidebarTarget(Kind.INBOX)
+        val TODAY = SidebarTarget(Kind.TODAY)
+        val UPCOMING = SidebarTarget(Kind.UPCOMING)
+        val PLANNER = SidebarTarget(Kind.PLANNER)
+        val SEARCH = SidebarTarget(Kind.SEARCH)
+        val COMPLETED = SidebarTarget(Kind.COMPLETED)
+        val TRASH = SidebarTarget(Kind.TRASH)
+        val SETTINGS = SidebarTarget(Kind.SETTINGS)
+    }
+}
+
+/** Abschnitte der Seitenleiste mit Überschrift und „+“, Reihenfolge wie die Website. */
+enum class SidebarGroup(val manage: SidebarTarget) {
+    FILTERS(SidebarTarget(SidebarTarget.Kind.FILTERS)),
+    PROJECTS(SidebarTarget(SidebarTarget.Kind.PROJECTS)),
+    LABELS(SidebarTarget(SidebarTarget.Kind.LABELS)),
+}
+
+sealed interface SidebarEntry {
+    val key: String
+
+    /** Ansicht oben (Eingang … Papierkorb); [count] nur bei Eingang und Heute, sonst `null`. */
+    data class View(val target: SidebarTarget, val count: Int?) : SidebarEntry {
+        override val key get() = "v-" + target.kind
+    }
+
+    data class Header(val group: SidebarGroup) : SidebarEntry {
+        override val key get() = "h-$group"
+    }
+
+    /** Filter, Projekt oder Label mit Farbpunkt. */
+    data class Item(val target: SidebarTarget, val name: String, val color: String) : SidebarEntry {
+        override val key get() = "i-${target.kind}-${target.id}"
+    }
+
+    /** „Noch keine Projekte.“ (wie die Website nur bei Projekten). */
+    data class Empty(val group: SidebarGroup) : SidebarEntry {
+        override val key get() = "e-$group"
+    }
+}
+
+/** Die Ansichten oben in der Seitenleiste, in dieser Reihenfolge (Website, Festlegungen nach AP19/AP20). */
+val SIDEBAR_VIEWS = listOf(
+    SidebarTarget.INBOX,
+    SidebarTarget.TODAY,
+    SidebarTarget.UPCOMING,
+    SidebarTarget.PLANNER,
+    SidebarTarget.SEARCH,
+    SidebarTarget.COMPLETED,
+    SidebarTarget.TRASH,
+)
+
+/**
+ * Inhalt der Seitenleiste (ohne den abgetrennten Fuß mit Einstellungen und Sync-Symbol):
+ * Ansichten, dann Filter, Projekte, Labels. Zähler bei Eingang und Heute wie die Ansicht, also ohne
+ * noch nicht gestartete Aufgaben (AP25). Archivierte und gelöschte Projekte fehlen.
+ */
+fun buildSidebar(data: DataSnapshot, today: LocalDate, zone: ZoneId): List<SidebarEntry> = buildList {
+    val todayCount = todayView(data, today, zone).let { it.overdue.size + it.today.size }
+    val inboxCount = inboxView(data, today).size
+    SIDEBAR_VIEWS.forEach { target ->
+        val count = when (target) {
+            SidebarTarget.INBOX -> inboxCount
+            SidebarTarget.TODAY -> todayCount
+            else -> null
+        }
+        add(SidebarEntry.View(target, count))
+    }
+
+    add(SidebarEntry.Header(SidebarGroup.FILTERS))
+    sortedFilters(data).forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.FILTER, it.id), it.name, it.color)) }
+
+    add(SidebarEntry.Header(SidebarGroup.PROJECTS))
+    val projects = data.projects.filter { !it.deleted && !it.archived }.sortedWith(compareBy({ it.sortOrder }, { it.id }))
+    projects.forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.PROJECT, it.id), it.name, it.color)) }
+    if (projects.isEmpty()) add(SidebarEntry.Empty(SidebarGroup.PROJECTS))
+
+    add(SidebarEntry.Header(SidebarGroup.LABELS))
+    data.labels.filter { !it.deleted }
+        .sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
+        .forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.LABEL, it.id), it.name, it.color)) }
+}

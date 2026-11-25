@@ -496,4 +496,29 @@
         <item quantity="one">%1$d Aufgabe</item>
         <item quantity="other">%1$d Aufgaben</item>
     </plurals>
+
+    <!-- AP26: Seitenleiste ab 840 dp -->
+    <string name="sidebar_title">Hauptnavigation</string>
+    <plurals name="cd_sidebar_count">
+        <item quantity="one">%1$s, %2$d Aufgabe</item>
+        <item quantity="other">%1$s, %2$d Aufgaben</item>
+    </plurals>
+    <string name="sidebar_projects_empty">Noch keine Projekte.</string>
+
+    <!-- AP26: Schnelleingabe -->
+    <string name="quick_add_title">Neue Aufgabe</string>
+    <string name="quick_add_hint">Aufgabe</string>
+    <string name="quick_add_send">Aufgabe hinzufügen</string>
+    <string name="quick_add_added">Aufgabe hinzugefügt</string>
+    <string name="quick_add_more">Weitere Felder</string>
+    <string name="quick_add_project">Projekt</string>
+    <string name="quick_add_date">Datum</string>
+    <string name="quick_add_priority">Priorität</string>
+    <string name="quick_add_reminder">Erinnerung</string>
+    <string name="quick_add_chip_value">%1$s: %2$s</string>
+    <string name="quick_add_date_pick">Datum wählen …</string>
+    <string name="quick_add_remove">Entfernen</string>
+    <string name="quick_add_change">Ändern …</string>
+    <string name="quick_add_project_section">%1$s / %2$s</string>
+    <string name="quick_add_close">Schnelleingabe schließen</string>
 </resources>

@@ -107,7 +107,7 @@ fun CompletedScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_completed)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    if (de.todoplaner.app.ui.showsBackArrow()) IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },

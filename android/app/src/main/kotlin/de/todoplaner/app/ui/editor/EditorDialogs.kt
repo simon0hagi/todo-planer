@@ -277,16 +277,20 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Erinnerung hinzufügen: fester Zeitpunkt oder x min vor Deadline bzw. Zeitblock. */
+/**
+ * Erinnerung hinzufügen: fester Zeitpunkt oder x min vor Deadline bzw. Zeitblock.
+ * [onlyAbsolute]: nur der feste Zeitpunkt (Schnelleingabe ohne Datum, AP26).
+ */
 @Composable
 fun ReminderDialog(
     today: LocalDate,
     deadline: LocalDate?,
     onConfirm: (ReminderKind, Instant?, Int?) -> Unit,
     onDismiss: () -> Unit,
+    onlyAbsolute: Boolean = false,
 ) {
     val zone = LocalAppZone.current
-    var kind by rememberSaveable { mutableStateOf(if (deadline != null) ReminderKind.BEFORE_DEADLINE else ReminderKind.ABSOLUTE) }
+    var kind by rememberSaveable { mutableStateOf(if (deadline != null && !onlyAbsolute) ReminderKind.BEFORE_DEADLINE else ReminderKind.ABSOLUTE) }
     var date by rememberSaveable { mutableStateOf((deadline ?: today).toString()) }
     var time by rememberSaveable { mutableStateOf(LocalTime.of(9, 0).toString()) }
     var offsetText by rememberSaveable { mutableStateOf("30") }
@@ -300,9 +304,13 @@ fun ReminderDialog(
         title = { Text(stringResource(R.string.reminder_add)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                RadioRow(stringResource(R.string.reminder_kind_absolute), kind == ReminderKind.ABSOLUTE) { kind = ReminderKind.ABSOLUTE }
-                RadioRow(stringResource(R.string.reminder_kind_deadline), kind == ReminderKind.BEFORE_DEADLINE) { kind = ReminderKind.BEFORE_DEADLINE }
-                RadioRow(stringResource(R.string.reminder_kind_block), kind == ReminderKind.BEFORE_BLOCK) { kind = ReminderKind.BEFORE_BLOCK }
+                if (!onlyAbsolute) {
+                    RadioRow(stringResource(R.string.reminder_kind_absolute), kind == ReminderKind.ABSOLUTE) { kind = ReminderKind.ABSOLUTE }
+                    RadioRow(stringResource(R.string.reminder_kind_deadline), kind == ReminderKind.BEFORE_DEADLINE) { kind = ReminderKind.BEFORE_DEADLINE }
+                    RadioRow(stringResource(R.string.reminder_kind_block), kind == ReminderKind.BEFORE_BLOCK) { kind = ReminderKind.BEFORE_BLOCK }
+                } else {
+                    Text(stringResource(R.string.reminder_kind_absolute))
+                }
                 if (kind == ReminderKind.ABSOLUTE) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { pickDate = true }) {

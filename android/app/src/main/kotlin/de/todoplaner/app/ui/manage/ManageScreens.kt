@@ -74,7 +74,7 @@ fun ProjectsScreen(onBack: () -> Unit, onOpenProject: (String) -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.projects_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    if (de.todoplaner.app.ui.showsBackArrow()) IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
@@ -302,7 +302,7 @@ fun LabelsScreen(onBack: () -> Unit, onOpenLabel: (String) -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.labels_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    if (de.todoplaner.app.ui.showsBackArrow()) IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
@@ -377,7 +377,7 @@ fun FiltersScreen(onBack: () -> Unit, onOpenFilter: (String) -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.filters_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    if (de.todoplaner.app.ui.showsBackArrow()) IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
