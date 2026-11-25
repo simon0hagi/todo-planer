@@ -121,6 +121,7 @@ fun AppSidebar(selected: SidebarTarget?, onNavigate: (SidebarTarget) -> Unit, mo
             stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
         )
         LazyColumn(Modifier.weight(1f).fillMaxWidth().selectableGroup(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) {
