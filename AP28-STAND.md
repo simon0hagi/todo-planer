@@ -8,8 +8,12 @@ Zweig `worktree-agent-a632cf95e0a2b1e8f`, Basis `4bfc250` (Worktree stand auf `2
   Planer-Zustand, Ablage mit Gruppen-Kopfzeilen, gemerkt unter `localStorage` `todo-planer.pref.planner.trayCollapsed`.
   Tests: Logik, Zustand, Oberfläche. Version 1.3.0. typecheck, lint, test (1078), build grün.
 
+- Android (Code fertig, Lauf ausstehend): `groupCandidates`, `toggleCollapsedKey`, `knownGroupKeys` in
+  `PlannerLogic.kt`, `DevicePrefs.trayCollapsed` (SharedPreferences `planner_tray_collapsed`, String-Set),
+  `PlannerViewModel.toggleTrayGroup`, `PlannerTray.kt` mit Kopfzeilen, Tests, Version 1.4.0 (10400).
+
 ## Als Nächstes
-- Android: Gruppierung in `PlannerLogic.kt`, `DevicePrefs.trayCollapsed`, `PlannerTray.kt`, Tests, Version 1.4.0.
+- Android-Tests und Debug-Build grün bekommen.
 - Sichtprüfung beider Apps.
 
 ## Offene Fragen / Entscheidungen

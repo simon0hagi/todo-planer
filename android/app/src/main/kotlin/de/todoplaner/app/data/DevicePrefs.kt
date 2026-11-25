@@ -20,6 +20,10 @@ interface DevicePrefs {
     /** Sortierung der Planer-Ablage (AP27, W7), je Gerät gemerkt. */
     val traySort: StateFlow<TraySort>
     fun setTraySort(sort: TraySort)
+
+    /** Zugeklappte Gruppen der Planer-Ablage (AP28, W15): `inbox`, Projekt- bzw. Abschnitts-ids. */
+    val trayCollapsed: StateFlow<Set<String>>
+    fun setTrayCollapsed(keys: Set<String>)
 }
 
 /** Ablage in SharedPreferences. Enthält bewusst weder Server-Adresse noch Schlüssel. */
@@ -56,9 +60,20 @@ class SharedPrefsDevicePrefs(context: Context) : DevicePrefs {
         traySortFlow.value = sort
     }
 
+    // getStringSet liefert eine Menge, die nicht verändert werden darf: deshalb kopieren.
+    private val trayCollapsedFlow = MutableStateFlow(prefs.getStringSet(KEY_TRAY_COLLAPSED, null)?.toSet().orEmpty())
+    override val trayCollapsed: StateFlow<Set<String>> = trayCollapsedFlow.asStateFlow()
+
+    override fun setTrayCollapsed(keys: Set<String>) {
+        val copy = keys.toSet()
+        prefs.edit().putStringSet(KEY_TRAY_COLLAPSED, HashSet(copy)).apply()
+        trayCollapsedFlow.value = copy
+    }
+
     private companion object {
         const val KEY_THEME = "theme_mode"
         const val KEY_DEMO = "demo_on_start"
         const val KEY_TRAY_SORT = "planner_tray_sort"
+        const val KEY_TRAY_COLLAPSED = "planner_tray_collapsed"
     }
 }

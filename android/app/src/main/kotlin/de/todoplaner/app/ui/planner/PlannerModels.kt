@@ -2,9 +2,11 @@ package de.todoplaner.app.ui.planner
 
 import de.todoplaner.app.domain.planner.BlockSegment
 import de.todoplaner.app.domain.planner.PlannerMode
+import de.todoplaner.app.domain.planner.TrayGroup
 import de.todoplaner.app.domain.planner.TraySort
 import de.todoplaner.app.domain.planner.daySegments
 import de.todoplaner.app.domain.planner.gridStartHour
+import de.todoplaner.app.domain.planner.groupCandidates
 import de.todoplaner.app.domain.planner.minuteOfDay
 import de.todoplaner.app.domain.planner.newBlockMinutes
 import de.todoplaner.app.domain.planner.planningCandidates
@@ -87,6 +89,10 @@ data class PlannerUiState(
     val candidates: List<CandidateUi>,
     /** Sortierung der Ablage (W7). */
     val traySort: TraySort,
+    /** Ablage in Gruppen nach Ordner und Abschnitt (AP28); `null` bei Suche (flache Liste). */
+    val trayGroups: List<TrayGroup<CandidateUi>>? = null,
+    /** Zugeklappte Gruppen (Schlüssel `inbox`, Projekt- bzw. Abschnitts-id), je Gerät gemerkt. */
+    val trayCollapsed: Set<String> = emptySet(),
     val query: String,
     val defaultBlockMin: Int,
     val weekStart: Int,
@@ -111,6 +117,7 @@ fun buildPlannerState(
     anchor: LocalDate,
     query: String,
     traySort: TraySort = TraySort.DEADLINE,
+    trayCollapsed: Set<String> = emptySet(),
 ): PlannerUiState {
     val settings = resolveSettings(data.settings)
     val days = visibleDays(anchor, mode, settings.weekStart)
@@ -156,7 +163,8 @@ fun buildPlannerState(
     val timed = deadlines.filter { it.minute != null }
 
     val projects = data.projects.filter { !it.deleted }.associateBy { it.id }
-    val candidates = planningCandidates(data, today, days, zone, query, traySort).map { candidate ->
+    val raw = planningCandidates(data, today, days, zone, query, traySort)
+    val candidates = raw.map { candidate ->
         val task = candidate.task
         val project = task.projectId?.let(projects::get)
         CandidateUi(
@@ -174,6 +182,9 @@ fun buildPlannerState(
             remainingMin = candidate.remainingMin,
         )
     }
+    // AP28 (W15): ohne Suchtext in Gruppen nach Ordner und Abschnitt; mit Suchtext flach.
+    val uiById = candidates.associateBy { it.taskId }
+    val trayGroups = if (query.isBlank()) groupCandidates(data, raw).map { group -> group.mapItems { uiById.getValue(it.task.id) } } else null
 
     return PlannerUiState(
         mode = mode,
@@ -187,6 +198,8 @@ fun buildPlannerState(
         dayLoads = days.map { dayLoad(data, it, zone) },
         candidates = candidates,
         traySort = traySort,
+        trayGroups = trayGroups,
+        trayCollapsed = trayCollapsed,
         query = query,
         defaultBlockMin = settings.defaultBlockMin,
         weekStart = settings.weekStart,

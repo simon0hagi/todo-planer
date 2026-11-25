@@ -6,7 +6,9 @@ import de.todoplaner.app.AppContainer
 import de.todoplaner.app.domain.planner.MAX_BLOCK_MIN
 import de.todoplaner.app.domain.planner.PlannerMode
 import de.todoplaner.app.domain.planner.TraySort
+import de.todoplaner.app.domain.planner.knownGroupKeys
 import de.todoplaner.app.domain.planner.movedBlockRange
+import de.todoplaner.app.domain.planner.toggleCollapsedKey
 import de.todoplaner.app.domain.planner.newBlockMinutes
 import de.todoplaner.app.domain.planner.newBlockRange
 import de.todoplaner.app.domain.planner.splitBlockChanges
@@ -49,11 +51,16 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
     private val view = MutableStateFlow(View())
     private val now = MutableStateFlow(container.clock.now())
 
-    private fun build(data: DataSnapshot, today: LocalDate, v: View, instant: Instant, sort: TraySort) =
-        buildPlannerState(data, today, instant, container.clock.zone(), v.mode, v.anchor ?: today, v.query, sort)
+    /** Geräte-Einstellungen der Ablage: Sortierung (W7) und zugeklappte Gruppen (AP28). */
+    private data class TrayPrefs(val sort: TraySort, val collapsed: Set<String>)
+
+    private fun build(data: DataSnapshot, today: LocalDate, v: View, instant: Instant, tray: TrayPrefs) =
+        buildPlannerState(data, today, instant, container.clock.zone(), v.mode, v.anchor ?: today, v.query, tray.sort, tray.collapsed)
+
+    private val trayPrefs = combine(container.devicePrefs.traySort, container.devicePrefs.trayCollapsed, ::TrayPrefs)
 
     val state: StateFlow<PlannerUiState> =
-        combine(container.repository.snapshot, container.clock.today, view, now, container.devicePrefs.traySort, ::build)
+        combine(container.repository.snapshot, container.clock.today, view, now, trayPrefs, ::build)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
@@ -62,7 +69,7 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
                     container.clock.today.value,
                     view.value,
                     now.value,
-                    container.devicePrefs.traySort.value,
+                    TrayPrefs(container.devicePrefs.traySort.value, container.devicePrefs.trayCollapsed.value),
                 ),
             )
 
@@ -86,6 +93,12 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Sortierung der Ablage (W7); das Gerät merkt sie sich. */
     fun setTraySort(sort: TraySort) = container.devicePrefs.setTraySort(sort)
+
+    /** Gruppe der Ablage auf- bzw. zuklappen (AP28); das Gerät merkt sich den Zustand. */
+    fun toggleTrayGroup(key: String) {
+        val prefs = container.devicePrefs
+        prefs.setTrayCollapsed(toggleCollapsedKey(prefs.trayCollapsed.value, key, knownGroupKeys(container.repository.snapshot.value)))
+    }
 
     /** Uhrzeit für die Jetzt-Linie neu lesen (die Oberfläche ruft das regelmäßig auf). */
     fun tick() {

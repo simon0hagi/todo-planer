@@ -3,6 +3,7 @@ package de.todoplaner.app.domain.planner
 import de.todoplaner.app.BERLIN
 import de.todoplaner.app.T0
 import de.todoplaner.app.project
+import de.todoplaner.app.section
 import de.todoplaner.app.task
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.TimeBlock
@@ -479,6 +480,118 @@ class PlannerLogicTest {
         )
         assertEquals(listOf("elsewhere", "inbox2"), list.map { it.task.id })
         assertTrue(planningCandidates(data(), today, listOf(today), BERLIN, query = "done").isEmpty())
+    }
+
+    // --- Ablage nach Ordnern und Abschnitten (AP28, W15), wie planner.test.ts ---
+
+    private fun groupData() = DataSnapshot(
+        projects = listOf(
+            project("work", name = "Arbeit", sortOrder = 2.0),
+            project("home", name = "Haus", sortOrder = 1.0).copy(color = "red"),
+            project("old", archived = true),
+            project("empty", sortOrder = 3.0),
+            project("only", sortOrder = 4.0),
+        ),
+        sections = listOf(
+            section("later", "work", 2.0).copy(name = "Später"),
+            section("now", "work", 1.0).copy(name = "Jetzt"),
+            section("none", "work", 0.0),
+            section("gone", "work", 0.5).copy(deleted = true),
+            section("oldSec", "old"),
+            section("o1", "only"),
+        ),
+        tasks = listOf(
+            task("i1", deadline = today.plusDays(2)),
+            task("i2", deadline = today),
+            task("h1", projectId = "home"),
+            task("w0", projectId = "work"),
+            task("a", projectId = "work", sectionId = "now", deadline = today.plusDays(1)),
+            task("b", projectId = "work", sectionId = "now", priority = 1),
+            // Unteraufgabe ohne eigenen Abschnitt: gehört in den Abschnitt ihrer Elternaufgabe.
+            task("aSub", projectId = "work", parentId = "a", deadline = today.minusDays(1)),
+            task("c", projectId = "work", sectionId = "later"),
+            // Elternaufgabe heute eingeplant (fehlt), Unteraufgabe steht mit Vorsatz in deren Abschnitt.
+            task("planned", title = "Umzug", projectId = "work", sectionId = "later"),
+            task("orphan", projectId = "work", parentId = "planned"),
+            task("lost", projectId = "work", sectionId = "gone"),
+            task("x", projectId = "old", sectionId = "oldSec"),
+            task("o", projectId = "only", sectionId = "o1"),
+            task("done", projectId = "empty", completedAt = T0),
+        ),
+        timeBlocks = listOf(block("pb", "2026-11-16T09:00:00Z", "2026-11-16T10:00:00Z", taskId = "planned")),
+    )
+
+    private fun groups(sort: TraySort = TraySort.DEADLINE): List<TrayGroup<Candidate>> {
+        val d = groupData()
+        return groupCandidates(d, planningCandidates(d, today, listOf(today), BERLIN, sort = sort))
+    }
+
+    private fun TrayGroup<Candidate>.ids() = items.map { it.task.id }
+
+    @Test
+    fun `tray groups - inbox first, then active projects in their order, empty and archived ones left out`() {
+        val list = groups()
+        assertEquals(
+            listOf("inbox" to TrayGroupKind.INBOX, "home" to TrayGroupKind.PROJECT, "work" to TrayGroupKind.PROJECT, "only" to TrayGroupKind.PROJECT),
+            list.map { it.key to it.kind },
+        )
+        assertEquals(Triple("Haus", "red", 0), Triple(list[1].name, list[1].color, list[1].sections.size))
+        assertFalse(list.flatMap { listOf(it) + it.sections }.flatMap { it.ids() }.contains("x"))
+    }
+
+    @Test
+    fun `tray groups - tasks without section first, then sections in their order, empty sections left out`() {
+        val work = groups().first { it.key == "work" }
+        // Gelöschter Abschnitt zählt als „ohne Abschnitt“.
+        assertEquals(listOf("lost", "w0"), work.ids())
+        assertEquals(7, work.count)
+        assertEquals(listOf("now" to listOf("a", "aSub", "b"), "later" to listOf("c", "orphan")), work.sections.map { it.key to it.ids() })
+        assertEquals(listOf(3, 2), work.sections.map { it.count })
+        assertEquals(
+            listOf(Triple(TrayGroupKind.SECTION, "Jetzt", null), Triple(TrayGroupKind.SECTION, "Später", null)),
+            work.sections.map { Triple(it.kind, it.name, it.color) },
+        )
+        val only = groups().first { it.key == "only" }
+        assertEquals(emptyList<String>(), only.ids())
+        assertEquals(1, only.count)
+        assertEquals(listOf("o1" to listOf("o")), only.sections.map { it.key to it.ids() })
+    }
+
+    @Test
+    fun `tray groups - subtasks go to the group of their parent, indented or with the parent title`() {
+        val (now, later) = groups().first { it.key == "work" }.sections
+        assertEquals(
+            listOf(Triple("a", false, null), Triple("aSub", true, null), Triple("b", false, null)),
+            now.items.map { Triple(it.task.id, it.indent, it.parentTitle) },
+        )
+        assertEquals(false to "Umzug", later.items[1].indent to later.items[1].parentTitle)
+    }
+
+    @Test
+    fun `tray groups - within a group the chosen sort applies`() {
+        assertEquals(listOf("i2", "i1"), groups().first().ids())
+        assertEquals(listOf("b", "a", "aSub"), groups(TraySort.PRIORITY).first { it.key == "work" }.sections.first().ids())
+    }
+
+    @Test
+    fun `tray groups - counts add up to the whole tray`() {
+        val d = groupData()
+        val flat = planningCandidates(d, today, listOf(today), BERLIN)
+        assertEquals(flat.size, groupCandidates(d, flat).sumOf { it.count })
+        assertTrue(groupCandidates(DataSnapshot(), emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `tray groups - toggling collapses and expands, keys of deleted folders and sections are dropped`() {
+        var keys = toggleCollapsedKey(emptySet(), INBOX_GROUP_KEY)
+        assertEquals(setOf("inbox"), keys)
+        keys = toggleCollapsedKey(keys, "now")
+        keys = toggleCollapsedKey(keys, "inbox")
+        assertEquals(setOf("now"), keys)
+        val known = knownGroupKeys(groupData())
+        assertTrue(listOf("inbox", "old", "oldSec", "now").all { it in known })
+        assertFalse("gone" in known)
+        assertEquals(setOf("now", "work"), toggleCollapsedKey(setOf("gone", "now"), "work", known))
     }
 
     // --- Restzeit und Aufteilen (AP27, W10) ---
