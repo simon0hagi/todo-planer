@@ -68,7 +68,16 @@ export function InboxPage() {
 
   return (
     <>
-      <PageHeader title="Eingang">
+      {/* AP27 (W7): Kopf wie die Projektseite, mit Eingangssymbol statt Farbpunkt; ohne Abschnitte, Board und Menü. */}
+      <PageHeader
+        docTitle="Eingang"
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Icon name="inbox" size={20} className="shrink-0 text-muted" />
+            Eingang
+          </span>
+        }
+      >
         <SortSelect value={sort} onChange={setSort} />
         <AddTaskButton onClick={() => editor.openNew({})} />
       </PageHeader>

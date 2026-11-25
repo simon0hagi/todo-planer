@@ -1,5 +1,6 @@
 /**
- * Rahmen nach UI-LEITFADEN „Aufbau“: ab 900 px Seitenleiste links, darunter untere Leiste
+ * Rahmen nach UI-LEITFADEN „Aufbau“: ab 900 px Seitenleiste links (seit AP27 Heute, Demnächst,
+ * Planer, Suche; der Eingang als erster Eintrag unter „Projekte“), darunter untere Leiste
  * (Heute · Eingang · Planer · Mehr) und schwebende „+“-Schaltfläche.
  */
 import { useMemo, type ReactNode } from 'react';
@@ -184,9 +185,7 @@ function Sidebar({ route }: { route: Route }) {
     <nav aria-label="Hauptnavigation" className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface wide:flex">
       <div className="px-4 pb-2 pt-4 text-lg font-semibold">ToDo-Planer</div>
       <div className="flex-1 overflow-y-auto px-2">
-        <NavLink to="/inbox" active={isActive(route, 'inbox')} icon="inbox" count={counts.inbox}>
-          Eingang
-        </NavLink>
+        {/* AP27 (W7): Der Eingang steht als erster Eintrag unter „Projekte“. */}
         <NavLink to="/today" active={isActive(route, 'today')} icon="today" count={counts.today}>
           Heute
         </NavLink>
@@ -199,13 +198,7 @@ function Sidebar({ route }: { route: Route }) {
         <NavLink to="/search" active={isActive(route, 'search')} icon="search">
           Suche
         </NavLink>
-        {/* Bei den Ansichten, nicht unter „Filter“ – dort sähe es wie ein gespeicherter Filter aus. */}
-        <NavLink to="/completed" active={isActive(route, 'completed')} icon="check">
-          Erledigt
-        </NavLink>
-        <NavLink to="/trash" active={isActive(route, 'trash')} icon="trash">
-          Papierkorb
-        </NavLink>
+        {/* Erledigt und Papierkorb stehen seit AP27 (W8) in den Einstellungen. */}
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/filters" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
@@ -229,6 +222,9 @@ function Sidebar({ route }: { route: Route }) {
             <Icon name="plus" size={18} />
           </button>
         </div>
+        <NavLink to="/inbox" active={isActive(route, 'inbox')} icon="inbox" count={counts.inbox}>
+          Eingang
+        </NavLink>
         {index.activeProjects.map((p) => (
           <NavLink key={p.id} to={projectPath(p.id)} active={isActive(route, 'project', p.id)} dotColor={colorVar(p.color)}>
             {p.name}
@@ -251,7 +247,11 @@ function Sidebar({ route }: { route: Route }) {
         ))}
       </div>
       <div className="border-t border-line p-2">
-        <NavLink to="/settings" active={isActive(route, 'settings')} icon="settings">
+        <NavLink
+          to="/settings"
+          active={isActive(route, 'settings') || isActive(route, 'completed') || isActive(route, 'trash')}
+          icon="settings"
+        >
           Einstellungen
         </NavLink>
         <SyncIndicator />

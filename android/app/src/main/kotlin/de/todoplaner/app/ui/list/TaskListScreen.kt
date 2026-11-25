@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -154,6 +155,7 @@ fun TaskListScreen(
         onAddSubtask = { row -> editor.open(EditorRoute(parentId = row.id, nonce = System.nanoTime())) },
         onSchedule = { scheduleTaskId = it },
         readOnly = state.readOnly,
+        onDuplicate = { id -> vm.duplicate(id) { copy -> editor.open(EditorRoute(taskId = copy, selectTitle = true, nonce = System.nanoTime())) } },
     )
 
     Scaffold(
@@ -168,7 +170,7 @@ fun TaskListScreen(
                     }
                 },
                 actions = {
-                    if ((spec == ListSpec.Today || spec == ListSpec.Inbox) && !withSidebar) SyncIndicator(onOpenSettings = onOpenSettings)
+                    if (spec == ListSpec.Today && !withSidebar) SyncIndicator(onOpenSettings = onOpenSettings)
                     if (spec is ListSpec.Project && state.project != null) {
                         val board = isBoard
                         IconButton(onClick = { vm.setViewMode(if (board) ViewMode.LIST else ViewMode.BOARD) }) {
@@ -417,7 +419,11 @@ private fun ListTitle(spec: ListSpec, state: ListUiState, onQuery: (String) -> U
                 color = AppTheme.colors.muted,
             )
         }
-        ListSpec.Inbox -> Text(stringResource(R.string.nav_inbox))
+        // AP27 (W7): Kopf wie die Projektseite, mit Eingangssymbol statt Farbpunkt.
+        ListSpec.Inbox -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Inbox, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+            Text(stringResource(R.string.nav_inbox), maxLines = 1)
+        }
         is ListSpec.Upcoming -> Text(stringResource(R.string.nav_upcoming))
         is ListSpec.Project -> Row(verticalAlignment = Alignment.CenterVertically) {
             state.project?.let {

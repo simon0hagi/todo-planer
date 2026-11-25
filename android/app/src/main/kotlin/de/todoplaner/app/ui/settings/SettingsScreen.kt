@@ -1,5 +1,6 @@
 package de.todoplaner.app.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -82,7 +86,7 @@ import de.todoplaner.app.ui.theme.FieldColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onCompleted: () -> Unit, onTrash: () -> Unit) {
     val vm = appViewModel { SettingsViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
 
@@ -109,6 +113,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 .widthIn(max = 640.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            ArchiveSection(onCompleted = onCompleted, onTrash = onTrash)
+            HorizontalDivider(color = AppTheme.colors.divider)
             PlanningSection(state, vm)
             HorizontalDivider(color = AppTheme.colors.divider)
             PurgeSection(state.purge, vm::setPurgeMonths)
@@ -138,6 +144,35 @@ private fun VersionSection(version: AppVersion) {
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.muted,
         )
+    }
+}
+
+/** Erledigt und Papierkorb (W8, AP27): stehen nicht mehr in der Seitenleiste, sondern hier oben. */
+@Composable
+private fun ArchiveSection(onCompleted: () -> Unit, onTrash: () -> Unit) {
+    Column {
+        SectionTitle(stringResource(R.string.settings_archive_title))
+        ArchiveRow(Icons.Outlined.TaskAlt, stringResource(R.string.nav_completed), stringResource(R.string.settings_completed_hint), onCompleted)
+        ArchiveRow(Icons.Outlined.Delete, stringResource(R.string.nav_trash), stringResource(R.string.settings_trash_hint), onTrash)
+    }
+}
+
+@Composable
+private fun ArchiveRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, hint: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = AppTheme.colors.muted)
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
+        }
+        Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = AppTheme.colors.muted)
     }
 }
 

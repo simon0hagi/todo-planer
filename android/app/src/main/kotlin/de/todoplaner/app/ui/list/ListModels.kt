@@ -71,6 +71,8 @@ data class TaskRowUi(
      * erscheint; `null` = schon gestartet (oder erledigt). Die Zeile ist dann blass mit „ab …“.
      */
     val startsOn: LocalDate? = null,
+    /** Beschreibungsauszug unter dem Titel (W13); `null` = keine Beschreibung. */
+    val excerpt: Excerpt? = null,
 )
 
 /** Projektangabe in der Zeile; [name] `null` = Eingang. */
@@ -355,6 +357,7 @@ private class RowContext(val data: DataSnapshot, val today: LocalDate, val zone:
             canMoveUp = canMoveUp,
             canMoveDown = canMoveDown,
             startsOn = if (task.completedAt != null) null else visibleFrom(task, byId, today),
+            excerpt = descriptionExcerpt(task.description, ExcerptPlace.LIST),
         )
     }
 }

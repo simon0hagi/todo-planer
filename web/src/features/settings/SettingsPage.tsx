@@ -11,6 +11,7 @@ import { useWriter } from '../../app/undo';
 import { APP_VERSION } from '../../app/version';
 import { useSingleKeyShortcuts } from '../../app/shortcuts/prefs';
 import { useCommands } from '../../app/shortcuts/ShortcutsProvider';
+import { Link } from '../../app/router';
 import { Icon } from '../../app/ui/Icon';
 import { btnDanger, btnPrimary, btnSecondary, card, errorText, hint, input, label as labelClass } from '../../app/ui/styles';
 import { NotificationSettingsCard } from '../notify/PermissionUi';
@@ -38,6 +39,7 @@ export function SettingsPage() {
     <>
       <PageHeader title="Einstellungen" />
       <div className="max-w-2xl">
+        <ArchiveCard />
         <AppearanceCard />
         <KeyboardCard />
         <PlanningCard />
@@ -54,6 +56,30 @@ export function SettingsPage() {
 }
 
 // ---------------------------------------------------------------------------
+
+/** Erledigt und Papierkorb (W8, AP27): stehen nicht mehr in der Seitenleiste, sondern hier oben. */
+function ArchiveCard() {
+  const row = (to: string, icon: 'check' | 'trash', text: string, hintText: string) => (
+    <li>
+      <Link to={to} className="flex min-h-12 items-center gap-3 rounded-lg px-1 hover:bg-bg">
+        <Icon name={icon} size={18} />
+        <span className="flex-1">
+          <span className="block">{text}</span>
+          <span className="block text-sm text-muted">{hintText}</span>
+        </span>
+        <Icon name="chevronRight" size={18} className="text-muted" />
+      </Link>
+    </li>
+  );
+  return (
+    <Card title="Erledigt und Papierkorb" id="settings-archive">
+      <ul className="-my-1 flex flex-col divide-y divide-line" aria-label="Erledigt und Papierkorb">
+        {row('/completed', 'check', 'Erledigt', 'Erledigte Aufgaben und Verlauf wiederkehrender Aufgaben')}
+        {row('/trash', 'trash', 'Papierkorb', 'Gelöschtes 30 Tage lang wiederherstellen')}
+      </ul>
+    </Card>
+  );
+}
 
 function AppearanceCard() {
   const [mode, setMode] = useThemeMode();

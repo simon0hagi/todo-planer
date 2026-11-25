@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 /** Ausschlussregel: soll dieser Tastendruck ein Kürzel auslösen? */
 import { afterEach, describe, expect, it } from 'vitest';
-import { isTextEntryTarget, shortcutKind, type KeyEventLike, type ShortcutContext } from './rules';
+import { isSaveShortcut, isTextEntryTarget, shortcutKind, type KeyEventLike, type ShortcutContext } from './rules';
 
 const ctx: ShortcutContext = { singleKeysEnabled: true, dialogOpen: false, paletteOpen: false };
 
@@ -97,5 +97,20 @@ describe('Strg/⌘+K', () => {
     expect(shortcutKind(key('k', { ctrlKey: true, isComposing: true }), ctx)).toBeNull();
     expect(shortcutKind(key('k', { ctrlKey: true, altKey: true }), ctx)).toBeNull();
     expect(shortcutKind(key('k', { ctrlKey: true, shiftKey: true }), ctx)).toBeNull();
+  });
+});
+
+describe('Speichern per Strg+Enter (W12)', () => {
+  it('Strg+Enter und ⌘+Enter speichern, auch im Textbereich', () => {
+    expect(isSaveShortcut(key('Enter', { ctrlKey: true }))).toBe(true);
+    expect(isSaveShortcut(key('Enter', { metaKey: true, target: el('textarea') }))).toBe(true);
+  });
+
+  it('Enter allein, andere Tasten und weitere Modifikatoren nicht', () => {
+    expect(isSaveShortcut(key('Enter'))).toBe(false);
+    expect(isSaveShortcut(key('Enter', { ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(isSaveShortcut(key('Enter', { ctrlKey: true, altKey: true }))).toBe(false);
+    expect(isSaveShortcut(key('Enter', { ctrlKey: true, isComposing: true }))).toBe(false);
+    expect(isSaveShortcut(key('s', { ctrlKey: true }))).toBe(false);
   });
 });

@@ -8,7 +8,7 @@ import type { MenuItem } from '../../app/ui/Menu';
 import { useEditorNav } from './editorNav';
 import { TaskRow } from './TaskRow';
 import { useTaskIndex, type TaskIndex } from './taskIndex';
-import { useTaskActions } from './useTaskActions';
+import { useDuplicateAndOpen, useTaskActions } from './useTaskActions';
 import { useDragReorder } from './useDragReorder';
 
 export interface TaskListProps {
@@ -55,6 +55,7 @@ interface InnerProps {
 
 function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject, subtaskIds, depth }: InnerProps) {
   const actions = useTaskActions();
+  const duplicate = useDuplicateAndOpen();
   const editor = useEditorNav();
   const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
   const ids = tasks.map((t) => t.id);
@@ -95,7 +96,12 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
               editor.openNew({ parentId: task.id, projectId: task.projectId, sectionId: task.sectionId }),
           });
         }
-        if (!readOnly) menu.push({ label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) });
+        if (!readOnly) {
+          menu.push(
+            { label: 'Duplizieren', icon: 'copy', onSelect: () => void duplicate(task.id) },
+            { label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) },
+          );
+        }
 
         return (
           <li key={task.id} data-reorder-id={task.id} style={itemStyle(task.id)} className="border-b border-line bg-bg last:border-b-0">

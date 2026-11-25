@@ -75,6 +75,11 @@ class ListViewModel(
         viewModelScope.launch { container.taskActions.delete(taskId) }
     }
 
+    /** Kopie anlegen (W9); [onCopy] bekommt die id der Kopie (zum Öffnen des Editors). */
+    fun duplicate(taskId: String, onCopy: (String) -> Unit) {
+        viewModelScope.launch { container.taskActions.duplicate(taskId)?.let(onCopy) }
+    }
+
     fun moveBy(taskId: String, delta: Int) {
         viewModelScope.launch { container.taskActions.moveBy(taskId, delta) }
     }

@@ -90,6 +90,16 @@ class TaskActions(
         undo.perform(UndoKind.TASK_DELETED, deleteCascade(repository.snapshot.value, id))
     }
 
+    /**
+     * Kopie anlegen (AP27, W9; LOGIK.md 17), ein Schreibvorgang mit Rückgängig (löscht die Kopie
+     * samt mitkopierten Unteraufgaben und Erinnerungen). Liefert die id der Kopie.
+     */
+    suspend fun duplicate(id: String): String? {
+        val result = duplicateChanges(repository.snapshot.value, id, clock.now(), newId) ?: return null
+        undo.perform(UndoKind.TASK_DUPLICATED, result.changes)
+        return result.copyId
+    }
+
     // --- Zeitblöcke (Planer) ---
 
     private fun block(id: String): TimeBlock? =

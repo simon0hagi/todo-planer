@@ -145,7 +145,9 @@ describe('Erledigt-Ansicht', () => {
     expect(reopenButtons().map((b) => b.getAttribute('aria-label'))).toEqual(['Wieder öffnen: Archivkram']);
 
     await user.click(screen.getAllByRole('link', { name: 'Heute' })[0] as HTMLElement);
-    await user.click(screen.getAllByRole('link', { name: 'Erledigt' })[0] as HTMLElement);
+    // Seit AP27 (W8) über die Einstellungen
+    await user.click(screen.getAllByRole('link', { name: 'Einstellungen' })[0] as HTMLElement);
+    await user.click(await screen.findByRole('link', { name: /^Erledigt/ }));
     expect(projectSelect().value).toBe('A');
     expect(localStorage.length).toBe(0);
   });
@@ -279,14 +281,19 @@ describe('Erledigt-Ansicht: Tastatur und Navigation', () => {
     expect(window.location.hash).toBe('#/completed?edit=a');
   });
 
-  it('g c führt zur Ansicht, die Seitenleiste und „Mehr“ verlinken sie', async () => {
+  it('g c führt zur Ansicht, Einstellungen und „Mehr“ verlinken sie (AP27: nicht mehr die Seitenleiste)', async () => {
     const { user } = setup(data(), '/today');
     await screen.findByRole('heading', { level: 1, name: 'Heute' });
     await user.keyboard('gc');
     expect(window.location.hash).toBe('#/completed');
     expect(await screen.findByRole('heading', { level: 1, name: 'Erledigt' })).toBeTruthy();
     const sidebar = screen.getAllByRole('navigation', { name: 'Hauptnavigation' })[0] as HTMLElement;
-    expect(within(sidebar).getByRole('link', { name: 'Erledigt' }).getAttribute('aria-current')).toBe('page');
+    expect(within(sidebar).queryByRole('link', { name: 'Erledigt' })).toBeNull();
+    // Die Seite gehört zu den Einstellungen; dort ist sie verlinkt.
+    expect(within(sidebar).getByRole('link', { name: 'Einstellungen' }).getAttribute('aria-current')).toBe('page');
+    await user.click(within(sidebar).getByRole('link', { name: 'Einstellungen' }));
+    const archive = await screen.findByRole('region', { name: 'Erledigt und Papierkorb' });
+    expect(within(archive).getByRole('link', { name: /^Erledigt/ }).getAttribute('href')).toBe('#/completed');
     await user.click(within(sidebar).getByRole('link', { name: 'Heute' }));
     window.history.replaceState(null, '', '#/more');
     window.dispatchEvent(new HashChangeEvent('hashchange'));

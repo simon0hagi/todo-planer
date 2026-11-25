@@ -43,7 +43,12 @@ export function useEditorNav() {
   const { path } = useLocation();
   return useMemo(
     () => ({
-      openTask: (id: Id) => navigate(withParams(path, { edit: id })),
+      /**
+       * Öffnet den Editor. `selectTitle`: Titel markiert (Kopie, W9); `replace`: ersetzt einen schon
+       * offenen Editor, damit „Zurück“ nicht zu ihm führt.
+       */
+      openTask: (id: Id, options: { selectTitle?: boolean; replace?: boolean | undefined } = {}) =>
+        navigate(withParams(path, { edit: id, select: options.selectTitle ? 'title' : null }), { replace: options.replace === true }),
       openNew: (prefill: NewTaskPrefill = {}) =>
         navigate(
           withParams(path, {

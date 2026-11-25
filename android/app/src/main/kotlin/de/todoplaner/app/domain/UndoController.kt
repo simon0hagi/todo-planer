@@ -33,6 +33,15 @@ enum class UndoKind {
 
     /** Aus dem Papierkorb wiederhergestellt (AP20). */
     RESTORED,
+
+    /** Aufgabe dupliziert (AP27, W9). */
+    TASK_DUPLICATED,
+
+    /** Block aufgeteilt (AP27, W10). */
+    BLOCK_SPLIT,
+
+    /** Zur Unteraufgabe bzw. Hauptaufgabe gemacht (AP27, W14). */
+    TASK_INDENTED,
 }
 
 /**

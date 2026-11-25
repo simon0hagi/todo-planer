@@ -521,4 +521,23 @@
     <string name="quick_add_change">Ändern …</string>
     <string name="quick_add_project_section">%1$s / %2$s</string>
     <string name="quick_add_close">Schnelleingabe schließen</string>
+    <!-- AP27 (W7–W14) -->
+    <string name="settings_archive_title">Erledigt und Papierkorb</string>
+    <string name="settings_completed_hint">Erledigte Aufgaben und Verlauf wiederkehrender Aufgaben</string>
+    <string name="settings_trash_hint">Gelöschtes 30 Tage lang wiederherstellen</string>
+    <string name="folders_archived">Archiviert (%1$d)</string>
+    <string name="cd_folders_archived_expand">Archivierte Projekte zeigen</string>
+    <string name="cd_folders_archived_collapse">Archivierte Projekte ausblenden</string>
+    <string name="action_duplicate">Duplizieren</string>
+    <string name="undo_task_duplicated">Aufgabe dupliziert</string>
+    <string name="undo_block_split">Block aufgeteilt</string>
+    <string name="undo_task_indented">Ebene geändert</string>
+    <string name="undo_made_subtask">Unteraufgabe von „%1$s“</string>
+    <string name="undo_made_main">Zur Hauptaufgabe gemacht</string>
+    <string name="action_make_subtask_of">Unteraufgabe von …</string>
+    <string name="action_make_main_task">Zur Hauptaufgabe machen</string>
+    <string name="pick_parent_title">Unteraufgabe von …</string>
+    <string name="pick_parent_empty">Keine passende Hauptaufgabe in diesem Ordner.</string>
+    <string name="cd_board_subtasks_show">Unteraufgaben anzeigen, %1$d von %2$d erledigt</string>
+    <string name="cd_board_subtasks_hide">Unteraufgaben ausblenden, %1$d von %2$d erledigt</string>
 </resources>

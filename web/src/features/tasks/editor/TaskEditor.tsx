@@ -2,7 +2,7 @@
  * Aufgaben-Editor: breit als Seitenfenster rechts, schmal als Blatt von unten (UI-LEITFADEN).
  * Hängt an der Adresse (`?edit=…`), damit „Zurück“ ihn schließt.
  */
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { resolveSettings, type Id, type Task } from '../../../core';
 import { addDays } from '../../../core/time';
 import { nowInstant, useClock, useToday } from '../../../app/data/context';
@@ -11,13 +11,14 @@ import { useWriter } from '../../../app/undo';
 import { Icon } from '../../../app/ui/Icon';
 import { Modal } from '../../../app/ui/Modal';
 import { btnDanger, btnPrimary, btnSecondary, chip, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
+import { saveKeyHint } from '../../../app/shortcuts/commands';
 import { useNotifyActions } from '../../notify/context';
 import { ReminderPermissionHint } from '../../notify/PermissionUi';
 import { formatCount, formatDuration } from '../../shared/format';
 import { newId } from '../../shared/ids';
 import { editorTarget, useEditorNav, type EditorTarget, type NewTaskPrefill } from '../editorNav';
 import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
-import { useTaskActions } from '../useTaskActions';
+import { useDuplicateAndOpen, useTaskActions } from '../useTaskActions';
 import { DeadlineField, describeRecurrence, FieldError, PriorityField, RecurrenceField, RemindersField, StartField } from './fields';
 import {
   codePointLength,
@@ -93,6 +94,17 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const [tried, setTried] = useState(false);
   const [subtaskText, setSubtaskText] = useState('');
   const titleRef = useRef<HTMLInputElement>(null);
+  const duplicate = useDuplicateAndOpen();
+  const { params } = useLocation();
+  const selectTitle = params.get('select') === 'title';
+  // Kopie (W9): Titel markiert, damit man ihn gleich überschreiben kann. Läuft nach dem Fokus des Dialogs.
+  useEffect(() => {
+    if (selectTitle) titleRef.current?.select();
+    // Nur beim Öffnen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /** Schützt vor doppeltem Speichern (z. B. zweimal `Strg+Enter`). */
+  const saving = useRef(false);
   const formId = useId();
   const ids = {
     title: useId(),
@@ -120,8 +132,10 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const existingSubtasks = existing && existing.parentId === null ? (index.subtasks.get(existing.id) ?? []) : [];
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  /** `after`: statt zu schließen (z. B. „Duplizieren“ nach dem Speichern). */
+  const submit = async (e?: FormEvent, after?: () => Promise<unknown>) => {
+    e?.preventDefault();
+    if (saving.current) return;
     const pending = subtaskText.trim() !== '' ? { ...draft, newSubtasks: [...draft.newSubtasks, subtaskText] } : draft;
     const found = validateDraft(pending, existing);
     setTried(true);
@@ -140,10 +154,13 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
       zone: clock.zone,
       newId,
     });
+    saving.current = true;
     const ok = await writer.write(records);
+    saving.current = false;
     if (!ok) return;
     if (!existing) writer.notify(isSubtask ? 'Unteraufgabe angelegt' : 'Aufgabe angelegt');
-    editor.close();
+    if (after) await after();
+    else editor.close();
   };
 
   const addSubtask = () => {
@@ -176,6 +193,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
       onClose={editor.close}
       variant="panel"
       initialFocus={titleRef}
+      onSubmitShortcut={() => void submit()}
       footer={
         <>
           {existing ? (
@@ -191,10 +209,21 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               Löschen
             </button>
           ) : null}
+          {existing ? (
+            // W9: speichert zuerst (nichts geht verloren, die Kopie entspricht dem Gezeigten), dann Kopie und deren Editor.
+            <button
+              type="button"
+              className={btnSecondary}
+              onClick={() => void submit(undefined, () => duplicate(existing.id, { replace: true }))}
+            >
+              <Icon name="copy" size={18} />
+              Duplizieren
+            </button>
+          ) : null}
           <button type="button" className={btnSecondary} onClick={editor.close}>
             Abbrechen
           </button>
-          <button type="submit" form={formId} className={btnPrimary} disabled={startBlocked}>
+          <button type="submit" form={formId} className={btnPrimary} disabled={startBlocked} title={saveKeyHint()}>
             {existing ? 'Speichern' : 'Anlegen'}
           </button>
         </>

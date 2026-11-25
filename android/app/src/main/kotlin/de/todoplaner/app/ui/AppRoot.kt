@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -26,7 +26,7 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -86,12 +87,14 @@ import de.todoplaner.app.ui.trash.TrashScreen
 import de.todoplaner.app.ui.manage.FiltersScreen
 import de.todoplaner.app.ui.manage.LabelsScreen
 import de.todoplaner.app.ui.manage.ProjectsScreen
+import de.todoplaner.app.ui.more.FoldersScreen
 import de.todoplaner.app.ui.more.MoreScreen
 import de.todoplaner.app.ui.nav.CompletedRoute
 import de.todoplaner.app.ui.nav.TrashRoute
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.nav.FilterRoute
 import de.todoplaner.app.ui.nav.FiltersRoute
+import de.todoplaner.app.ui.nav.FoldersRoute
 import de.todoplaner.app.ui.nav.InboxRoute
 import de.todoplaner.app.ui.nav.LabelRoute
 import de.todoplaner.app.ui.nav.LabelsRoute
@@ -128,14 +131,27 @@ val LocalSnackbarHost = staticCompositionLocalOf { SnackbarHostState() }
 /** Zeitzone des Geräts für die Anzeige. */
 val LocalAppZone = staticCompositionLocalOf<ZoneId> { ZoneId.systemDefault() }
 
-private data class TopLevel(val route: Any, val routeClass: KClass<*>, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
+private data class TopLevel(val tab: MainTab, val route: Any, val routeClass: KClass<*>, val label: Int, val icon: ImageVector, val selectedIcon: ImageVector)
 
+/** Untere Leiste bzw. Rail (AP27, W7): Heute · Projekte · Planer · Mehr. */
 private val TOP_LEVEL = listOf(
-    TopLevel(TodayRoute, TodayRoute::class, R.string.nav_today, Icons.Outlined.Today, Icons.Filled.Today),
-    TopLevel(InboxRoute, InboxRoute::class, R.string.nav_inbox, Icons.Outlined.Inbox, Icons.Filled.Inbox),
-    TopLevel(PlannerRoute, PlannerRoute::class, R.string.nav_planner, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
-    TopLevel(MoreRoute, MoreRoute::class, R.string.nav_more, Icons.Outlined.Menu, Icons.Filled.Menu),
+    TopLevel(MainTab.TODAY, TodayRoute, TodayRoute::class, R.string.nav_today, Icons.Outlined.Today, Icons.Filled.Today),
+    TopLevel(MainTab.PROJECTS, FoldersRoute, FoldersRoute::class, R.string.projects_title, Icons.Outlined.Folder, Icons.Filled.Folder),
+    TopLevel(MainTab.PLANNER, PlannerRoute, PlannerRoute::class, R.string.nav_planner, Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
+    TopLevel(MainTab.MORE, MoreRoute, MoreRoute::class, R.string.nav_more, Icons.Outlined.Menu, Icons.Filled.Menu),
 )
+
+/** Art der Seite [d] für die Markierung in der unteren Leiste. */
+private fun pageKindOf(d: NavDestination): PageKind = when {
+    d.hasRoute(TodayRoute::class) -> PageKind.TODAY
+    d.hasRoute(FoldersRoute::class) -> PageKind.FOLDERS
+    d.hasRoute(InboxRoute::class) -> PageKind.INBOX
+    d.hasRoute(ProjectRoute::class) -> PageKind.PROJECT
+    d.hasRoute(ProjectsRoute::class) -> PageKind.PROJECTS_MANAGE
+    d.hasRoute(PlannerRoute::class) -> PageKind.PLANNER
+    d.hasRoute(MoreRoute::class) -> PageKind.MORE
+    else -> PageKind.OTHER
+}
 
 /** Sichert eine [EditorRoute] als Text (Drehen, Prozess-Neustart). */
 internal val editorRouteSaver = Saver<EditorRoute?, String>(
@@ -180,9 +196,8 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
         val destination = currentEntry?.destination
         fun isSelected(item: TopLevel): Boolean {
             val d = destination ?: return false
-            if (d.hasRoute(item.routeClass)) return true
-            // Unterseiten von „Mehr“: alles, was kein Hauptbereich ist
-            return item.route == MoreRoute && TOP_LEVEL.none { d.hasRoute(it.routeClass) }
+            // Eingang und Projekte unter „Projekte“, alle übrigen Unterseiten unter „Mehr“ (AP27, W7)
+            return tabFor(pageKindOf(d)) == item.tab
         }
         val navigateTop: (TopLevel) -> Unit = { item ->
             navController.navigate(item.route) {
@@ -270,8 +285,8 @@ fun AppRoot(container: AppContainer, openTaskRequest: MutableStateFlow<String?> 
                 quickAddHost(Modifier.fillMaxSize())
             }
         }
-        // „Mehr“ gibt es mit Seitenleiste nicht (z. B. nach dem Drehen): dann „Heute“.
-        val onMore = destination?.hasRoute(MoreRoute::class) == true
+        // „Mehr“ und die Ordnerliste gibt es mit Seitenleiste nicht (z. B. nach dem Drehen): dann „Heute“.
+        val onMore = destination?.hasRoute(MoreRoute::class) == true || destination?.hasRoute(FoldersRoute::class) == true
         LaunchedEffect(layout, onMore) {
             if (!layout.hasMoreTab && onMore) navigateSidebar(SidebarTarget.TODAY)
         }
@@ -306,8 +321,9 @@ private fun sidebarTargetOf(entry: NavBackStackEntry?): SidebarTarget? {
         d.hasRoute(UpcomingRoute::class) -> SidebarTarget.UPCOMING
         d.hasRoute(PlannerRoute::class) -> SidebarTarget.PLANNER
         d.hasRoute(SearchRoute::class) -> SidebarTarget.SEARCH
-        d.hasRoute(CompletedRoute::class) -> SidebarTarget.COMPLETED
-        d.hasRoute(TrashRoute::class) -> SidebarTarget.TRASH
+        // AP27 (W8): Erledigt und Papierkorb stehen in den Einstellungen.
+        d.hasRoute(CompletedRoute::class) -> SidebarTarget.SETTINGS
+        d.hasRoute(TrashRoute::class) -> SidebarTarget.SETTINGS
         d.hasRoute(SettingsRoute::class) -> SidebarTarget.SETTINGS
         d.hasRoute(FiltersRoute::class) -> simple(SidebarTarget.Kind.FILTERS)
         d.hasRoute(ProjectsRoute::class) -> simple(SidebarTarget.Kind.PROJECTS)
@@ -332,7 +348,7 @@ internal enum class NavTransition {
 }
 
 /**
- * [targetIsTab]: Ziel ist einer der Hauptbereiche (Heute, Eingang, Planer, Mehr).
+ * [targetIsTab]: Ziel ist einer der Hauptbereiche (Heute, Projekte, Planer, Mehr).
  * [fromPredecessor]: das Ziel liegt im Stapel direkt über der bisherigen Seite (gewöhnliches
  * Öffnen einer Unterseite) bzw. beim Zurück direkt darunter.
  *
@@ -370,16 +386,22 @@ private fun AppNavHost(navController: NavHostController, layout: NavLayout, modi
         popExitTransition = { backward(this).exit() },
     ) {
         composable<TodayRoute> { TaskListScreen(ListSpec.Today, onBack = null, onOpenSettings = toSettings) }
-        composable<InboxRoute> { TaskListScreen(ListSpec.Inbox, onBack = null, onOpenSettings = toSettings) }
+        composable<InboxRoute> { TaskListScreen(ListSpec.Inbox, onBack = back, onOpenSettings = toSettings) }
         composable<PlannerRoute> { PlannerScreen() }
+        composable<FoldersRoute> {
+            FoldersScreen(
+                onInbox = { navController.navigate(InboxRoute) { launchSingleTop = true } },
+                onProject = { navController.navigate(ProjectRoute(it)) },
+                onManageProjects = { navController.navigate(ProjectsRoute) },
+                onOpenSettings = toSettings,
+            )
+        }
         composable<MoreRoute> {
             MoreScreen(
                 onUpcoming = { navController.navigate(UpcomingRoute) },
                 onSearch = { navController.navigate(SearchRoute) },
                 onCompleted = { navController.navigate(CompletedRoute) },
                 onTrash = { navController.navigate(TrashRoute) },
-                onProject = { navController.navigate(ProjectRoute(it)) },
-                onManageProjects = { navController.navigate(ProjectsRoute) },
                 onLabel = { navController.navigate(LabelRoute(it)) },
                 onManageLabels = { navController.navigate(LabelsRoute) },
                 onFilter = { navController.navigate(FilterRoute(it)) },
@@ -403,7 +425,12 @@ private fun AppNavHost(navController: NavHostController, layout: NavLayout, modi
         composable<FiltersRoute> { FiltersScreen(onBack = back, onOpenFilter = { navController.navigate(FilterRoute(it)) }) }
         composable<ProjectsRoute> { ProjectsScreen(onBack = back, onOpenProject = { navController.navigate(ProjectRoute(it)) }) }
         composable<LabelsRoute> { LabelsScreen(onBack = back, onOpenLabel = { navController.navigate(LabelRoute(it)) }) }
-        composable<SettingsRoute> { de.todoplaner.app.ui.settings.SettingsScreen(onBack = back) }
+        composable<SettingsRoute> { de.todoplaner.app.ui.settings.SettingsScreen(
+                onBack = back,
+                onCompleted = { navController.navigate(CompletedRoute) { launchSingleTop = true } },
+                onTrash = { navController.navigate(TrashRoute) { launchSingleTop = true } },
+            )
+        }
         composable<EditorRoute> { entry -> EditorScreen(route = entry.toRoute(), onClose = back) }
     }
 }
@@ -427,6 +454,9 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
         UndoKind.TEMPLATE_DELETED to stringResource(R.string.undo_template_deleted),
         UndoKind.PROJECT_FROM_TEMPLATE to stringResource(R.string.undo_project_from_template),
         UndoKind.RESTORED to stringResource(R.string.undo_restored),
+        UndoKind.TASK_DUPLICATED to stringResource(R.string.undo_task_duplicated),
+        UndoKind.BLOCK_SPLIT to stringResource(R.string.undo_block_split),
+        UndoKind.TASK_INDENTED to stringResource(R.string.undo_task_indented),
     )
     val action = stringResource(R.string.action_undo)
     LaunchedEffect(container) {

@@ -15,9 +15,9 @@ import { Modal } from '../../app/ui/Modal';
 import { btnGhost, btnSecondary } from '../../app/ui/styles';
 import { formatDeadline } from '../shared/format';
 import { useEditorNav } from '../tasks/editorNav';
-import { StartHint } from '../tasks/TaskRow';
+import { ExcerptLines, StartHint } from '../tasks/TaskRow';
 import { colorVar, type TaskIndex } from '../tasks/taskIndex';
-import { useTaskActions } from '../tasks/useTaskActions';
+import { useDuplicateAndOpen, useTaskActions } from '../tasks/useTaskActions';
 import { buildBoard, isNoOp, moveCardChanges, moveMessage, stepTarget, type BoardColumn, type CardTarget } from './logic';
 import { useBoardDrag, type BoardDragView } from './useBoardDrag';
 
@@ -37,6 +37,15 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
   const readOnly = project.archived;
   const boardRef = useRef<HTMLDivElement>(null);
   const [moveDialog, setMoveDialog] = useState<Task | null>(null);
+  // W11: aufgeklappte Karten bleiben offen, bis man sie zuklappt oder die Seite verlässt.
+  const [expanded, setExpanded] = useState<ReadonlySet<Id>>(new Set());
+  const toggleExpanded = (id: Id) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   // Für Ziehen und „Verschieben nach …“: alle Spalten, auch ein leeres „Ohne Abschnitt“.
   const allColumns = useMemo(
@@ -98,6 +107,8 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
               if (target) move(t.id, target);
             }}
             onMoveTo={(t) => setMoveDialog(t)}
+            expanded={expanded}
+            onToggleExpanded={toggleExpanded}
             onRenameSection={onRenameSection}
             onMoveSection={(s, d) => onMoveSection(sections, s.id, d)}
             onDeleteSection={(s) => onDeleteSection(s.id)}
@@ -138,6 +149,8 @@ interface ColumnProps {
   onOpen: (t: Task) => void;
   onStep: (t: Task, delta: -1 | 1) => void;
   onMoveTo: (t: Task) => void;
+  expanded: ReadonlySet<Id>;
+  onToggleExpanded: (id: Id) => void;
   onRenameSection: (s: Section) => void;
   onMoveSection: (s: Section, direction: -1 | 1) => void;
   onDeleteSection: (s: Section) => void;
@@ -180,6 +193,8 @@ function Column(props: ColumnProps) {
         onOpen={props.onOpen}
         onStep={props.onStep}
         onMoveTo={props.onMoveTo}
+        expanded={props.expanded.has(task.id)}
+        onToggleExpanded={props.onToggleExpanded}
       />,
     );
     if (!isDragged) n++;
@@ -229,14 +244,17 @@ interface CardProps {
   onOpen: (t: Task) => void;
   onStep: (t: Task, delta: -1 | 1) => void;
   onMoveTo: (t: Task) => void;
+  expanded: boolean;
+  onToggleExpanded: (id: Id) => void;
 }
 
-function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, onStep, onMoveTo }: CardProps) {
+function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, onStep, onMoveTo, expanded, onToggleExpanded }: CardProps) {
   const actions = useTaskActions();
+  const duplicate = useDuplicateAndOpen();
   const today = useToday();
   const prioColor = `var(--prio-${task.priority})`;
   const overdue = task.deadlineDate !== null && task.deadlineDate < today;
-  const subtasks = index.subtasks.get(task.id) ?? [];
+  const subtasks = [...(index.subtasks.get(task.id) ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : 1));
   const subDone = subtasks.filter((s) => s.completedAt !== null).length;
   const labels = task.labelIds.map((id) => index.labels.get(id)).filter((l) => l !== undefined);
   const position = column.tasks.findIndex((t) => t.id === task.id);
@@ -249,6 +267,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
       { label: 'Nach oben', icon: 'arrowUp', disabled: position <= 0, onSelect: () => onStep(task, -1) },
       { label: 'Nach unten', icon: 'arrowDown', disabled: position >= column.tasks.length - 1, onSelect: () => onStep(task, 1) },
       { label: 'Verschieben nach …', icon: 'folder', onSelect: () => onMoveTo(task) },
+      { label: 'Duplizieren', icon: 'copy', onSelect: () => void duplicate(task.id) },
       { label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) },
     );
   }
@@ -281,8 +300,10 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
           </span>
         </button>
       )}
-      <button type="button" data-task-open className="min-w-0 flex-1 py-2 text-left" onClick={() => onOpen(task)}>
+      <div className="min-w-0 flex-1">
+      <button type="button" data-task-open className="block w-full py-2 text-left" onClick={() => onOpen(task)}>
         <span className="block break-words text-base">{task.title}</span>
+        <ExcerptLines description={task.description} place="board" />
         <span className="sr-only">
           , Priorität {task.priority}, Platz {position + 1} von {column.tasks.length} in {column.name}
         </span>
@@ -304,13 +325,6 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
               {formatDeadline(task.deadlineDate, task.deadlineTime, today)}
             </span>
           ) : null}
-          {subtasks.length > 0 ? (
-            <span className="inline-flex items-center gap-1">
-              <Icon name="subtasks" size={14} />
-              <span className="sr-only">, Unteraufgaben erledigt:</span>
-              {subDone}/{subtasks.length}
-            </span>
-          ) : null}
           {labels.map((l) => (
             <span key={l.id} className="inline-flex items-center gap-1">
               <span className="inline-flex" style={{ color: colorVar(l.color) }}>
@@ -322,9 +336,68 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
           ))}
         </span>
       </button>
+      {subtasks.length > 0 ? (
+        <>
+          {/* W11: Zähler als Schaltfläche, klappt die Unteraufgaben unter der Karte auf. */}
+          <button
+            type="button"
+            data-no-drag
+            aria-expanded={expanded}
+            aria-label={`Unteraufgaben ${expanded ? 'ausblenden' : 'anzeigen'}, ${subDone} von ${subtasks.length} erledigt`}
+            className={`-mt-1 mb-1 inline-flex min-h-8 items-center gap-1 rounded px-1 text-sm hover:bg-surface ${expanded ? 'text-accent' : 'text-muted'}`}
+            onClick={() => onToggleExpanded(task.id)}
+          >
+            <Icon name={expanded ? 'chevronDown' : 'subtasks'} size={14} />
+            {subDone}/{subtasks.length}
+          </button>
+          {expanded ? (
+            <ul aria-label={`Unteraufgaben von ${task.title}`} data-no-drag className="mb-1 ml-1 border-l border-line pl-1">
+              {subtasks.map((sub) => (
+                <BoardSubtask key={sub.id} task={sub} readOnly={readOnly} onOpen={onOpen} />
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+      </div>
       <div data-no-drag>
         <Menu label={`Aktionen für ${task.title}`} items={menu} />
       </div>
+    </li>
+  );
+}
+
+/** Aufgeklappte Unteraufgabe (W11): Erledigt-Kreis wie in der Liste (mit Rückgängig), Titel öffnet den Editor. */
+function BoardSubtask({ task, readOnly, onOpen }: { task: Task; readOnly: boolean; onOpen: (t: Task) => void }) {
+  const actions = useTaskActions();
+  const done = task.completedAt !== null;
+  const prioColor = `var(--prio-${task.priority})`;
+  return (
+    <li className="flex items-center gap-1" data-subtask-id={task.id}>
+      {readOnly ? (
+        <span className="size-2 shrink-0" aria-hidden="true" />
+      ) : (
+        <button
+          type="button"
+          className="group/check inline-flex size-9 shrink-0 items-center justify-center rounded-full"
+          aria-label={done ? `Wieder öffnen: ${task.title}` : `Erledigen: ${task.title}`}
+          onClick={() => void (done ? actions.reopen(task) : actions.complete(task))}
+        >
+          <span
+            className="inline-flex size-4 items-center justify-center rounded-full border-2"
+            style={{ borderColor: prioColor, backgroundColor: done ? prioColor : `color-mix(in srgb, ${prioColor} 14%, transparent)`, color: done ? 'var(--surface)' : prioColor }}
+          >
+            <Icon name="check" size={10} className={done ? '' : 'opacity-0 group-hover/check:opacity-100'} />
+          </span>
+        </button>
+      )}
+      <button
+        type="button"
+        className={`min-w-0 flex-1 break-words py-1.5 text-left text-sm ${done ? 'text-muted line-through' : ''}`}
+        onClick={() => onOpen(task)}
+      >
+        {task.title}
+      </button>
     </li>
   );
 }
