@@ -734,9 +734,24 @@ unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufb
 - Tests: Aufbau je Breite (reine Logik wie `navTransition`), Inhalt der Seitenleiste, Vorbelegung und
   Zurücksetzen der Schnelleingabe, Senden gesperrt bei leerem Titel, „+“ übergibt die Werte an den Editor.
 
-## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Erledigt/Papierkorb (W7, W8), beide Apps
+## Festlegungen nach AP26 (2026-11-25) – ergänzen die Vorgaben oben
 
-Vom Nutzer entschieden (PLAN.md, W7/W8). Keine Änderung an Datenmodell, LOGIK oder Sync.
+- **Anlegen:** Editor und Schnelleingabe nutzen denselben Weg (`buildTaskRecords` in
+  `ui/editor/TaskDraftLogic.kt`); „+“ übergibt Titel und Werte per `EditorRoute.quickDraft`.
+- **Weitere „+“:** Auch „Neue Aufgabe“ im Abschnittsmenü und das „+“ einer Board-Spalte öffnen die
+  Schnelleingabe (mit Abschnitt vorbelegt), ohne Container-Transform. „Unteraufgabe hinzufügen“ bleibt
+  im Editor.
+- **Mit Seitenleiste:** keine Zurück-Pfeile in den Kopfzeilen, kein Sync-Symbol oben in Heute/Eingang
+  (es steht unten in der Seitenleiste). Die Überschriften Filter, Projekte, Labels öffnen die
+  Verwaltungsseiten. Editor-Fenster 45 % des Platzes neben der Seitenleiste, 320–560 dp.
+- **Schnelleingabe:** genau eine Erinnerung; wird das Datum entfernt, entfällt eine relative
+  Erinnerung. Der Chip „Eingang“ ist nicht in Akzentfarbe (kein gewählter Wert). Mit offener Tastatur
+  scrollt die Seitenleiste im verbleibenden Platz.
+
+## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Erledigt/Papierkorb (W7–W11), beide Apps
+
+Vom Nutzer entschieden (PLAN.md, W7–W11). Keine Änderung an Datenmodell und Sync; neu in LOGIK nur
+`duplicateTask` (Abschnitt 17, Testfälle `spec/vectors/duplicateTask.json`).
 
 **Eingang als Ordner („nur Darstellung“):**
 - Navigation (Website-Seitenleiste, Android-Seitenleiste ab 840 dp, Ordnerliste): Der Eingang steht
@@ -756,10 +771,16 @@ Erledigt, Papierkorb, Einstellungen. Projekte stehen nicht mehr unter „Mehr“
 Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter dem Tab „Projekte“).
 
 **Planer-Ablage („Einplanen“):**
-- Kandidaten ohne Suchtext: alle sichtbaren, am Tag `heute` gestarteten offenen Aufgaben **ohne
-  Elternaufgabe**, die im angezeigten Zeitraum noch keinen Block haben, aus allen Ordnern (Eingang und
-  nicht archivierte Projekte), mit oder ohne Deadline. Unteraufgaben nur, wenn sie überfällig oder im
-  angezeigten Zeitraum fällig sind (wie bisher). Die Suche bleibt wie bisher.
+- Kandidaten ohne Suchtext (Nutzer: „immer angezeigt, nicht nur in der Woche der Deadline“): alle
+  sichtbaren, am Tag `heute` gestarteten offenen Aufgaben **und Unteraufgaben** aus allen Ordnern
+  (Eingang und nicht archivierte Projekte), mit oder ohne Deadline, egal wann fällig. Ausgenommen:
+  - Aufgaben **mit** `durationMin`, deren nicht gelöschte Blöcke (alle, auch vergangene) zusammen
+    mindestens `durationMin` lang sind (siehe „Aufteilen“ unten);
+  - Aufgaben **ohne** `durationMin`, die im angezeigten Zeitraum schon einen Block haben (wie bisher).
+  Die Suche bleibt wie bisher.
+- Unteraufgaben stehen direkt unter ihrer Elternaufgabe, eingerückt; fehlt die Elternaufgabe in der
+  Liste, steht die Unteraufgabe mit dem Titel der Elternaufgabe als Vorsatz („Umzug › Kartons“) an ihrem
+  Sortierplatz. So lassen sich einzelne Unteraufgaben an verschiedenen Tagen einplanen.
 - Eine Liste untereinander, ohne Gruppenüberschriften nach Herkunft. **Sortierung wählbar** über ein
   kleines Auswahlfeld im Kopf der Ablage: **„Deadline“** (Vorgabe): Überfälliges zuerst, dann nach
   `deadlineDate`, Aufgaben ohne Deadline am Ende; bei Gleichstand `priority`, Ordner (Eingang, dann
@@ -770,6 +791,37 @@ Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter de
 - Die Logik bleibt eine reine Funktion je App (`planningCandidates` bzw. Android-Gegenstück) mit Tests
   für beide Sortierungen, ausgeschlossene archivierte Projekte, nicht gestartete Aufgaben und schon
   eingeplante Aufgaben.
+
+**Aufteilen im Planer (W10, Nutzer: „Restzeit bleibt in der Ablage“):**
+- **Restzeit** einer Aufgabe mit `durationMin` = `durationMin` minus Summe der Längen ihrer nicht
+  gelöschten Blöcke (alle, auch vergangene), nicht unter 0. Solange sie größer als 0 ist, bleibt die
+  Aufgabe in der Ablage, mit „noch 3 h“ bzw. „noch 1 h 30 min“ in der Zeile (statt der Dauer).
+- Ein neuer Block aus der Ablage bekommt die **Restzeit** als Länge (statt `durationMin`), höchstens
+  wie bisher. Die Länge lässt sich wie bisher am Block ziehen; was fehlt, steht wieder in der Ablage.
+- Am Block neu **„Aufteilen …“** (Menü des Blocks, Website und Android; Tastatur/TalkBack ohne Ziehen):
+  Dialog mit der Länge des ersten Teils (15-min-Schritte, 15 min bis Blocklänge − 15 min, Vorgabe die
+  Hälfte auf 15 min gerundet). Der Block wird auf diese Länge gekürzt; der Rest geht in die Ablage
+  (bei Aufgaben mit `durationMin` über die Restzeit). Hat die Aufgabe kein `durationMin`, setzt
+  „Aufteilen“ `durationMin` auf die bisherige Blocklänge, damit der Rest als Restzeit erscheint.
+  Mit Rückgängig.
+- Die Restzeit ist reine Anzeige- und Planerlogik je App (Tests in beiden Apps), keine LOGIK-Funktion.
+
+**Kopie einer Aufgabe (W9, Nutzer: „Editor der Kopie öffnen“):**
+- Neuer Menüpunkt **„Duplizieren“** im Menü jeder Aufgabe (Listen, Board, Suche, Editor-Menü), Website
+  auch Kürzel `c` (fokussierte Aufgabe, wie `e`; nicht `Strg+D`, das legt in Firefox ein Lesezeichen an)
+  und in die Kürzel-Übersicht aufnehmen.
+- Legt die Kopie nach LOGIK Abschnitt 17 (`duplicateTask`, gemeinsame Testfälle) in einem Schreibvorgang
+  an und öffnet sofort den Editor der Kopie; der Titel ist markiert, damit man ihn überschreiben kann.
+- Rückgängig (Leiste wie beim Löschen) löscht die Kopie samt mitkopierten Unteraufgaben und
+  Erinnerungen wieder.
+
+**Unteraufgaben im Board abhaken (W11, Fehler):**
+- Board-Karten zeigen bisher nur „2/5“. Neu: Tippen/Klicken auf diesen Zähler klappt die
+  Unteraufgaben unter der Karte auf (eingerückt, mit Erledigt-Kreis wie in der Liste, Titel tippen
+  öffnet den Editor); erneut tippen klappt zu. Abhaken wirkt wie in der Liste (mit Rückgängig).
+  Erledigte Unteraufgaben bleiben durchgestrichen sichtbar, solange die Karte aufgeklappt ist.
+- Aufgeklappt bleibt eine Karte, bis man sie zuklappt oder die Seite verlässt. Bildschirmleser: Zähler als
+  Schaltfläche „Unteraufgaben anzeigen, 2 von 5 erledigt“.
 
 **Erledigt und Papierkorb (W8):**
 - Website und Android-Seitenleiste (ab 840 dp): Einträge „Erledigt“ und „Papierkorb“ entfallen.

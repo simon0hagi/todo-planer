@@ -462,6 +462,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
     Akzentfarbe. Der Rest der Ansicht bleibt sichtbar und abgedunkelt.
   - **Vorgaben stehen (2026-11-25):** UI-LEITFADEN „Vorgaben für AP26“; nur Android, Version 1.2.0.
     Läuft als **AP26** nach AP25.
+  **AP26 abgenommen (2026-11-25):** Merge 6d73b41; Android 843 Tests (+22), Server 88; Web unverändert.
+  Festlegungen in UI-LEITFADEN. Auf echten Geräten und im Release-Bau noch ungeprüft.
 
 **Weitere Wünsche (2026-11-25), Entscheidungen des Nutzers, geplant als AP27 nach AP26:**
 
@@ -478,6 +480,12 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   passt“): Website und Tablet-Seitenleiste ohne diese beiden Einträge; sie stehen in den
   **Einstellungen** (Abschnitt „Erledigt und Papierkorb“) und bleiben über Befehlspalette und Kürzel
   erreichbar. Handy: unter **Mehr** im unteren Teil über den Einstellungen.
+- **W9 Kopie:** „Duplizieren“ im Aufgabenmenü, öffnet den Editor der Kopie (Nutzer). Neue
+  LOGIK-Funktion `duplicateTask` (Abschnitt 17) mit Testfällen.
+- **W10 Aufteilen im Planer:** Restzeit (Dauer minus geplante Blöcke) bleibt in der Ablage (Nutzer);
+  „Aufteilen …“ am Block; Unteraufgaben einzeln einplanbar. Ablage zeigt alle Aufgaben, nicht nur die
+  der Deadline-Woche.
+- **W11 Fehler:** Unteraufgaben im Board abhaken (aufklappbar über den Zähler „2/5“).
 - Vorgaben: UI-LEITFADEN „Vorgaben für AP27“. Beide Apps; Website 1.2.0, Android 1.3.0.
 
 | AP | Inhalt | Modell | Fertig, wenn |

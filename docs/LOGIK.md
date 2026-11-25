@@ -132,6 +132,7 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `inboxView` | Daten, heute → ids (seit W5, Abschnitt 16) |
 | `projectView` | Daten, Projekt-id → `ProjectView` |
 | `deleteCascade` | Daten, id → geänderte Datensätze |
+| `duplicateTask` | Daten, id, jetzt, Erzeuger für neue ids → neue Datensätze (Abschnitt 17) |
 | `dayLoad` | Daten, Datum, Zone → `DayLoad` (Abschnitt 10) |
 | `filterView` | Daten, Kriterien, heute, jetzt → ids (Abschnitt 11) |
 | `completedView` | Daten, heute, Zone, Wochenanfang, Projektfilter → Liste `CompletedEntry` (Abschnitt 13) |
@@ -499,3 +500,29 @@ Deadline ist beim Lesen gültig. `mergeRecord` schreibt das Feld wie jedes bekan
 `views-upcoming.json`, `views-inbox.json` (Eingabe hat jetzt `today`), `filterView.json`,
 `completeTask.json` und `parseRecord.json`. In älteren Fällen fehlt `startDate`; es gilt dort
 `null` (Auffüllen nach Abschnitt 8).
+
+## 17. Kopie: `duplicateTask(daten, id, jetzt, newIds) → neue Datensätze` (W9, AP27)
+
+Legt eine Kopie der Aufgabe `id` an, damit man ähnliche Aufgaben schnell anlegen kann.
+
+- Unbekannte oder gelöschte `id` → leere Liste.
+- **Aufgabe:** alle Felder wie das Original (Titel, Beschreibung, Priorität, Projekt, Abschnitt,
+  Elternaufgabe, Labels, Deadline mit Uhrzeit, `startDate`, Dauer, Wiederholung), aber
+  `completedAt = null`. `sortOrder` = `sortOrderBetween(Original, nächster Nachbar)`; Nachbarn sind
+  die nicht gelöschten Aufgaben derselben Gruppe wie in `projectView` (gleiche `parentId`; ohne
+  Elternaufgabe gleiche `projectId` und `sectionId`), der nächste ist der mit der kleinsten
+  `sortOrder` größer als die des Originals. Meldet `needsRenumber`, nummeriert der Aufrufer die Gruppe
+  neu (Abschnitt 6).
+- **Unteraufgaben:** Jede nicht gelöschte Unteraufgabe des Originals wird mitkopiert (offen, gleiche
+  `sortOrder`, `parentId` = neue Aufgabe, `projectId`/`sectionId` der Kopie). Die Kopie einer
+  Unteraufgabe hat selbst keine Unteraufgaben.
+- **Erinnerungen:** Jede nicht gelöschte Erinnerung des Originals und der mitkopierten Unteraufgaben
+  wird mit `taskId` der jeweiligen Kopie kopiert (`kind`, `at`, `offsetMin` gleich).
+- **Nicht kopiert:** Zeitblöcke, `completion`-Einträge, Gelöschtes.
+- ids aus `newIds` nacheinander: Aufgabe, Unteraufgaben nach `sortOrder`, `id`, dann Erinnerungen
+  (erst die der Aufgabe, dann je Unteraufgabe in derselben Reihenfolge, jeweils nach `id`).
+- Neue Datensätze: `createdAt = updatedAt = jetzt`, `deleted: false`. Ergebnis sortiert nach `type`,
+  dann `id`.
+
+Testfälle: `spec/vectors/duplicateTask.json`, Eingabe `{ id, now, newIds, tasks, reminders,
+timeBlocks }`.

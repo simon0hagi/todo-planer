@@ -1,0 +1,292 @@
+{
+  "area": "tasks",
+  "function": "duplicateTask",
+  "description": "Eingabe: id, now, newIds, tasks, reminders, timeBlocks (verkuerzt). Ergebnis: neue Datensaetze, sortiert nach type, dann id, verkuerzt (LOGIK.md 17).",
+  "cases": [
+    {
+      "name": "Aufgabe mit Unteraufgaben und Erinnerungen; Kopie direkt hinter dem Original im selben Abschnitt",
+      "input": {
+        "id": "t1",
+        "now": "2026-11-25T10:00:00.000Z",
+        "newIds": [
+          "n1",
+          "n2",
+          "n3",
+          "n4",
+          "n5"
+        ],
+        "tasks": [
+          {
+            "id": "t1",
+            "title": "Wochenbericht",
+            "description": "Notiz",
+            "priority": 2,
+            "projectId": "p1",
+            "sectionId": "s1",
+            "labelIds": [
+              "l1"
+            ],
+            "deadlineDate": "2026-11-26",
+            "deadlineTime": "17:00",
+            "startDate": "2026-11-23",
+            "durationMin": 300,
+            "recurrence": {
+              "freq": "weekly",
+              "interval": 1,
+              "weekdays": [],
+              "monthDay": null,
+              "basis": "deadline"
+            },
+            "sortOrder": 1024
+          },
+          {
+            "id": "t2",
+            "projectId": "p1",
+            "sectionId": "s1",
+            "sortOrder": 2048
+          },
+          {
+            "id": "tx",
+            "projectId": "p1",
+            "sectionId": "s1",
+            "sortOrder": 1100,
+            "deleted": true
+          },
+          {
+            "id": "t3",
+            "projectId": "p1",
+            "sectionId": null,
+            "sortOrder": 1500
+          },
+          {
+            "id": "sa",
+            "title": "Gliederung",
+            "parentId": "t1",
+            "projectId": "p1",
+            "sectionId": "s1",
+            "sortOrder": 1,
+            "completedAt": "2026-11-24T09:00:00.000Z"
+          },
+          {
+            "id": "sb",
+            "title": "Zahlen",
+            "parentId": "t1",
+            "projectId": "p1",
+            "sectionId": "s1",
+            "sortOrder": 2
+          },
+          {
+            "id": "sc",
+            "parentId": "t1",
+            "projectId": "p1",
+            "sectionId": "s1",
+            "sortOrder": 3,
+            "deleted": true
+          }
+        ],
+        "reminders": [
+          {
+            "id": "r1",
+            "taskId": "t1",
+            "kind": "beforeDeadline",
+            "offsetMin": 60
+          },
+          {
+            "id": "r2",
+            "taskId": "sa",
+            "kind": "absolute",
+            "at": "2026-11-24T08:00:00.000Z"
+          },
+          {
+            "id": "r3",
+            "taskId": "t1",
+            "kind": "absolute",
+            "at": "2026-11-26T08:00:00.000Z",
+            "deleted": true
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "t1",
+            "startAt": "2026-11-25T08:00:00.000Z",
+            "endAt": "2026-11-25T10:00:00.000Z"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "type": "reminder",
+          "id": "n4",
+          "createdAt": "2026-11-25T10:00:00.000Z",
+          "updatedAt": "2026-11-25T10:00:00.000Z",
+          "taskId": "n1",
+          "kind": "beforeDeadline",
+          "offsetMin": 60
+        },
+        {
+          "type": "reminder",
+          "id": "n5",
+          "createdAt": "2026-11-25T10:00:00.000Z",
+          "updatedAt": "2026-11-25T10:00:00.000Z",
+          "taskId": "n2",
+          "kind": "absolute",
+          "at": "2026-11-24T08:00:00.000Z"
+        },
+        {
+          "type": "task",
+          "id": "n1",
+          "createdAt": "2026-11-25T10:00:00.000Z",
+          "updatedAt": "2026-11-25T10:00:00.000Z",
+          "title": "Wochenbericht",
+          "description": "Notiz",
+          "priority": 2,
+          "projectId": "p1",
+          "sectionId": "s1",
+          "labelIds": [
+            "l1"
+          ],
+          "deadlineDate": "2026-11-26",
+          "deadlineTime": "17:00",
+          "startDate": "2026-11-23",
+          "durationMin": 300,
+          "recurrence": {
+            "freq": "weekly",
+            "interval": 1,
+            "weekdays": [],
+            "monthDay": null,
+            "basis": "deadline"
+          },
+          "sortOrder": 1536
+        },
+        {
+          "type": "task",
+          "id": "n2",
+          "createdAt": "2026-11-25T10:00:00.000Z",
+          "updatedAt": "2026-11-25T10:00:00.000Z",
+          "title": "Gliederung",
+          "parentId": "n1",
+          "projectId": "p1",
+          "sectionId": "s1",
+          "sortOrder": 1
+        },
+        {
+          "type": "task",
+          "id": "n3",
+          "createdAt": "2026-11-25T10:00:00.000Z",
+          "updatedAt": "2026-11-25T10:00:00.000Z",
+          "title": "Zahlen",
+          "parentId": "n1",
+          "projectId": "p1",
+          "sectionId": "s1",
+          "sortOrder": 2
+        }
+      ]
+    },
+    {
+      "name": "Erledigte Aufgabe im Eingang, letzte ihrer Gruppe: Kopie offen und 1024 dahinter",
+      "input": {
+        "id": "t1",
+        "now": "2026-11-25T10:00:00.000Z",
+        "newIds": [
+          "n1"
+        ],
+        "tasks": [
+          {
+            "id": "t1",
+            "title": "Einkaufen",
+            "sortOrder": 3000,
+            "completedAt": "2026-11-24T09:00:00.000Z"
+          },
+          {
+            "id": "t2",
+            "sortOrder": 1000
+          },
+          {
+            "id": "tp",
+            "projectId": "p1",
+            "sortOrder": 5000
+          }
+        ],
+        "reminders": [],
+        "timeBlocks": []
+      },
+      "expected": [
+        {
+          "type": "task",
+          "id": "n1",
+          "createdAt": "2026-11-25T10:00:00.000Z",
+          "updatedAt": "2026-11-25T10:00:00.000Z",
+          "title": "Einkaufen",
+          "sortOrder": 4024
+        }
+      ]
+    },
+    {
+      "name": "Unteraufgabe: Kopie unter derselben Elternaufgabe zwischen ihr und der naechsten",
+      "input": {
+        "id": "s1",
+        "now": "2026-11-25T10:00:00.000Z",
+        "newIds": [
+          "n1"
+        ],
+        "tasks": [
+          {
+            "id": "t1",
+            "title": "Umzug",
+            "sortOrder": 100
+          },
+          {
+            "id": "s1",
+            "title": "Kartons",
+            "parentId": "t1",
+            "sortOrder": 10,
+            "durationMin": 120
+          },
+          {
+            "id": "s2",
+            "parentId": "t1",
+            "sortOrder": 20
+          },
+          {
+            "id": "t2",
+            "sortOrder": 15
+          }
+        ],
+        "reminders": [],
+        "timeBlocks": []
+      },
+      "expected": [
+        {
+          "type": "task",
+          "id": "n1",
+          "createdAt": "2026-11-25T10:00:00.000Z",
+          "updatedAt": "2026-11-25T10:00:00.000Z",
+          "title": "Kartons",
+          "parentId": "t1",
+          "durationMin": 120,
+          "sortOrder": 15
+        }
+      ]
+    },
+    {
+      "name": "Unbekannte oder geloeschte Aufgabe: keine Datensaetze",
+      "input": {
+        "id": "t9",
+        "now": "2026-11-25T10:00:00.000Z",
+        "newIds": [
+          "n1"
+        ],
+        "tasks": [
+          {
+            "id": "t9",
+            "deleted": true
+          }
+        ],
+        "reminders": [],
+        "timeBlocks": []
+      },
+      "expected": []
+    }
+  ]
+}
