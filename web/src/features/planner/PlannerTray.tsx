@@ -43,11 +43,16 @@ function GroupHeader({ group, open, depth, contentId, onToggle }: { group: TrayG
       onClick={onToggle}
     >
       <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} className="shrink-0 text-muted" />
-      {group.kind === 'inbox' ? (
-        <Icon name="inbox" size={16} className="shrink-0 text-muted" />
-      ) : group.kind === 'project' ? (
-        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorVar(group.color ?? '') }} />
-      ) : null}
+      {/* Symbol und Farbpunkt gleich breit, damit die Namen untereinander stehen. */}
+      {group.kind === 'section' ? null : (
+        <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center">
+          {group.kind === 'inbox' ? (
+            <Icon name="inbox" size={16} className="text-muted" />
+          ) : (
+            <span className="size-2.5 rounded-full" style={{ backgroundColor: colorVar(group.color ?? '') }} />
+          )}
+        </span>
+      )}
       <span className="min-w-0 flex-1 truncate">{groupName(group)}</span>
       <span aria-hidden="true" className="shrink-0 text-xs font-normal text-muted">
         {group.count}

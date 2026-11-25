@@ -250,10 +250,15 @@ private fun GroupHeader(group: TrayGroup<CandidateUi>, open: Boolean, onToggle: 
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(6.dp))
-            when (group.kind) {
-                TrayGroupKind.INBOX -> Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(18.dp))
-                TrayGroupKind.PROJECT -> ColorDot(group.color, size = 10.dp)
-                TrayGroupKind.SECTION -> Unit
+            // Symbol und Farbpunkt gleich breit, damit die Namen untereinander stehen.
+            if (!section) {
+                Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                    if (group.kind == TrayGroupKind.INBOX) {
+                        Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(18.dp))
+                    } else {
+                        ColorDot(group.color, size = 10.dp)
+                    }
+                }
             }
             if (!section) Spacer(Modifier.width(8.dp))
             Text(
