@@ -748,7 +748,7 @@ unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufb
   Erinnerung. Der Chip „Eingang“ ist nicht in Akzentfarbe (kein gewählter Wert). Mit offener Tastatur
   scrollt die Seitenleiste im verbleibenden Platz.
 
-## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Tastatur, Erledigt/Papierkorb (W7–W12), beide Apps
+## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Tastatur, Beschreibung, Erledigt/Papierkorb (W7–W13), beide Apps
 
 Vom Nutzer entschieden (PLAN.md, W7–W11). Keine Änderung an Datenmodell und Sync; neu in LOGIK nur
 `duplicateTask` (Abschnitt 17, Testfälle `spec/vectors/duplicateTask.json`).
@@ -832,6 +832,17 @@ Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter de
 - Gilt genauso im Dialog „Neue Aufgabe“ und in anderen Dialogen mit mehrzeiligem Feld (z. B. Projekt
   mit Beschreibung, falls vorhanden).
 - Android mit Hardware-Tastatur (Tablet): `Strg+Enter` im Editor speichert ebenso.
+
+**Beschreibung in der Aufgabenzeile (W13, Vorlage Todoist):**
+- Hat eine Aufgabe eine Beschreibung, steht ein Auszug klein und gedämpft (Farbe `muted`, eine Stufe
+  kleiner als der Titel) direkt unter dem Titel und über der Zeile mit den Nebenangaben.
+- Auszug: Zeilenumbrüche und mehrfache Leerzeichen werden zu einem Leerzeichen, höchstens die ersten
+  200 Zeichen. Listen und Suche zeigen **eine Zeile**, Board-Karten **bis zu zwei Zeilen**, jeweils mit
+  „…“ abgeschnitten (Website `truncate`/`line-clamp`, Android `maxLines` + `Ellipsis`).
+- Gilt für alle Aufgabenlisten (Heute, Eingang, Demnächst, Projekt, Labels, Filter, Suche, Erledigt)
+  und das Board, auch für Unteraufgaben. Nicht in der Planer-Ablage und nicht in Planer-Blöcken.
+- Erledigte und nicht gestartete Aufgaben: Auszug in derselben Blässe wie die Zeile, nicht
+  durchgestrichen. Bildschirmleser liest den Auszug nach dem Titel.
 
 **Erledigt und Papierkorb (W8):**
 - Website und Android-Seitenleiste (ab 840 dp): Einträge „Erledigt“ und „Papierkorb“ entfallen.
