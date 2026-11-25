@@ -3,9 +3,11 @@ package de.todoplaner.app.ui.list
 import de.todoplaner.app.domain.SortMode
 import de.todoplaner.app.domain.bySortOrder
 import de.todoplaner.app.domain.comparatorFor
+import de.todoplaner.app.domain.isStartedOn
 import de.todoplaner.app.domain.isVisible
 import de.todoplaner.app.domain.labelView
 import de.todoplaner.app.domain.searchTasks
+import de.todoplaner.app.domain.visibleFrom
 import de.todoplaner.core.logic.filterView
 import de.todoplaner.core.logic.inboxView
 import de.todoplaner.core.logic.projectView
@@ -64,6 +66,11 @@ data class TaskRowUi(
     val groupKey: String?,
     val canMoveUp: Boolean,
     val canMoveDown: Boolean,
+    /**
+     * „Sichtbar ab“ (W5): Tag, ab dem die noch nicht gestartete Aufgabe in den Arbeitslisten
+     * erscheint; `null` = schon gestartet (oder erledigt). Die Zeile ist dann blass mit „ab …“.
+     */
+    val startsOn: LocalDate? = null,
 )
 
 /** Projektangabe in der Zeile; [name] `null` = Eingang. */
@@ -161,10 +168,10 @@ fun buildListState(
     }
 
     /** Aufgaben einer Gruppe mit ihren Unteraufgaben (eingerückt, auf-/zuklappbar). */
-    fun addTree(topLevel: List<Task>, groupKey: String?, showProject: Boolean) {
+    fun addTree(topLevel: List<Task>, groupKey: String?, showProject: Boolean, startedOnly: Boolean = false) {
         val sorted = topLevel.sortedWith(comparatorFor(effectiveSort))
         sorted.forEachIndexed { index, task ->
-            val children = ctx.visibleChildren(task.id).sortedWith(comparatorFor(effectiveSort))
+            val children = ctx.visibleChildren(task.id, startedOnly).sortedWith(comparatorFor(effectiveSort))
             val isCollapsed = task.id in collapsed
             items += ListItem.Row(
                 ctx.row(
@@ -204,8 +211,9 @@ fun buildListState(
         }
 
         ListSpec.Inbox -> {
-            val ids = inboxView(data)
-            addTree(ids.mapNotNull { ctx.byId[it] }, groupKey = "inbox", showProject = false)
+            val ids = inboxView(data, today)
+            // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIK.md 16).
+            addTree(ids.mapNotNull { ctx.byId[it] }, groupKey = "inbox", showProject = false, startedOnly = true)
         }
 
         is ListSpec.Upcoming -> {
@@ -255,7 +263,7 @@ fun buildListState(
                 missing = true
             } else {
                 label = LabelInfo(l.id, l.name, l.color)
-                val ids = labelView(data, l.id)
+                val ids = labelView(data, l.id, today)
                 val tasks = ids.mapNotNull { ctx.byId[it] }.sortedWith(comparatorFor(effectiveSort))
                 addRows(tasks.map { it.id }, showProject = true)
             }
@@ -297,8 +305,10 @@ private class RowContext(val data: DataSnapshot, val today: LocalDate, val zone:
         data.tasks.filter { !it.deleted && it.parentId != null }.groupBy { it.parentId!! }
     private val blocksByTask = data.timeBlocks.filter { !it.deleted }.groupBy { it.taskId }
 
-    fun visibleChildren(parentId: String): List<Task> =
-        childrenByParent[parentId].orEmpty().filter { isVisible(it, byId) }.sortedWith(bySortOrder)
+    fun visibleChildren(parentId: String, startedOnly: Boolean = false): List<Task> =
+        childrenByParent[parentId].orEmpty()
+            .filter { isVisible(it, byId) && (!startedOnly || isStartedOn(it, byId, today)) }
+            .sortedWith(bySortOrder)
 
     /** Frühester Block, der heute oder später endet. */
     private fun nextBlock(taskId: String): LocalDateTime? {
@@ -344,6 +354,7 @@ private class RowContext(val data: DataSnapshot, val today: LocalDate, val zone:
             groupKey = groupKey,
             canMoveUp = canMoveUp,
             canMoveDown = canMoveDown,
+            startsOn = if (task.completedAt != null) null else visibleFrom(task, byId, today),
         )
     }
 }

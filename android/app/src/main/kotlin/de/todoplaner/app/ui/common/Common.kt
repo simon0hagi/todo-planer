@@ -90,6 +90,7 @@ fun fieldErrorText(error: FieldError, max: Int? = null, range: IntRange? = null)
     FieldError.NEEDS_DEADLINE -> stringResource(R.string.error_recurrence_needs_deadline)
     FieldError.INVALID_URL -> stringResource(R.string.error_invalid_url)
     FieldError.INSECURE_URL -> stringResource(R.string.error_insecure_url)
+    FieldError.AFTER_DEADLINE -> stringResource(R.string.error_start_after_deadline)
 }
 
 /** Name eines Farbschlüssels für Screenreader. */

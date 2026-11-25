@@ -36,6 +36,15 @@ export function formatRelativeDate(date: LocalDate, today: LocalDate): string {
   return formatAbsoluteDate(date, today);
 }
 
+const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+/** Für Bildschirmleser: `Montag, 30. November` bzw. mit Jahr in einem anderen Jahr. */
+export function formatLongDate(date: LocalDate, today: LocalDate): string {
+  const p = parseDate(date);
+  const base = `${weekdayName(date)}, ${p.day}. ${MONTHS_LONG[p.month - 1] ?? ''}`;
+  return p.year !== parseDate(today).year ? `${base} ${p.year}` : base;
+}
+
 export function formatDeadline(date: LocalDate, time: LocalTime | null, today: LocalDate): string {
   const d = formatRelativeDate(date, today);
   return time ? `${d} ${time}` : d;

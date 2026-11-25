@@ -74,7 +74,7 @@ fun fillRecord(type: String, short: JsonObject): JsonObject {
 
         Task.TYPE -> {
             m["title"] = idJson; m["description"] = JsonPrimitive(""); m["priority"] = JsonPrimitive(4)
-            for (f in listOf("projectId", "sectionId", "parentId", "deadlineDate", "deadlineTime", "durationMin", "recurrence", "completedAt")) {
+            for (f in listOf("projectId", "sectionId", "parentId", "deadlineDate", "deadlineTime", "startDate", "durationMin", "recurrence", "completedAt")) {
                 m[f] = JsonNull
             }
             m["labelIds"] = JsonArray(emptyList()); m["sortOrder"] = JsonPrimitive(0)

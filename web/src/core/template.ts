@@ -234,6 +234,7 @@ export function instantiateTemplate(
       labelIds: t.labelIds.filter((l) => liveLabels.has(l)).slice(0, 20),
       deadlineDate: null,
       deadlineTime: null,
+      startDate: null,
       durationMin: t.durationMin,
       recurrence: null,
       completedAt: null,

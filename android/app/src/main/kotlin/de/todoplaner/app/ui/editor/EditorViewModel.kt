@@ -60,6 +60,8 @@ data class EditorDraft(
     val labelIds: List<String> = emptyList(),
     val deadlineDate: LocalDate? = null,
     val deadlineTime: LocalTime? = null,
+    /** „Sichtbar ab“ (W5); nur bei Aufgaben ohne Elternaufgabe, `null` = sofort sichtbar. */
+    val startDate: LocalDate? = null,
     val durationMin: Int? = null,
     val recurrence: Recurrence? = null,
     val reminders: List<ReminderDraft> = emptyList(),
@@ -68,7 +70,7 @@ data class EditorDraft(
     val recurrenceTouched: Boolean = false,
 )
 
-enum class EditorField { TITLE, DESCRIPTION, LABELS, DURATION, RECURRENCE, SUBTASK }
+enum class EditorField { TITLE, DESCRIPTION, START, LABELS, DURATION, RECURRENCE, SUBTASK }
 
 data class Option(val id: String, val name: String, val color: String? = null)
 
@@ -158,6 +160,7 @@ class EditorViewModel(
             labelIds = task.labelIds,
             deadlineDate = task.deadlineDate,
             deadlineTime = task.deadlineTime?.takeIf { task.deadlineDate != null },
+            startDate = task.startDate,
             durationMin = task.durationMin,
             recurrence = task.recurrence?.takeIf { task.deadlineDate != null },
             reminders = data.reminders.filter { !it.deleted && it.taskId == task.id }
@@ -201,7 +204,8 @@ class EditorViewModel(
             .sortedBy { it.name.lowercase() }
             .map { Option(it.id, it.name, it.color) }
         val allErrors = validate(draft, bytes)
-        val errors = if (show) allErrors else allErrors.filterValues { it == FieldError.TOO_LONG || it == FieldError.TOO_LARGE }
+        // „Liegt nach der Deadline“ zeigt das Feld sofort (UI-LEITFADEN „Vorgaben für AP25“).
+        val errors = if (show) allErrors else allErrors.filterValues { it == FieldError.TOO_LONG || it == FieldError.TOO_LARGE || it == FieldError.AFTER_DEADLINE }
         return EditorUiState(
             mode = if (mode == EditorMode.EDIT && (current == null || current.deleted)) EditorMode.MISSING else mode,
             taskId = taskId,
@@ -240,6 +244,7 @@ class EditorViewModel(
                 labelIds = draft.labelIds,
                 deadlineDate = draft.deadlineDate,
                 deadlineTime = draft.deadlineTime.takeIf { draft.deadlineDate != null },
+                startDate = finalStartDate(draft, stored),
                 durationMin = draft.durationMin,
                 recurrence = draft.recurrence?.takeIf { draft.deadlineDate != null },
             ),
@@ -251,6 +256,7 @@ class EditorViewModel(
         validateDescription(draft.description)?.let { put(EditorField.DESCRIPTION, it) }
         // Zu viele Zeichen geht vor; sonst kann ein Text mit vielen Sonderzeichen trotzdem zu groß sein.
         if (EditorField.DESCRIPTION !in this && sizeLevel(bytes) == SizeLevel.TOO_LARGE) put(EditorField.DESCRIPTION, FieldError.TOO_LARGE)
+        if (startAfterDeadline(draft)) put(EditorField.START, FieldError.AFTER_DEADLINE)
         if (draft.labelIds.size > Limits.MAX_LABELS) put(EditorField.LABELS, FieldError.TOO_MANY)
         draft.durationMin?.let { if (it !in Limits.DURATION) put(EditorField.DURATION, FieldError.OUT_OF_RANGE) }
         draft.recurrence?.let { r ->
@@ -293,6 +299,20 @@ class EditorViewModel(
             it.copy(deadlineDate = date, deadlineTime = time, recurrenceTouched = true)
         }
     }
+
+    /** „Sichtbar ab“ setzen oder entfernen (`null`). Die Deadline bleibt unberührt. */
+    fun setStartDate(date: LocalDate?) = update { it.copy(startDate = date) }
+
+    /** Start nach der Deadline: Speichern gesperrt. Unteraufgaben haben das Feld nicht. */
+    private fun startAfterDeadline(draft: EditorDraft): Boolean {
+        val start = draft.startDate ?: return false
+        val deadline = draft.deadlineDate ?: return false
+        return parentId == null && start > deadline
+    }
+
+    /** Unteraufgabe: kein eigenes Feld im Editor, ein vorhandener Wert bleibt (AP25). */
+    private fun finalStartDate(draft: EditorDraft, stored: Task?): LocalDate? =
+        if (parentId == null) draft.startDate else stored?.startDate
 
     fun setDuration(minutes: Int?) = update { it.copy(durationMin = minutes) }
 
@@ -402,6 +422,7 @@ class EditorViewModel(
             labelIds = draft.labelIds,
             deadlineDate = draft.deadlineDate,
             deadlineTime = draft.deadlineTime.takeIf { draft.deadlineDate != null },
+            startDate = finalStartDate(draft, stored),
             durationMin = draft.durationMin,
             recurrence = recurrence,
         )

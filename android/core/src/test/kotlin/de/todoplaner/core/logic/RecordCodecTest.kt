@@ -62,7 +62,7 @@ class RecordCodecTest {
         val fields = listOf(
             "id", "createdAt", "updatedAt", "deleted", "name", "color", "sortOrder", "archived", "viewMode", "projectId",
             "title", "description", "priority", "sectionId", "parentId", "labelIds", "deadlineDate", "deadlineTime",
-            "durationMin", "recurrence", "completedAt", "taskId", "kind", "at", "offsetMin", "startAt", "endAt",
+            "startDate", "durationMin", "recurrence", "completedAt", "taskId", "kind", "at", "offsetMin", "startAt", "endAt",
             "criteria", "content", "weekStart",
         )
         for (type in types) {

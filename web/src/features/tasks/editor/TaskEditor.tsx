@@ -18,7 +18,7 @@ import { newId } from '../../shared/ids';
 import { editorTarget, useEditorNav, type EditorTarget, type NewTaskPrefill } from '../editorNav';
 import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
 import { useTaskActions } from '../useTaskActions';
-import { DeadlineField, describeRecurrence, FieldError, PriorityField, RecurrenceField, RemindersField } from './fields';
+import { DeadlineField, describeRecurrence, FieldError, PriorityField, RecurrenceField, RemindersField, StartField } from './fields';
 import {
   codePointLength,
   draftToRecords,
@@ -29,6 +29,8 @@ import {
   LIMITS,
   RECORD_SAVE_LIMIT_BYTES,
   RECORD_WARN_BYTES,
+  START_AFTER_DEADLINE,
+  startAfterDeadline,
   taskToDraft,
   validateDraft,
   type DraftErrors,
@@ -60,7 +62,7 @@ function prefillDraft(prefill: NewTaskPrefill, index: TaskIndex): TaskDraft {
   });
 }
 
-const FIELD_ORDER: (keyof DraftErrors)[] = ['title', 'description', 'deadline', 'recurrence', 'labels', 'duration', 'reminders', 'subtasks'];
+const FIELD_ORDER: (keyof DraftErrors)[] = ['title', 'description', 'deadline', 'start', 'recurrence', 'labels', 'duration', 'reminders', 'subtasks'];
 
 function TaskEditor({ target }: { target: NonNullable<EditorTarget> }) {
   const index = useTaskIndex();
@@ -163,6 +165,9 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const recordBytes = estimateTaskBytes(draft, existing);
   const sizeWarning = recordBytes >= RECORD_WARN_BYTES;
   const sizeOver = recordBytes > RECORD_SAVE_LIMIT_BYTES;
+  // Start nach der Deadline: sofort anzeigen, Speichern gesperrt (UI-LEITFADEN „Vorgaben für AP25“).
+  const startBlocked = !isSubtask && startAfterDeadline(draft);
+  const startError = errors.start ?? (startBlocked ? START_AFTER_DEADLINE : undefined);
   const title = existing ? (isSubtask ? 'Unteraufgabe bearbeiten' : 'Aufgabe bearbeiten') : isSubtask ? 'Neue Unteraufgabe' : 'Neue Aufgabe';
 
   return (
@@ -189,7 +194,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
           <button type="button" className={btnSecondary} onClick={editor.close}>
             Abbrechen
           </button>
-          <button type="submit" form={formId} className={btnPrimary}>
+          <button type="submit" form={formId} className={btnPrimary} disabled={startBlocked}>
             {existing ? 'Speichern' : 'Anlegen'}
           </button>
         </>
@@ -263,6 +268,19 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
             onChange={(deadlineDate, deadlineTime) => set({ deadlineDate, deadlineTime })}
           />
         </div>
+
+        {!isSubtask ? (
+          <div data-field="start">
+            <StartField
+              date={draft.startDate}
+              today={today}
+              weekStart={settings.weekStart}
+              recurring={draft.recurrence !== null}
+              error={startError}
+              onChange={(startDate) => set({ startDate })}
+            />
+          </div>
+        ) : null}
 
         <PriorityField value={draft.priority} onChange={(priority) => set({ priority })} />
 

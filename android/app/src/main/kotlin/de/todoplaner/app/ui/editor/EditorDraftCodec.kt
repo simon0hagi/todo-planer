@@ -32,6 +32,7 @@ internal object EditorDraftCodec {
         val labelIds: List<String> = emptyList(),
         val deadlineDate: String? = null,
         val deadlineTime: String? = null,
+        val startDate: String? = null,
         val durationMin: Int? = null,
         val recurrence: SavedRecurrence? = null,
         val reminders: List<SavedReminder> = emptyList(),
@@ -47,6 +48,7 @@ internal object EditorDraftCodec {
             labelIds = labelIds,
             deadlineDate = deadlineDate?.let(LocalDate::parse),
             deadlineTime = deadlineTime?.let(LocalTime::parse),
+            startDate = startDate?.let(LocalDate::parse),
             durationMin = durationMin,
             recurrence = recurrence?.toRecurrence(),
             reminders = reminders.map { it.toDraft() },
@@ -64,6 +66,7 @@ internal object EditorDraftCodec {
                 labelIds = d.labelIds,
                 deadlineDate = d.deadlineDate?.toString(),
                 deadlineTime = d.deadlineTime?.toString(),
+                startDate = d.startDate?.toString(),
                 durationMin = d.durationMin,
                 recurrence = d.recurrence?.let {
                     SavedRecurrence(it.freq.json, it.interval, it.weekdays, it.monthDay, it.basis.json)

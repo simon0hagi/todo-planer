@@ -12,6 +12,8 @@ import java.net.URI
 
 enum class FieldError {
     REQUIRED, TOO_LONG, TOO_LARGE, OUT_OF_RANGE, NOT_A_NUMBER, TOO_MANY, NEEDS_DEADLINE, INVALID_URL, INSECURE_URL,
+    /** „Sichtbar ab“ liegt nach der Deadline (AP25). */
+    AFTER_DEADLINE,
 }
 
 object Limits {

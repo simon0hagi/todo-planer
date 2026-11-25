@@ -74,6 +74,8 @@ export interface TaskDraft {
   labelIds: Id[];
   deadlineDate: string;
   deadlineTime: string;
+  /** „Sichtbar ab“ (W5), `JJJJ-MM-TT` oder leer; nur bei Aufgaben ohne Elternaufgabe. */
+  startDate: string;
   durationMin: string;
   recurrence: RecurrenceDraft | null;
   reminders: ReminderDraft[];
@@ -81,7 +83,7 @@ export interface TaskDraft {
 }
 
 export type DraftErrors = Partial<
-  Record<'title' | 'description' | 'labels' | 'deadline' | 'duration' | 'recurrence' | 'reminders' | 'subtasks', string>
+  Record<'title' | 'description' | 'labels' | 'deadline' | 'start' | 'duration' | 'recurrence' | 'reminders' | 'subtasks', string>
 >;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -111,6 +113,7 @@ const draftSchema = z
     labelIds: z.array(z.string()).max(LIMITS.labels, { message: `Höchstens ${LIMITS.labels} Labels pro Aufgabe.` }),
     deadlineDate: z.string().refine((s) => s === '' || isRealDate(s), { message: 'Das Datum ist ungültig.' }),
     deadlineTime: z.string().refine((s) => s === '' || TIME.test(s), { message: 'Die Uhrzeit ist ungültig.' }),
+    startDate: z.string().refine((s) => s === '' || isRealDate(s), { message: 'Das Datum ist ungültig.' }),
     durationMin: z.string().refine((s) => s.trim() === '' || intText(LIMITS.durationMin, LIMITS.durationMax).safeParse(s).success, {
       message: `Die Dauer muss zwischen ${LIMITS.durationMin} und ${LIMITS.durationMax} Minuten liegen.`,
     }),
@@ -138,6 +141,11 @@ const draftSchema = z
     if (d.deadlineTime !== '' && d.deadlineDate === '') {
       ctx.addIssue({ code: 'custom', path: ['deadlineTime'], message: 'Eine Uhrzeit geht nur zusammen mit einem Datum.' });
     }
+    // „Sichtbar ab“ liegt vor der Deadline oder auf ihr (DATENMODELL task.startDate, UI-LEITFADEN AP25).
+    // Bei Unteraufgaben gibt es das Feld nicht; ein vorhandener Wert bleibt ungeprüft.
+    if (d.parentId === null && startAfterDeadline(d as unknown as TaskDraft)) {
+      ctx.addIssue({ code: 'custom', path: ['startDate'], message: START_AFTER_DEADLINE });
+    }
     if (d.recurrence !== null && d.deadlineDate === '') {
       ctx.addIssue({ code: 'custom', path: ['recurrence'], message: 'Eine Wiederholung braucht eine Deadline.' });
     }
@@ -157,12 +165,21 @@ const draftSchema = z
     });
   });
 
+/** Fehlermeldung, wenn „Sichtbar ab“ nach der Deadline liegt. */
+export const START_AFTER_DEADLINE = 'Liegt nach der Deadline';
+
+/** „Sichtbar ab“ und Deadline gesetzt, und der Start liegt nach der Deadline. */
+export function startAfterDeadline(d: Pick<TaskDraft, 'startDate' | 'deadlineDate'>): boolean {
+  return d.startDate !== '' && d.deadlineDate !== '' && d.startDate > d.deadlineDate;
+}
+
 const FIELD_OF: Record<string, keyof DraftErrors> = {
   title: 'title',
   description: 'description',
   labelIds: 'labels',
   deadlineDate: 'deadline',
   deadlineTime: 'deadline',
+  startDate: 'start',
   durationMin: 'duration',
   recurrence: 'recurrence',
   reminders: 'reminders',
@@ -194,6 +211,7 @@ export function estimateTaskBytes(draft: TaskDraft, existing: Task | null = null
     labelIds: draft.labelIds,
     deadlineDate: draft.deadlineDate,
     deadlineTime: draft.deadlineTime,
+    startDate: '2026-01-01',
     durationMin: 1440,
     recurrence: draft.recurrence
       ? { ...(draft.recurrence.original ?? {}), freq: 'monthly', interval: 365, weekdays: [1, 2, 3, 4, 5, 6, 7], monthDay: 31, basis: 'completion' }
@@ -288,6 +306,7 @@ export function taskToDraft(task: Task, reminders: readonly Reminder[], zone: st
     labelIds: [...task.labelIds],
     deadlineDate: task.deadlineDate ?? '',
     deadlineTime: task.deadlineTime ?? '',
+    startDate: task.startDate ?? '',
     durationMin: task.durationMin === null ? '' : String(task.durationMin),
     recurrence: recurrenceToDraft(task.recurrence),
     reminders: reminders.map((r) => reminderToDraft(r, zone)),
@@ -306,6 +325,7 @@ export function emptyDraft(prefill: Partial<TaskDraft> = {}): TaskDraft {
     labelIds: [],
     deadlineDate: '',
     deadlineTime: '',
+    startDate: '',
     durationMin: '',
     recurrence: null,
     reminders: [],
@@ -344,6 +364,8 @@ export function draftToRecords(draft: TaskDraft, ctx: SaveContext): AppRecord[] 
     t.id !== existing?.id && t.parentId === parentId && (parentId !== null || (t.projectId === projectId && t.sectionId === sectionId));
   const moved = existing === null || existing.projectId !== projectId || existing.sectionId !== sectionId || existing.parentId !== parentId;
   const sortOrder = moved ? sortOrderAtEnd(live.filter(sameList)) : existing.sortOrder;
+  // Eine Unteraufgabe hat im Editor kein eigenes „Sichtbar ab“; ein vorhandener Wert bleibt.
+  const startDate = parentId !== null ? (existing?.startDate ?? null) : draft.startDate === '' ? null : draft.startDate;
 
   const fields = {
     title: draft.title.trim(),
@@ -355,6 +377,7 @@ export function draftToRecords(draft: TaskDraft, ctx: SaveContext): AppRecord[] 
     labelIds: [...new Set(draft.labelIds)],
     deadlineDate,
     deadlineTime,
+    startDate,
     durationMin: draft.durationMin.trim() === '' ? null : Number(draft.durationMin),
     recurrence:
       draft.recurrence !== null && deadlineDate !== null
@@ -409,6 +432,7 @@ export function draftToRecords(draft: TaskDraft, ctx: SaveContext): AppRecord[] 
         labelIds: [],
         deadlineDate: null,
         deadlineTime: null,
+        startDate: null,
         durationMin: null,
         recurrence: null,
         completedAt: null,

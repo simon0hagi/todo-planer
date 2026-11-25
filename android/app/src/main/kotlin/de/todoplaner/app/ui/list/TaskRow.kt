@@ -67,6 +67,7 @@ import de.todoplaner.app.R
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.format.formatDeadline
+import de.todoplaner.app.ui.format.formatLongDate
 import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.format.formatTime
 import de.todoplaner.app.ui.theme.AppTheme
@@ -213,7 +214,8 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                 Text(
                     row.title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (row.completed) AppTheme.colors.muted else MaterialTheme.colorScheme.onBackground,
+                    // Vor dem Start („Sichtbar ab“) so blass wie Erledigtes, aber nicht durchgestrichen (AP25).
+                    color = if (row.completed || row.startsOn != null) AppTheme.colors.muted else MaterialTheme.colorScheme.onBackground,
                     textDecoration = if (row.completed) TextDecoration.LineThrough else null,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -272,13 +274,21 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
 private fun MetaLine(row: TaskRowUi, today: LocalDate, words: de.todoplaner.app.ui.format.DateWords, modifier: Modifier) {
     val muted = AppTheme.colors.muted
     val hasMeta = row.deadlineDate != null || row.blockStart != null || row.recurring || row.subtasksTotal > 0 ||
-        row.labels.isNotEmpty() || row.projectLabel != null
+        row.labels.isNotEmpty() || row.projectLabel != null || row.startsOn != null
     if (!hasMeta) return
     FlowRow(
         modifier.padding(top = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        row.startsOn?.let { start ->
+            Text(
+                stringResource(R.string.visible_from_row, formatRelativeDate(start, today, words)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = muted,
+                maxLines = 1,
+            )
+        }
         val date = row.deadlineDate
         if (date != null) {
             val color = when {
@@ -338,6 +348,7 @@ private fun rowDescription(row: TaskRowUi, today: LocalDate): String {
     val words = dateWords()
     val parts = mutableListOf(row.title, stringResource(R.string.cd_priority, row.priority))
     if (row.completed) parts += stringResource(R.string.cd_completed)
+    row.startsOn?.let { parts += stringResource(R.string.cd_visible_from, formatLongDate(it, today)) }
     row.deadlineDate?.let { date ->
         parts += stringResource(R.string.cd_deadline, formatDeadline(date, row.deadlineTime, today, words))
         if (row.overdue) parts += stringResource(R.string.cd_overdue)

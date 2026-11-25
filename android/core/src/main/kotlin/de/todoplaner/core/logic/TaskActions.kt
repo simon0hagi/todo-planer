@@ -5,6 +5,7 @@ import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Task
 import java.time.Instant
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /*
  * Erledigen und Wiederöffnen nach docs/LOGIK.md, Abschnitt 2.
@@ -22,7 +23,8 @@ import java.time.ZoneId
  * - Mit Wiederholung (und vorhandener Deadline): neue Deadline nach [nextOccurrence] mit dem
  *   lokalen Datum von [now] in [zone]; `completedAt` bleibt `null`, `deadlineTime` bleibt;
  *   erledigte Unteraufgaben werden wieder geöffnet; dazu ein neuer [Completion]-Datensatz mit
- *   der bisherigen Deadline und der id aus [newId].
+ *   der bisherigen Deadline und der id aus [newId]. Ein gesetztes `startDate` rückt um denselben
+ *   Abstand wie die Deadline (LOGIK.md 16); ohne Wiederholung bleibt es.
  * - Ist [task] eine Unteraufgabe (`parentId` gesetzt), betrifft es nur sie selbst.
  *
  * Festlegungen aus LOGIK.md Abschnitt 9:
@@ -64,7 +66,9 @@ fun completeTask(
         completedAt = now,
         deadlineDate = deadline,
     )
-    return listOf(task.copy(deadlineDate = next, completedAt = null)) + reopenedChildren + completion
+    // LOGIK.md 16: Ein gesetzter Start rückt um denselben Abstand in Tagen wie die Deadline.
+    val start = task.startDate?.plusDays(ChronoUnit.DAYS.between(deadline, next))
+    return listOf(task.copy(deadlineDate = next, startDate = start, completedAt = null)) + reopenedChildren + completion
 }
 
 /**

@@ -47,7 +47,8 @@ fun filterView(data: DataSnapshot, criteria: FilterCriteria, today: LocalDate, n
         data.timeBlocks.filter { !it.deleted && it.endAt > now }.map { it.taskId }.toSet()
     }
 
-    return TaskIndex(data.tasks).visibleTasks()
+    // LOGIK.md 16: Kandidaten sind nur am Tag [today] gestartete sichtbare Aufgaben.
+    return TaskIndex(data.tasks).visibleStartedTasks(today)
         .filter { t ->
             (priorities == null || t.priority in priorities) &&
                 (

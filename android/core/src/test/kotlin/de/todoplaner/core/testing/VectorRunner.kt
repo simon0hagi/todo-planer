@@ -80,6 +80,13 @@ private fun JsonObject.zone(): ZoneId = ZoneId.of(str("zone"))
 private fun JsonObject.optDouble(key: String): Double? =
     get(key)?.takeIf { it !is JsonNull }?.jsonPrimitive?.double
 
+/**
+ * LOGIK.md 16: In älteren Fällen fehlt `startDate` in erwarteten Aufgaben; es gilt dort `null`.
+ * Kotlin kennt „fehlt“ und `null` nicht getrennt und schreibt das Feld immer (wie die Website).
+ */
+private fun withStartDate(obj: JsonObject): JsonObject =
+    if ((obj["type"] as? JsonPrimitive)?.content == Task.TYPE && "startDate" !in obj) JsonObject(obj + ("startDate" to JsonNull)) else obj
+
 private fun ids(list: List<String>): JsonArray = buildJsonArray { list.forEach { add(JsonPrimitive(it)) } }
 
 /** Datensatzliste → JSON, nach `type`, dann `id` sortiert. */
@@ -208,7 +215,7 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
         }
         Outcome(actual, expected)
     },
-    "inboxView" to { input, expected -> Outcome(ids(inboxView(snapshotOf(input))), expected) },
+    "inboxView" to { input, expected -> Outcome(ids(inboxView(snapshotOf(input), input.date("today"))), expected) },
     "filterView" to { input, expected ->
         // Die Kriterien laufen wie im Betrieb durch den Codec (als Feld eines Filter-Datensatzes).
         val filter = recordOf(Filter.TYPE, buildJsonObject { put("id", "f"); put("criteria", input.getValue("criteria")) }) as Filter
@@ -346,13 +353,18 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
         Outcome(JsonPrimitive(localDate(input.instant("instant"), input.zone()).toString()), expected)
     },
     "parseRecord" to { input, expected ->
-        Outcome(parseResultJson(parseRecord(input.getValue("raw").jsonObject)), expected)
+        val e = expected.jsonObject
+        val record = e["record"]?.jsonObject
+        Outcome(
+            parseResultJson(parseRecord(input.getValue("raw").jsonObject)),
+            if (record == null) expected else JsonObject(e + ("record" to withStartDate(record))),
+        )
     },
     "mergeRecord" to { input, expected ->
         val raw = input["stored"]?.takeIf { it !is JsonNull }?.jsonObject
         val parsed = parseRecord(input.getValue("record").jsonObject)
         val record = (parsed as? ParseResult.Valid)?.record ?: error("record im Testfall ungültig: $parsed")
-        Outcome(mergeRecord(raw, record), expected)
+        Outcome(mergeRecord(raw, record), withStartDate(expected.jsonObject))
     },
 )
 

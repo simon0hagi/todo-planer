@@ -1,14 +1,14 @@
 /**
  * Gespeicherte Filter (O6) – LOGIK.md Abschnitt 11.
  *
- * Kandidaten sind alle sichtbaren Aufgaben (auch Unteraufgaben und Aufgaben in archivierten
+ * Kandidaten sind alle sichtbaren, am Tag `today` gestarteten Aufgaben (LOGIK.md 16; auch Unteraufgaben und Aufgaben in archivierten
  * Projekten). Jedes vorhandene Feld von `criteria` schränkt ein (UND); ein fehlendes Feld und eine
  * leere Liste schränken nicht ein. Ergebnis nach `sortOrder`, dann `id`.
  */
 import type { DataSnapshot, FilterCriteria, Id, Instant, LocalDate, Task } from './model';
 import { compareNumber, compareText } from './order';
 import { addDays } from './time';
-import { visibleTasks } from './views';
+import { visibleStartedTasks } from './views';
 
 /** Der Text in `projectIds`, der für den Eingang steht. */
 export const INBOX_CRITERION = 'inbox';
@@ -54,7 +54,8 @@ export function filterView(data: DataSnapshot, criteria: FilterCriteria, today: 
     }
   }
 
-  return visibleTasks(data)
+  // LOGIK.md 16: Kandidaten sind nur am Tag `today` gestartete sichtbare Aufgaben.
+  return visibleStartedTasks(data, today)
     .filter((t) => {
       if (priorities && !priorities.has(t.priority)) return false;
       if (projectIds) {

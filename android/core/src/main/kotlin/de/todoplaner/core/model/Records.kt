@@ -101,6 +101,8 @@ data class Task(
     val labelIds: List<String> = emptyList(),
     val deadlineDate: LocalDate? = null,
     val deadlineTime: LocalTime? = null,
+    /** „Sichtbar ab“ (W5, seit 1.1.0): vor diesem Tag fehlt die Aufgabe in den Arbeitslisten (LOGIK.md 16). */
+    val startDate: LocalDate? = null,
     val durationMin: Int? = null,
     val recurrence: Recurrence? = null,
     val completedAt: Instant? = null,
