@@ -9,15 +9,16 @@ import { useClock, useSnapshot } from '../../app/data/context';
 import { Icon } from '../../app/ui/Icon';
 import { NoticeSlot } from '../../app/undo';
 import { iconBtn } from '../../app/ui/styles';
-import { readPref, writePref } from '../shared/useLocalPref';
+import { readPref, useLocalPref, writePref } from '../shared/useLocalPref';
 import { useEditorNav } from '../tasks/editorNav';
 import { formatDayRange } from './format';
-import { DAY_COUNT, type PlannerMode } from './logic/planner';
+import { DAY_COUNT, TRAY_SORTS, type PlannerMode } from './logic/planner';
 import { buildPlannerState } from './logic/state';
 import { INITIAL_VIEW, availableModes, pageView, resetToToday, viewAnchor, viewMode, withMode, type NarrowMode, type PlannerView } from './logic/view';
 import { DayHeader, PlannerGrid, useGridGeometry, type GridCallbacks } from './PlannerGrid';
 import { PlannerTray } from './PlannerTray';
 import { ScheduleDialog } from './ScheduleDialog';
+import { SplitDialog } from './SplitDialog';
 import { usePlannerActions } from './usePlannerActions';
 import { usePlannerDrag } from './usePlannerDrag';
 
@@ -66,6 +67,9 @@ export function PlannerPage() {
   const [trayExpanded, setTrayExpanded] = useState(true);
   const [scheduleTaskId, setScheduleTaskId] = useState<Id | null>(null);
   const [moveBlockId, setMoveBlockId] = useState<Id | null>(null);
+  const [splitBlockId, setSplitBlockId] = useState<Id | null>(null);
+  // Sortierung der Ablage, je Gerät gemerkt (AP27, W7).
+  const [traySort, setTraySort] = useLocalPref('sort.planTray', TRAY_SORTS, 'deadline');
 
   useEffect(() => {
     document.title = 'Planer – ToDo-Planer';
@@ -83,8 +87,8 @@ export function PlannerPage() {
   const today = localDate(new Date(nowMs).toISOString(), clock.zone);
   const mode = viewMode(view);
   const state = useMemo(
-    () => buildPlannerState(snapshot, today, nowMs, clock.zone, mode, viewAnchor(view, today), view.query),
-    [snapshot, today, nowMs, clock.zone, mode, view],
+    () => buildPlannerState(snapshot, today, nowMs, clock.zone, mode, viewAnchor(view, today), view.query, traySort),
+    [snapshot, today, nowMs, clock.zone, mode, view, traySort],
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -98,6 +102,7 @@ export function PlannerPage() {
       onToggleComplete: (id) => void actions.toggleComplete(id),
       onMoveBlock: setMoveBlockId,
       onRemoveBlock: (id) => void actions.removeBlock(id),
+      onSplitBlock: setSplitBlockId,
     }),
     [openTask, actions],
   );
@@ -121,6 +126,8 @@ export function PlannerPage() {
       today={today}
       query={view.query}
       onQuery={(q) => setView((v) => ({ ...v, query: q }))}
+      sort={traySort}
+      onSort={setTraySort}
       expanded={trayExpanded}
       onToggleExpanded={() => setTrayExpanded((e) => !e)}
       onSchedule={setScheduleTaskId}
@@ -202,6 +209,7 @@ export function PlannerPage() {
         />
       ) : null}
       {moveBlockId !== null ? <ScheduleDialog blockId={moveBlockId} onClose={() => setMoveBlockId(null)} /> : null}
+      {splitBlockId !== null ? <SplitDialog blockId={splitBlockId} onClose={() => setSplitBlockId(null)} /> : null}
     </div>
   );
 }

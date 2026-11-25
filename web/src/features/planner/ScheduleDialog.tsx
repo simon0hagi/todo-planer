@@ -14,7 +14,7 @@ import { Modal } from '../../app/ui/Modal';
 import { btnPrimary, btnSecondary, chip, chipActive, errorText, hint, input, label as labelClass } from '../../app/ui/styles';
 import { formatDuration, formatRelativeDate } from '../shared/format';
 import { formatMinute } from './format';
-import { MAX_BLOCK_MIN, minuteOfDay, newBlockDuration, suggestedStartMinute } from './logic/planner';
+import { MAX_BLOCK_MIN, minuteOfDay, newBlockMinutes, suggestedStartMinute } from './logic/planner';
 import { usePlannerActions } from './usePlannerActions';
 
 export const BLOCK_DURATION_MIN = 5;
@@ -114,7 +114,7 @@ export function ScheduleDialog({
       taskTitle: task.title,
       date,
       startMin: suggestedStartMinute(date, today, nowMinute, settings.plannerStartHour),
-      durationMin: newBlockDuration(task, settings.defaultBlockMin),
+      durationMin: newBlockMinutes(task, snapshot.timeBlocks, settings.defaultBlockMin),
     };
   });
 

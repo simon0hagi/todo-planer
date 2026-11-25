@@ -128,8 +128,9 @@ describe('Planer anzeigen', () => {
     expect(within(tray).getAllByRole('button', { name: /^Einplanen:/ }).map((b) => b.getAttribute('aria-label')?.split('.')[0])).toEqual([
       'Einplanen: Alt',
       'Einplanen: Einkaufen',
+      'Einplanen: Einkauf planen',
     ]);
-    expect(within(tray).getByText('Gestern · 1 h').className).toMatch(/text-danger/);
+    expect(within(tray).getByText('Gestern').className).toMatch(/text-danger/);
     await user.click(screen.getByRole('button', { name: 'Aufgaben suchen' }));
     await user.type(screen.getByRole('searchbox', { name: 'Aufgaben suchen' }), 'einkauf');
     const found = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
@@ -137,6 +138,36 @@ describe('Planer anzeigen', () => {
     await user.clear(screen.getByRole('searchbox', { name: 'Aufgaben suchen' }));
     await user.type(screen.getByRole('searchbox', { name: 'Aufgaben suchen' }), 'gibtsnicht');
     expect(screen.getByText('Keine Treffer')).toBeTruthy();
+  });
+
+  it('tray rows show folder, remaining time and subtasks; the sort choice is remembered (AP27, W7/W10)', async () => {
+    const { user } = setupPlanner([
+      project('p'),
+      task('move', { title: 'Umzug', projectId: 'p', deadlineDate: '2026-11-20' }),
+      task('boxes', { title: 'Kartons', projectId: 'p', parentId: 'move' }),
+      task('long', { title: 'Steuer', durationMin: 240, priority: 1 }),
+      task('trip', { title: 'Reise', durationMin: 30 }),
+      task('pack', { title: 'Packen', parentId: 'trip' }),
+      block('x', '2026-11-12T09:00:00Z', '2026-11-12T10:00:00Z', 'long'),
+      block('y', '2026-11-12T11:00:00Z', '2026-11-12T11:30:00Z', 'trip'),
+    ]);
+    expect(screen.getByRole('heading', { name: 'Einplanen (4)' })).toBeTruthy();
+    const labels = () =>
+      within(screen.getByRole('list', { name: 'Aufgaben zum Einplanen' }))
+        .getAllByRole('button', { name: /^Einplanen:/ })
+        .map((b) => b.getAttribute('aria-label') ?? '');
+    expect(labels().map((l) => l.split('.')[0])).toEqual(['Einplanen: Umzug', 'Einplanen: Kartons', 'Einplanen: Steuer', 'Einplanen: Reise › Packen']);
+    expect(labels()[1]).toMatch(/^Einplanen: Kartons\. Unteraufgabe\./);
+    expect(labels()[2]).toMatch(/Eingang\. Noch 3 h einzuplanen$/);
+    const tray = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
+    expect(within(tray).getByText('· noch 3 h')).toBeTruthy();
+    expect(within(tray).getAllByText('p')).toHaveLength(2);
+
+    const sort = screen.getByRole('combobox', { name: 'Sortierung' }) as HTMLSelectElement;
+    expect(sort.value).toBe('deadline');
+    await user.selectOptions(sort, 'priority');
+    expect(labels()[0]?.split('.')[0]).toBe('Einplanen: Steuer');
+    expect(localStorage.getItem('todo-planer.pref.sort.planTray')).toBe('priority');
   });
 
   it('the tray can be collapsed', async () => {
