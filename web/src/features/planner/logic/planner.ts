@@ -375,6 +375,114 @@ export function planningCandidates(
   return result;
 }
 
+/** Schlüssel des Eingangs beim Merken von auf/zu (AP28, W15); sonst Projekt- bzw. Abschnitts-id. */
+export const INBOX_GROUP_KEY = 'inbox';
+
+/** Gruppe der Ablage (AP28, W15): Ordner (Eingang bzw. Projekt) oder Abschnitt darin. */
+export interface TrayGroup<T> {
+  /** `inbox`, Projekt- bzw. Abschnitts-id; Schlüssel für auf/zu. */
+  key: string;
+  kind: 'inbox' | 'project' | 'section';
+  /** Projekt- bzw. Abschnittsname; beim Eingang leer (die Oberfläche zeigt „Eingang“). */
+  name: string;
+  /** Farbschlüssel des Projekts; `null` beim Eingang und bei Abschnitten. */
+  color: string | null;
+  /** Einträge ohne Abschnitt (Ordner) bzw. des Abschnitts, in der Reihenfolge der Ablage. */
+  items: T[];
+  /** Nur bei Ordnern: Abschnitte mit Einträgen, in Abschnitts-Reihenfolge. */
+  sections: TrayGroup<T>[];
+  /** Anzahl der Einträge, beim Ordner samt seiner Abschnitte. */
+  count: number;
+}
+
+/**
+ * Gruppiert die Ablage (AP28, W15): Eingang zuerst, dann die nicht archivierten Projekte in ihrer
+ * Reihenfolge; im Projekt zuerst die Aufgaben ohne Abschnitt, dann je Abschnitt eine Untergruppe in
+ * Abschnitts-Reihenfolge. Gruppen ohne Einträge fehlen. Eine Unteraufgabe gehört in die Gruppe ihrer
+ * Elternaufgabe (auch wenn diese nicht in der Ablage steht). Innerhalb einer Gruppe bleibt die
+ * Reihenfolge von `candidates` (Sortierung aus `planningCandidates`, deren Ordner-Kriterium in einer
+ * Gruppe nichts mehr bewirkt). Abschnitte, die es nicht (mehr) gibt, zählen als „ohne Abschnitt“.
+ */
+export function groupCandidates(data: DataSnapshot, candidates: readonly Candidate[]): TrayGroup<Candidate>[] {
+  const byId = indexTasks(data.tasks);
+  const projects = data.projects
+    .filter((p) => !p.deleted && !p.archived)
+    .sort((a, b) => a.sortOrder - b.sortOrder || compareText(a.id, b.id));
+  const activeProjects = new Set(projects.map((p) => p.id));
+  const sections = new Map(data.sections.filter((s) => !s.deleted && activeProjects.has(s.projectId)).map((s) => [s.id, s]));
+
+  // Ort einer Aufgabe: Projekt und Abschnitt der Elternaufgabe, sonst die eigenen.
+  const folderItems = new Map<Id | null, Candidate[]>();
+  const sectionItems = new Map<Id, Candidate[]>();
+  for (const c of candidates) {
+    const parent = c.task.parentId === null ? undefined : byId.get(c.task.parentId);
+    const owner = parent !== undefined && (parent.projectId === null || activeProjects.has(parent.projectId)) ? parent : c.task;
+    const projectId = owner.projectId;
+    if (projectId !== null && !activeProjects.has(projectId)) continue;
+    const section = owner.sectionId === null ? undefined : sections.get(owner.sectionId);
+    if (projectId !== null && section !== undefined && section.projectId === projectId) {
+      const list = sectionItems.get(section.id) ?? [];
+      list.push(c);
+      sectionItems.set(section.id, list);
+    } else {
+      const list = folderItems.get(projectId) ?? [];
+      list.push(c);
+      folderItems.set(projectId, list);
+    }
+  }
+
+  const result: TrayGroup<Candidate>[] = [];
+  const inbox = folderItems.get(null) ?? [];
+  if (inbox.length > 0) result.push({ key: INBOX_GROUP_KEY, kind: 'inbox', name: '', color: null, items: inbox, sections: [], count: inbox.length });
+  for (const p of projects) {
+    const own = folderItems.get(p.id) ?? [];
+    const subgroups: TrayGroup<Candidate>[] = [...sections.values()]
+      .filter((s) => s.projectId === p.id && (sectionItems.get(s.id)?.length ?? 0) > 0)
+      .sort((a, b) => a.sortOrder - b.sortOrder || compareText(a.id, b.id))
+      .map((s) => {
+        const items = sectionItems.get(s.id) ?? [];
+        return { key: s.id, kind: 'section', name: s.name, color: null, items, sections: [], count: items.length };
+      });
+    const count = own.length + subgroups.reduce((n, g) => n + g.count, 0);
+    if (count > 0) result.push({ key: p.id, kind: 'project', name: p.name, color: p.color, items: own, sections: subgroups, count });
+  }
+  return result;
+}
+
+/** Gemerkte zugeklappte Gruppen (AP28): JSON-Liste von Schlüsseln; Unlesbares → keine. */
+export function parseCollapsedKeys(raw: string | null): Set<string> {
+  if (raw === null || raw === '') return new Set();
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? new Set(value.filter((k): k is string => typeof k === 'string' && k !== '')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function serializeCollapsedKeys(keys: ReadonlySet<string>): string {
+  return JSON.stringify([...keys].sort());
+}
+
+/**
+ * Klappt `key` auf bzw. zu. Mit `known` (alle Schlüssel, die es noch gibt) fallen gemerkte
+ * Schlüssel gelöschter Ordner und Abschnitte weg, damit die Liste nicht wächst.
+ */
+export function toggleCollapsedKey(keys: ReadonlySet<string>, key: string, known?: ReadonlySet<string>): Set<string> {
+  const next = new Set([...keys].filter((k) => known === undefined || known.has(k) || k === key));
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  return next;
+}
+
+/** Alle Schlüssel, die es noch gibt: Eingang, nicht gelöschte Projekte (auch archivierte) und Abschnitte. */
+export function knownGroupKeys(data: DataSnapshot): Set<string> {
+  const keys = new Set<string>([INBOX_GROUP_KEY]);
+  for (const p of data.projects) if (!p.deleted) keys.add(p.id);
+  for (const s of data.sections) if (!s.deleted) keys.add(s.id);
+  return keys;
+}
+
 /** Erste Länge beim Aufteilen (W10): 15-min-Schritte, 15 min bis Blocklänge − 15 min. */
 export function splitOptions(blockMin: number): number[] {
   const result: number[] = [];

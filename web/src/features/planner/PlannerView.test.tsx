@@ -2,7 +2,7 @@
 /** Anzeige des Planers: Ansichten, Navigation, Blöcke, Deadlines, Jetzt-Linie, Einplan-Liste. */
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { T0, block, project, settings, task } from './logic/fixtures';
+import { T0, block, project, section, settings, task } from './logic/fixtures';
 import { mockWide, setupPlanner } from './testSupport';
 
 beforeEach(() => {
@@ -125,9 +125,10 @@ describe('Planer anzeigen', () => {
       block('pb', '2026-11-16T12:00:00Z', '2026-11-16T13:00:00Z', 'planned'),
     ]);
     const tray = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
+    // AP28: in Gruppen, Eingang zuerst.
     expect(within(tray).getAllByRole('button', { name: /^Einplanen:/ }).map((b) => b.getAttribute('aria-label')?.split('.')[0])).toEqual([
-      'Einplanen: Alt',
       'Einplanen: Einkaufen',
+      'Einplanen: Alt',
       'Einplanen: Einkauf planen',
     ]);
     expect(within(tray).getByText('Gestern').className).toMatch(/text-danger/);
@@ -140,34 +141,95 @@ describe('Planer anzeigen', () => {
     expect(screen.getByText('Keine Treffer')).toBeTruthy();
   });
 
-  it('tray rows show folder, remaining time and subtasks; the sort choice is remembered (AP27, W7/W10)', async () => {
+  it('tray rows show remaining time and subtasks; the sort choice is remembered (AP27, W7/W10)', async () => {
     const { user } = setupPlanner([
       project('p'),
       task('move', { title: 'Umzug', projectId: 'p', deadlineDate: '2026-11-20' }),
       task('boxes', { title: 'Kartons', projectId: 'p', parentId: 'move' }),
+      task('letter', { title: 'Brief', deadlineDate: '2026-11-18' }),
       task('long', { title: 'Steuer', durationMin: 240, priority: 1 }),
       task('trip', { title: 'Reise', durationMin: 30 }),
       task('pack', { title: 'Packen', parentId: 'trip' }),
       block('x', '2026-11-12T09:00:00Z', '2026-11-12T10:00:00Z', 'long'),
       block('y', '2026-11-12T11:00:00Z', '2026-11-12T11:30:00Z', 'trip'),
     ]);
-    expect(screen.getByRole('heading', { name: 'Einplanen (4)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Einplanen (5)' })).toBeTruthy();
     const labels = () =>
       within(screen.getByRole('list', { name: 'Aufgaben zum Einplanen' }))
         .getAllByRole('button', { name: /^Einplanen:/ })
         .map((b) => b.getAttribute('aria-label') ?? '');
-    expect(labels().map((l) => l.split('.')[0])).toEqual(['Einplanen: Umzug', 'Einplanen: Kartons', 'Einplanen: Steuer', 'Einplanen: Reise › Packen']);
-    expect(labels()[1]).toMatch(/^Einplanen: Kartons\. Unteraufgabe\./);
-    expect(labels()[2]).toMatch(/Eingang\. Noch 3 h einzuplanen$/);
+    expect(labels().map((l) => l.split('.')[0])).toEqual([
+      'Einplanen: Brief',
+      'Einplanen: Steuer',
+      'Einplanen: Reise › Packen',
+      'Einplanen: Umzug',
+      'Einplanen: Kartons',
+    ]);
+    expect(labels()[4]).toMatch(/^Einplanen: Kartons\. Unteraufgabe\./);
+    // AP28: kein Ordner mehr in der Zeile, die Gruppe zeigt ihn.
+    expect(labels()[1]).toBe('Einplanen: Steuer. Priorität 1. Noch 3 h einzuplanen');
     const tray = screen.getByRole('list', { name: 'Aufgaben zum Einplanen' });
-    expect(within(tray).getByText('· noch 3 h')).toBeTruthy();
-    expect(within(tray).getAllByText('p')).toHaveLength(2);
+    expect(within(tray).getByText('noch 3 h')).toBeTruthy();
+    expect(within(tray).getAllByText('p')).toHaveLength(1);
 
     const sort = screen.getByRole('combobox', { name: 'Sortierung' }) as HTMLSelectElement;
     expect(sort.value).toBe('deadline');
     await user.selectOptions(sort, 'priority');
-    expect(labels()[0]?.split('.')[0]).toBe('Einplanen: Steuer');
+    expect(labels().slice(0, 2).map((l) => l.split('.')[0])).toEqual(['Einplanen: Steuer', 'Einplanen: Brief']);
     expect(localStorage.getItem('todo-planer.pref.sort.planTray')).toBe('priority');
+  });
+
+  it('tray groups by folder and section, groups fold and stay folded after reload; search is flat (AP28)', async () => {
+    const records = [
+      { ...project('work'), name: 'Arbeit' },
+      { ...section('s1', 'work', 1), name: 'Jetzt' },
+      { ...section('s2', 'work', 2), name: 'Später' },
+      task('i', { title: 'Einkaufen' }),
+      task('w', { title: 'Bericht', projectId: 'work' }),
+      task('a', { title: 'Anruf', projectId: 'work', sectionId: 's1' }),
+      task('b', { title: 'Mail', projectId: 'work', sectionId: 's1' }),
+      task('c', { title: 'Planung', projectId: 'work', sectionId: 's2' }),
+    ];
+    const { user } = setupPlanner(records);
+    const header = (name: RegExp) => screen.getByRole('button', { name });
+    expect(header(/^Eingang, 1 Aufgabe, ausgeklappt$/).getAttribute('aria-expanded')).toBe('true');
+    expect(header(/^Arbeit, 4 Aufgaben, ausgeklappt$/)).toBeTruthy();
+    expect(header(/^Jetzt, 2 Aufgaben, ausgeklappt$/)).toBeTruthy();
+    expect(header(/^Später, 1 Aufgabe, ausgeklappt$/)).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Aufgaben in Jetzt' })).getAllByRole('button', { name: /^Einplanen:/ })).toHaveLength(2);
+
+    // Abschnitt zuklappen, dann den ganzen Ordner: der verbirgt auch die Abschnitte.
+    await user.click(header(/^Jetzt,/));
+    expect(header(/^Jetzt, 2 Aufgaben, zugeklappt$/).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('list', { name: 'Aufgaben in Jetzt' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Einplanen: Planung/ })).toBeTruthy();
+    await user.click(header(/^Arbeit,/));
+    expect(screen.queryByRole('button', { name: /^Später,/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Einplanen: Bericht/ })).toBeNull();
+    // Der Zähler zählt weiter alles.
+    expect(screen.getByRole('heading', { name: 'Einplanen (5)' })).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('todo-planer.pref.planner.trayCollapsed') ?? '[]')).toEqual(['s1', 'work']);
+
+    // Neu laden: der Zustand ist gemerkt.
+    cleanup();
+    const again = setupPlanner(records);
+    expect(header(/^Arbeit, 4 Aufgaben, zugeklappt$/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Einplanen: Einkaufen/ })).toBeTruthy();
+    await again.user.click(header(/^Arbeit,/));
+    expect(header(/^Jetzt, 2 Aufgaben, zugeklappt$/)).toBeTruthy();
+    expect(header(/^Später, 1 Aufgabe, ausgeklappt$/)).toBeTruthy();
+
+    // Suche: flach, ohne Gruppen, mit Ordner in der Zeile.
+    await again.user.click(screen.getByRole('button', { name: 'Aufgaben suchen' }));
+    await again.user.type(screen.getByRole('searchbox', { name: 'Aufgaben suchen' }), 'n');
+    expect(screen.queryByRole('button', { name: /^Arbeit,/ })).toBeNull();
+    const found = within(screen.getByRole('list', { name: 'Aufgaben zum Einplanen' })).getAllByRole('button', { name: /^Einplanen:/ });
+    expect(found.map((b) => b.getAttribute('aria-label')?.split('.')[0])).toEqual([
+      'Einplanen: Anruf',
+      'Einplanen: Einkaufen',
+      'Einplanen: Planung',
+    ]);
+    expect(found[0]?.getAttribute('aria-label')).toMatch(/\. Arbeit\. Blocklänge/);
   });
 
   it('the tray can be collapsed', async () => {

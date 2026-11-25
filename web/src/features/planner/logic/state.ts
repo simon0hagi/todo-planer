@@ -10,12 +10,15 @@ import { indexTasks } from '../../../core/views';
 import {
   daySegments,
   gridStartHour,
+  groupCandidates,
   minuteOfDay,
   newBlockMinutes,
   planningCandidates,
   visibleDays,
   type BlockSegment,
+  type Candidate,
   type PlannerMode,
+  type TrayGroup,
   type TraySort,
 } from './planner';
 
@@ -82,6 +85,8 @@ export interface PlannerState {
   /** Verplante Zeit und Kapazität je angezeigtem Tag (LOGIK.md 10). */
   dayLoads: DayLoad[];
   candidates: CandidateUi[];
+  /** Ablage in Gruppen nach Ordner und Abschnitt (AP28); `null` bei Suche (flache Liste). */
+  trayGroups: TrayGroup<CandidateUi>[] | null;
   /** Sortierung der Ablage (W7). */
   traySort: TraySort;
   query: string;
@@ -164,7 +169,8 @@ export function buildPlannerState(
   const timed = deadlines.filter((d) => d.minute !== null);
 
   const projects = new Map(data.projects.filter((p) => !p.deleted).map((p) => [p.id, p]));
-  const candidates: CandidateUi[] = planningCandidates(data, today, days, zone, query, traySort).map(
+  const raw = planningCandidates(data, today, days, zone, query, traySort);
+  const candidates: CandidateUi[] = raw.map(
     ({ task, indent, parentTitle, remainingMin }) => {
       const project = task.projectId !== null ? projects.get(task.projectId) : undefined;
       return {
@@ -183,6 +189,14 @@ export function buildPlannerState(
       };
     },
   );
+  // AP28 (W15): ohne Suchtext in Gruppen nach Ordner und Abschnitt; mit Suchtext flach.
+  const uiById = new Map(candidates.map((c) => [c.taskId, c]));
+  const toUi = (group: TrayGroup<Candidate>): TrayGroup<CandidateUi> => ({
+    ...group,
+    items: group.items.map((c) => uiById.get(c.task.id) as CandidateUi),
+    sections: group.sections.map(toUi),
+  });
+  const trayGroups = query.trim() === '' ? groupCandidates(data, raw).map(toUi) : null;
 
   const todayIndex = days.indexOf(today);
   return {
@@ -199,6 +213,7 @@ export function buildPlannerState(
     dayDeadlines: days.map((_, i) => deadlines.filter((d) => d.dayIndex === i && d.minute === null)),
     dayLoads: days.map((d) => dayLoad(data, d, zone)),
     candidates,
+    trayGroups,
     traySort,
     query,
     defaultBlockMin: settings.defaultBlockMin,

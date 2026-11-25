@@ -1,18 +1,104 @@
 /**
  * Einplan-Liste (wie PlannerTray.kt): offene Aufgaben zum Hineinziehen oder zum Einplanen über
- * Klick bzw. Menü. Durchsuchbar; zusammenklappbar; Sortierung „Deadline“ oder „Priorität“ (AP27, W7).
+ * Klick bzw. Menü. Durchsuchbar; zusammenklappbar; Sortierung „Deadline“ oder „Priorität“ (AP27, W7);
+ * ohne Suchtext in aufklappbaren Gruppen nach Ordner und Abschnitt (AP28, W15).
  */
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { Id, LocalDate } from '../../core/model';
 import { Icon } from '../../app/ui/Icon';
 import { Menu } from '../../app/ui/Menu';
 import { iconBtn, input } from '../../app/ui/styles';
 import { colorVar } from '../tasks/taskIndex';
 import { formatDeadline, formatDuration } from '../shared/format';
-import type { TraySort } from './logic/planner';
+import type { TrayGroup, TraySort } from './logic/planner';
 import type { CandidateUi } from './logic/state';
 
 const SORT_LABELS: Record<TraySort, string> = { deadline: 'Deadline', priority: 'Priorität' };
+const NO_KEYS: ReadonlySet<string> = new Set();
+
+/** Name einer Gruppe; der Eingang heißt immer „Eingang“. */
+function groupName(group: Pick<TrayGroup<unknown>, 'kind' | 'name'>): string {
+  return group.kind === 'inbox' ? 'Eingang' : group.name;
+}
+
+/** Bildschirmleser: „Arbeit, 12 Aufgaben, ausgeklappt“. */
+function groupLabel(group: Pick<TrayGroup<unknown>, 'kind' | 'name' | 'count'>, open: boolean): string {
+  return `${groupName(group)}, ${group.count} ${group.count === 1 ? 'Aufgabe' : 'Aufgaben'}, ${open ? 'ausgeklappt' : 'zugeklappt'}`;
+}
+
+/** Einrückung der Zeilen je Tiefe (0 = Ordner, 1 = Abschnitt) und Unteraufgabe. */
+const ROW_PADDING = [
+  ['pl-2', 'pl-8'],
+  ['pl-6', 'pl-12'],
+] as const;
+
+function GroupHeader({ group, open, depth, contentId, onToggle }: { group: TrayGroup<CandidateUi>; open: boolean; depth: number; contentId: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`flex min-h-10 w-full items-center gap-2 pr-4 text-left hover:bg-bg ${depth === 0 ? 'pl-3 text-sm font-semibold' : 'pl-7 text-sm font-medium'}`}
+      aria-expanded={open}
+      aria-controls={open ? contentId : undefined}
+      aria-label={groupLabel(group, open)}
+      onClick={onToggle}
+    >
+      <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} className="shrink-0 text-muted" />
+      {group.kind === 'inbox' ? (
+        <Icon name="inbox" size={16} className="shrink-0 text-muted" />
+      ) : group.kind === 'project' ? (
+        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorVar(group.color ?? '') }} />
+      ) : null}
+      <span className="min-w-0 flex-1 truncate">{groupName(group)}</span>
+      <span aria-hidden="true" className="shrink-0 text-xs font-normal text-muted">
+        {group.count}
+      </span>
+    </button>
+  );
+}
+
+/** Ein Ordner mit seinen Aufgaben ohne Abschnitt und den Abschnitten darunter. */
+function GroupItem({
+  group,
+  collapsed,
+  onToggleGroup,
+  renderRow,
+}: {
+  group: TrayGroup<CandidateUi>;
+  collapsed: ReadonlySet<string>;
+  onToggleGroup: (key: string) => void;
+  renderRow: (c: CandidateUi, depth: number) => ReactNode;
+}) {
+  const contentId = useId();
+  const open = !collapsed.has(group.key);
+  const name = groupName(group);
+  return (
+    <li data-group-key={group.key}>
+      <GroupHeader group={group} open={open} depth={0} contentId={contentId} onToggle={() => onToggleGroup(group.key)} />
+      {open ? (
+        <div id={contentId}>
+          {group.items.length > 0 ? <ul aria-label={`Aufgaben in ${name}`}>{group.items.map((c) => renderRow(c, 0))}</ul> : null}
+          {group.sections.map((s) => (
+            <SectionItem key={s.key} section={s} open={!collapsed.has(s.key)} onToggle={() => onToggleGroup(s.key)} renderRow={renderRow} />
+          ))}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+function SectionItem({ section, open, onToggle, renderRow }: { section: TrayGroup<CandidateUi>; open: boolean; onToggle: () => void; renderRow: (c: CandidateUi, depth: number) => ReactNode }) {
+  const contentId = useId();
+  return (
+    <div data-group-key={section.key}>
+      <GroupHeader group={section} open={open} depth={1} contentId={contentId} onToggle={onToggle} />
+      {open ? (
+        <ul id={contentId} aria-label={`Aufgaben in ${section.name}`}>
+          {section.items.map((c) => renderRow(c, 1))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 export interface TrayProps {
   candidates: CandidateUi[];
@@ -23,6 +109,11 @@ export interface TrayProps {
   onSort: (sort: TraySort) => void;
   expanded: boolean;
   onToggleExpanded: () => void;
+  /** Gruppen nach Ordner und Abschnitt (AP28); `null` = flache Liste (Suche). */
+  groups?: TrayGroup<CandidateUi>[] | null;
+  /** Zugeklappte Gruppen (Schlüssel `inbox`, Projekt- bzw. Abschnitts-id). */
+  collapsed?: ReadonlySet<string>;
+  onToggleGroup?: (key: string) => void;
   onSchedule: (taskId: Id) => void;
   onOpenTask: (taskId: Id) => void;
   /** Zeiger auf einer Zeile gedrückt (Ziehen ins Raster, Schritt 4). */
@@ -41,6 +132,9 @@ export function PlannerTray({
   onSort,
   expanded,
   onToggleExpanded,
+  groups = null,
+  collapsed = NO_KEYS,
+  onToggleGroup = () => {},
   onSchedule,
   onOpenTask,
   onRowPointerDown,
@@ -56,6 +150,21 @@ export function PlannerTray({
   useEffect(() => {
     if (searching && expanded) searchRef.current?.focus();
   }, [searching, expanded]);
+
+  // In der Suche (keine Gruppen) zeigt die Zeile weiter ihren Ordner; in Gruppen zeigt ihn die Gruppe.
+  const row = (c: CandidateUi, depth: number) => (
+    <CandidateRow
+      key={c.taskId}
+      candidate={c}
+      today={today}
+      depth={depth}
+      showFolder={groups === null}
+      lifted={c.taskId === draggedTaskId}
+      onSchedule={onSchedule}
+      onOpenTask={onOpenTask}
+      onPointerDown={onRowPointerDown}
+    />
+  );
 
   return (
     <section aria-labelledby={titleId} className={`flex min-h-0 flex-col bg-surface ${className}`}>
@@ -128,17 +237,11 @@ export function PlannerTray({
             <>
               <p className="px-4 pb-1 text-xs text-muted">Ins Raster ziehen oder anklicken</p>
               <ul aria-label="Aufgaben zum Einplanen">
-                {candidates.map((c) => (
-                  <CandidateRow
-                    key={c.taskId}
-                    candidate={c}
-                    today={today}
-                    lifted={c.taskId === draggedTaskId}
-                    onSchedule={onSchedule}
-                    onOpenTask={onOpenTask}
-                    onPointerDown={onRowPointerDown}
-                  />
-                ))}
+                {groups !== null
+                  ? groups.map((g) => (
+                      <GroupItem key={g.key} group={g} collapsed={collapsed} onToggleGroup={onToggleGroup} renderRow={row} />
+                    ))
+                  : candidates.map((c) => row(c, 0))}
               </ul>
             </>
           )}
@@ -151,6 +254,8 @@ export function PlannerTray({
 function CandidateRow({
   candidate: c,
   today,
+  depth,
+  showFolder,
   lifted,
   onSchedule,
   onOpenTask,
@@ -158,6 +263,10 @@ function CandidateRow({
 }: {
   candidate: CandidateUi;
   today: LocalDate;
+  /** 0 = Ordner bzw. flache Liste, 1 = Abschnitt. */
+  depth: number;
+  /** Ordner in der Zeile (nur in der flachen Suche, AP28). */
+  showFolder: boolean;
   lifted: boolean;
   onSchedule: (id: Id) => void;
   onOpenTask: (id: Id) => void;
@@ -173,16 +282,17 @@ function CandidateRow({
     c.indent ? 'Unteraufgabe' : null,
     `Priorität ${c.priority}`,
     deadline !== null ? `${c.overdue ? 'Überfällig, Deadline' : 'Deadline'} ${deadline}` : null,
-    folder,
+    showFolder ? folder : null,
     c.remainingMin !== null ? `Noch ${formatDuration(c.remainingMin)} einzuplanen` : `Blocklänge ${formatDuration(c.blockMin)}`,
   ]
     .filter(Boolean)
     .join('. ');
+  const padding = (ROW_PADDING[depth === 1 ? 1 : 0] as readonly [string, string])[c.indent ? 1 : 0];
   return (
     <li className="flex items-center pr-1" style={{ opacity: lifted ? 0.4 : 1 }} data-candidate-id={c.taskId}>
       <button
         type="button"
-        className={`flex min-h-[52px] min-w-0 flex-1 cursor-grab items-center gap-2 text-left hover:bg-bg active:cursor-grabbing ${c.indent ? 'pl-8' : 'pl-2'}`}
+        className={`flex min-h-[52px] min-w-0 flex-1 cursor-grab items-center gap-2 text-left hover:bg-bg active:cursor-grabbing ${padding}`}
         style={{ touchAction: 'pan-y' }}
         aria-label={description}
         onClick={() => onSchedule(c.taskId)}
@@ -202,13 +312,18 @@ function CandidateRow({
                 <span className="shrink-0">·</span>
               </>
             ) : null}
-            {c.folderName !== null ? (
-              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorVar(c.folderColor ?? '') }} />
-            ) : (
-              <Icon name="inbox" size={14} className="shrink-0" />
-            )}
-            <span className="min-w-0 truncate">{folder}</span>
-            <span className="shrink-0">· {length}</span>
+            {showFolder ? (
+              <>
+                {c.folderName !== null ? (
+                  <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorVar(c.folderColor ?? '') }} />
+                ) : (
+                  <Icon name="inbox" size={14} className="shrink-0" />
+                )}
+                <span className="min-w-0 truncate">{folder}</span>
+                <span className="shrink-0">·</span>
+              </>
+            ) : null}
+            <span className="shrink-0">{length}</span>
           </span>
         </span>
       </button>

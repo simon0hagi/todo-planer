@@ -6,14 +6,20 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, instantToMs } from '../../../core/time';
 import type { TimeBlock } from '../../../core/model';
-import { BERLIN, T0, block, iso, project, snapshot, task } from './fixtures';
+import { BERLIN, T0, block, iso, project, section, snapshot, task } from './fixtures';
 import {
+  INBOX_GROUP_KEY,
   assignColumns,
   blockMinutes,
   daySegments,
   defaultSplitMinutes,
   gridStartHour,
+  groupCandidates,
+  knownGroupKeys,
   minuteOfDay,
+  parseCollapsedKeys,
+  serializeCollapsedKeys,
+  toggleCollapsedKey,
   movedBlockRange,
   newBlockDuration,
   newBlockMinutes,
@@ -30,6 +36,8 @@ import {
   visibleDays,
   weekStartOf,
   type BlockSegment,
+  type Candidate,
+  type TrayGroup,
 } from './planner';
 
 const spring = '2026-03-29';
@@ -435,6 +443,126 @@ describe('Einplan-Liste (AP27, W7)', () => {
     );
     expect(list.map((c) => c.task.id)).toEqual(['elsewhere', 'inbox2']);
     expect(planningCandidates(data(), today, [today], BERLIN, 'done')).toEqual([]);
+  });
+});
+
+describe('Ablage nach Ordnern und Abschnitten (AP28, W15)', () => {
+  const today = normal;
+  const data = () =>
+    snapshot({
+      projects: [
+        { ...project('work'), name: 'Arbeit', sortOrder: 2 },
+        { ...project('home'), name: 'Haus', color: 'red', sortOrder: 1 },
+        { ...project('old'), archived: true },
+        { ...project('empty'), sortOrder: 3 },
+        { ...project('only'), sortOrder: 4 },
+      ],
+      sections: [
+        { ...section('later', 'work', 2), name: 'Später' },
+        { ...section('now', 'work', 1), name: 'Jetzt' },
+        section('none', 'work', 0),
+        section('gone', 'work', 0.5),
+        section('oldSec', 'old'),
+        section('o1', 'only'),
+      ].map((s) => (s.id === 'gone' ? { ...s, deleted: true } : s)),
+      tasks: [
+        task('i1', { deadlineDate: addDays(today, 2) }),
+        task('i2', { deadlineDate: today }),
+        task('h1', { projectId: 'home' }),
+        task('w0', { projectId: 'work' }),
+        task('a', { projectId: 'work', sectionId: 'now', deadlineDate: addDays(today, 1) }),
+        task('b', { projectId: 'work', sectionId: 'now', priority: 1 }),
+        // Unteraufgabe ohne eigenen Abschnitt: gehört in den Abschnitt ihrer Elternaufgabe.
+        task('aSub', { projectId: 'work', parentId: 'a', deadlineDate: addDays(today, -1) }),
+        task('c', { projectId: 'work', sectionId: 'later' }),
+        // Elternaufgabe heute eingeplant (fehlt), Unteraufgabe steht mit Vorsatz in deren Abschnitt.
+        task('planned', { projectId: 'work', sectionId: 'later', title: 'Umzug' }),
+        task('orphan', { projectId: 'work', parentId: 'planned' }),
+        task('lost', { projectId: 'work', sectionId: 'gone' }),
+        task('x', { projectId: 'old', sectionId: 'oldSec' }),
+        task('o', { projectId: 'only', sectionId: 'o1' }),
+        task('done', { projectId: 'empty', completedAt: T0 }),
+      ],
+      timeBlocks: [block('pb', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z', 'planned')],
+    });
+  const groups = (sort: 'deadline' | 'priority' = 'deadline') => {
+    const d = data();
+    return groupCandidates(d, planningCandidates(d, today, [today], BERLIN, '', sort));
+  };
+  const shape = (g: TrayGroup<Candidate>) => ({ key: g.key, items: g.items.map((c) => c.task.id), count: g.count });
+
+  it('inbox first, then active projects in their order; empty and archived ones are left out', () => {
+    const list = groups();
+    expect(list.map((g) => [g.key, g.kind])).toEqual([
+      ['inbox', 'inbox'],
+      ['home', 'project'],
+      ['work', 'project'],
+      ['only', 'project'],
+    ]);
+    expect(list[1]).toMatchObject({ name: 'Haus', color: 'red', sections: [] });
+    expect(list.flatMap((g) => [g, ...g.sections]).flatMap((g) => g.items).map((c) => c.task.id)).not.toContain('x');
+  });
+
+  it('projects list tasks without section first, then sections in their order; empty sections are left out', () => {
+    const work = groups().find((g) => g.key === 'work') as TrayGroup<Candidate>;
+    // Gelöschter Abschnitt zählt als „ohne Abschnitt“.
+    expect(shape(work)).toEqual({ key: 'work', items: ['lost', 'w0'], count: 7 });
+    expect(work.sections.map(shape)).toEqual([
+      { key: 'now', items: ['a', 'aSub', 'b'], count: 3 },
+      { key: 'later', items: ['c', 'orphan'], count: 2 },
+    ]);
+    expect(work.sections.map((s) => [s.kind, s.name, s.color])).toEqual([
+      ['section', 'Jetzt', null],
+      ['section', 'Später', null],
+    ]);
+    const only = groups().find((g) => g.key === 'only') as TrayGroup<Candidate>;
+    expect(shape(only)).toEqual({ key: 'only', items: [], count: 1 });
+    expect(only.sections.map(shape)).toEqual([{ key: 'o1', items: ['o'], count: 1 }]);
+  });
+
+  it('subtasks go to the group of their parent, indented or with the parent title', () => {
+    const work = groups().find((g) => g.key === 'work') as TrayGroup<Candidate>;
+    const [now, later] = work.sections as [TrayGroup<Candidate>, TrayGroup<Candidate>];
+    expect(now.items.map((c) => [c.task.id, c.indent, c.parentTitle])).toEqual([
+      ['a', false, null],
+      ['aSub', true, null],
+      ['b', false, null],
+    ]);
+    expect(later.items[1]).toMatchObject({ indent: false, parentTitle: 'Umzug' });
+  });
+
+  it('within a group the chosen sort applies', () => {
+    expect(groups()[0]?.items.map((c) => c.task.id)).toEqual(['i2', 'i1']);
+    const work = groups('priority').find((g) => g.key === 'work') as TrayGroup<Candidate>;
+    expect(work.sections[0]?.items.map((c) => c.task.id)).toEqual(['b', 'a', 'aSub']);
+  });
+
+  it('counts add up to the whole tray', () => {
+    const d = data();
+    const flat = planningCandidates(d, today, [today], BERLIN);
+    expect(groupCandidates(d, flat).reduce((n, g) => n + g.count, 0)).toBe(flat.length);
+    expect(groupCandidates(snapshot(), [])).toEqual([]);
+  });
+
+  it('collapsed groups are stored as a sorted JSON list; unreadable values mean none', () => {
+    expect(parseCollapsedKeys(null)).toEqual(new Set());
+    expect(parseCollapsedKeys('kaputt')).toEqual(new Set());
+    expect(parseCollapsedKeys('{"a":1}')).toEqual(new Set());
+    expect(parseCollapsedKeys('["work", 3, "", "inbox"]')).toEqual(new Set(['work', 'inbox']));
+    expect(serializeCollapsedKeys(new Set(['work', 'inbox']))).toBe('["inbox","work"]');
+    expect(parseCollapsedKeys(serializeCollapsedKeys(new Set(['now'])))).toEqual(new Set(['now']));
+  });
+
+  it('toggling collapses and expands; keys of deleted folders and sections are dropped', () => {
+    let keys = toggleCollapsedKey(new Set(), INBOX_GROUP_KEY);
+    expect(keys).toEqual(new Set(['inbox']));
+    keys = toggleCollapsedKey(keys, 'now');
+    keys = toggleCollapsedKey(keys, 'inbox');
+    expect(keys).toEqual(new Set(['now']));
+    const known = knownGroupKeys(data());
+    expect(known.has('inbox') && known.has('old') && known.has('oldSec') && known.has('now')).toBe(true);
+    expect(known.has('gone')).toBe(false);
+    expect(toggleCollapsedKey(new Set(['gone', 'now']), 'work', known)).toEqual(new Set(['now', 'work']));
   });
 });
 
