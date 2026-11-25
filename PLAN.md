@@ -488,7 +488,7 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
 - **W11 Fehler:** Unteraufgaben im Board abhaken (aufklappbar über den Zähler „2/5“).
 - **W12 Fehler:** Im Editor speichert `Strg+Enter` auch aus der Beschreibung heraus.
 - **W13 Beschreibung unter dem Titel:** Auszug klein und gedämpft wie bei Todoist (Liste eine Zeile,
-  Board zwei Zeilen).
+  Board zwei Zeilen); Aufzählungen behalten ihre Zeilen (bis drei bzw. vier).
 - Vorgaben: UI-LEITFADEN „Vorgaben für AP27“ (W7–W13). Beide Apps; Website 1.2.0, Android 1.3.0.
 
 | AP | Inhalt | Modell | Fertig, wenn |

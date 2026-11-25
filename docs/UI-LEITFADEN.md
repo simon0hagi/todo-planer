@@ -836,9 +836,14 @@ Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter de
 **Beschreibung in der Aufgabenzeile (W13, Vorlage Todoist):**
 - Hat eine Aufgabe eine Beschreibung, steht ein Auszug klein und gedämpft (Farbe `muted`, eine Stufe
   kleiner als der Titel) direkt unter dem Titel und über der Zeile mit den Nebenangaben.
-- Auszug: Zeilenumbrüche und mehrfache Leerzeichen werden zu einem Leerzeichen, höchstens die ersten
-  200 Zeichen. Listen und Suche zeigen **eine Zeile**, Board-Karten **bis zu zwei Zeilen**, jeweils mit
-  „…“ abgeschnitten (Website `truncate`/`line-clamp`, Android `maxLines` + `Ellipsis`).
+- Auszug: höchstens die ersten 200 Zeichen. Gewöhnlicher Text: Zeilenumbrüche und mehrfache
+  Leerzeichen werden zu einem Leerzeichen. **Aufzählungen behalten ihre Zeilen** (Nutzer): Eine Zeile,
+  die (nach Leerraum) mit `- `, `* `, `• ` oder einer Zahl mit Punkt (`1. `) beginnt, steht im Auszug
+  auf einer eigenen Zeile, so wie getippt; Text davor bildet eine Zeile für sich. Leere Zeilen fallen weg.
+- Höhe: Listen und Suche zeigen **bis zu drei Zeilen**, Board-Karten **bis zu vier**; jede Zeile wird
+  einzeln mit „…“ abgeschnitten. Gibt es mehr Zeilen, endet die letzte gezeigte Zeile mit „…“. Ohne
+  Aufzählung ist der Auszug in Listen eine Zeile, im Board bis zu zwei (Website `truncate`/`line-clamp`,
+  Android `maxLines` + `Ellipsis`). Die Aufteilung in Zeilen ist eine reine Funktion je App mit Tests.
 - Gilt für alle Aufgabenlisten (Heute, Eingang, Demnächst, Projekt, Labels, Filter, Suche, Erledigt)
   und das Board, auch für Unteraufgaben. Nicht in der Planer-Ablage und nicht in Planer-Blöcken.
 - Erledigte und nicht gestartete Aufgaben: Auszug in derselben Blässe wie die Zeile, nicht
