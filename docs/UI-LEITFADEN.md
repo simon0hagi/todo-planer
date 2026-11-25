@@ -748,7 +748,7 @@ unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufb
   Erinnerung. Der Chip „Eingang“ ist nicht in Akzentfarbe (kein gewählter Wert). Mit offener Tastatur
   scrollt die Seitenleiste im verbleibenden Platz.
 
-## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Tastatur, Beschreibung, Erledigt/Papierkorb (W7–W13), beide Apps
+## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Tastatur, Beschreibung, Einrücken, Erledigt/Papierkorb (W7–W14), beide Apps
 
 Vom Nutzer entschieden (PLAN.md, W7–W11). Keine Änderung an Datenmodell und Sync; neu in LOGIK nur
 `duplicateTask` (Abschnitt 17, Testfälle `spec/vectors/duplicateTask.json`).
@@ -848,6 +848,28 @@ Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter de
   und das Board, auch für Unteraufgaben. Nicht in der Planer-Ablage und nicht in Planer-Blöcken.
 - Erledigte und nicht gestartete Aufgaben: Auszug in derselben Blässe wie die Zeile, nicht
   durchgestrichen. Bildschirmleser liest den Auszug nach dem Titel.
+
+**Per Ziehen zur Unteraufgabe machen (W14, Vorlage Todoist):**
+- Gilt beim Umsortieren per Ziehen in Listen mit eigener Reihenfolge (Projektliste, Eingang; Sortierung
+  „Eigene Reihenfolge“), Website und Android. Nicht im Board und nicht in Heute/Filtern.
+- Beim Ziehen zeigt die Einfügelinie die Ebene: **nach rechts** gezogen (mindestens eine Einrückung,
+  etwa 32 px bzw. 32 dp, über die Startposition hinaus) rückt die Linie ein, und die Aufgabe wird
+  **Unteraufgabe** der Aufgabe direkt darüber (bzw. von deren Elternaufgabe, wenn darüber eine
+  Unteraufgabe steht), an der Stelle der Linie. **Nach links** gezogen wird eine Unteraufgabe wieder
+  eine Hauptaufgabe an der Stelle der Linie. Die Linie springt sichtbar zwischen den beiden Ebenen.
+- Nur eine Ebene (DATENMODELL): Eine Aufgabe, die selbst Unteraufgaben hat, lässt sich nicht einrücken
+  (die Linie bleibt auf Hauptebene). Über einer Hauptaufgabe ganz oben gibt es keine Einrückung.
+- Beim Einrücken übernimmt die Aufgabe `projectId` und `sectionId` der neuen Elternaufgabe;
+  `sortOrder` nach Abschnitt 6 zwischen den neuen Nachbarn. Alle übrigen Felder (Deadline,
+  Wiederholung, Erinnerungen, Blöcke, Sichtbar ab) bleiben. Beim Ausrücken bleiben Projekt und
+  Abschnitt der bisherigen Elternaufgabe. Mit Rückgängig.
+- **Ohne Ziehen** (Zugänglichkeit): Menü der Aufgabe „Unteraufgabe von …“ (Auswahl einer Hauptaufgabe
+  desselben Projekts bzw. des Eingangs, ohne solche mit eigenen Unteraufgaben-Sperre wie oben) und bei
+  Unteraufgaben „Zur Hauptaufgabe machen“. Website zusätzlich Kürzel `Tab`/`Umschalt+Tab` auf der
+  fokussierten Zeile in Listen mit eigener Reihenfolge, falls das mit der Fokusführung vereinbar ist;
+  sonst weglassen und melden.
+- Logik (Ziel-Ebene aus Zeigerposition, erlaubte Elternaufgabe, neue Felder) als reine Funktion je App
+  mit Tests.
 
 **Erledigt und Papierkorb (W8):**
 - Website und Android-Seitenleiste (ab 840 dp): Einträge „Erledigt“ und „Papierkorb“ entfallen.
