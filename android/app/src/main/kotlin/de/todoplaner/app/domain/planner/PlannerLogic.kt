@@ -1,9 +1,8 @@
 package de.todoplaner.app.domain.planner
 
-import de.todoplaner.core.logic.inboxView
 import de.todoplaner.core.logic.isStarted
-import de.todoplaner.core.logic.todayView
 import de.todoplaner.core.model.DataSnapshot
+import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Task
 import de.todoplaner.core.model.TimeBlock
 import java.time.DayOfWeek
@@ -221,21 +220,54 @@ fun suggestedStartMinute(date: LocalDate, today: LocalDate, nowMinute: Int, plan
         maxOf(plannerStartHour, 9) * 60
     }
 
-enum class CandidateGroup { OVERDUE, TODAY, DUE_IN_VIEW, INBOX, SEARCH }
+/** Sortierung der Ablage (AP27, W7): „Deadline“ (Vorgabe) oder „Priorität“. */
+enum class TraySort { DEADLINE, PRIORITY }
 
-data class Candidate(val task: Task, val group: CandidateGroup)
+data class Candidate(
+    val task: Task,
+    /** Unteraufgabe direkt unter ihrer Elternaufgabe (eingerückt). */
+    val indent: Boolean = false,
+    /** Titel der Elternaufgabe, wenn sie nicht in der Liste steht („Umzug › Kartons“). */
+    val parentTitle: String? = null,
+    /** Restzeit in Minuten (W10) bei Aufgaben mit `durationMin`, sonst `null`. */
+    val remainingMin: Int? = null,
+)
+
+/** Länge eines Blocks in Minuten (echte Dauer). */
+fun blockMinutes(block: TimeBlock): Int =
+    maxOf(0, Math.round(Duration.between(block.startAt, block.endAt).toMillis() / 60_000.0).toInt())
 
 /**
- * Aufgaben für die Einplan-Liste.
+ * Restzeit (AP27, W10): `durationMin` minus die Längen aller nicht gelöschten Blöcke der Aufgabe
+ * (auch vergangener), nicht unter 0. Ohne `durationMin`: `null`.
+ */
+fun remainingMinutes(task: Task, blocks: List<TimeBlock>): Int? {
+    val duration = task.durationMin ?: return null
+    val planned = blocks.filter { !it.deleted && it.taskId == task.id }.sumOf(::blockMinutes)
+    return maxOf(0, duration - planned)
+}
+
+/**
+ * Länge eines neuen Blocks aus der Ablage: die Restzeit, solange sie größer als 0 ist, sonst wie
+ * bisher `durationMin` bzw. die Vorgabe; höchstens 24 h.
+ */
+fun newBlockMinutes(task: Task, blocks: List<TimeBlock>, defaultBlockMin: Int): Int {
+    val remaining = remainingMinutes(task, blocks)
+    return if (remaining != null && remaining > 0) remaining.coerceIn(1, MAX_BLOCK_MIN) else newBlockDuration(task, defaultBlockMin)
+}
+
+/**
+ * Aufgaben für die Ablage „Einplanen“ (UI-LEITFADEN, Vorgaben für AP27).
  *
- * Ohne Suchtext: sichtbare Aufgaben aus Überfällig, Heute, mit Deadline an einem der angezeigten
- * [days] und aus dem Eingang (in dieser Reihenfolge, jede nur einmal) – ohne solche, die an einem
- * der angezeigten Tage schon einen Block haben.
+ * Ohne Suchtext: alle sichtbaren, am Tag [today] gestarteten offenen Aufgaben **und Unteraufgaben**
+ * aus dem Eingang und nicht archivierten Projekten, mit oder ohne Deadline. Ausgenommen sind
+ * Aufgaben mit `durationMin`, deren Blöcke zusammen mindestens so lang sind (Restzeit 0), und
+ * Aufgaben ohne `durationMin`, die an einem der angezeigten [days] schon einen Block haben (Tag des
+ * lokalen Beginns). Sortiert nach [sort]; Unteraufgaben stehen direkt unter ihrer Elternaufgabe,
+ * fehlt diese, mit ihrem Titel als Vorsatz an ihrem eigenen Sortierplatz.
  *
- * Mit Suchtext: alle sichtbaren Aufgaben, deren Titel ihn enthält (auch schon eingeplante, damit
- * eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
- *
- * In beiden Fällen nur Aufgaben, die am Tag [today] gestartet sind („Sichtbar ab“, LOGIK.md 16).
+ * Mit Suchtext: alle sichtbaren, gestarteten Aufgaben, deren Titel ihn enthält (auch schon
+ * eingeplante, damit eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
  * Schon vorhandene Zeitblöcke nicht gestarteter Aufgaben zeigt das Raster weiter.
  */
 fun planningCandidates(
@@ -244,6 +276,7 @@ fun planningCandidates(
     days: List<LocalDate>,
     zone: ZoneId,
     query: String = "",
+    sort: TraySort = TraySort.DEADLINE,
 ): List<Candidate> {
     val byId = data.tasks.associateBy { it.id }
     fun visible(task: Task): Boolean {
@@ -252,38 +285,81 @@ fun planningCandidates(
         val parent = task.parentId ?: return true
         return byId[parent]?.let { !it.deleted && it.completedAt == null } == true
     }
+    fun parentTitleOf(task: Task): String? = task.parentId?.let { byId[it]?.title }
 
     val needle = query.trim()
     if (needle.isNotEmpty()) {
         return byId.values
             .filter { visible(it) && it.title.contains(needle, ignoreCase = true) }
             .sortedWith(compareBy<Task>({ it.title.lowercase() }, { it.id }))
-            .map { Candidate(it, CandidateGroup.SEARCH) }
+            .map { Candidate(it, parentTitle = parentTitleOf(it), remainingMin = remainingMinutes(it, data.timeBlocks)) }
     }
 
+    // Ordner: Eingang zuerst, dann Projekte in ihrer Reihenfolge; archivierte und gelöschte fehlen.
+    val folderRank = HashMap<String?, Int>().apply { put(null, 0) }
+    data.projects
+        .filter { !it.deleted && !it.archived }
+        .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+        .forEachIndexed { i, p -> folderRank[p.id] = i + 1 }
+
     val daySet = days.toSet()
-    val planned = data.timeBlocks
+    val plannedInView = data.timeBlocks
         .filter { !it.deleted && it.startAt.atZone(zone).toLocalDate() in daySet }
         .map { it.taskId }
         .toSet()
-    val todayLists = todayView(data, today, zone)
-    val dueInView = byId.values
-        .filter { visible(it) && it.deadlineDate in daySet }
-        .sortedWith(compareBy<Task>({ it.deadlineDate }, { it.priority }, { it.sortOrder }, { it.id }))
-        .map { it.id }
 
-    val seen = HashSet<String>()
+    val remaining = HashMap<String, Int?>()
+    val included = byId.values.filter { task ->
+        if (!visible(task) || task.projectId !in folderRank) return@filter false
+        val rest = remainingMinutes(task, data.timeBlocks)
+        remaining[task.id] = rest
+        if (rest == null) task.id !in plannedInView else rest > 0
+    }
+
+    val byDeadline = compareBy<Task>(
+        { if (it.deadlineDate != null && it.deadlineDate!! < today) 0 else 1 },
+        { if (it.deadlineDate == null) 1 else 0 },
+        { it.deadlineDate },
+        { it.priority },
+        { folderRank[it.projectId] ?: 0 },
+        { it.sortOrder },
+        { it.id },
+    )
+    val comparator = if (sort == TraySort.PRIORITY) compareBy<Task> { it.priority }.then(byDeadline) else byDeadline
+
+    val ids = included.map { it.id }.toSet()
+    val children = included.filter { it.parentId != null && it.parentId in ids }.groupBy { it.parentId!! }
+    val top = included.filter { it.parentId == null || it.parentId !in ids }
     val result = ArrayList<Candidate>()
-    fun add(ids: List<String>, group: CandidateGroup) {
-        for (id in ids) {
-            val task = byId[id] ?: continue
-            if (id in planned || !seen.add(id)) continue
-            result += Candidate(task, group)
+    for (task in top.sortedWith(comparator)) {
+        result += Candidate(task, parentTitle = parentTitleOf(task), remainingMin = remaining[task.id])
+        for (child in children[task.id].orEmpty().sortedWith(comparator)) {
+            result += Candidate(child, indent = true, remainingMin = remaining[child.id])
         }
     }
-    add(todayLists.overdue, CandidateGroup.OVERDUE)
-    add(todayLists.today, CandidateGroup.TODAY)
-    add(dueInView, CandidateGroup.DUE_IN_VIEW)
-    add(inboxView(data, today), CandidateGroup.INBOX)
     return result
+}
+
+/** Erste Länge beim Aufteilen (W10): 15-min-Schritte, 15 min bis Blocklänge − 15 min. */
+fun splitOptions(blockMin: Int): List<Int> =
+    if (blockMin < 2 * SNAP_MIN) emptyList() else (SNAP_MIN..blockMin - SNAP_MIN step SNAP_MIN).toList()
+
+/** Vorgabe beim Aufteilen: die Hälfte, auf 15 min gerundet, innerhalb der erlaubten Werte. */
+fun defaultSplitMinutes(blockMin: Int): Int? {
+    val options = splitOptions(blockMin)
+    if (options.isEmpty()) return null
+    val half = Math.round(blockMin / 2.0 / SNAP_MIN).toInt() * SNAP_MIN
+    return half.coerceIn(options.first(), options.last())
+}
+
+/**
+ * „Aufteilen …“ (W10): Der Block wird auf [firstMin] gekürzt, der Rest geht über die Restzeit in die
+ * Ablage. Hat die Aufgabe kein `durationMin`, wird es auf die bisherige Blocklänge gesetzt.
+ * Liefert die Änderungen (Block, ggf. Aufgabe) oder eine leere Liste, wenn [firstMin] nicht erlaubt ist.
+ */
+fun splitBlockChanges(block: TimeBlock, task: Task, firstMin: Int): List<Record> {
+    val length = blockMinutes(block)
+    if (firstMin !in splitOptions(length)) return emptyList()
+    val shortened = block.copy(endAt = block.startAt.plus(Duration.ofMinutes(firstMin.toLong())))
+    return if (task.durationMin == null) listOf(shortened, task.copy(durationMin = length)) else listOf(shortened)
 }

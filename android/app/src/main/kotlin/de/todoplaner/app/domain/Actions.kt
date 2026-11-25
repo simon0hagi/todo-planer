@@ -147,6 +147,12 @@ class TaskActions(
         undo.perform(UndoKind.BLOCK_REMOVED, listOf(block.copy(deleted = true)))
     }
 
+    /** „Aufteilen …“ (AP27, W10): schreibt die Änderungen aus `splitBlockChanges`, mit Rückgängig. */
+    suspend fun splitBlock(changes: List<Record>) {
+        if (changes.isEmpty()) return
+        undo.perform(UndoKind.BLOCK_SPLIT, changes)
+    }
+
     /** Verschiebt eine Aufgabe in ihrer Geschwisterliste um [delta] Plätze (Menü „nach oben/unten“). */
     suspend fun moveBy(id: String, delta: Int) {
         val data = repository.snapshot.value

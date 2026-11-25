@@ -92,6 +92,7 @@ fun PlannerScreen() {
 
     var scheduleTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     var moveBlockId by rememberSaveable { mutableStateOf<String?>(null) }
+    var splitBlockId by rememberSaveable { mutableStateOf<String?>(null) }
     var trayExpanded by rememberSaveable { mutableStateOf(true) }
     var scrollToNow by rememberSaveable { mutableIntStateOf(0) }
     val scrollState = rememberScrollState()
@@ -103,6 +104,7 @@ fun PlannerScreen() {
             onToggleComplete = vm::toggleComplete,
             onMoveBlock = { moveBlockId = it },
             onRemoveBlock = vm::removeBlock,
+            onSplitBlock = { splitBlockId = it },
         )
     }
 
@@ -190,6 +192,7 @@ fun PlannerScreen() {
                     onSchedule = { scheduleTaskId = it },
                     onOpenTask = callbacks.onOpenTask,
                     modifier = modifier,
+                    onSort = vm::setTraySort,
                 )
             }
 
@@ -248,6 +251,7 @@ fun PlannerScreen() {
 
     val taskId = scheduleTaskId
     val blockId = moveBlockId
+    val splitId = splitBlockId
     if (taskId != null) {
         ScheduleBlockDialog(
             taskId = taskId,
@@ -258,5 +262,11 @@ fun PlannerScreen() {
         )
     } else if (blockId != null) {
         ScheduleBlockDialog(taskId = null, blockId = blockId, defaultDate = null, onDismiss = { moveBlockId = null })
+    } else if (splitId != null) {
+        SplitBlockDialog(
+            blockId = splitId,
+            onConfirm = { first -> splitBlockId = null; vm.splitBlock(splitId, first) },
+            onDismiss = { splitBlockId = null },
+        )
     }
 }

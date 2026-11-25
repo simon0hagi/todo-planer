@@ -29,6 +29,7 @@ const PATHS = {
   arrowUp: 'M12 19V5M5 12l7-7 7 7',
   arrowDown: 'M12 5v14M5 12l7 7 7-7',
   archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+  split: 'M6 3h12a1 1 0 0 1 1 1v5H5V4a1 1 0 0 1 1-1ZM5 15h14v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-5ZM3 12h2M9 12h2M13 12h2M19 12h2',
   copy: 'M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1ZM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z',

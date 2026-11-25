@@ -1,6 +1,7 @@
 package de.todoplaner.app.data
 
 import android.content.Context
+import de.todoplaner.app.domain.planner.TraySort
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +16,10 @@ interface DevicePrefs {
     /** Beispieldaten beim Start anlegen (nur solange die Daten im Arbeitsspeicher liegen). */
     val demoOnStart: StateFlow<Boolean>
     fun setDemoOnStart(enabled: Boolean)
+
+    /** Sortierung der Planer-Ablage (AP27, W7), je Gerät gemerkt. */
+    val traySort: StateFlow<TraySort>
+    fun setTraySort(sort: TraySort)
 }
 
 /** Ablage in SharedPreferences. Enthält bewusst weder Server-Adresse noch Schlüssel. */
@@ -40,8 +45,20 @@ class SharedPrefsDevicePrefs(context: Context) : DevicePrefs {
         demoFlow.value = enabled
     }
 
+    private val traySortFlow = MutableStateFlow(
+        prefs.getString(KEY_TRAY_SORT, null)?.let { name -> TraySort.entries.firstOrNull { it.name == name } }
+            ?: TraySort.DEADLINE,
+    )
+    override val traySort: StateFlow<TraySort> = traySortFlow.asStateFlow()
+
+    override fun setTraySort(sort: TraySort) {
+        prefs.edit().putString(KEY_TRAY_SORT, sort.name).apply()
+        traySortFlow.value = sort
+    }
+
     private companion object {
         const val KEY_THEME = "theme_mode"
         const val KEY_DEMO = "demo_on_start"
+        const val KEY_TRAY_SORT = "planner_tray_sort"
     }
 }

@@ -134,7 +134,7 @@ export function PlannerPage() {
       onOpenTask={openTask}
       onRowPointerDown={drag.onRowPointerDown}
       draggedTaskId={drag.draggedTaskId}
-      className={wide ? (trayExpanded ? 'w-72 border-l border-line' : 'w-auto border-l border-line') : `border-t border-line ${trayExpanded ? 'h-56' : ''}`}
+      className={wide ? (trayExpanded ? 'w-80 border-l border-line' : 'w-auto border-l border-line') : `border-t border-line ${trayExpanded ? 'h-56' : ''}`}
     />
   );
 

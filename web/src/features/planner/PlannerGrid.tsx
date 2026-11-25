@@ -328,7 +328,7 @@ function PlannerBlock({
     { label: block.completed ? 'Wieder öffnen' : 'Erledigen', icon: 'check', onSelect: () => callbacks.onToggleComplete(block.taskId) },
     { label: 'Verschieben …', icon: 'clock', onSelect: () => callbacks.onMoveBlock(block.blockId) },
     ...(callbacks.onSplitBlock && splitOptions(block.blockDurationMin).length > 0
-      ? [{ label: 'Aufteilen …', onSelect: () => callbacks.onSplitBlock?.(block.blockId) }]
+      ? [{ label: 'Aufteilen …', icon: 'split' as const, onSelect: () => callbacks.onSplitBlock?.(block.blockId) }]
       : []),
     { label: 'Block entfernen', icon: 'trash', danger: true, onSelect: () => callbacks.onRemoveBlock(block.blockId) },
   ];
