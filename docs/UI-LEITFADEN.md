@@ -881,3 +881,20 @@ Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter de
   Rückgängig-Leisten, Leer-Zustände), auf den neuen Ort anpassen.
 
 **Version:** Website **1.2.0**, Android **1.3.0**, `versionCode` 10300.
+
+## Festlegungen nach AP27 (2026-11-25) – ergänzen die Vorgaben oben
+
+- **Website schmal:** Die untere Leiste der Website bleibt „Heute · Eingang · Planer · Mehr“; „Mehr“
+  der Website behält Erledigt und Papierkorb. Die Seitenleiste markiert „Einstellungen“ auch auf den
+  Seiten Erledigt und Papierkorb.
+- **Android:** Der Sync-Hinweis sitzt in der Ordnerliste „Projekte“, nicht mehr im Eingang.
+- **Ablage:** Sortierwahl Website `localStorage` `sort.planTray`, Android `DevicePrefs.traySort`.
+  Ablage der Website ist `w-80` breit.
+- **Duplizieren im Editor** speichert zuerst den Entwurf, dann wird kopiert.
+- **Aufteilen:** Menüpunkt erst ab 30 min Blocklänge. Website Auswahlfeld, Android „Kürzer“/„Länger“.
+  Hat die Aufgabe schon `durationMin`, bleibt es; ein Rest erscheint nur, solange die Blöcke zusammen
+  kürzer sind.
+- **Einrücken:** Die eingerückte Aufgabe kommt ans Ende der Unteraufgaben der neuen Elternaufgabe (nicht
+  an die Stelle der Linie); Ausrücken setzt sie direkt hinter die frühere Elternaufgabe. Anzeige beim
+  Ziehen: Versatz ±40 px/dp mit Akzentrand. Menü nur in Listen mit eigener Reihenfolge. `Tab`/
+  `Umschalt+Tab` entfällt (Fokusführung).

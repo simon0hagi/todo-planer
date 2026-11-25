@@ -492,6 +492,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
 - **W14 Einrücken per Ziehen:** Beim Umsortieren nach rechts ziehen macht eine Aufgabe zur Unteraufgabe
   der darüber, nach links wieder zur Hauptaufgabe (wie Todoist).
 - Vorgaben: UI-LEITFADEN „Vorgaben für AP27“ (W7–W14). Beide Apps; Website 1.2.0, Android 1.3.0.
+- **AP27 abgenommen (2026-11-25):** Merge 795c007; Web 1070 Tests, Android 881, Server 88.
+  Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau, Einrücken per Ziehen im Android-Emulator.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
