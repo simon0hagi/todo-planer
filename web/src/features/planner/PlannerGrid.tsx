@@ -10,6 +10,7 @@ import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { FloatingMenu } from './FloatingMenu';
 import { formatFullDate, formatLoad, formatLoadSpoken, formatMinute, formatMinuteRange, formatWeekdayShort } from './format';
 import { PlannerGeometry, rectHeight, rectWidth, type GridRect, type GridTarget } from './logic/geometry';
+import { splitOptions } from './logic/planner';
 import type { BlockUi, DeadlineUi, PlannerState } from './logic/state';
 
 export const HOUR_HEIGHT = 64;
@@ -25,6 +26,8 @@ export interface GridCallbacks {
   onToggleComplete: (taskId: Id) => void;
   onMoveBlock: (blockId: Id) => void;
   onRemoveBlock: (blockId: Id) => void;
+  /** „Aufteilen …“ (AP27, W10); fehlt der Eintrag, kann der Block nicht geteilt werden. */
+  onSplitBlock?: ((blockId: Id) => void) | undefined;
 }
 
 /** Was das Raster für das Ziehen nach außen gibt bzw. braucht (Schritt 4). */
@@ -324,6 +327,9 @@ function PlannerBlock({
     { label: 'Aufgabe öffnen', onSelect: () => callbacks.onOpenTask(block.taskId) },
     { label: block.completed ? 'Wieder öffnen' : 'Erledigen', icon: 'check', onSelect: () => callbacks.onToggleComplete(block.taskId) },
     { label: 'Verschieben …', icon: 'clock', onSelect: () => callbacks.onMoveBlock(block.blockId) },
+    ...(callbacks.onSplitBlock && splitOptions(block.blockDurationMin).length > 0
+      ? [{ label: 'Aufteilen …', icon: 'split' as const, onSelect: () => callbacks.onSplitBlock?.(block.blockId) }]
+      : []),
     { label: 'Block entfernen', icon: 'trash', danger: true, onSelect: () => callbacks.onRemoveBlock(block.blockId) },
   ];
 

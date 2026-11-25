@@ -7,6 +7,9 @@ import kotlinx.serialization.json.Json
 @Serializable data object InboxRoute
 @Serializable data object PlannerRoute
 @Serializable data object MoreRoute
+
+/** Tab „Projekte“ (AP27, W7): Ordnerliste mit Eingang zuerst. */
+@Serializable data object FoldersRoute
 @Serializable data object UpcomingRoute
 @Serializable data object SearchRoute
 @Serializable data object SettingsRoute
@@ -41,6 +44,8 @@ data class EditorRoute(
      * (`EditorDraftCodec`); gilt nur für eine neue Aufgabe und geht der Vorbelegung vor.
      */
     val quickDraft: String? = null,
+    /** Titel beim Öffnen markiert, z. B. bei einer gerade angelegten Kopie (AP27, W9). */
+    val selectTitle: Boolean = false,
     /** Unterscheidet mehrfaches Öffnen mit denselben Angaben (eigenes ViewModel je Öffnen). */
     val nonce: Long = 0,
 ) {

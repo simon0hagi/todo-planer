@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.todoplaner.app.AppContainer
 import de.todoplaner.app.domain.UndoKind
+import de.todoplaner.app.ui.list.Excerpt
+import de.todoplaner.app.ui.list.ExcerptPlace
 import de.todoplaner.app.ui.list.LabelChipUi
+import de.todoplaner.app.ui.list.descriptionExcerpt
 import de.todoplaner.core.model.DataSnapshot
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +29,14 @@ data class BoardCardUi(
     val subtasksTotal: Int,
     /** „Sichtbar ab“ (W5): Starttag einer noch nicht gestarteten Karte, sonst `null` (blass mit „ab …“). */
     val startsOn: LocalDate? = null,
+    /** Beschreibungsauszug (W13), im Board bis zu vier Zeilen. */
+    val excerpt: Excerpt? = null,
+    /** Alle Unteraufgaben nach Reihenfolge, auch erledigte (W11: aufklappbar unter der Karte). */
+    val subtasks: List<BoardSubtaskUi> = emptyList(),
 )
+
+/** Unteraufgabe unter einer aufgeklappten Karte (AP27, W11). */
+data class BoardSubtaskUi(val id: String, val title: String, val priority: Int, val completed: Boolean)
 
 /** Eine Spalte; [name] `null` = „Ohne Abschnitt“. */
 data class BoardColumnUi(
@@ -58,7 +68,7 @@ fun buildBoardState(data: DataSnapshot, projectId: String, today: LocalDate): Bo
             sectionId = column.sectionId,
             name = column.section?.name,
             cards = column.tasks.map { task ->
-                val subs = children[task.id].orEmpty()
+                val subs = children[task.id].orEmpty().sortedWith(compareBy({ it.sortOrder }, { it.id }))
                 BoardCardUi(
                     id = task.id,
                     title = task.title,
@@ -70,6 +80,8 @@ fun buildBoardState(data: DataSnapshot, projectId: String, today: LocalDate): Bo
                     subtasksDone = subs.count { it.completedAt != null },
                     subtasksTotal = subs.size,
                     startsOn = task.startDate?.takeIf { it > today },
+                    excerpt = descriptionExcerpt(task.description, ExcerptPlace.BOARD),
+                    subtasks = subs.map { BoardSubtaskUi(it.id, it.title, it.priority.coerceIn(1, 4), it.completedAt != null) },
                 )
             },
             canMoveLeft = index > 0,
@@ -99,6 +111,11 @@ class BoardViewModel(private val projectId: String, private val container: AppCo
 
     fun delete(taskId: String) {
         viewModelScope.launch { container.taskActions.delete(taskId) }
+    }
+
+    /** Kopie anlegen (W9); [onCopy] bekommt die id der Kopie (zum Öffnen des Editors). */
+    fun duplicate(taskId: String, onCopy: (String) -> Unit) {
+        viewModelScope.launch { container.taskActions.duplicate(taskId)?.let(onCopy) }
     }
 
     /**

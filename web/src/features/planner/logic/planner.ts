@@ -19,7 +19,7 @@
  */
 import type { DataSnapshot, Id, Instant, LocalDate, Task, TimeBlock } from '../../../core/model';
 import { addDays, instantToMs, isoWeekday, localDate, localTimeOfDayMs, localToMs, msToInstant, toEpochDay } from '../../../core/time';
-import { inboxView, indexTasks, isStarted, isVisible, todayView } from '../../../core/views';
+import { indexTasks, isStarted, isVisible } from '../../../core/views';
 
 export const SNAP_MIN = 15;
 export const MINUTES_PER_DAY = 1440;
@@ -248,25 +248,58 @@ export function suggestedStartMinute(date: LocalDate, today: LocalDate, nowMinut
   return Math.max(plannerStartHour, 9) * 60;
 }
 
-export type CandidateGroup = 'overdue' | 'today' | 'dueInView' | 'inbox' | 'search';
+/** Sortierung der Ablage (AP27, W7): „Deadline“ (Vorgabe) oder „Priorität“. */
+export type TraySort = 'deadline' | 'priority';
+export const TRAY_SORTS: readonly TraySort[] = ['deadline', 'priority'];
 
 export interface Candidate {
   task: Task;
-  group: CandidateGroup;
+  /** Unteraufgabe direkt unter ihrer Elternaufgabe (eingerückt). */
+  indent: boolean;
+  /** Titel der Elternaufgabe, wenn sie nicht in der Liste steht („Umzug › Kartons“). */
+  parentTitle: string | null;
+  /** Restzeit in Minuten (W10) bei Aufgaben mit `durationMin`, sonst `null`. */
+  remainingMin: number | null;
+}
+
+/** Länge eines Blocks in Minuten (echte Dauer). */
+export function blockMinutes(block: Pick<TimeBlock, 'startAt' | 'endAt'>): number {
+  return Math.max(0, Math.round((instantToMs(block.endAt) - instantToMs(block.startAt)) / MS_PER_MIN));
 }
 
 /**
- * Aufgaben für die Einplan-Liste.
+ * Restzeit (AP27, W10): `durationMin` minus die Längen aller nicht gelöschten Blöcke der Aufgabe
+ * (auch vergangener), nicht unter 0. Ohne `durationMin`: `null`.
+ */
+export function remainingMinutes(task: Pick<Task, 'id' | 'durationMin'>, blocks: readonly TimeBlock[]): number | null {
+  if (task.durationMin === null) return null;
+  let planned = 0;
+  for (const b of blocks) if (!b.deleted && b.taskId === task.id) planned += blockMinutes(b);
+  return Math.max(0, task.durationMin - planned);
+}
+
+/**
+ * Länge eines neuen Blocks aus der Ablage: die Restzeit, solange sie größer als 0 ist, sonst wie
+ * bisher `durationMin` bzw. die Vorgabe; höchstens 24 h.
+ */
+export function newBlockMinutes(task: Pick<Task, 'id' | 'durationMin'>, blocks: readonly TimeBlock[], defaultBlockMin: number): number {
+  const remaining = remainingMinutes(task, blocks);
+  if (remaining !== null && remaining > 0) return clamp(remaining, 1, MAX_BLOCK_MIN);
+  return newBlockDuration(task, defaultBlockMin);
+}
+
+/**
+ * Aufgaben für die Ablage „Einplanen“ (UI-LEITFADEN, Vorgaben für AP27).
  *
- * Ohne Suchtext: sichtbare Aufgaben aus Überfällig, Heute, mit Deadline an einem der angezeigten
- * `days` und aus dem Eingang (in dieser Reihenfolge, jede nur einmal) – ohne solche, die an einem
- * der angezeigten Tage schon einen Block haben (es zählt der Tag des lokalen Beginns).
+ * Ohne Suchtext: alle sichtbaren, am Tag `today` gestarteten offenen Aufgaben **und Unteraufgaben**
+ * aus dem Eingang und nicht archivierten Projekten, mit oder ohne Deadline. Ausgenommen sind
+ * Aufgaben mit `durationMin`, deren Blöcke zusammen mindestens so lang sind (Restzeit 0), und
+ * Aufgaben ohne `durationMin`, die an einem der angezeigten `days` schon einen Block haben (Tag des
+ * lokalen Beginns). Sortiert nach `sort`; Unteraufgaben stehen direkt unter ihrer Elternaufgabe,
+ * fehlt diese, mit ihrem Titel als Vorsatz an ihrem eigenen Sortierplatz.
  *
- * Mit Suchtext: alle sichtbaren Aufgaben, deren Titel ihn enthält (auch schon eingeplante, damit
- * eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
- *
- * In beiden Fällen nur Aufgaben, die am Tag `today` gestartet sind („Sichtbar ab“, LOGIK.md 16).
- * Schon vorhandene Zeitblöcke nicht gestarteter Aufgaben zeigt das Raster weiter.
+ * Mit Suchtext: alle sichtbaren, gestarteten Aufgaben, deren Titel ihn enthält (auch schon
+ * eingeplante, damit eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
  */
 export function planningCandidates(
   data: DataSnapshot,
@@ -274,43 +307,97 @@ export function planningCandidates(
   days: readonly LocalDate[],
   zone: string,
   query = '',
+  sort: TraySort = 'deadline',
 ): Candidate[] {
   const byId = indexTasks(data.tasks);
   const visible = (t: Task) => isVisible(t, byId) && isStarted(t, byId, today);
+  const parentTitleOf = (t: Task) => (t.parentId === null ? null : (byId.get(t.parentId)?.title ?? null));
 
   const needle = query.trim().toLowerCase();
   if (needle !== '') {
     return [...byId.values()]
       .filter((t) => visible(t) && t.title.toLowerCase().includes(needle))
       .sort((a, b) => compareText(a.title.toLowerCase(), b.title.toLowerCase()) || compareText(a.id, b.id))
-      .map((task) => ({ task, group: 'search' as const }));
+      .map((task) => ({ task, indent: false, parentTitle: parentTitleOf(task), remainingMin: remainingMinutes(task, data.timeBlocks) }));
   }
 
-  const daySet = new Set(days);
-  const planned = new Set<Id>();
-  for (const b of data.timeBlocks) if (!b.deleted && daySet.has(localDate(b.startAt, zone))) planned.add(b.taskId);
-  const lists = todayView(data, today, zone);
-  const dueInView = [...byId.values()]
-    .filter((t) => visible(t) && t.deadlineDate !== null && daySet.has(t.deadlineDate))
-    .sort(
-      (a, b) =>
-        compareText(a.deadlineDate ?? '', b.deadlineDate ?? '') || a.priority - b.priority || a.sortOrder - b.sortOrder || compareText(a.id, b.id),
-    )
-    .map((t) => t.id);
+  // Ordner: Eingang zuerst, dann Projekte in ihrer Reihenfolge; archivierte und gelöschte fehlen.
+  const projects = data.projects
+    .filter((p) => !p.deleted && !p.archived)
+    .sort((a, b) => a.sortOrder - b.sortOrder || compareText(a.id, b.id));
+  const folderRank = new Map<Id | null, number>([[null, 0]]);
+  projects.forEach((p, i) => folderRank.set(p.id, i + 1));
 
-  const seen = new Set<Id>();
-  const result: Candidate[] = [];
-  const add = (ids: readonly Id[], group: CandidateGroup) => {
-    for (const id of ids) {
-      const task = byId.get(id);
-      if (!task || planned.has(id) || seen.has(id)) continue;
-      seen.add(id);
-      result.push({ task, group });
-    }
+  const daySet = new Set(days);
+  const plannedInView = new Set<Id>();
+  for (const b of data.timeBlocks) if (!b.deleted && daySet.has(localDate(b.startAt, zone))) plannedInView.add(b.taskId);
+
+  const remaining = new Map<Id, number | null>();
+  const included = [...byId.values()].filter((t) => {
+    if (!visible(t) || !folderRank.has(t.projectId)) return false;
+    const rest = remainingMinutes(t, data.timeBlocks);
+    remaining.set(t.id, rest);
+    return rest === null ? !plannedInView.has(t.id) : rest > 0;
+  });
+
+  const byDeadline = (a: Task, b: Task): number => {
+    const overdueA = a.deadlineDate !== null && a.deadlineDate < today ? 0 : 1;
+    const overdueB = b.deadlineDate !== null && b.deadlineDate < today ? 0 : 1;
+    return (
+      overdueA - overdueB ||
+      (a.deadlineDate === null ? 1 : 0) - (b.deadlineDate === null ? 1 : 0) ||
+      compareText(a.deadlineDate ?? '', b.deadlineDate ?? '') ||
+      a.priority - b.priority ||
+      (folderRank.get(a.projectId) ?? 0) - (folderRank.get(b.projectId) ?? 0) ||
+      a.sortOrder - b.sortOrder ||
+      compareText(a.id, b.id)
+    );
   };
-  add(lists.overdue, 'overdue');
-  add(lists.today, 'today');
-  add(dueInView, 'dueInView');
-  add(inboxView(data, today), 'inbox');
+  const compare = sort === 'priority' ? (a: Task, b: Task) => a.priority - b.priority || byDeadline(a, b) : byDeadline;
+
+  const ids = new Set(included.map((t) => t.id));
+  const children = new Map<Id, Task[]>();
+  const top: Task[] = [];
+  for (const t of included) {
+    if (t.parentId !== null && ids.has(t.parentId)) {
+      const list = children.get(t.parentId) ?? [];
+      list.push(t);
+      children.set(t.parentId, list);
+    } else top.push(t);
+  }
+  const result: Candidate[] = [];
+  for (const t of top.sort(compare)) {
+    result.push({ task: t, indent: false, parentTitle: parentTitleOf(t), remainingMin: remaining.get(t.id) ?? null });
+    for (const c of (children.get(t.id) ?? []).sort(compare)) {
+      result.push({ task: c, indent: true, parentTitle: null, remainingMin: remaining.get(c.id) ?? null });
+    }
+  }
   return result;
+}
+
+/** Erste Länge beim Aufteilen (W10): 15-min-Schritte, 15 min bis Blocklänge − 15 min. */
+export function splitOptions(blockMin: number): number[] {
+  const result: number[] = [];
+  for (let m = SNAP_MIN; m <= blockMin - SNAP_MIN; m += SNAP_MIN) result.push(m);
+  return result;
+}
+
+/** Vorgabe beim Aufteilen: die Hälfte, auf 15 min gerundet, innerhalb der erlaubten Werte. */
+export function defaultSplitMinutes(blockMin: number): number | null {
+  const options = splitOptions(blockMin);
+  if (options.length === 0) return null;
+  const half = Math.round(blockMin / 2 / SNAP_MIN) * SNAP_MIN;
+  return clamp(half, options[0] as number, options[options.length - 1] as number);
+}
+
+/**
+ * „Aufteilen …“ (W10): Der Block wird auf `firstMin` gekürzt, der Rest geht über die Restzeit in die
+ * Ablage. Hat die Aufgabe kein `durationMin`, wird es auf die bisherige Blocklänge gesetzt.
+ * Liefert die Änderungen (Block, ggf. Aufgabe) oder `[]`, wenn `firstMin` nicht erlaubt ist.
+ */
+export function splitBlockChanges(block: TimeBlock, task: Task, firstMin: number): (TimeBlock | Task)[] {
+  const length = blockMinutes(block);
+  if (!splitOptions(length).includes(firstMin)) return [];
+  const shortened: TimeBlock = { ...block, endAt: msToInstant(instantToMs(block.startAt) + firstMin * MS_PER_MIN) };
+  return task.durationMin === null ? [shortened, { ...task, durationMin: length }] : [shortened];
 }

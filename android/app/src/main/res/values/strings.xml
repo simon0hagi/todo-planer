@@ -355,6 +355,19 @@
     <string name="planner_field_duration">Dauer in Minuten</string>
     <string name="cd_planner_block_time">Zeitblock %1$s bis %2$s</string>
     <string name="cd_planner_block_length">Blocklänge %1$s</string>
+    <string name="cd_planner_remaining">Noch %1$s einzuplanen</string>
+    <string name="cd_planner_subtask">Unteraufgabe</string>
+    <string name="cd_planner_tray_sort">Sortierung: %1$s</string>
+    <string name="planner_sort_deadline">Deadline</string>
+    <string name="planner_sort_priority">Priorität</string>
+    <string name="planner_remaining">noch %1$s</string>
+    <string name="planner_split">Aufteilen …</string>
+    <string name="planner_split_title">Block aufteilen</string>
+    <string name="planner_split_first">Länge des ersten Teils</string>
+    <string name="planner_split_shorter">Kürzer</string>
+    <string name="planner_split_longer">Länger</string>
+    <string name="planner_split_confirm">Aufteilen</string>
+    <string name="planner_split_hint">Der Block wird auf %1$s gekürzt. Der Rest (%2$s) steht wieder in der Ablage.</string>
     <string name="cd_planner_deadline_timed">Deadline %1$s: %2$s</string>
     <string name="cd_planner_day_load">%1$s von %2$s verplant</string>
     <string name="cd_planner_day_load_no_capacity">%1$s verplant</string>
@@ -521,4 +534,23 @@
     <string name="quick_add_change">Ändern …</string>
     <string name="quick_add_project_section">%1$s / %2$s</string>
     <string name="quick_add_close">Schnelleingabe schließen</string>
+    <!-- AP27 (W7–W14) -->
+    <string name="settings_archive_title">Erledigt und Papierkorb</string>
+    <string name="settings_completed_hint">Erledigte Aufgaben und Verlauf wiederkehrender Aufgaben</string>
+    <string name="settings_trash_hint">Gelöschtes 30 Tage lang wiederherstellen</string>
+    <string name="folders_archived">Archiviert (%1$d)</string>
+    <string name="cd_folders_archived_expand">Archivierte Projekte zeigen</string>
+    <string name="cd_folders_archived_collapse">Archivierte Projekte ausblenden</string>
+    <string name="action_duplicate">Duplizieren</string>
+    <string name="undo_task_duplicated">Aufgabe dupliziert</string>
+    <string name="undo_block_split">Block aufgeteilt</string>
+    <string name="undo_task_indented">Ebene geändert</string>
+    <string name="undo_made_subtask">Unteraufgabe von „%1$s“</string>
+    <string name="undo_made_main">Zur Hauptaufgabe gemacht</string>
+    <string name="action_make_subtask_of">Unteraufgabe von …</string>
+    <string name="action_make_main_task">Zur Hauptaufgabe machen</string>
+    <string name="pick_parent_title">Unteraufgabe von …</string>
+    <string name="pick_parent_empty">Keine passende Hauptaufgabe in diesem Ordner.</string>
+    <string name="cd_board_subtasks_show">Unteraufgaben anzeigen, %1$d von %2$d erledigt</string>
+    <string name="cd_board_subtasks_hide">Unteraufgaben ausblenden, %1$d von %2$d erledigt</string>
 </resources>

@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { isSaveShortcut } from '../shortcuts/rules';
 import { Icon } from './Icon';
 import { iconBtn } from './styles';
 
@@ -19,14 +20,18 @@ interface ModalProps {
   footer?: ReactNode;
   /** Element, das beim Öffnen den Fokus bekommt; sonst das erste fokussierbare. */
   initialFocus?: RefObject<HTMLElement | null>;
+  /** `Strg/⌘+Enter` aus jedem Feld des Dialogs (W12): speichert bzw. legt an. */
+  onSubmitShortcut?: () => void;
 }
 
-export function Modal({ title, onClose, variant = 'dialog', children, footer, initialFocus }: ModalProps) {
+export function Modal({ title, onClose, variant = 'dialog', children, footer, initialFocus, onSubmitShortcut }: ModalProps) {
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
+  const onSubmitRef = useRef(onSubmitShortcut);
   useEffect(() => {
     onCloseRef.current = onClose;
+    onSubmitRef.current = onSubmitShortcut;
   });
 
   useEffect(() => {
@@ -45,6 +50,12 @@ export function Modal({ title, onClose, variant = 'dialog', children, footer, in
     if (e.key === 'Escape') {
       e.stopPropagation();
       onCloseRef.current();
+      return;
+    }
+    if (onSubmitRef.current && isSaveShortcut(e.nativeEvent)) {
+      e.preventDefault();
+      e.stopPropagation();
+      onSubmitRef.current();
       return;
     }
     if (e.key !== 'Tab' || !boxRef.current) return;

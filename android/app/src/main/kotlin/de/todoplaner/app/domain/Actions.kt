@@ -90,6 +90,29 @@ class TaskActions(
         undo.perform(UndoKind.TASK_DELETED, deleteCascade(repository.snapshot.value, id))
     }
 
+    /**
+     * Kopie anlegen (AP27, W9; LOGIK.md 17), ein Schreibvorgang mit Rückgängig (löscht die Kopie
+     * samt mitkopierten Unteraufgaben und Erinnerungen). Liefert die id der Kopie.
+     */
+    suspend fun duplicate(id: String): String? {
+        val result = duplicateChanges(repository.snapshot.value, id, clock.now(), newId) ?: return null
+        undo.perform(UndoKind.TASK_DUPLICATED, result.changes)
+        return result.copyId
+    }
+
+    /** W14: [id] wird letzte Unteraufgabe von [parentId], mit Rückgängig; [message] bekommt den Titel der Elternaufgabe. */
+    suspend fun makeSubtask(id: String, parentId: String, message: (String) -> String? = { null }) {
+        val data = repository.snapshot.value
+        val changes = makeSubtaskChanges(data, id, parentId)
+        if (changes.isEmpty()) return
+        undo.perform(UndoKind.TASK_INDENTED, changes, message(task(parentId)?.title.orEmpty()))
+    }
+
+    /** W14: Unteraufgabe [id] wird Hauptaufgabe hinter ihrer bisherigen Elternaufgabe, mit Rückgängig. */
+    suspend fun makeMainTask(id: String, message: String? = null) {
+        undo.perform(UndoKind.TASK_INDENTED, makeMainTaskChanges(repository.snapshot.value, id), message)
+    }
+
     // --- Zeitblöcke (Planer) ---
 
     private fun block(id: String): TimeBlock? =
@@ -122,6 +145,12 @@ class TaskActions(
     suspend fun removeBlock(blockId: String) {
         val block = block(blockId) ?: return
         undo.perform(UndoKind.BLOCK_REMOVED, listOf(block.copy(deleted = true)))
+    }
+
+    /** „Aufteilen …“ (AP27, W10): schreibt die Änderungen aus `splitBlockChanges`, mit Rückgängig. */
+    suspend fun splitBlock(changes: List<Record>) {
+        if (changes.isEmpty()) return
+        undo.perform(UndoKind.BLOCK_SPLIT, changes)
     }
 
     /** Verschiebt eine Aufgabe in ihrer Geschwisterliste um [delta] Plätze (Menü „nach oben/unten“). */

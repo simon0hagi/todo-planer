@@ -87,6 +87,12 @@ class RowCallbacks(
     val onSchedule: ((String) -> Unit)? = null,
     /** Archiviertes Projekt: nur Öffnen, Ein-/Ausklappen; kein Abhaken, Wischen oder ändernde Menüeinträge. */
     val readOnly: Boolean = false,
+    /** „Duplizieren“ (AP27, W9); `null` = Eintrag nicht zeigen. */
+    val onDuplicate: ((String) -> Unit)? = null,
+    /** „Unteraufgabe von …“ (W14, nur Listen mit eigener Reihenfolge); `null` = nicht zeigen. */
+    val onMakeSubtaskOf: ((String) -> Unit)? = null,
+    /** „Zur Hauptaufgabe machen“ (W14); `null` = nicht zeigen. */
+    val onMakeMainTask: ((String) -> Unit)? = null,
 )
 
 /** Erledigt-Kreis in Prioritätsfarbe; 48 dp Tippfläche. */
@@ -180,6 +186,12 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
     val actionUp = stringResource(R.string.action_move_up)
     val actionDown = stringResource(R.string.action_move_down)
     val actionDelete = stringResource(R.string.action_delete)
+    val actionDuplicate = stringResource(R.string.action_duplicate)
+    val duplicate = callbacks.onDuplicate?.takeIf { !readOnly }
+    val makeSubtaskOf = callbacks.onMakeSubtaskOf?.takeIf { !readOnly && !row.isSubtask && !row.hasChildren }
+    val makeMainTask = callbacks.onMakeMainTask?.takeIf { !readOnly && row.isSubtask }
+    val actionMakeSubtaskOf = stringResource(R.string.action_make_subtask_of)
+    val actionMakeMainTask = stringResource(R.string.action_make_main_task)
     val actionExpand = stringResource(if (row.collapsed) R.string.action_expand else R.string.action_collapse)
 
     Column(Modifier.background(MaterialTheme.colorScheme.background)) {
@@ -207,6 +219,9 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                             if (row.canMoveUp) add(CustomAccessibilityAction(actionUp) { callbacks.onMove(row.id, -1); true })
                             if (row.canMoveDown) add(CustomAccessibilityAction(actionDown) { callbacks.onMove(row.id, 1); true })
                             if (row.hasChildren) add(CustomAccessibilityAction(actionExpand) { callbacks.onToggleCollapsed(row.id); true })
+                            if (duplicate != null) add(CustomAccessibilityAction(actionDuplicate) { duplicate(row.id); true })
+                            if (makeSubtaskOf != null) add(CustomAccessibilityAction(actionMakeSubtaskOf) { makeSubtaskOf(row.id); true })
+                            if (makeMainTask != null) add(CustomAccessibilityAction(actionMakeMainTask) { makeMainTask(row.id); true })
                             if (!readOnly) add(CustomAccessibilityAction(actionDelete) { callbacks.onDelete(row.id); true })
                         }
                     },
@@ -221,6 +236,7 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clearAndSetSemantics { },
                 )
+                row.excerpt?.let { ExcerptText(it, Modifier.clearAndSetSemantics { }) }
                 MetaLine(row, today, words, Modifier.clearAndSetSemantics { })
             }
             if (row.hasChildren) {
@@ -253,6 +269,15 @@ private fun TaskRowContent(row: TaskRowUi, today: LocalDate, callbacks: RowCallb
                     }
                     if (row.canMoveDown) {
                         DropdownMenuItem(text = { Text(actionDown) }, onClick = { menuOpen = false; callbacks.onMove(row.id, 1) })
+                    }
+                    if (makeSubtaskOf != null) {
+                        DropdownMenuItem(text = { Text(actionMakeSubtaskOf) }, onClick = { menuOpen = false; makeSubtaskOf(row.id) })
+                    }
+                    if (makeMainTask != null) {
+                        DropdownMenuItem(text = { Text(actionMakeMainTask) }, onClick = { menuOpen = false; makeMainTask(row.id) })
+                    }
+                    if (duplicate != null) {
+                        DropdownMenuItem(text = { Text(actionDuplicate) }, onClick = { menuOpen = false; duplicate(row.id) })
                     }
                     if (!readOnly) {
                         DropdownMenuItem(
@@ -330,6 +355,25 @@ private fun MetaLine(row: TaskRowUi, today: LocalDate, words: de.todoplaner.app.
     }
 }
 
+/**
+ * Beschreibungsauszug (W13): klein und gedämpft unter dem Titel. Mit Aufzählung jede Zeile einzeln
+ * abgeschnitten; ohne Aufzählung eine Textzeile ([plainMaxLines], Board 2).
+ */
+@Composable
+fun ExcerptText(excerpt: Excerpt, modifier: Modifier = Modifier, plainMaxLines: Int = 1) {
+    Column(modifier.padding(top = 1.dp)) {
+        excerpt.lines.forEach { line ->
+            Text(
+                line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.muted,
+                maxLines = if (excerpt.list) 1 else plainMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Composable
 private fun MetaItem(icon: ImageVector, text: String?, color: Color, iconTint: Color = color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,7 +390,10 @@ private fun MetaItem(icon: ImageVector, text: String?, color: Color, iconTint: C
 @Composable
 private fun rowDescription(row: TaskRowUi, today: LocalDate): String {
     val words = dateWords()
-    val parts = mutableListOf(row.title, stringResource(R.string.cd_priority, row.priority))
+    val parts = mutableListOf(row.title)
+    // Bildschirmleser liest den Auszug direkt nach dem Titel (W13).
+    row.excerpt?.let { parts += it.lines.joinToString(" ") }
+    parts += stringResource(R.string.cd_priority, row.priority)
     if (row.completed) parts += stringResource(R.string.cd_completed)
     row.startsOn?.let { parts += stringResource(R.string.cd_visible_from, formatLongDate(it, today)) }
     row.deadlineDate?.let { date ->

@@ -1,5 +1,8 @@
 package de.todoplaner.app.domain
 
+import de.todoplaner.app.ui.list.Excerpt
+import de.todoplaner.app.ui.list.ExcerptPlace
+import de.todoplaner.app.ui.list.descriptionExcerpt
 import de.todoplaner.core.logic.INBOX_CRITERION
 import de.todoplaner.core.logic.completedView
 import de.todoplaner.core.logic.resolveSettings
@@ -47,6 +50,8 @@ data class CompletedRowUi(
     val parentTitle: String?,
     /** Nur Verlauf: die erledigte Fälligkeit. */
     val dueWas: LocalDate?,
+    /** Beschreibungsauszug (W13). */
+    val excerpt: Excerpt? = null,
 ) {
     val key: String get() = kind.json + ":" + entryId
     val isHistory: Boolean get() = kind == CompletedKind.COMPLETION
@@ -116,6 +121,7 @@ fun buildCompletedState(
                 projectColor = project?.color,
                 parentTitle = task.parentId?.let(tasks::get)?.title,
                 dueWas = if (e.kind == CompletedKind.COMPLETION) completions[e.id]?.deadlineDate else null,
+                excerpt = descriptionExcerpt(task.description, ExcerptPlace.LIST),
             ),
         )
     }

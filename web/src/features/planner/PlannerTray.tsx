@@ -1,20 +1,26 @@
 /**
  * Einplan-Liste (wie PlannerTray.kt): offene Aufgaben zum Hineinziehen oder zum Einplanen über
- * Klick bzw. Menü. Durchsuchbar; zusammenklappbar.
+ * Klick bzw. Menü. Durchsuchbar; zusammenklappbar; Sortierung „Deadline“ oder „Priorität“ (AP27, W7).
  */
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Id, LocalDate } from '../../core/model';
 import { Icon } from '../../app/ui/Icon';
 import { Menu } from '../../app/ui/Menu';
 import { iconBtn, input } from '../../app/ui/styles';
+import { colorVar } from '../tasks/taskIndex';
 import { formatDeadline, formatDuration } from '../shared/format';
+import type { TraySort } from './logic/planner';
 import type { CandidateUi } from './logic/state';
+
+const SORT_LABELS: Record<TraySort, string> = { deadline: 'Deadline', priority: 'Priorität' };
 
 export interface TrayProps {
   candidates: CandidateUi[];
   today: LocalDate;
   query: string;
   onQuery: (q: string) => void;
+  sort: TraySort;
+  onSort: (sort: TraySort) => void;
   expanded: boolean;
   onToggleExpanded: () => void;
   onSchedule: (taskId: Id) => void;
@@ -31,6 +37,8 @@ export function PlannerTray({
   today,
   query,
   onQuery,
+  sort,
+  onSort,
   expanded,
   onToggleExpanded,
   onSchedule,
@@ -43,6 +51,7 @@ export function PlannerTray({
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const titleId = useId();
+  const sortId = useId();
 
   useEffect(() => {
     if (searching && expanded) searchRef.current?.focus();
@@ -86,9 +95,26 @@ export function PlannerTray({
             </button>
           </>
         ) : expanded ? (
-          <button type="button" className={iconBtn} aria-label="Aufgaben suchen" onClick={() => setSearching(true)}>
-            <Icon name="search" size={18} />
-          </button>
+          <>
+            <label htmlFor={sortId} className="sr-only">
+              Sortierung
+            </label>
+            <select
+              id={sortId}
+              className="min-h-9 rounded-md border border-line bg-surface px-1 text-sm text-text"
+              value={sort}
+              onChange={(e) => onSort(e.target.value === 'priority' ? 'priority' : 'deadline')}
+            >
+              {(['deadline', 'priority'] as const).map((s) => (
+                <option key={s} value={s}>
+                  {SORT_LABELS[s]}
+                </option>
+              ))}
+            </select>
+            <button type="button" className={iconBtn} aria-label="Aufgaben suchen" onClick={() => setSearching(true)}>
+              <Icon name="search" size={18} />
+            </button>
+          </>
         ) : null}
         <button type="button" className={iconBtn} aria-expanded={expanded} aria-controls={listId} aria-label={expanded ? 'Aufgabenliste schließen' : 'Aufgabenliste öffnen'} onClick={onToggleExpanded}>
           <Icon name="chevronDown" size={18} className={expanded ? '' : 'rotate-180'} />
@@ -137,13 +163,18 @@ function CandidateRow({
   onOpenTask: (id: Id) => void;
   onPointerDown: TrayProps['onRowPointerDown'];
 }) {
-  const origin = c.deadlineDate !== null ? formatDeadline(c.deadlineDate, c.deadlineTime, today) : c.group === 'inbox' ? 'Eingang' : null;
-  const detail = [origin, formatDuration(c.blockMin)].filter(Boolean).join(' · ');
+  const deadline = c.deadlineDate !== null ? formatDeadline(c.deadlineDate, c.deadlineTime, today) : null;
+  const folder = c.folderName ?? 'Eingang';
+  // W10: bei Aufgaben mit Dauer die Restzeit statt der Blocklänge.
+  const length = c.remainingMin !== null ? `noch ${formatDuration(c.remainingMin)}` : formatDuration(c.blockMin);
+  const title = c.parentTitle !== null ? `${c.parentTitle} › ${c.title}` : c.title;
   const description = [
-    `Einplanen: ${c.title}`,
+    `Einplanen: ${title}`,
+    c.indent ? 'Unteraufgabe' : null,
     `Priorität ${c.priority}`,
-    c.deadlineDate !== null ? `${c.overdue ? 'Überfällig, Deadline' : 'Deadline'} ${formatDeadline(c.deadlineDate, c.deadlineTime, today)}` : null,
-    `Blocklänge ${formatDuration(c.blockMin)}`,
+    deadline !== null ? `${c.overdue ? 'Überfällig, Deadline' : 'Deadline'} ${deadline}` : null,
+    folder,
+    c.remainingMin !== null ? `Noch ${formatDuration(c.remainingMin)} einzuplanen` : `Blocklänge ${formatDuration(c.blockMin)}`,
   ]
     .filter(Boolean)
     .join('. ');
@@ -151,7 +182,7 @@ function CandidateRow({
     <li className="flex items-center pr-1" style={{ opacity: lifted ? 0.4 : 1 }} data-candidate-id={c.taskId}>
       <button
         type="button"
-        className="flex min-h-[52px] min-w-0 flex-1 cursor-grab items-center gap-2 pl-2 text-left hover:bg-bg active:cursor-grabbing"
+        className={`flex min-h-[52px] min-w-0 flex-1 cursor-grab items-center gap-2 text-left hover:bg-bg active:cursor-grabbing ${c.indent ? 'pl-8' : 'pl-2'}`}
         style={{ touchAction: 'pan-y' }}
         aria-label={description}
         onClick={() => onSchedule(c.taskId)}
@@ -160,12 +191,29 @@ function CandidateRow({
         <Icon name="grip" size={18} className="shrink-0 text-muted" />
         <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: `var(--prio-${c.priority})` }} />
         <span aria-hidden="true" className="min-w-0 flex-1 py-1.5">
-          <span className="block truncate text-base">{c.title}</span>
-          <span className={`block truncate text-sm ${c.overdue ? 'text-danger' : 'text-muted'}`}>{detail}</span>
+          <span className="block truncate text-base">
+            {c.parentTitle !== null ? <span className="text-muted">{c.parentTitle} › </span> : null}
+            {c.title}
+          </span>
+          <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
+            {deadline !== null ? (
+              <>
+                <span className={`shrink-0 ${c.overdue ? 'text-danger' : ''}`}>{deadline}</span>
+                <span className="shrink-0">·</span>
+              </>
+            ) : null}
+            {c.folderName !== null ? (
+              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorVar(c.folderColor ?? '') }} />
+            ) : (
+              <Icon name="inbox" size={14} className="shrink-0" />
+            )}
+            <span className="min-w-0 truncate">{folder}</span>
+            <span className="shrink-0">· {length}</span>
+          </span>
         </span>
       </button>
       <Menu
-        label={`Aktionen für ${c.title}`}
+        label={`Aktionen für ${title}`}
         items={[
           { label: 'Einplanen …', icon: 'clock', onSelect: () => onSchedule(c.taskId) },
           { label: 'Aufgabe öffnen', onSelect: () => onOpenTask(c.taskId) },

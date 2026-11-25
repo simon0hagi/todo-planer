@@ -159,6 +159,47 @@ class PlannerActionsTest {
     }
 
     @Test
+    fun `splitting shortens the block, sets the duration and the rest returns to the tray, undo restores`() {
+        write(task("t"), block("b", "t", "2026-11-15T13:00:00Z", "2026-11-15T14:00:00Z"))
+        val events = undoEvents()
+        val vm = PlannerViewModel(c)
+        assertTrue(vm.state.value.candidates.isEmpty())
+        vm.splitBlock("b", 45)
+
+        assertEquals(i("2026-11-15T13:45:00Z"), liveBlocks.single().endAt)
+        assertEquals(60, data.tasks.single().durationMin)
+        assertEquals(UndoKind.BLOCK_SPLIT, events.single().kind)
+        val row = vm.state.value.candidates.single()
+        assertEquals("t", row.taskId)
+        assertEquals(15, row.remainingMin)
+
+        undoLast(events)
+        assertEquals(i("2026-11-15T14:00:00Z"), liveBlocks.single().endAt)
+        assertNull(data.tasks.single().durationMin)
+        assertTrue(vm.state.value.candidates.isEmpty())
+    }
+
+    @Test
+    fun `splitting refuses lengths that are not allowed`() {
+        write(task("t"), block("b", "t", "2026-11-15T13:00:00Z", "2026-11-15T13:15:00Z"))
+        val events = undoEvents()
+        val vm = PlannerViewModel(c)
+        vm.splitBlock("b", 15)
+        vm.splitBlock("missing", 15)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `dropping a task with duration uses the remaining time`() {
+        write(task("t").copy(durationMin = 150), block("b", "t", "2026-11-15T13:00:00Z", "2026-11-15T14:00:00Z"))
+        val vm = PlannerViewModel(c)
+        vm.dropTask("t", today, 9 * 60)
+        val added = liveBlocks.single { it.id != "b" }
+        assertEquals(Duration.ofMinutes(90), Duration.between(added.startAt, added.endAt))
+        assertTrue(vm.state.value.candidates.none { it.taskId == "t" })
+    }
+
+    @Test
     fun `completing from a block dims it and undo reopens the task`() {
         write(task("t"), block("b", "t", "2026-11-15T13:00:00Z", "2026-11-15T14:00:00Z"))
         val events = undoEvents()

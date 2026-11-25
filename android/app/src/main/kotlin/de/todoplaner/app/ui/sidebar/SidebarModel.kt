@@ -77,7 +77,10 @@ enum class SidebarGroup(val manage: SidebarTarget) {
 sealed interface SidebarEntry {
     val key: String
 
-    /** Ansicht oben (Eingang … Papierkorb); [count] nur bei Eingang und Heute, sonst `null`. */
+    /**
+     * Ansicht oben (Heute, Demnächst, Planer, Suche) oder der Eingang als erster Eintrag unter
+     * „Projekte“ (AP27, W7); [count] nur bei Eingang und Heute, sonst `null`.
+     */
     data class View(val target: SidebarTarget, val count: Int?) : SidebarEntry {
         override val key get() = "v-" + target.kind
     }
@@ -97,38 +100,34 @@ sealed interface SidebarEntry {
     }
 }
 
-/** Die Ansichten oben in der Seitenleiste, in dieser Reihenfolge (Website, Festlegungen nach AP19/AP20). */
+/**
+ * Die Ansichten oben in der Seitenleiste, in dieser Reihenfolge (AP27): Der Eingang steht als erster
+ * Eintrag unter „Projekte“, Erledigt und Papierkorb in den Einstellungen (W7, W8).
+ */
 val SIDEBAR_VIEWS = listOf(
-    SidebarTarget.INBOX,
     SidebarTarget.TODAY,
     SidebarTarget.UPCOMING,
     SidebarTarget.PLANNER,
     SidebarTarget.SEARCH,
-    SidebarTarget.COMPLETED,
-    SidebarTarget.TRASH,
 )
 
 /**
  * Inhalt der Seitenleiste (ohne den abgetrennten Fuß mit Einstellungen und Sync-Symbol):
- * Ansichten, dann Filter, Projekte, Labels. Zähler bei Eingang und Heute wie die Ansicht, also ohne
+ * Ansichten, dann Filter, Projekte (Eingang zuerst), Labels. Zähler bei Eingang und Heute wie die Ansicht, also ohne
  * noch nicht gestartete Aufgaben (AP25). Archivierte und gelöschte Projekte fehlen.
  */
 fun buildSidebar(data: DataSnapshot, today: LocalDate, zone: ZoneId): List<SidebarEntry> = buildList {
     val todayCount = todayView(data, today, zone).let { it.overdue.size + it.today.size }
     val inboxCount = inboxView(data, today).size
     SIDEBAR_VIEWS.forEach { target ->
-        val count = when (target) {
-            SidebarTarget.INBOX -> inboxCount
-            SidebarTarget.TODAY -> todayCount
-            else -> null
-        }
-        add(SidebarEntry.View(target, count))
+        add(SidebarEntry.View(target, if (target == SidebarTarget.TODAY) todayCount else null))
     }
 
     add(SidebarEntry.Header(SidebarGroup.FILTERS))
     sortedFilters(data).forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.FILTER, it.id), it.name, it.color)) }
 
     add(SidebarEntry.Header(SidebarGroup.PROJECTS))
+    add(SidebarEntry.View(SidebarTarget.INBOX, inboxCount))
     val projects = data.projects.filter { !it.deleted && !it.archived }.sortedWith(compareBy({ it.sortOrder }, { it.id }))
     projects.forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.PROJECT, it.id), it.name, it.color)) }
     if (projects.isEmpty()) add(SidebarEntry.Empty(SidebarGroup.PROJECTS))

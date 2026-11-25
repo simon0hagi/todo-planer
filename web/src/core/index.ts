@@ -3,6 +3,7 @@ export * from './model';
 export type { Repository, SyncControl, SyncStatus, SyncState, SyncErrorCode, PairResult } from './repository';
 export { nextOccurrence } from './recurrence';
 export { completeTask, reopenTask, deleteCascade } from './mutations';
+export { duplicateTask } from './duplicate';
 export { computeNotifications } from './notifications';
 export { dayView, todayView, upcomingView, inboxView, projectView, isOpen, isVisible, isStarted, visibleStartedTasks } from './views';
 export { sortOrderBetween, needsRenumber, renumber, SORT_STEP, RENUMBER_THRESHOLD } from './order';

@@ -49,6 +49,23 @@ internal fun editorPaneWidthDp(widthDp: Int): Float =
 internal fun targetIsTab(layout: NavLayout, isBottomTab: Boolean, isSidebarTarget: Boolean): Boolean =
     if (layout == NavLayout.SIDEBAR) isSidebarTarget else isBottomTab
 
+/** Untere Leiste bzw. Rail (AP27, W7): Heute · Projekte · Planer · Mehr, in dieser Reihenfolge. */
+internal enum class MainTab { TODAY, PROJECTS, PLANNER, MORE }
+
+/** Welche Art Seite gerade offen ist (für die Zuordnung zu einem [MainTab]). */
+internal enum class PageKind { TODAY, FOLDERS, INBOX, PROJECT, PROJECTS_MANAGE, PLANNER, MORE, OTHER }
+
+/**
+ * Tab, unter dem eine Seite markiert ist: Ordnerliste, Eingang und Projekte (auch die Verwaltung)
+ * unter „Projekte“; Demnächst, Labels, Filter, Suche, Erledigt, Papierkorb, Einstellungen unter „Mehr“.
+ */
+internal fun tabFor(page: PageKind): MainTab = when (page) {
+    PageKind.TODAY -> MainTab.TODAY
+    PageKind.FOLDERS, PageKind.INBOX, PageKind.PROJECT, PageKind.PROJECTS_MANAGE -> MainTab.PROJECTS
+    PageKind.PLANNER -> MainTab.PLANNER
+    PageKind.MORE, PageKind.OTHER -> MainTab.MORE
+}
+
 /** Aktueller Aufbau, z. B. damit Seiten mit Seitenleiste keinen Zurück-Pfeil zeigen. */
 internal val LocalNavLayout = staticCompositionLocalOf { NavLayout.BOTTOM_BAR }
 

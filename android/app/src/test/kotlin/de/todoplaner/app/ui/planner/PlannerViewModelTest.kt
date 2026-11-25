@@ -3,8 +3,8 @@ package de.todoplaner.app.ui.planner
 import de.todoplaner.app.MainDispatcherRule
 import de.todoplaner.app.T0
 import de.todoplaner.app.TestContainer
-import de.todoplaner.app.domain.planner.CandidateGroup
 import de.todoplaner.app.domain.planner.PlannerMode
+import de.todoplaner.app.domain.planner.TraySort
 import de.todoplaner.app.project
 import de.todoplaner.app.task
 import de.todoplaner.core.logic.DayLoad
@@ -198,7 +198,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `tray lists overdue, today and inbox tasks without a block on the shown days`() {
+    fun `tray lists all open tasks without a block on the shown days, with folder`() {
         write(
             project("p"),
             task("late", deadline = today.minusDays(1), projectId = "p"),
@@ -211,29 +211,47 @@ class PlannerViewModelTest {
             block("pb", "planned", "2026-11-15T12:00:00Z", "2026-11-15T13:00:00Z"),
         )
         val vm = PlannerViewModel(c)
-        assertEquals(listOf("late", "now", "inbox"), vm.s.candidates.map { it.taskId })
-        assertEquals(
-            listOf(CandidateGroup.OVERDUE, CandidateGroup.TODAY, CandidateGroup.INBOX),
-            vm.s.candidates.map { it.group },
-        )
+        assertEquals(listOf("late", "now", "tomorrow", "inbox", "elsewhere"), vm.s.candidates.map { it.taskId })
+        assertEquals(listOf("p", "p", "p", null, "p"), vm.s.candidates.map { it.folderName })
+        assertEquals("teal", vm.s.candidates.first().folderColor)
         assertTrue(vm.s.candidates.first().overdue)
+        assertEquals(TraySort.DEADLINE, vm.s.traySort)
 
-        // Morgen angezeigt: die Aufgabe mit Deadline an diesem Tag kommt dazu; "planned" (heute
-        // eingeplant, also Teil von Heute) ist dort frei.
+        // Morgen angezeigt: "planned" (heute eingeplant) ist dort frei.
         vm.next()
-        assertEquals(listOf("late", "planned", "now", "tomorrow", "inbox"), vm.s.candidates.map { it.taskId })
+        assertEquals(listOf("late", "now", "tomorrow", "inbox", "planned", "elsewhere"), vm.s.candidates.map { it.taskId })
     }
 
     @Test
     fun `tray search finds any open task, also already planned ones`() {
         write(project("p"), task("a", title = "Steuer"), task("b", title = "Einkauf", projectId = "p"), block("x", "a", "2026-11-15T12:00:00Z", "2026-11-15T13:00:00Z"))
         val vm = PlannerViewModel(c)
-        assertTrue(vm.s.candidates.isEmpty())
+        assertEquals(listOf("b"), vm.s.candidates.map { it.taskId })
         vm.setQuery("ein")
         assertEquals(listOf("b"), vm.s.candidates.map { it.taskId })
         vm.setQuery("steu")
         assertEquals(listOf("a"), vm.s.candidates.map { it.taskId })
-        assertEquals(CandidateGroup.SEARCH, vm.s.candidates.single().group)
+    }
+
+    @Test
+    fun `the tray sort is remembered on the device`() {
+        write(task("a", deadline = today), task("b", priority = 1))
+        val vm = PlannerViewModel(c)
+        assertEquals(listOf("a", "b"), vm.s.candidates.map { it.taskId })
+        vm.setTraySort(TraySort.PRIORITY)
+        assertEquals(TraySort.PRIORITY, c.devicePrefs.traySort.value)
+        assertEquals(listOf("b", "a"), vm.s.candidates.map { it.taskId })
+        // Ein neuer Planer (z. B. nach Neustart) übernimmt die Wahl.
+        assertEquals(TraySort.PRIORITY, PlannerViewModel(c).s.traySort)
+    }
+
+    @Test
+    fun `tasks with duration show the remaining time and a new block gets it`() {
+        write(task("long").copy(durationMin = 180), block("x", "long", "2026-11-15T08:00:00Z", "2026-11-15T09:00:00Z"))
+        val vm = PlannerViewModel(c)
+        val row = vm.s.candidates.single()
+        assertEquals(120, row.remainingMin)
+        assertEquals(120, row.blockMin)
     }
 
     @Test

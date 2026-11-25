@@ -28,7 +28,20 @@ function blockUi(dayIndex: number, startMin: number, endMin: number, startsHere 
 }
 
 function candidate(blockMin = 60): CandidateUi {
-  return { taskId: 't', title: 'x', priority: 4, group: 'inbox', deadlineDate: null, deadlineTime: null, overdue: false, blockMin };
+  return {
+    taskId: 't',
+    title: 'x',
+    priority: 4,
+    indent: false,
+    parentTitle: null,
+    folderName: null,
+    folderColor: null,
+    remainingMin: null,
+    deadlineDate: null,
+    deadlineTime: null,
+    overdue: false,
+    blockMin,
+  };
 }
 
 const y = (minute: number) => minute - 360;

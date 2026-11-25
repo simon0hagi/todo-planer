@@ -146,7 +146,7 @@ describe('Planer-Zustand', () => {
     expect(s.startHour).toBe(6);
   });
 
-  it('tray lists overdue, today and inbox tasks without a block on the shown days', () => {
+  it('tray lists all open tasks without a block on the shown days, with folder (AP27, W7)', () => {
     const d = data(
       project('p'),
       task('late', { deadlineDate: addDays(today, -1), projectId: 'p' }),
@@ -159,26 +159,33 @@ describe('Planer-Zustand', () => {
       block('pb', '2026-11-15T12:00:00Z', '2026-11-15T13:00:00Z', 'planned'),
     );
     let s = build(d);
-    expect(ids(s.candidates)).toEqual(['late', 'now', 'inbox']);
-    expect(s.candidates.map((c) => c.group)).toEqual(['overdue', 'today', 'inbox']);
+    expect(ids(s.candidates)).toEqual(['late', 'now', 'tomorrow', 'inbox', 'elsewhere']);
+    expect(s.candidates.map((c) => c.folderName)).toEqual(['p', 'p', 'p', null, 'p']);
+    expect(s.candidates[0]?.folderColor).toBe('teal');
     expect(s.candidates[0]?.overdue).toBe(true);
-    // Morgen angezeigt: Deadline dort kommt dazu; "planned" (heute eingeplant, also Teil von Heute) ist dort frei.
+    expect(s.traySort).toBe('deadline');
+    // Morgen angezeigt: "planned" (heute eingeplant) ist dort frei.
     s = build(d, pageView(INITIAL_VIEW, today, 1));
-    expect(ids(s.candidates)).toEqual(['late', 'planned', 'now', 'tomorrow', 'inbox']);
+    expect(ids(s.candidates)).toEqual(['late', 'now', 'tomorrow', 'inbox', 'planned', 'elsewhere']);
   });
 
   it('tray search finds any open task, also already planned ones', () => {
     const d = data(project('p'), task('a', { title: 'Steuer' }), task('b', { title: 'Einkauf', projectId: 'p' }), block('x', '2026-11-15T12:00:00Z', '2026-11-15T13:00:00Z', 'a'));
-    expect(build(d).candidates).toEqual([]);
+    expect(ids(build(d).candidates)).toEqual(['b']);
     expect(ids(build(d, { ...INITIAL_VIEW, query: 'ein' }).candidates)).toEqual(['b']);
     const s = build(d, { ...INITIAL_VIEW, query: 'steu' });
     expect(ids(s.candidates)).toEqual(['a']);
-    expect(s.candidates[0]?.group).toBe('search');
   });
 
   it('block length comes from the task duration, otherwise from the settings', () => {
     const s = build(data(task('short', { durationMin: 25 }), task('plain'), settings({ defaultBlockMin: 45 })));
     expect(Object.fromEntries(s.candidates.map((c) => [c.taskId, c.blockMin]))).toEqual({ short: 25, plain: 45 });
+  });
+
+  it('tasks with duration show the remaining time and a new block gets it (W10)', () => {
+    const s = build(data(task('long', { durationMin: 180 }), block('x', '2026-11-15T08:00:00Z', '2026-11-15T09:00:00Z', 'long')));
+    expect(s.candidates.map((c) => [c.taskId, c.remainingMin, c.blockMin])).toEqual([['long', 120, 120]]);
+    expect(build(data(task('plain'))).candidates[0]?.remainingMin).toBeNull();
   });
 
   it('the view follows the clock past midnight and now updates', () => {

@@ -149,7 +149,7 @@ describe('Block-Menü', () => {
     const { env, user } = setupPlanner(initial());
     await user.click(blockButton('Bericht'));
     const menu = screen.getByRole('menu', { name: 'Aktionen für Zeitblock Bericht' });
-    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Aufgabe öffnen', 'Erledigen', 'Verschieben …', 'Block entfernen']);
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Aufgabe öffnen', 'Erledigen', 'Verschieben …', 'Aufteilen …', 'Block entfernen']);
     await user.click(within(menu).getByRole('menuitem', { name: 'Verschieben …' }));
     const dialog = screen.getByRole('dialog', { name: 'Zeitblock verschieben' });
     expect((within(dialog).getByLabelText('Datum') as HTMLInputElement).value).toBe('2026-11-16');
@@ -164,6 +164,44 @@ describe('Block-Menü', () => {
     expect(await screen.findByText('Zeitblock geändert')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Rückgängig' }));
     expect(blocksOf(env)[0]).toMatchObject({ startAt: iso('2026-11-16T13:00:00Z'), endAt: iso('2026-11-16T14:00:00Z'), deleted: false });
+  });
+
+  it('"Aufteilen …" shortens the block, the rest goes back to the tray; undo restores (AP27, W10)', async () => {
+    const { env, user } = setupPlanner(initial());
+    expect(screen.queryByRole('button', { name: /^Einplanen: Bericht/ })).toBeNull();
+    await user.click(blockButton('Bericht'));
+    await user.click(screen.getByRole('menuitem', { name: 'Aufteilen …' }));
+    const dialog = screen.getByRole('dialog', { name: 'Block aufteilen' });
+    const first = within(dialog).getByLabelText('Länge des ersten Teils') as HTMLSelectElement;
+    expect(document.activeElement).toBe(first);
+    expect([...first.options].map((o) => o.textContent)).toEqual(['15 min', '30 min', '45 min']);
+    expect(first.value).toBe('30');
+    await user.selectOptions(first, '45');
+    await user.click(within(dialog).getByRole('button', { name: 'Aufteilen' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(blocksOf(env)[0]).toMatchObject({ id: 'b1', startAt: iso('2026-11-16T13:00:00Z'), endAt: iso('2026-11-16T13:45:00Z') });
+    expect(env.repository.getSnapshot().tasks[0]?.durationMin).toBe(60);
+    expect(await screen.findByText('Block aufgeteilt')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Einplanen: Bericht\..*Noch 15 min einzuplanen$/ })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Rückgängig' }));
+    expect(blocksOf(env)[0]).toMatchObject({ endAt: iso('2026-11-16T14:00:00Z') });
+    expect(env.repository.getSnapshot().tasks[0]?.durationMin).toBeNull();
+  });
+
+  it('a new block from the tray gets the remaining time (W10)', async () => {
+    const { env, user } = setupPlanner([task('a', { title: 'Bericht', durationMin: 150 }), block('b1', '2026-11-16T13:00:00Z', '2026-11-16T14:00:00Z', 'a')]);
+    await user.click(screen.getByRole('button', { name: /^Einplanen: Bericht/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Einplanen' });
+    expect((within(dialog).getByLabelText('Dauer in Minuten') as HTMLInputElement).value).toBe('90');
+    await user.click(within(dialog).getByRole('button', { name: 'Einplanen' }));
+    expect(live(env)).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /^Einplanen: Bericht/ })).toBeNull();
+  });
+
+  it('short blocks cannot be split', async () => {
+    const { user } = setupPlanner([task('a', { title: 'Bericht' }), block('b1', '2026-11-16T13:00:00Z', '2026-11-16T13:15:00Z', 'a')]);
+    await user.click(blockButton('Bericht'));
+    expect(screen.queryByRole('menuitem', { name: 'Aufteilen …' })).toBeNull();
   });
 
   it('"Block entfernen" deletes only the block, undo brings it back', async () => {
@@ -214,7 +252,7 @@ describe('Block-Menü', () => {
     await user.keyboard('{Enter}');
     await user.keyboard('{End}');
     expect(document.activeElement?.textContent).toBe('Block entfernen');
-    await user.keyboard('{ArrowUp}{Enter}');
+    await user.keyboard('{ArrowUp}{ArrowUp}{Enter}');
     const dialog = screen.getByRole('dialog', { name: 'Zeitblock verschieben' });
     expect(document.activeElement).toBe(within(dialog).getByLabelText('Datum'));
     await user.keyboard('{Escape}');

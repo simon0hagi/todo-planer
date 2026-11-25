@@ -9,17 +9,23 @@ import type { TimeBlock } from '../../../core/model';
 import { BERLIN, T0, block, iso, project, snapshot, task } from './fixtures';
 import {
   assignColumns,
+  blockMinutes,
   daySegments,
+  defaultSplitMinutes,
   gridStartHour,
   minuteOfDay,
   movedBlockRange,
   newBlockDuration,
+  newBlockMinutes,
   newBlockRange,
   planningCandidates,
+  remainingMinutes,
   resolveEnd,
   resolveLocal,
   shiftAnchor,
   snapMinutes,
+  splitBlockChanges,
+  splitOptions,
   suggestedStartMinute,
   visibleDays,
   weekStartOf,
@@ -324,11 +330,12 @@ describe('Verschieben, neuer Block', () => {
   });
 });
 
-describe('Einplan-Liste', () => {
+describe('Einplan-Liste (AP27, W7)', () => {
   const today = normal;
+  const archived = { ...project('old'), archived: true };
   const data = (...blocks: TimeBlock[]) =>
     snapshot({
-      projects: [project('p')],
+      projects: [project('p'), archived],
       tasks: [
         task('late', { deadlineDate: addDays(today, -1), projectId: 'p' }),
         task('due', { deadlineDate: today, projectId: 'p', priority: 2 }),
@@ -339,17 +346,29 @@ describe('Einplan-Liste', () => {
         task('done', { deadlineDate: today, completedAt: T0 }),
         task('gone', { deadlineDate: today, deleted: true }),
         task('child', { parentId: 'done', deadlineDate: today }),
+        task('archived', { projectId: 'old', deadlineDate: today }),
+        task('later', { startDate: addDays(today, 1), deadlineDate: today }),
       ],
       timeBlocks: blocks,
     });
 
-  it('candidates are overdue, today and inbox tasks, each once', () => {
+  it('lists all started open tasks of inbox and active projects, by deadline', () => {
     const list = planningCandidates(data(), today, [today], BERLIN);
-    expect(list.map((c) => c.task.id)).toEqual(['late', 'due', 'inbox1', 'inbox2']);
-    expect(list.map((c) => c.group)).toEqual(['overdue', 'today', 'inbox', 'inbox']);
+    expect(list.map((c) => c.task.id)).toEqual(['late', 'due', 'tomorrow', 'inbox1', 'inbox2', 'elsewhere']);
+    expect(list.every((c) => !c.indent && c.parentTitle === null && c.remainingMin === null)).toBe(true);
   });
 
-  it('tasks with a block on a visible day are left out, deleted blocks do not count', () => {
+  it('sorting by priority puts priority first, then the deadline order', () => {
+    const list = planningCandidates(data(), today, [today], BERLIN, '', 'priority');
+    expect(list.map((c) => c.task.id)).toEqual(['due', 'late', 'tomorrow', 'inbox1', 'inbox2', 'elsewhere']);
+  });
+
+  it('archived projects, completed, deleted and not yet started tasks are left out', () => {
+    const ids = planningCandidates(data(), today, [today], BERLIN).map((c) => c.task.id);
+    for (const id of ['archived', 'later', 'done', 'gone', 'child']) expect(ids).not.toContain(id);
+  });
+
+  it('tasks without duration and a block on a visible day are left out, deleted blocks do not count', () => {
     const list = planningCandidates(
       data(
         block('b1', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z', 'due'),
@@ -360,14 +379,9 @@ describe('Einplan-Liste', () => {
       [today],
       BERLIN,
     );
-    expect(list.map((c) => c.task.id)).toEqual(['late', 'inbox1', 'inbox2']);
-  });
-
-  it('another visible day adds tasks due there and hides those planned there', () => {
-    const days = [today, addDays(today, 1), addDays(today, 2)];
-    const list = planningCandidates(data(block('b2', '2026-11-17T09:00:00Z', '2026-11-17T10:00:00Z', 'inbox1')), today, days, BERLIN);
-    expect(list.map((c) => c.task.id)).toEqual(['late', 'due', 'tomorrow', 'inbox2']);
-    expect(list[2]?.group).toBe('dueInView');
+    expect(list.map((c) => c.task.id)).toEqual(['late', 'tomorrow', 'inbox1', 'inbox2', 'elsewhere']);
+    const threeDays = planningCandidates(data(block('b2', '2026-11-17T09:00:00Z', '2026-11-17T10:00:00Z', 'inbox1')), today, [today, addDays(today, 1)], BERLIN);
+    expect(threeDays.map((c) => c.task.id)).not.toContain('inbox1');
   });
 
   it('a block counts for the day of its local start', () => {
@@ -375,7 +389,43 @@ describe('Einplan-Liste', () => {
     expect(list.some((c) => c.task.id === 'due')).toBe(false);
   });
 
-  it('searching looks at all open tasks, also planned ones', () => {
+  it('tasks with duration stay while time is left (W10), past blocks count too', () => {
+    const snap = snapshot({
+      tasks: [task('a', { durationMin: 180 }), task('b', { durationMin: 60 })],
+      timeBlocks: [
+        block('x', '2026-11-10T09:00:00Z', '2026-11-10T10:30:00Z', 'a'),
+        block('y', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z', 'b'),
+        block('z', '2026-11-16T11:00:00Z', '2026-11-16T12:00:00Z', 'a', true),
+      ],
+    });
+    const list = planningCandidates(snap, today, [today], BERLIN);
+    expect(list.map((c) => [c.task.id, c.remainingMin])).toEqual([['a', 90]]);
+  });
+
+  it('subtasks follow their parent indented, or carry the parent title when it is missing', () => {
+    const snap = snapshot({
+      projects: [project('p')],
+      tasks: [
+        task('move', { title: 'Umzug', projectId: 'p', deadlineDate: addDays(today, 3) }),
+        task('boxes', { title: 'Kartons', projectId: 'p', parentId: 'move', priority: 1 }),
+        task('tape', { title: 'Klebeband', projectId: 'p', parentId: 'move', deadlineDate: today }),
+        task('trip', { title: 'Reise', durationMin: 60 }),
+        task('pack', { title: 'Packen', parentId: 'trip', deadlineDate: addDays(today, 1) }),
+        task('first', { deadlineDate: today }),
+      ],
+      timeBlocks: [block('t', '2026-11-12T09:00:00Z', '2026-11-12T10:00:00Z', 'trip')],
+    });
+    const list = planningCandidates(snap, today, [today], BERLIN);
+    expect(list.map((c) => [c.task.id, c.indent, c.parentTitle])).toEqual([
+      ['first', false, null],
+      ['pack', false, 'Reise'],
+      ['move', false, null],
+      ['tape', true, null],
+      ['boxes', true, null],
+    ]);
+  });
+
+  it('searching looks at all open tasks, also planned ones, by title', () => {
     const list = planningCandidates(
       data(block('b', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z', 'inbox2')),
       today,
@@ -384,7 +434,63 @@ describe('Einplan-Liste', () => {
       ' einkauf ',
     );
     expect(list.map((c) => c.task.id)).toEqual(['elsewhere', 'inbox2']);
-    expect(list.every((c) => c.group === 'search')).toBe(true);
     expect(planningCandidates(data(), today, [today], BERLIN, 'done')).toEqual([]);
+  });
+});
+
+describe('Restzeit und Aufteilen (AP27, W10)', () => {
+  const blocks = [
+    block('a', '2026-11-16T09:00:00Z', '2026-11-16T10:30:00Z', 't'),
+    block('b', '2026-11-17T09:00:00Z', '2026-11-17T09:30:00Z', 't'),
+    block('c', '2026-11-17T09:00:00Z', '2026-11-17T12:00:00Z', 't', true),
+    block('d', '2026-11-17T09:00:00Z', '2026-11-17T12:00:00Z', 'other'),
+  ];
+
+  it('remaining time is duration minus all live blocks, never below 0', () => {
+    expect(blockMinutes(blocks[0] as TimeBlock)).toBe(90);
+    expect(remainingMinutes(task('t', { durationMin: 300 }), blocks)).toBe(180);
+    expect(remainingMinutes(task('t', { durationMin: 60 }), blocks)).toBe(0);
+    expect(remainingMinutes(task('t'), blocks)).toBeNull();
+  });
+
+  it('a new block gets the remaining time, otherwise duration or default', () => {
+    expect(newBlockMinutes(task('t', { durationMin: 300 }), blocks, 60)).toBe(180);
+    expect(newBlockMinutes(task('t', { durationMin: 60 }), blocks, 30)).toBe(60);
+    expect(newBlockMinutes(task('t'), blocks, 45)).toBe(45);
+    expect(newBlockMinutes(task('t', { durationMin: 3000 }), [], 45)).toBe(1440);
+  });
+
+  it('split options run in 15-min steps from 15 to length − 15, default half', () => {
+    expect(splitOptions(15)).toEqual([]);
+    expect(splitOptions(29)).toEqual([]);
+    expect(splitOptions(30)).toEqual([15]);
+    expect(splitOptions(90)).toEqual([15, 30, 45, 60, 75]);
+    expect(defaultSplitMinutes(90)).toBe(45);
+    expect(defaultSplitMinutes(120)).toBe(60);
+    expect(defaultSplitMinutes(50)).toBe(30);
+    expect(defaultSplitMinutes(20)).toBeNull();
+  });
+
+  it('splitting shortens the block and sets the duration when missing', () => {
+    const b = blocks[0] as TimeBlock;
+    const [shortened, changedTask] = splitBlockChanges(b, task('t'), 30);
+    expect(shortened).toMatchObject({ id: 'a', startAt: b.startAt, endAt: '2026-11-16T09:30:00.000Z' });
+    expect(changedTask).toMatchObject({ id: 't', durationMin: 90 });
+    const withDuration = splitBlockChanges(b, task('t', { durationMin: 240 }), 60);
+    expect(withDuration).toHaveLength(1);
+    expect(splitBlockChanges(b, task('t'), 90)).toEqual([]);
+    expect(splitBlockChanges(b, task('t'), 20)).toEqual([]);
+  });
+
+  it('after splitting the rest shows up in the tray', () => {
+    const b = block('a', '2026-11-16T09:00:00Z', '2026-11-16T11:00:00Z', 't');
+    const before = snapshot({ tasks: [task('t')], timeBlocks: [b] });
+    expect(planningCandidates(before, normal, [normal], BERLIN)).toEqual([]);
+    const changes = splitBlockChanges(b, task('t'), 45);
+    const after = snapshot({
+      tasks: changes.filter((c): c is ReturnType<typeof task> => c.type === 'task'),
+      timeBlocks: changes.filter((c): c is TimeBlock => c.type === 'timeBlock'),
+    });
+    expect(planningCandidates(after, normal, [normal], BERLIN).map((c) => [c.task.id, c.remainingMin])).toEqual([['t', 75]]);
   });
 });

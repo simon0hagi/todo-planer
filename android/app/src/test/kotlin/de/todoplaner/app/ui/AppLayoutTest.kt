@@ -67,4 +67,18 @@ class AppLayoutTest {
             navTransition(targetIsTab(NavLayout.SIDEBAR, isBottomTab = false, isSidebarTarget = false), fromPredecessor = true),
         )
     }
+
+    @Test
+    fun `bottom bar groups inbox and projects under the projects tab (AP27)`() {
+        assertEquals(listOf(MainTab.TODAY, MainTab.PROJECTS, MainTab.PLANNER, MainTab.MORE), MainTab.entries.toList())
+        assertEquals(MainTab.TODAY, tabFor(PageKind.TODAY))
+        assertEquals(MainTab.PROJECTS, tabFor(PageKind.FOLDERS))
+        assertEquals(MainTab.PROJECTS, tabFor(PageKind.INBOX))
+        assertEquals(MainTab.PROJECTS, tabFor(PageKind.PROJECT))
+        assertEquals(MainTab.PROJECTS, tabFor(PageKind.PROJECTS_MANAGE))
+        assertEquals(MainTab.PLANNER, tabFor(PageKind.PLANNER))
+        assertEquals(MainTab.MORE, tabFor(PageKind.MORE))
+        // Demnächst, Labels, Filter, Suche, Erledigt, Papierkorb, Einstellungen
+        assertEquals(MainTab.MORE, tabFor(PageKind.OTHER))
+    }
 }

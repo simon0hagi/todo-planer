@@ -38,15 +38,15 @@ class SidebarModelTest {
     ) = DataSnapshot(tasks = tasks, projects = projects, labels = labels, filters = filters)
 
     @Test
-    fun `views come first in the order of the website`() {
-        val views = buildSidebar(snapshot(), today, BERLIN).filterIsInstance<SidebarEntry.View>().map { it.target }
+    fun `views come first, without inbox, completed and trash (AP27)`() {
+        val views = buildSidebar(snapshot(), today, BERLIN).take(4).map { (it as SidebarEntry.View).target }
         assertEquals(
-            listOf(
-                SidebarTarget.INBOX, SidebarTarget.TODAY, SidebarTarget.UPCOMING, SidebarTarget.PLANNER,
-                SidebarTarget.SEARCH, SidebarTarget.COMPLETED, SidebarTarget.TRASH,
-            ),
+            listOf(SidebarTarget.TODAY, SidebarTarget.UPCOMING, SidebarTarget.PLANNER, SidebarTarget.SEARCH),
             views,
         )
+        val all = buildSidebar(snapshot(), today, BERLIN).filterIsInstance<SidebarEntry.View>().map { it.target }
+        assertFalse(SidebarTarget.COMPLETED in all)
+        assertFalse(SidebarTarget.TRASH in all)
     }
 
     @Test
@@ -58,11 +58,11 @@ class SidebarModelTest {
                 filters = listOf(filter("f2", "Später", 2.0), filter("f1", "Dringend", 1.0)),
             ),
             today, BERLIN,
-        ).drop(7)
+        ).drop(4)
         assertEquals(
             listOf(
                 "h-FILTERS", "i-FILTER-f1", "i-FILTER-f2",
-                "h-PROJECTS", "i-PROJECT-p0", "i-PROJECT-p1",
+                "h-PROJECTS", "v-INBOX", "i-PROJECT-p0", "i-PROJECT-p1",
                 "h-LABELS", "i-LABEL-aa", "i-LABEL-zz",
             ),
             entries.map { it.key },
@@ -105,7 +105,7 @@ class SidebarModelTest {
         // Heute: überfällig + heute fällig
         assertEquals(2, counts[SidebarTarget.TODAY])
         assertNull(counts[SidebarTarget.UPCOMING])
-        assertNull(counts[SidebarTarget.TRASH])
+        assertNull(counts[SidebarTarget.PLANNER])
     }
 
     @Test

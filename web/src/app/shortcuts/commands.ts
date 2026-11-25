@@ -24,6 +24,16 @@ export function paletteKeyLabel(): string {
   return isMac() ? '⌘K' : 'Strg+K';
 }
 
+/** Tastenkombination zum Speichern in Dialogen (W12). */
+export function saveKeyLabel(): string {
+  return isMac() ? '⌘+Enter' : 'Strg+Enter';
+}
+
+/** Hinweis (`title`) am Speichern-Knopf des Editors. */
+export function saveKeyHint(): string {
+  return `Speichern (${saveKeyLabel()})`;
+}
+
 export interface ShortcutRow {
   /** Tasten als Einzelteile, z. B. `['g', 'h']` (zwischen den Teilen „dann“). */
   keys: string[];
@@ -50,7 +60,9 @@ export function shortcutRows(): ShortcutRow[] {
     { keys: ['j'], effect: 'Nächste Aufgabe in der Ansicht', single: true },
     { keys: ['k'], effect: 'Vorige Aufgabe in der Ansicht', single: true },
     { keys: ['e'], effect: 'Fokussierte Aufgabe erledigen oder wieder öffnen (nicht in nur lesbaren Ansichten)', single: true },
+    { keys: ['c'], effect: 'Fokussierte Aufgabe duplizieren und die Kopie öffnen (nicht in nur lesbaren Ansichten)', single: true },
     { keys: ['Enter'], effect: 'Fokussierte Aufgabe öffnen', single: false },
+    { keys: [saveKeyLabel()], effect: 'Im Aufgaben-Editor speichern bzw. anlegen, aus jedem Feld heraus', single: false },
   );
   return rows;
 }

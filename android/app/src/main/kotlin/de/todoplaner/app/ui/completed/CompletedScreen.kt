@@ -1,5 +1,6 @@
 package de.todoplaner.app.ui.completed
 
+import de.todoplaner.app.ui.list.ExcerptText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -233,6 +234,7 @@ private fun CompletedRow(
             spokenTime(row, today, words),
         ),
     )
+    row.excerpt?.let { parts += it.lines.joinToString(" ") }
     row.dueWas?.let { parts += stringResource(R.string.completed_due_was, formatShortDate(it, today)) }
     parts += stringResource(R.string.cd_project, row.projectName ?: inbox)
     row.parentTitle?.let { parts += stringResource(R.string.completed_parent, it) }
@@ -273,6 +275,7 @@ private fun CompletedRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clearAndSetSemantics { },
                 )
+                row.excerpt?.let { ExcerptText(it, Modifier.clearAndSetSemantics { }) }
                 FlowRow(
                     Modifier.padding(top = 2.dp).clearAndSetSemantics { },
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -56,8 +56,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -78,6 +83,7 @@ import de.todoplaner.app.domain.SizeLevel
 import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.ConfirmDialog
+import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
 import de.todoplaner.app.ui.common.VisibleFromPickerDialog
 import de.todoplaner.app.ui.common.savedAppViewModel
@@ -103,13 +109,39 @@ import de.todoplaner.app.ui.theme.AppTheme
 fun EditorScreen(route: EditorRoute, onClose: () -> Unit, vm: EditorViewModel = editorViewModel(route)) {
     val state by vm.state.collectAsStateWithLifecycle()
     val closed by vm.closed.collectAsStateWithLifecycle()
-    LaunchedEffect(closed) { if (closed) onClose() }
+    val opener = LocalEditorOpener.current
+    LaunchedEffect(closed) {
+        if (closed) {
+            // Nach „Duplizieren“ (W9): Editor der Kopie öffnen, Titel markiert.
+            val copy = vm.copied.value
+            onClose()
+            if (copy != null) opener.open(EditorRoute(taskId = copy, selectTitle = true, nonce = System.nanoTime()))
+        }
+    }
 
     var confirmDiscard by remember { mutableStateOf(false) }
     val requestClose = { if (state.dirty) confirmDiscard = true else onClose() }
     BackHandler(enabled = state.dirty && !closed) { confirmDiscard = true }
+    // Text im Feld „Unteraufgabe hinzufügen“; Strg+Enter übernimmt ihn vor dem Speichern (W12).
+    var pendingSubtask by rememberSaveable { mutableStateOf("") }
+    val saveFromKeyboard = {
+        if (state.mode != EditorMode.MISSING && EditorField.START !in state.errors) {
+            val added = pendingSubtask.isBlank() || vm.addSubtask(pendingSubtask) == null
+            if (added) {
+                pendingSubtask = ""
+                vm.save()
+            }
+        }
+    }
 
     Scaffold(
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            val native = event.nativeKeyEvent
+            // Auch das Loslassen schlucken, damit das Textfeld keinen Zeilenumbruch bekommt.
+            val combo = isSaveShortcut(native.keyCode, true, native.isCtrlPressed, native.isMetaPressed, native.isAltPressed, native.isShiftPressed)
+            if (combo && event.type == KeyEventType.KeyDown) saveFromKeyboard()
+            combo
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -138,6 +170,7 @@ fun EditorScreen(route: EditorRoute, onClose: () -> Unit, vm: EditorViewModel = 
                             EditorMenu(
                                 completed = state.completed,
                                 onToggleComplete = vm::saveAndToggleComplete,
+                                onDuplicate = vm::saveAndDuplicate,
                                 onDelete = vm::delete,
                             )
                         }
@@ -150,7 +183,7 @@ fun EditorScreen(route: EditorRoute, onClose: () -> Unit, vm: EditorViewModel = 
         if (state.mode == EditorMode.MISSING) {
             Box(Modifier.padding(padding)) { EmptyHint(stringResource(R.string.editor_missing)) }
         } else {
-            EditorContent(state, vm, Modifier.padding(padding))
+            EditorContent(state, vm, pendingSubtask, { pendingSubtask = it }, route.selectTitle, Modifier.padding(padding))
         }
     }
 
@@ -171,7 +204,7 @@ fun editorViewModel(route: EditorRoute): EditorViewModel =
     savedAppViewModel(key = route.viewModelKey()) { container, saved -> EditorViewModel(route, container, saved) }
 
 @Composable
-private fun EditorMenu(completed: Boolean, onToggleComplete: () -> Unit, onDelete: () -> Unit) {
+private fun EditorMenu(completed: Boolean, onToggleComplete: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -181,6 +214,10 @@ private fun EditorMenu(completed: Boolean, onToggleComplete: () -> Unit, onDelet
             DropdownMenuItem(
                 text = { Text(stringResource(if (completed) R.string.action_reopen else R.string.action_complete)) },
                 onClick = { open = false; onToggleComplete() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_duplicate)) },
+                onClick = { open = false; onDuplicate() },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
@@ -193,11 +230,18 @@ private fun EditorMenu(completed: Boolean, onToggleComplete: () -> Unit, onDelet
 private enum class EditorDialog { DEADLINE, VISIBLE_FROM, LABELS, DURATION, RECURRENCE, REMINDER }
 
 @Composable
-private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: Modifier) {
+private fun EditorContent(
+    state: EditorUiState,
+    vm: EditorViewModel,
+    pendingSubtask: String,
+    onPendingSubtask: (String) -> Unit,
+    selectTitle: Boolean,
+    modifier: Modifier,
+) {
     val draft = state.draft
     var dialog by rememberSaveable { mutableStateOf<EditorDialog?>(null) }
     val titleFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (state.mode == EditorMode.NEW) titleFocus.requestFocus() }
+    LaunchedEffect(Unit) { if (state.mode == EditorMode.NEW || selectTitle) titleFocus.requestFocus() }
     val words = dateWords()
     val notificationPermission = rememberNotificationPermissionRequest()
 
@@ -218,9 +262,18 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
         }
         val titleError = state.errors[EditorField.TITLE]
         val titleInput = rememberTextInput(draft.title)
+        // Mit Auswahl, damit der Titel einer Kopie markiert ankommt (W9).
+        var titleValue by remember {
+            val text = titleInput.text
+            mutableStateOf(TextFieldValue(text, if (selectTitle) TextRange(0, text.length) else TextRange(text.length)))
+        }
+        if (titleValue.text != titleInput.text) titleValue = TextFieldValue(titleInput.text, TextRange(titleInput.text.length))
         OutlinedTextField(
-            value = titleInput.text,
-            onValueChange = { vm.setTitle(titleInput.input(it)) },
+            value = titleValue,
+            onValueChange = { value ->
+                titleValue = value
+                if (value.text != titleInput.text) vm.setTitle(titleInput.input(value.text))
+            },
             label = { Text(stringResource(R.string.field_title)) },
             isError = titleError != null,
             supportingText = titleError?.let { { Text(fieldErrorText(it, max = Limits.TASK_TITLE)) } },
@@ -319,7 +372,7 @@ private fun EditorContent(state: EditorUiState, vm: EditorViewModel, modifier: M
 
         if (!state.isSubtask) {
             HorizontalDivider(color = AppTheme.colors.divider)
-            SubtasksSection(state, vm)
+            SubtasksSection(state, vm, pendingSubtask, onPendingSubtask)
         }
         Spacer(Modifier.heightIn(min = 24.dp))
     }
@@ -513,12 +566,11 @@ private fun RemindersSection(
 }
 
 @Composable
-private fun SubtasksSection(state: EditorUiState, vm: EditorViewModel) {
-    var newTitle by rememberSaveable { mutableStateOf("") }
+private fun SubtasksSection(state: EditorUiState, vm: EditorViewModel, newTitle: String, setNewTitle: (String) -> Unit) {
     var error by remember { mutableStateOf<FieldError?>(null) }
     fun add() {
         error = vm.addSubtask(newTitle)
-        if (error == null) newTitle = ""
+        if (error == null) setNewTitle("")
     }
     Column {
         Text(
@@ -543,7 +595,7 @@ private fun SubtasksSection(state: EditorUiState, vm: EditorViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = newTitle,
-                onValueChange = { newTitle = it; error = null },
+                onValueChange = { setNewTitle(it); error = null },
                 label = { Text(stringResource(R.string.subtask_add)) },
                 singleLine = true,
                 isError = error != null,

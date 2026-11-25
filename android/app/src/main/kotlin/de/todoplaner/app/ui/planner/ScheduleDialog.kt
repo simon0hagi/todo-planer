@@ -43,7 +43,7 @@ import de.todoplaner.app.R
 import de.todoplaner.app.domain.IntInput
 import de.todoplaner.app.domain.planner.MAX_BLOCK_MIN
 import de.todoplaner.app.domain.planner.minuteOfDay
-import de.todoplaner.app.domain.planner.newBlockDuration
+import de.todoplaner.app.domain.planner.newBlockMinutes
 import de.todoplaner.app.domain.planner.resolveLocal
 import de.todoplaner.app.domain.planner.suggestedStartMinute
 import de.todoplaner.app.domain.parseIntInput
@@ -101,7 +101,7 @@ fun ScheduleBlockDialog(taskId: String?, blockId: String?, defaultDate: LocalDat
             else -> {
                 val date = defaultDate ?: today
                 val minute = suggestedStartMinute(date, today, minuteOfDay(container.clock.now(), zone), settings.plannerStartHour)
-                ScheduleInitial(task.title, date, LocalTime.of(minute / 60, minute % 60), newBlockDuration(task, settings.defaultBlockMin))
+                ScheduleInitial(task.title, date, LocalTime.of(minute / 60, minute % 60), newBlockMinutes(task, data.timeBlocks, settings.defaultBlockMin))
             }
         }
     }

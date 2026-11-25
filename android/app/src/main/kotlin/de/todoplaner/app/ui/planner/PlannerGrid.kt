@@ -77,6 +77,7 @@ import de.todoplaner.app.domain.planner.GridRect
 import de.todoplaner.app.domain.planner.GridTarget
 import de.todoplaner.app.domain.planner.PlannerGeometry
 import de.todoplaner.app.domain.planner.PlannerMode
+import de.todoplaner.app.domain.planner.splitOptions
 import de.todoplaner.app.ui.format.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.logic.DayLoad
@@ -101,6 +102,8 @@ class PlannerCallbacks(
     val onToggleComplete: (String) -> Unit,
     val onMoveBlock: (String) -> Unit,
     val onRemoveBlock: (String) -> Unit,
+    /** „Aufteilen …“ (AP27, W10); `null` = Eintrag nicht zeigen. */
+    val onSplitBlock: ((String) -> Unit)? = null,
 )
 
 /** Tagesköpfe: Wochentag, Tag (heute hervorgehoben) und Markierung für Deadlines ohne Uhrzeit. */
@@ -427,6 +430,8 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
     val actionComplete = stringResource(if (block.completed) R.string.action_reopen else R.string.action_complete)
     val actionMove = stringResource(R.string.planner_move)
     val actionRemove = stringResource(R.string.planner_remove_block)
+    val actionSplit = stringResource(R.string.planner_split)
+    val split = callbacks.onSplitBlock?.takeIf { splitOptions(block.blockDurationMin).isNotEmpty() }
     val description = listOfNotNull(
         block.title,
         stringResource(R.string.cd_priority, block.priority),
@@ -443,10 +448,11 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
             .clickable(onClickLabel = stringResource(R.string.cd_more_actions)) { menuOpen = true }
             .semantics(mergeDescendants = true) {
                 contentDescription = description
-                customActions = listOf(
+                customActions = listOfNotNull(
                     CustomAccessibilityAction(actionOpen) { callbacks.onOpenTask(block.taskId); true },
                     CustomAccessibilityAction(actionComplete) { callbacks.onToggleComplete(block.taskId); true },
                     CustomAccessibilityAction(actionMove) { callbacks.onMoveBlock(block.blockId); true },
+                    split?.let { CustomAccessibilityAction(actionSplit) { it(block.blockId); true } },
                     CustomAccessibilityAction(actionRemove) { callbacks.onRemoveBlock(block.blockId); true },
                 )
             },
@@ -490,6 +496,9 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
             DropdownMenuItem(text = { Text(actionOpen) }, onClick = { menuOpen = false; callbacks.onOpenTask(block.taskId) })
             DropdownMenuItem(text = { Text(actionComplete) }, onClick = { menuOpen = false; callbacks.onToggleComplete(block.taskId) })
             DropdownMenuItem(text = { Text(actionMove) }, onClick = { menuOpen = false; callbacks.onMoveBlock(block.blockId) })
+            if (split != null) {
+                DropdownMenuItem(text = { Text(actionSplit) }, onClick = { menuOpen = false; split(block.blockId) })
+            }
             DropdownMenuItem(text = { Text(actionRemove) }, onClick = { menuOpen = false; callbacks.onRemoveBlock(block.blockId) })
         }
     }

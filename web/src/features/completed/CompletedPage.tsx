@@ -13,6 +13,7 @@ import { formatAbsoluteDate, formatInstant, formatTimeOfInstant } from '../share
 import { PageHeader } from '../shared/PageHeader';
 import { useEditorNav } from '../tasks/editorNav';
 import { colorVar, useTaskIndex, type TaskIndex } from '../tasks/taskIndex';
+import { ExcerptLines } from '../tasks/TaskRow';
 import { useTaskActions } from '../tasks/useTaskActions';
 import {
   ALL_PROJECTS,
@@ -187,6 +188,7 @@ function CompletedRow({
       <div className={`min-w-0 flex-1 py-2 ${isHistory ? '' : 'opacity-60'}`}>
         <button type="button" data-task-open className="block w-full text-left" onClick={() => editor.openTask(task.id)}>
           <span className={`block break-words text-base ${isHistory ? '' : 'line-through'}`}>{task.title}</span>
+          <ExcerptLines description={task.description} place="list" />
           <span className="sr-only">{isHistory ? `, wiederkehrend, erledigt ${spokenTime}` : `, erledigt ${spokenTime}`}</span>
         </button>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">

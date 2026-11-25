@@ -22,14 +22,17 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -59,7 +62,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.todoplaner.app.R
-import de.todoplaner.app.domain.planner.CandidateGroup
+import de.todoplaner.app.domain.planner.TraySort
+import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.formatDeadline
@@ -69,7 +73,7 @@ import java.time.LocalDate
 
 /**
  * Einplan-Liste: Aufgaben zum Hineinziehen (langes Drücken) oder zum Einplanen über das Menü.
- * [expanded] `false` zeigt nur die Kopfzeile.
+ * [expanded] `false` zeigt nur die Kopfzeile. Sortierung „Deadline“ oder „Priorität“ (AP27, W7).
  */
 @Composable
 fun PlannerTray(
@@ -81,6 +85,7 @@ fun PlannerTray(
     onSchedule: (String) -> Unit,
     onOpenTask: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onSort: (TraySort) -> Unit = {},
 ) {
     var searching by rememberSaveable { mutableStateOf(false) }
     SideEffect { drag.candidates = state.candidates }
@@ -116,6 +121,7 @@ fun PlannerTray(
                     modifier = Modifier.weight(1f),
                 )
                 if (expanded) {
+                    SortChoice(state.traySort, onSort)
                     IconButton(onClick = { searching = true }) {
                         Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search_hint))
                     }
@@ -167,6 +173,34 @@ fun PlannerTray(
     }
 }
 
+/** Kleines Auswahlfeld für die Sortierung im Kopf der Ablage. */
+@Composable
+private fun SortChoice(sort: TraySort, onSort: (TraySort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val label = sortLabel(sort)
+    val description = stringResource(R.string.cd_planner_tray_sort, label)
+    Box {
+        TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = description }) {
+            Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            TraySort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(sortLabel(option)) },
+                    onClick = { open = false; onSort(option) },
+                    trailingIcon = if (option == sort) ({ Text("✓") }) else null,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun sortLabel(sort: TraySort): String =
+    stringResource(if (sort == TraySort.PRIORITY) R.string.planner_sort_priority else R.string.planner_sort_deadline)
+
 @Composable
 private fun CandidateRow(
     candidate: CandidateUi,
@@ -180,18 +214,21 @@ private fun CandidateRow(
     val words = dateWords()
     val actionSchedule = stringResource(R.string.planner_schedule)
     val actionOpen = stringResource(R.string.planner_open_task)
-    val origin = when {
-        candidate.deadlineDate != null -> formatDeadline(candidate.deadlineDate, candidate.deadlineTime, today, words)
-        candidate.group == CandidateGroup.INBOX -> stringResource(R.string.nav_inbox)
-        else -> null
-    }
-    val detail = listOfNotNull(origin, formatDuration(candidate.blockMin)).joinToString(" · ")
+    val deadline = candidate.deadlineDate?.let { formatDeadline(it, candidate.deadlineTime, today, words) }
+    val folder = candidate.folderName ?: stringResource(R.string.nav_inbox)
+    // W10: bei Aufgaben mit Dauer die Restzeit statt der Blocklänge.
+    val length = candidate.remainingMin?.let { stringResource(R.string.planner_remaining, formatDuration(it)) }
+        ?: formatDuration(candidate.blockMin)
+    val title = candidate.parentTitle?.let { "$it › ${candidate.title}" } ?: candidate.title
     val description = listOfNotNull(
-        candidate.title,
+        title,
+        if (candidate.indent) stringResource(R.string.cd_planner_subtask) else null,
         stringResource(R.string.cd_priority, candidate.priority),
-        candidate.deadlineDate?.let { stringResource(R.string.cd_deadline, formatDeadline(it, candidate.deadlineTime, today, words)) },
+        deadline?.let { stringResource(R.string.cd_deadline, it) },
         if (candidate.overdue) stringResource(R.string.cd_overdue) else null,
-        stringResource(R.string.cd_planner_block_length, formatDuration(candidate.blockMin)),
+        folder,
+        candidate.remainingMin?.let { stringResource(R.string.cd_planner_remaining, formatDuration(it)) }
+            ?: stringResource(R.string.cd_planner_block_length, formatDuration(candidate.blockMin)),
     ).joinToString(". ")
 
     DisposableEffect(candidate.taskId) {
@@ -204,7 +241,7 @@ private fun CandidateRow(
             .onGloballyPositioned { drag.rowBounds[candidate.taskId] = it.boundsInRoot() }
             .alpha(if (lifted) 0.4f else 1f)
             .clickable(onClickLabel = actionSchedule) { onSchedule(candidate.taskId) }
-            .padding(start = 8.dp)
+            .padding(start = if (candidate.indent) 32.dp else 8.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 customActions = listOf(
@@ -219,18 +256,36 @@ private fun CandidateRow(
         Box(Modifier.size(10.dp).background(AppTheme.colors.priority(candidate.priority), CircleShape))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f).padding(vertical = 6.dp).clearAndSetSemantics { }) {
-            Text(candidate.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                detail,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (candidate.overdue) AppTheme.colors.overdue else AppTheme.colors.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (deadline != null) {
+                    Text(
+                        "$deadline · ",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (candidate.overdue) AppTheme.colors.overdue else AppTheme.colors.muted,
+                        maxLines = 1,
+                    )
+                }
+                if (candidate.folderName == null) {
+                    Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(14.dp))
+                } else {
+                    ColorDot(candidate.folderColor, size = 8.dp)
+                }
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    folder,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppTheme.colors.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(" · $length", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted, maxLines = 1)
+            }
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_task_menu, candidate.title))
+                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.cd_task_menu, title))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(text = { Text(actionSchedule) }, onClick = { menuOpen = false; onSchedule(candidate.taskId) })

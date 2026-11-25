@@ -10,11 +10,12 @@ import { nowInstant, useClock, useRepository } from '../../app/data/context';
 import { useWriter } from '../../app/undo';
 import { newId } from '../shared/ids';
 import { useTaskActions } from '../tasks/useTaskActions';
-import { MAX_BLOCK_MIN, movedBlockRange, newBlockDuration, newBlockRange, resolveEnd, resolveLocalMs } from './logic/planner';
+import { MAX_BLOCK_MIN, movedBlockRange, newBlockMinutes, newBlockRange, resolveEnd, resolveLocalMs, splitBlockChanges } from './logic/planner';
 
 export const UNDO_SCHEDULED = 'Eingeplant';
 export const UNDO_MOVED = 'Zeitblock geändert';
 export const UNDO_REMOVED = 'Zeitblock entfernt';
+export const UNDO_SPLIT = 'Block aufgeteilt';
 
 /** Ende nach Beginn und höchstens 24 h später (DATENMODELL „timeBlock“). */
 export function isValidBlockRange(startAt: Instant, endAt: Instant): boolean {
@@ -62,6 +63,15 @@ export function usePlannerActions() {
         if (!block) return false;
         return writer.write([{ ...block, deleted: true }], UNDO_REMOVED);
       },
+      /** „Aufteilen …“ (AP27, W10): Block auf `firstMin` kürzen, der Rest geht in die Ablage. */
+      splitBlock: async (blockId: Id, firstMin: number): Promise<boolean> => {
+        const block = liveBlock(blockId);
+        const task = block ? liveTask(block.taskId) : undefined;
+        if (!block || !task) return false;
+        const changes = splitBlockChanges(block, task, firstMin);
+        if (changes.length === 0) return false;
+        return writer.write(changes, UNDO_SPLIT);
+      },
       /** „Einplanen …“ ohne Ziehen. */
       schedule: (taskId: Id, date: LocalDate, startMin: number, durationMin: number) => {
         const r = dialogRange(date, startMin, durationMin, clock.zone);
@@ -72,11 +82,12 @@ export function usePlannerActions() {
         const r = dialogRange(date, startMin, durationMin, clock.zone);
         return moveBlock(blockId, r.startAt, r.endAt);
       },
-      /** Aufgabe ins Raster gezogen: Block ab `startMin` an `date`, Länge aus Aufgabe bzw. Einstellung. */
+      /** Aufgabe ins Raster gezogen: Block ab `startMin` an `date`, Länge = Restzeit bzw. Dauer/Vorgabe (W10). */
       dropTask: (taskId: Id, date: LocalDate, startMin: number) => {
         const task = liveTask(taskId);
         if (!task) return Promise.resolve(null);
-        const duration = newBlockDuration(task, resolveSettings(repo.getSnapshot().settings).defaultBlockMin);
+        const snapshot = repo.getSnapshot();
+        const duration = newBlockMinutes(task, snapshot.timeBlocks, resolveSettings(snapshot.settings).defaultBlockMin);
         const r = newBlockRange(date, startMin, duration, clock.zone);
         return scheduleBlock(taskId, r.startAt, r.endAt);
       },

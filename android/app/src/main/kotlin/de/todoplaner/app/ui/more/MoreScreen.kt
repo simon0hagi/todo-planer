@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Delete
@@ -31,9 +30,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,18 +40,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.R
-import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.common.ColorDot
-import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.manage.CatalogViewModel
-import de.todoplaner.app.ui.manage.NewFromTemplateDialog
 import de.todoplaner.app.ui.syncErrorText
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.repo.SyncState
 
-/** „Mehr“: Demnächst, Suche, Erledigt, Papierkorb, Projekte, Labels, Filter, Einstellungen. */
+/**
+ * „Mehr“ (AP27, W7/W8): Demnächst, Labels, Filter, Suche und abgetrennt Erledigt, Papierkorb,
+ * Einstellungen. Projekte und Eingang stehen im Tab „Projekte“ ([FoldersScreen]).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MoreScreen(
@@ -63,8 +59,6 @@ fun MoreScreen(
     onSearch: () -> Unit,
     onCompleted: () -> Unit,
     onTrash: () -> Unit,
-    onProject: (String) -> Unit,
-    onManageProjects: () -> Unit,
     onLabel: (String) -> Unit,
     onManageLabels: () -> Unit,
     onFilter: (String) -> Unit,
@@ -73,8 +67,6 @@ fun MoreScreen(
 ) {
     val vm = appViewModel { CatalogViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
-    var newProject by remember { mutableStateOf(false) }
-    var fromTemplate by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_more)) }) },
@@ -100,29 +92,6 @@ fun MoreScreen(
                 }
             }
             item { NavRow(Icons.Outlined.CalendarMonth, stringResource(R.string.nav_upcoming), onClick = onUpcoming) }
-            item { NavRow(Icons.Outlined.Search, stringResource(R.string.nav_search), onClick = onSearch) }
-            item { NavRow(Icons.Outlined.TaskAlt, stringResource(R.string.nav_completed), onClick = onCompleted) }
-            item { NavRow(Icons.Outlined.Delete, stringResource(R.string.nav_trash), onClick = onTrash) }
-
-            item {
-                GroupHeader(stringResource(R.string.projects_title), stringResource(R.string.action_manage), onManageProjects)
-            }
-            items(state.projects, key = { "p-" + it.id }) { project ->
-                NavRow(
-                    icon = null,
-                    colorKey = project.color,
-                    text = project.name,
-                    count = project.openCount,
-                    onClick = { onProject(project.id) },
-                )
-            }
-            item {
-                TextButton(onClick = { newProject = true }, modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp)) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.project_new))
-                }
-            }
 
             item { GroupHeader(stringResource(R.string.labels_title), stringResource(R.string.action_manage), onManageLabels) }
             if (state.labels.isEmpty()) {
@@ -152,39 +121,17 @@ fun MoreScreen(
             items(state.filters, key = { "f-" + it.id }) { filter ->
                 NavRow(icon = null, colorKey = filter.color, text = filter.name, count = filter.count, onClick = { onFilter(filter.id) })
             }
-            item {
+            item(key = "search") {
                 HorizontalDivider(Modifier.padding(top = 8.dp), color = AppTheme.colors.divider)
+                NavRow(Icons.Outlined.Search, stringResource(R.string.nav_search), onClick = onSearch)
+            }
+            item(key = "bottom") {
+                HorizontalDivider(Modifier.padding(top = 8.dp), color = AppTheme.colors.divider)
+                NavRow(Icons.Outlined.TaskAlt, stringResource(R.string.nav_completed), onClick = onCompleted)
+                NavRow(Icons.Outlined.Delete, stringResource(R.string.nav_trash), onClick = onTrash)
                 NavRow(Icons.Outlined.Settings, stringResource(R.string.nav_settings), onClick = onSettings)
             }
         }
-    }
-
-    if (newProject) {
-        NameColorDialog(
-            title = stringResource(R.string.project_new),
-            initialName = "",
-            initialColor = "teal",
-            maxLength = Limits.PROJECT_NAME,
-            confirmLabel = stringResource(R.string.action_save),
-            onConfirm = { name, color ->
-                newProject = false
-                vm.createProject(name, color, onCreated = onProject)
-            },
-            onDismiss = { newProject = false },
-            extraActionLabel = if (state.templates.isNotEmpty()) stringResource(R.string.template_from_short) else null,
-            onExtraAction = { newProject = false; fromTemplate = true },
-        )
-    }
-    if (fromTemplate) {
-        NewFromTemplateDialog(
-            templates = state.templates,
-            initialTemplateId = null,
-            onConfirm = { templateId, name ->
-                fromTemplate = false
-                vm.createFromTemplate(templateId, name, onCreated = onProject)
-            },
-            onDismiss = { fromTemplate = false },
-        )
     }
 }
 

@@ -52,6 +52,14 @@ export function isTextEntryTarget(target: EventTarget | null): boolean {
   return target.closest('[role="menu"], [role="listbox"], [role="textbox"], [role="combobox"]') !== null;
 }
 
+/**
+ * `Strg+Enter` bzw. `⌘+Enter` speichert in Dialogen aus jedem Feld heraus (W12, AP27). `Enter` allein
+ * bleibt in der Beschreibung ein Zeilenumbruch.
+ */
+export function isSaveShortcut(e: Pick<KeyEventLike, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey' | 'isComposing'>): boolean {
+  return e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.isComposing;
+}
+
 export function shortcutKind(e: KeyEventLike, ctx: ShortcutContext): ShortcutKind {
   if (e.defaultPrevented || e.repeat || e.isComposing) return null;
 

@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import de.todoplaner.app.T0
 import de.todoplaner.app.domain.planner.BlockSegment
-import de.todoplaner.app.domain.planner.CandidateGroup
 import de.todoplaner.app.domain.planner.GridTarget
 import de.todoplaner.app.domain.planner.PlannerGeometry
 import de.todoplaner.core.model.TimeBlock
@@ -36,7 +35,7 @@ class PlannerDragTest {
         )
 
     private fun candidate(blockMin: Int = 60) =
-        CandidateUi("t", "x", 4, CandidateGroup.INBOX, null, null, overdue = false, blockMin = blockMin)
+        CandidateUi("t", "x", 4, null, null, overdue = false, blockMin = blockMin)
 
     private fun state(vararg blocks: BlockUi, scroll: Int = 0) = PlannerDragState().apply {
         this.geometry = this@PlannerDragTest.geometry

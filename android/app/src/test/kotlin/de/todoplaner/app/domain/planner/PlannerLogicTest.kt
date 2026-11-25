@@ -361,12 +361,12 @@ class PlannerLogicTest {
         assertEquals(23, gridStartHour(23, listOf(23 * 60 + 30)))
     }
 
-    // --- Einplan-Liste ---
+    // --- Einplan-Liste (AP27, W7) ---
 
     private val today = normal
 
     private fun data(vararg blocks: TimeBlock) = DataSnapshot(
-        projects = listOf(project("p")),
+        projects = listOf(project("p"), project("old", archived = true)),
         tasks = listOf(
             task("late", deadline = today.minusDays(1), projectId = "p"),
             task("due", deadline = today, projectId = "p", priority = 2),
@@ -377,22 +377,33 @@ class PlannerLogicTest {
             task("done", deadline = today, completedAt = T0),
             task("gone", deadline = today).copy(deleted = true),
             task("child", parentId = "done", deadline = today),
+            task("archived", projectId = "old", deadline = today),
+            task("later", deadline = today).copy(startDate = today.plusDays(1)),
         ),
         timeBlocks = blocks.toList(),
     )
 
     @Test
-    fun `candidates are overdue, today and inbox tasks, each once`() {
+    fun `lists all started open tasks of inbox and active projects, by deadline`() {
         val list = planningCandidates(data(), today, listOf(today), BERLIN)
-        assertEquals(listOf("late", "due", "inbox1", "inbox2"), list.map { it.task.id })
-        assertEquals(
-            listOf(CandidateGroup.OVERDUE, CandidateGroup.TODAY, CandidateGroup.INBOX, CandidateGroup.INBOX),
-            list.map { it.group },
-        )
+        assertEquals(listOf("late", "due", "tomorrow", "inbox1", "inbox2", "elsewhere"), list.map { it.task.id })
+        assertTrue(list.all { !it.indent && it.parentTitle == null && it.remainingMin == null })
     }
 
     @Test
-    fun `tasks with a block on a visible day are left out, deleted blocks do not count`() {
+    fun `sorting by priority puts priority first, then the deadline order`() {
+        val list = planningCandidates(data(), today, listOf(today), BERLIN, sort = TraySort.PRIORITY)
+        assertEquals(listOf("due", "late", "tomorrow", "inbox1", "inbox2", "elsewhere"), list.map { it.task.id })
+    }
+
+    @Test
+    fun `archived projects, completed, deleted and not yet started tasks are left out`() {
+        val ids = planningCandidates(data(), today, listOf(today), BERLIN).map { it.task.id }
+        for (id in listOf("archived", "later", "done", "gone", "child")) assertFalse(id in ids)
+    }
+
+    @Test
+    fun `tasks without duration and a block on a visible day are left out, deleted blocks do not count`() {
         val list = planningCandidates(
             data(
                 block("b1", "2026-11-16T09:00:00Z", "2026-11-16T10:00:00Z", taskId = "due"),
@@ -401,18 +412,12 @@ class PlannerLogicTest {
             ),
             today, listOf(today), BERLIN,
         )
-        assertEquals(listOf("late", "inbox1", "inbox2"), list.map { it.task.id })
-    }
-
-    @Test
-    fun `another visible day adds tasks due there and hides those planned there`() {
-        val days = listOf(today, today.plusDays(1), today.plusDays(2))
-        val list = planningCandidates(
+        assertEquals(listOf("late", "tomorrow", "inbox1", "inbox2", "elsewhere"), list.map { it.task.id })
+        val twoDays = planningCandidates(
             data(block("b2", "2026-11-17T09:00:00Z", "2026-11-17T10:00:00Z", taskId = "inbox1")),
-            today, days, BERLIN,
+            today, listOf(today, today.plusDays(1)), BERLIN,
         )
-        assertEquals(listOf("late", "due", "tomorrow", "inbox2"), list.map { it.task.id })
-        assertEquals(CandidateGroup.DUE_IN_VIEW, list[2].group)
+        assertFalse(twoDays.any { it.task.id == "inbox1" })
     }
 
     @Test
@@ -426,13 +431,116 @@ class PlannerLogicTest {
     }
 
     @Test
-    fun `searching looks at all open tasks, also planned ones`() {
+    fun `tasks with duration stay while time is left, past blocks count too`() {
+        val snap = DataSnapshot(
+            tasks = listOf(task("a").copy(durationMin = 180), task("b").copy(durationMin = 60)),
+            timeBlocks = listOf(
+                block("x", "2026-11-10T09:00:00Z", "2026-11-10T10:30:00Z", taskId = "a"),
+                block("y", "2026-11-16T09:00:00Z", "2026-11-16T10:00:00Z", taskId = "b"),
+                block("z", "2026-11-16T11:00:00Z", "2026-11-16T12:00:00Z", taskId = "a", deleted = true),
+            ),
+        )
+        val list = planningCandidates(snap, today, listOf(today), BERLIN)
+        assertEquals(listOf("a" to 90), list.map { it.task.id to it.remainingMin })
+    }
+
+    @Test
+    fun `subtasks follow their parent indented, or carry the parent title when it is missing`() {
+        val snap = DataSnapshot(
+            projects = listOf(project("p")),
+            tasks = listOf(
+                task("move", title = "Umzug", projectId = "p", deadline = today.plusDays(3)),
+                task("boxes", title = "Kartons", projectId = "p", parentId = "move", priority = 1),
+                task("tape", title = "Klebeband", projectId = "p", parentId = "move", deadline = today),
+                task("trip", title = "Reise").copy(durationMin = 60),
+                task("pack", title = "Packen", parentId = "trip", deadline = today.plusDays(1)),
+                task("first", deadline = today),
+            ),
+            timeBlocks = listOf(block("t", "2026-11-12T09:00:00Z", "2026-11-12T10:00:00Z", taskId = "trip")),
+        )
+        val list = planningCandidates(snap, today, listOf(today), BERLIN)
+        assertEquals(
+            listOf(
+                Triple("first", false, null),
+                Triple("pack", false, "Reise"),
+                Triple("move", false, null),
+                Triple("tape", true, null),
+                Triple("boxes", true, null),
+            ),
+            list.map { Triple(it.task.id, it.indent, it.parentTitle) },
+        )
+    }
+
+    @Test
+    fun `searching looks at all open tasks, also planned ones, by title`() {
         val list = planningCandidates(
             data(block("b", "2026-11-16T09:00:00Z", "2026-11-16T10:00:00Z", taskId = "inbox2")),
             today, listOf(today), BERLIN, query = " einkauf ",
         )
         assertEquals(listOf("elsewhere", "inbox2"), list.map { it.task.id })
-        assertTrue(list.all { it.group == CandidateGroup.SEARCH })
         assertTrue(planningCandidates(data(), today, listOf(today), BERLIN, query = "done").isEmpty())
+    }
+
+    // --- Restzeit und Aufteilen (AP27, W10) ---
+
+    private val restBlocks = listOf(
+        block("a", "2026-11-16T09:00:00Z", "2026-11-16T10:30:00Z", taskId = "t"),
+        block("b", "2026-11-17T09:00:00Z", "2026-11-17T09:30:00Z", taskId = "t"),
+        block("c", "2026-11-17T09:00:00Z", "2026-11-17T12:00:00Z", taskId = "t", deleted = true),
+        block("d", "2026-11-17T09:00:00Z", "2026-11-17T12:00:00Z", taskId = "other"),
+    )
+
+    @Test
+    fun `remaining time is duration minus all live blocks, never below 0`() {
+        assertEquals(90, blockMinutes(restBlocks[0]))
+        assertEquals(180, remainingMinutes(task("t").copy(durationMin = 300), restBlocks))
+        assertEquals(0, remainingMinutes(task("t").copy(durationMin = 60), restBlocks))
+        assertEquals(null, remainingMinutes(task("t"), restBlocks))
+    }
+
+    @Test
+    fun `a new block gets the remaining time, otherwise duration or default`() {
+        assertEquals(180, newBlockMinutes(task("t").copy(durationMin = 300), restBlocks, 60))
+        assertEquals(60, newBlockMinutes(task("t").copy(durationMin = 60), restBlocks, 30))
+        assertEquals(45, newBlockMinutes(task("t"), restBlocks, 45))
+        assertEquals(1440, newBlockMinutes(task("t").copy(durationMin = 3000), emptyList(), 45))
+    }
+
+    @Test
+    fun `split options run in 15-min steps from 15 to length minus 15, default half`() {
+        assertEquals(emptyList<Int>(), splitOptions(15))
+        assertEquals(emptyList<Int>(), splitOptions(29))
+        assertEquals(listOf(15), splitOptions(30))
+        assertEquals(listOf(15, 30, 45, 60, 75), splitOptions(90))
+        assertEquals(45, defaultSplitMinutes(90))
+        assertEquals(60, defaultSplitMinutes(120))
+        assertEquals(30, defaultSplitMinutes(50))
+        assertEquals(null, defaultSplitMinutes(20))
+    }
+
+    @Test
+    fun `splitting shortens the block and sets the duration when missing`() {
+        val b = restBlocks[0]
+        val changes = splitBlockChanges(b, task("t"), 30)
+        val shortened = changes[0] as TimeBlock
+        assertEquals("a", shortened.id)
+        assertEquals(b.startAt, shortened.startAt)
+        assertEquals(Instant.parse("2026-11-16T09:30:00Z"), shortened.endAt)
+        assertEquals(90, (changes[1] as de.todoplaner.core.model.Task).durationMin)
+        assertEquals(1, splitBlockChanges(b, task("t").copy(durationMin = 240), 60).size)
+        assertTrue(splitBlockChanges(b, task("t"), 90).isEmpty())
+        assertTrue(splitBlockChanges(b, task("t"), 20).isEmpty())
+    }
+
+    @Test
+    fun `after splitting the rest shows up in the tray`() {
+        val b = block("a", "2026-11-16T09:00:00Z", "2026-11-16T11:00:00Z", taskId = "t")
+        assertTrue(planningCandidates(DataSnapshot(tasks = listOf(task("t")), timeBlocks = listOf(b)), normal, listOf(normal), BERLIN).isEmpty())
+        val changes = splitBlockChanges(b, task("t"), 45)
+        val after = DataSnapshot(
+            tasks = changes.filterIsInstance<de.todoplaner.core.model.Task>(),
+            timeBlocks = changes.filterIsInstance<TimeBlock>(),
+        )
+        assertEquals(listOf("t" to 75), planningCandidates(after, normal, listOf(normal), BERLIN).map { it.task.id to it.remainingMin })
     }
 }

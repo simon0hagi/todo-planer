@@ -381,6 +381,19 @@ class EditorViewModel(
         save(then = { container.taskActions.toggleComplete(taskId) })
     }
 
+    private val copyFlow = MutableStateFlow<String?>(null)
+
+    /** id der Kopie nach [saveAndDuplicate]; gesetzt, bevor der Editor schließt. */
+    val copied: StateFlow<String?> = copyFlow
+
+    /**
+     * „Duplizieren“ im Editor-Menü (AP27, W9): speichert zuerst die Änderungen (damit nichts verloren
+     * geht und die Kopie dem Gezeigten entspricht), legt dann die Kopie an und schließt.
+     */
+    fun saveAndDuplicate() {
+        save(then = { copyFlow.value = container.taskActions.duplicate(taskId) })
+    }
+
     fun delete() {
         if (mode == EditorMode.NEW) {
             closedFlow.value = true

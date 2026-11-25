@@ -9,6 +9,7 @@ import { Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { formatDeadline, formatDuration, formatInstant, formatLongDate, formatRelativeDate } from '../shared/format';
 import { ScheduleDialog } from '../planner/ScheduleDialog';
+import { descriptionExcerpt, type ExcerptPlace } from './excerpt';
 import { colorVar, type TaskIndex } from './taskIndex';
 
 export interface TaskRowProps {
@@ -112,6 +113,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
       <div className="min-w-0 flex-1 py-2">
         <button type="button" data-task-open className="block w-full text-left" onClick={() => onOpen(task)}>
           <span className={`block break-words text-base ${done ? 'line-through' : ''}`}>{task.title}</span>
+          <ExcerptLines description={task.description} place="list" />
           <span className="sr-only">
             , Priorität {task.priority}
             {done ? ', erledigt' : ''}
@@ -178,6 +180,26 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
       </div>
       {scheduling ? <ScheduleDialog taskId={task.id} onClose={() => setScheduling(false)} /> : null}
     </div>
+  );
+}
+
+/**
+ * Beschreibungsauszug (W13) klein und gedämpft unter dem Titel. Mit Aufzählung jede Zeile einzeln
+ * abgeschnitten; ohne Aufzählung eine Textzeile (Liste) bzw. bis zu zwei (Board).
+ */
+export function ExcerptLines({ description, place }: { description: string; place: ExcerptPlace }) {
+  const excerpt = descriptionExcerpt(description, place);
+  if (excerpt === null) return null;
+  const plain = place === 'board' ? 'line-clamp-2 break-words' : 'truncate';
+  return (
+    <span className="mt-0.5 block text-sm text-muted" data-task-excerpt="">
+      {excerpt.lines.map((line, i) => (
+        <span key={i} className={`block ${excerpt.list ? 'truncate' : plain}`}>
+          {i === 0 ? <span className="sr-only">, </span> : null}
+          {line}
+        </span>
+      ))}
+    </span>
   );
 }
 

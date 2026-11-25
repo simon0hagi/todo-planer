@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -70,11 +71,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -88,6 +93,7 @@ import de.todoplaner.app.ui.format.formatDeadline
 import de.todoplaner.app.ui.format.formatLongDate
 import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.list.CompleteCircle
+import de.todoplaner.app.ui.list.ExcerptText
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.theme.AppTheme
 import java.time.LocalDate
@@ -126,6 +132,8 @@ fun ProjectBoard(projectId: String, readOnly: Boolean, sections: BoardSectionCal
     val hScroll = rememberScrollState()
     val columnScrolls = remember { HashMap<String?, ScrollState>() }
     var moveDialogFor by rememberSaveable { mutableStateOf<String?>(null) }
+    // Aufgeklappte Karten (W11): bleiben offen, bis man sie zuklappt oder die Seite verlässt.
+    var expandedCards by remember { mutableStateOf(emptySet<String>()) }
 
     val unsectionedName = stringResource(R.string.board_unsectioned)
     val movedSame = stringResource(R.string.board_moved_same)
@@ -220,6 +228,13 @@ fun ProjectBoard(projectId: String, readOnly: Boolean, sections: BoardSectionCal
                     onMoveTo = { moveDialogFor = it },
                     onDelete = vm::delete,
                     sections = sections,
+                    cardExtras = CardExtras(
+                        expanded = expandedCards,
+                        onToggleExpanded = { id -> expandedCards = if (id in expandedCards) expandedCards - id else expandedCards + id },
+                        onDuplicate = { id ->
+                            vm.duplicate(id) { copy -> editor.open(EditorRoute(taskId = copy, selectTitle = true, nonce = System.nanoTime())) }
+                        },
+                    ),
                 )
             }
             if (!readOnly) {
@@ -292,6 +307,7 @@ private fun BoardColumnView(
     onMoveTo: (String) -> Unit,
     onDelete: (String) -> Unit,
     sections: BoardSectionCallbacks,
+    cardExtras: CardExtras,
 ) {
     val name = column.name ?: unsectionedName
     val scroll = rememberScrollState()
@@ -342,6 +358,7 @@ private fun BoardColumnView(
                     onStep = onStep,
                     onMoveTo = onMoveTo,
                     onDelete = onDelete,
+                    extras = cardExtras,
                 )
                 if (!isDragged) shownIndex++
             }
@@ -456,8 +473,10 @@ private fun BoardCard(
     onStep: (String, Int) -> Unit,
     onMoveTo: (String) -> Unit,
     onDelete: (String) -> Unit,
+    extras: CardExtras,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val expanded = card.id in extras.expanded && card.subtasks.isNotEmpty()
     val words = dateWords()
     val muted = AppTheme.colors.muted
     val prioColor = AppTheme.colors.priority(card.priority)
@@ -468,8 +487,15 @@ private fun BoardCard(
     val actionMoveTo = stringResource(R.string.board_move_to)
     val actionEdit = stringResource(R.string.action_edit)
     val actionDelete = stringResource(R.string.action_delete)
+    val actionDuplicate = stringResource(R.string.action_duplicate)
+    val subtasksLabel = stringResource(
+        if (expanded) R.string.cd_board_subtasks_hide else R.string.cd_board_subtasks_show,
+        card.subtasksDone,
+        card.subtasksTotal,
+    )
     val description = buildList {
         add(card.title)
+        card.excerpt?.let { add(it.lines.joinToString(" ")) }
         add(stringResource(R.string.cd_priority, card.priority))
         card.startsOn?.let { add(stringResource(R.string.cd_visible_from, formatLongDate(it, today))) }
         card.deadlineDate?.let { date ->
@@ -484,7 +510,7 @@ private fun BoardCard(
     DisposableEffect(card.id) {
         onDispose { drag.cardBounds.remove(card.id) }
     }
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .onGloballyPositioned {
@@ -493,7 +519,11 @@ private fun BoardCard(
             .alpha(if (dragged) 0.4f else 1f)
             .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.background)
-            .border(1.dp, AppTheme.colors.divider, RoundedCornerShape(8.dp))
+            .border(1.dp, AppTheme.colors.divider, RoundedCornerShape(8.dp)),
+    ) {
+    Row(
+        Modifier
+            .fillMaxWidth()
             .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -516,6 +546,7 @@ private fun BoardCard(
                             if (position > 0) add(CustomAccessibilityAction(actionUp) { onStep(card.id, -1); true })
                             if (position < count - 1) add(CustomAccessibilityAction(actionDown) { onStep(card.id, 1); true })
                             add(CustomAccessibilityAction(actionMoveTo) { onMoveTo(card.id); true })
+                            add(CustomAccessibilityAction(actionDuplicate) { extras.onDuplicate(card.id); true })
                         }
                     }
                 },
@@ -529,11 +560,14 @@ private fun BoardCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clearAndSetSemantics { },
             )
+            card.excerpt?.let { ExcerptText(it, Modifier.clearAndSetSemantics { }, plainMaxLines = 2) }
             val hasMeta = card.priority < 4 || card.deadlineDate != null || card.subtasksTotal > 0 || card.labels.isNotEmpty() ||
                 card.startsOn != null
             if (hasMeta) {
+                // Ohne eigene Semantik bis auf den Zähler der Unteraufgaben (W11: Schaltfläche zum Aufklappen).
+                val hidden = Modifier.clearAndSetSemantics { }
                 FlowRow(
-                    Modifier.padding(top = 2.dp).clearAndSetSemantics { },
+                    Modifier.padding(top = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
@@ -543,19 +577,41 @@ private fun BoardCard(
                             style = MaterialTheme.typography.bodyMedium,
                             color = muted,
                             maxLines = 1,
+                            modifier = hidden,
                         )
                     }
-                    if (card.priority < 4) MetaItem(Icons.Outlined.Flag, "P${card.priority}", muted, iconTint = prioColor)
+                    if (card.priority < 4) MetaItem(Icons.Outlined.Flag, "P${card.priority}", muted, iconTint = prioColor, modifier = hidden)
                     card.deadlineDate?.let { date ->
                         val color = when {
                             card.overdue -> AppTheme.colors.overdue
                             date == today -> MaterialTheme.colorScheme.primary
                             else -> muted
                         }
-                        MetaItem(if (card.overdue) Icons.Outlined.EventBusy else Icons.Outlined.Event, formatDeadline(date, card.deadlineTime, today, words), color)
+                        MetaItem(
+                            if (card.overdue) Icons.Outlined.EventBusy else Icons.Outlined.Event,
+                            formatDeadline(date, card.deadlineTime, today, words),
+                            color,
+                            modifier = hidden,
+                        )
                     }
-                    if (card.subtasksTotal > 0) MetaItem(Icons.Outlined.Checklist, "${card.subtasksDone}/${card.subtasksTotal}", muted)
-                    card.labels.forEach { MetaItem(Icons.AutoMirrored.Outlined.Label, it.name, muted, iconTint = AppTheme.colors.key(it.color)) }
+                    if (card.subtasksTotal > 0) {
+                        MetaItem(
+                            if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.Checklist,
+                            "${card.subtasksDone}/${card.subtasksTotal}",
+                            if (expanded) MaterialTheme.colorScheme.primary else muted,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable(role = Role.Button) { extras.onToggleExpanded(card.id) }
+                                .heightIn(min = 32.dp)
+                                .padding(horizontal = 4.dp)
+                                .clearAndSetSemantics {
+                                    contentDescription = subtasksLabel
+                                    role = Role.Button
+                                    onClick(subtasksLabel) { extras.onToggleExpanded(card.id); true }
+                                },
+                        )
+                    }
+                    card.labels.forEach { MetaItem(Icons.AutoMirrored.Outlined.Label, it.name, muted, iconTint = AppTheme.colors.key(it.color), modifier = hidden) }
                 }
             }
         }
@@ -569,6 +625,7 @@ private fun BoardCard(
                     if (position > 0) DropdownMenuItem(text = { Text(actionUp) }, onClick = { menuOpen = false; onStep(card.id, -1) })
                     if (position < count - 1) DropdownMenuItem(text = { Text(actionDown) }, onClick = { menuOpen = false; onStep(card.id, 1) })
                     DropdownMenuItem(text = { Text(actionMoveTo) }, onClick = { menuOpen = false; onMoveTo(card.id) })
+                    DropdownMenuItem(text = { Text(actionDuplicate) }, onClick = { menuOpen = false; extras.onDuplicate(card.id) })
                     DropdownMenuItem(
                         text = { Text(actionDelete, color = MaterialTheme.colorScheme.error) },
                         onClick = { menuOpen = false; onDelete(card.id) },
@@ -577,12 +634,48 @@ private fun BoardCard(
             }
         }
     }
+    if (expanded) {
+        card.subtasks.forEach { sub ->
+            BoardSubtaskRow(sub, readOnly, onOpen = { onOpen(sub.id) }, onToggleComplete = { onToggleComplete(sub.id) })
+        }
+    }
+    }
 }
+
+/** Aufgeklappte Unteraufgabe (W11): eingerückt, Erledigt-Kreis wie in der Liste, Titel öffnet den Editor. */
+@Composable
+private fun BoardSubtaskRow(sub: BoardSubtaskUi, readOnly: Boolean, onOpen: () -> Unit, onToggleComplete: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompleteCircle(sub.priority, completed = sub.completed, title = sub.title, onClick = onToggleComplete, readOnly = readOnly)
+        Text(
+            sub.title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (sub.completed) AppTheme.colors.muted else MaterialTheme.colorScheme.onBackground,
+            textDecoration = if (sub.completed) TextDecoration.LineThrough else null,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onOpen)
+                .padding(vertical = 12.dp, horizontal = 4.dp),
+        )
+    }
+}
+
+/** Aufklappen der Unteraufgaben (W11) und „Duplizieren“ (W9) für die Karten. */
+internal class CardExtras(
+    val expanded: Set<String>,
+    val onToggleExpanded: (String) -> Unit,
+    val onDuplicate: (String) -> Unit,
+)
 
 /** Prioritäts- und Labelfarben nur am Symbol, nie als Schriftfarbe (AP22b). */
 @Composable
-private fun MetaItem(icon: ImageVector, text: String, color: Color, iconTint: Color = color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun MetaItem(icon: ImageVector, text: String, color: Color, iconTint: Color = color, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(4.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)

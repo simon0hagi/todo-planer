@@ -191,12 +191,15 @@ describe('Papierkorb', () => {
     expect(await screen.findByRole('button', { name: 'Wiederherstellen: Später' })).toBeTruthy();
   });
 
-  it('Seitenleiste, „Mehr“ und Befehlspalette führen hin; ein Kürzel gibt es nicht', async () => {
-    const { user } = setup([], '/today');
-    await screen.findByRole('heading', { level: 1, name: 'Heute' });
+  it('Einstellungen, „Mehr“ und Befehlspalette führen hin; ein Kürzel gibt es nicht', async () => {
+    const { user } = setup([], '/settings');
+    await screen.findByRole('heading', { level: 1, name: 'Einstellungen' });
+    // AP27 (W8): nicht mehr in der Seitenleiste, sondern oben in den Einstellungen
     const sidebar = screen.getAllByRole('navigation', { name: 'Hauptnavigation' })[0] as HTMLElement;
-    const links = within(sidebar).getAllByRole('link').map((l) => l.textContent);
-    expect(links.indexOf('Papierkorb')).toBe(links.indexOf('Erledigt') + 1);
+    expect(within(sidebar).queryByRole('link', { name: 'Papierkorb' })).toBeNull();
+    const archive = screen.getByRole('region', { name: 'Erledigt und Papierkorb' });
+    const links = within(archive).getAllByRole('link').map((l) => l.getAttribute('href'));
+    expect(links).toEqual(['#/completed', '#/trash']);
     await user.keyboard('{Control>}k{/Control}');
     const option = await screen.findByRole('option', { name: /Papierkorb/ });
     expect(option.textContent).not.toMatch(/g /);

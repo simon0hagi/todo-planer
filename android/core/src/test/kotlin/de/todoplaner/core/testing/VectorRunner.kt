@@ -8,6 +8,7 @@ import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.dayView
 import de.todoplaner.core.logic.deleteCascade
 import de.todoplaner.core.logic.deletionGroup
+import de.todoplaner.core.logic.duplicateTask
 import de.todoplaner.core.logic.restoreCascade
 import de.todoplaner.core.logic.trashView
 import de.todoplaner.core.logic.encodeRecord
@@ -301,6 +302,13 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
     },
     "deleteCascade" to { input, expected ->
         Outcome(recordList(deleteCascade(snapshotOf(input), input.str("id"))), expectedRecordList(expected))
+    },
+    "duplicateTask" to { input, expected ->
+        val newIds = ArrayDeque(input["newIds"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content })
+        val result = duplicateTask(snapshotOf(input), input.str("id"), input.instant("now")) {
+            newIds.removeFirstOrNull() ?: error("newIds erschöpft")
+        }
+        Outcome(recordList(result), expectedRecordList(expected))
     },
     "deletionGroup" to { input, expected ->
         val refs = deletionGroup(snapshotOf(input), input.str("id"))

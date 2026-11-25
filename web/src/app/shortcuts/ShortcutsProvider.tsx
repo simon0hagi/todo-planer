@@ -8,7 +8,7 @@ import type { Id } from '../../core';
 import { useEditorNav, type NewTaskPrefill } from '../../features/tasks/editorNav';
 import { prefillFromCriteria } from '../../features/filters/criteria';
 import { useTaskIndex, type TaskIndex } from '../../features/tasks/taskIndex';
-import { useTaskActions } from '../../features/tasks/useTaskActions';
+import { useDuplicateAndOpen, useTaskActions } from '../../features/tasks/useTaskActions';
 import { useSnapshot, useToday } from '../data/context';
 import { CreateDialogs, type CreateDialog } from '../CreateDialogs';
 import { navigate, useLocation, type Route } from '../router';
@@ -94,6 +94,7 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
   const snapshot = useSnapshot();
   const editor = useEditorNav();
   const actions = useTaskActions();
+  const duplicate = useDuplicateAndOpen();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const [create, setCreate] = useState<CreateDialog | null>(null);
@@ -130,9 +131,9 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
   );
 
   // Der Hörer wird einmal angelegt und liest den neuesten Stand über die Referenz.
-  const latest = useRef({ route, newTask, actions, index, palette });
+  const latest = useRef({ route, newTask, actions, duplicate, index, palette });
   useEffect(() => {
-    latest.current = { route, newTask, actions, index, palette };
+    latest.current = { route, newTask, actions, duplicate, index, palette };
   });
 
   useEffect(() => {
@@ -164,6 +165,15 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
       void (task.completedAt === null ? a.complete(task) : a.reopen(task)).then((ok) => {
         if (ok) keepFocusAfterChange(id, neighborId);
       });
+    };
+
+    /** `c` (W9): fokussierte Aufgabe kopieren und den Editor der Kopie öffnen. */
+    const duplicateFocused = () => {
+      const row = document.activeElement instanceof Element ? document.activeElement.closest<HTMLElement>(TASK_ROW) : null;
+      if (!row || row.hasAttribute('data-task-readonly')) return;
+      const id = row.getAttribute('data-task-id') as Id;
+      if (!latest.current.index.tasks.has(id)) return;
+      void latest.current.duplicate(id);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -228,6 +238,10 @@ export function ShortcutsProvider({ children }: { children: ReactNode }) {
         case 'e':
           e.preventDefault();
           toggleDone();
+          break;
+        case 'c':
+          e.preventDefault();
+          duplicateFocused();
           break;
         default:
           break;

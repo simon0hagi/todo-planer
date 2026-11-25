@@ -5,6 +5,7 @@ import de.todoplaner.app.data.DevicePrefs
 import de.todoplaner.app.data.InMemoryRepository
 import de.todoplaner.app.data.InMemorySyncControl
 import de.todoplaner.app.data.ThemeMode
+import de.todoplaner.app.domain.planner.TraySort
 import de.todoplaner.core.model.Label
 import de.todoplaner.core.model.Project
 import de.todoplaner.core.model.Section
@@ -52,6 +53,8 @@ class FakeDevicePrefs : DevicePrefs {
     override fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
     override val demoOnStart = MutableStateFlow(false)
     override fun setDemoOnStart(enabled: Boolean) { demoOnStart.value = enabled }
+    override val traySort = MutableStateFlow(TraySort.DEADLINE)
+    override fun setTraySort(sort: TraySort) { traySort.value = sort }
 }
 
 /** Container für Tests: alles im Arbeitsspeicher, ids `id-1`, `id-2`, … */
