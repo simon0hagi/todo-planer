@@ -651,6 +651,20 @@ Planers; im Projekt (Liste und Board) und in der Suche erscheint sie blass mit �
 - **Ältere App-Fassungen** behalten das Feld als unbekanntes Feld und zeigen die Aufgabe sofort. Darum
   beide Geräte und die Website zusammen aktualisieren.
 
+## Festlegungen nach AP25 (2026-11-25) – ergänzen die Vorgaben oben
+
+- **Speichern:** Beide Apps schreiben `startDate` immer mit, auch als `null`. Liegt der Start nach der
+  Deadline, steht der Fehler sofort am Feld, und Speichern/Anlegen ist gesperrt.
+- **Hinweis in der Zeile:** Datumsformat wie die Deadline in der Zeile („ab Montag“, „ab Morgen“,
+  „ab Do., 3. Dez.“); das Beispiel „ab Mo., 30.11.“ in den Vorgaben gilt nicht. Bei einer Unteraufgabe
+  zählt der spätere Start von Aufgabe und Elternaufgabe. Website blass mit `opacity-60`, Android mit
+  gedämpftem Titel.
+- **Android-Editor:** „Sichtbar ab“ ist ein Chip (Augensymbol) direkt hinter dem Deadline-Chip.
+  Unteraufgaben haben kein Feld; ein vorhandener Wert bleibt beim Speichern erhalten.
+- **Zähler:** Eingang, Heute und Labels zählen nur gestartete Aufgaben; Projektzähler zählen alle
+  offenen, weil das Projekt sie blass zeigt.
+- **Planer-Ablage:** Auch die Suche in der Ablage lässt nicht gestartete Aufgaben weg.
+
 ## Vorgaben für AP26 (2026-11-25) – Tablet-Aufbau und Schnelleingabe (W6), nur Android
 
 Vom Nutzer bestätigt (PLAN.md, W6), Vorlage: Todoist am Tab S8 und am Pixel 8. Die Website bleibt

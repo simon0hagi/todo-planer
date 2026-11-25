@@ -442,6 +442,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   Filtern; in der Projektliste und der Suche blass mit „ab <Tag>“.
   **Vertrag steht (2026-11-25):** DATENMODELL `task.startDate`, LOGIK Abschnitt 16, Schema,
   Testfälle; UI-LEITFADEN „Vorgaben für AP25“. Läuft als **AP25** nach AP24, Version 1.1.0.
+  **AP25 abgenommen (2026-11-25):** Merge fe74e04; Web 1016 Tests, Android 821, Server 88.
+  Abgleich von `startDate` in beide Richtungen im Emulator belegt. Festlegungen in UI-LEITFADEN.
 - **W6 Tablet-Oberfläche:** Die Android-App soll den Platz am Tab S8 besser nutzen. Vorlage vom
   Nutzer (2026-11-25): zwei Screenshots von Todoist am Tab S8 quer, dunkel. Was sie zeigen:
   - **Feste Seitenleiste links** (etwa ein Viertel der Breite) statt unterer Tab-Leiste: oben

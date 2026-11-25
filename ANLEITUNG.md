@@ -178,6 +178,8 @@ Monate ein oder exportiert vorher.
 - **App:** Neue Versionen bauen wir zusammen (Version und Build-Nummer werden erhöht). Dann
   `release.ps1` wie in Schritt 4 und die APK wie in Schritt 5 installieren, **über** die alte App,
   ohne Deinstallieren. Daten und Kopplung bleiben.
+- **Neue Felder** (z. B. „Sichtbar ab“ ab 1.1.0): Website und beide Geräte möglichst zusammen
+  aktualisieren. Eine ältere Fassung behält das Feld zwar, zeigt solche Aufgaben aber sofort an.
 - **Server:** nur wenn sich `server/` ändert, nach [server/EINRICHTUNG.md](server/EINRICHTUNG.md)
   „Später: Script aktualisieren“ (**Neue Version**, nicht „Neue Bereitstellung“).
 
