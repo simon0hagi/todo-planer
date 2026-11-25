@@ -340,6 +340,96 @@ fun planningCandidates(
     return result
 }
 
+/** Schlüssel des Eingangs beim Merken von auf/zu (AP28, W15); sonst Projekt- bzw. Abschnitts-id. */
+const val INBOX_GROUP_KEY = "inbox"
+
+enum class TrayGroupKind { INBOX, PROJECT, SECTION }
+
+/** Gruppe der Ablage (AP28, W15): Ordner (Eingang bzw. Projekt) oder Abschnitt darin. */
+data class TrayGroup<T>(
+    /** `inbox`, Projekt- bzw. Abschnitts-id; Schlüssel für auf/zu. */
+    val key: String,
+    val kind: TrayGroupKind,
+    /** Projekt- bzw. Abschnittsname; beim Eingang leer (die Oberfläche zeigt „Eingang“). */
+    val name: String,
+    /** Farbschlüssel des Projekts; `null` beim Eingang und bei Abschnitten. */
+    val color: String?,
+    /** Einträge ohne Abschnitt (Ordner) bzw. des Abschnitts, in der Reihenfolge der Ablage. */
+    val items: List<T>,
+    /** Nur bei Ordnern: Abschnitte mit Einträgen, in Abschnitts-Reihenfolge. */
+    val sections: List<TrayGroup<T>> = emptyList(),
+) {
+    /** Anzahl der Einträge, beim Ordner samt seiner Abschnitte. */
+    val count: Int get() = items.size + sections.sumOf { it.count }
+
+    fun <R> mapItems(transform: (T) -> R): TrayGroup<R> =
+        TrayGroup(key, kind, name, color, items.map(transform), sections.map { it.mapItems(transform) })
+}
+
+/**
+ * Gruppiert die Ablage (AP28, W15): Eingang zuerst, dann die nicht archivierten Projekte in ihrer
+ * Reihenfolge; im Projekt zuerst die Aufgaben ohne Abschnitt, dann je Abschnitt eine Untergruppe in
+ * Abschnitts-Reihenfolge. Gruppen ohne Einträge fehlen. Eine Unteraufgabe gehört in die Gruppe ihrer
+ * Elternaufgabe (auch wenn diese nicht in der Ablage steht). Innerhalb einer Gruppe bleibt die
+ * Reihenfolge von [candidates] (Sortierung aus [planningCandidates], deren Ordner-Kriterium in einer
+ * Gruppe nichts mehr bewirkt). Abschnitte, die es nicht (mehr) gibt, zählen als „ohne Abschnitt“.
+ */
+fun groupCandidates(data: DataSnapshot, candidates: List<Candidate>): List<TrayGroup<Candidate>> {
+    val byId = data.tasks.associateBy { it.id }
+    val projects = data.projects
+        .filter { !it.deleted && !it.archived }
+        .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+    val active = projects.map { it.id }.toSet()
+    val sections = data.sections.filter { !it.deleted && it.projectId in active }.associateBy { it.id }
+
+    // Ort einer Aufgabe: Projekt und Abschnitt der Elternaufgabe, sonst die eigenen.
+    val folderItems = LinkedHashMap<String?, MutableList<Candidate>>()
+    val sectionItems = HashMap<String, MutableList<Candidate>>()
+    for (c in candidates) {
+        val parent = c.task.parentId?.let(byId::get)
+        val owner = if (parent != null && (parent.projectId == null || parent.projectId in active)) parent else c.task
+        val projectId = owner.projectId
+        if (projectId != null && projectId !in active) continue
+        val section = owner.sectionId?.let(sections::get)
+        if (projectId != null && section != null && section.projectId == projectId) {
+            sectionItems.getOrPut(section.id) { ArrayList() } += c
+        } else {
+            folderItems.getOrPut(projectId) { ArrayList() } += c
+        }
+    }
+
+    val result = ArrayList<TrayGroup<Candidate>>()
+    folderItems[null]?.let { result += TrayGroup(INBOX_GROUP_KEY, TrayGroupKind.INBOX, "", null, it) }
+    for (p in projects) {
+        val subgroups = sections.values
+            .filter { it.projectId == p.id && !sectionItems[it.id].isNullOrEmpty() }
+            .sortedWith(compareBy({ it.sortOrder }, { it.id }))
+            .map { TrayGroup(it.id, TrayGroupKind.SECTION, it.name, null, sectionItems.getValue(it.id).toList()) }
+        val own = folderItems[p.id].orEmpty().toList()
+        if (own.isNotEmpty() || subgroups.isNotEmpty()) {
+            result += TrayGroup(p.id, TrayGroupKind.PROJECT, p.name, p.color, own, subgroups)
+        }
+    }
+    return result
+}
+
+/**
+ * Klappt [key] auf bzw. zu (gemerkte zugeklappte Gruppen, AP28). Mit [known] (alle Schlüssel, die
+ * es noch gibt) fallen gemerkte Schlüssel gelöschter Ordner und Abschnitte weg.
+ */
+fun toggleCollapsedKey(keys: Set<String>, key: String, known: Set<String>? = null): Set<String> {
+    val kept = keys.filter { known == null || it in known || it == key }.toSet()
+    return if (key in kept) kept - key else kept + key
+}
+
+/** Alle Schlüssel, die es noch gibt: Eingang, nicht gelöschte Projekte (auch archivierte) und Abschnitte. */
+fun knownGroupKeys(data: DataSnapshot): Set<String> =
+    buildSet {
+        add(INBOX_GROUP_KEY)
+        data.projects.filter { !it.deleted }.forEach { add(it.id) }
+        data.sections.filter { !it.deleted }.forEach { add(it.id) }
+    }
+
 /** Erste Länge beim Aufteilen (W10): 15-min-Schritte, 15 min bis Blocklänge − 15 min. */
 fun splitOptions(blockMin: Int): List<Int> =
     if (blockMin < 2 * SNAP_MIN) emptyList() else (SNAP_MIN..blockMin - SNAP_MIN step SNAP_MIN).toList()

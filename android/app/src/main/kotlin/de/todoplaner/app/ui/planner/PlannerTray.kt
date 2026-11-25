@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -52,8 +53,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -62,6 +65,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.todoplaner.app.R
+import de.todoplaner.app.domain.planner.TrayGroup
+import de.todoplaner.app.domain.planner.TrayGroupKind
 import de.todoplaner.app.domain.planner.TraySort
 import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.dateWords
@@ -86,6 +91,7 @@ fun PlannerTray(
     onOpenTask: (String) -> Unit,
     modifier: Modifier = Modifier,
     onSort: (TraySort) -> Unit = {},
+    onToggleGroup: (String) -> Unit = {},
 ) {
     var searching by rememberSaveable { mutableStateOf(false) }
     SideEffect { drag.candidates = state.candidates }
@@ -154,15 +160,30 @@ fun PlannerTray(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
                             )
                         }
-                        items(state.candidates, key = { it.taskId }) { candidate ->
-                            CandidateRow(
-                                candidate = candidate,
-                                today = state.today,
-                                lifted = candidate.taskId == draggedId,
-                                drag = drag,
-                                onSchedule = onSchedule,
-                                onOpenTask = onOpenTask,
-                            )
+                        val groups = state.trayGroups
+                        if (groups == null) {
+                            // Suche: flach, die Zeile zeigt ihren Ordner.
+                            items(state.candidates, key = { it.taskId }) { candidate ->
+                                CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, depth = 0, showFolder = true)
+                            }
+                        } else {
+                            // AP28: Gruppen nach Ordner und Abschnitt; ein zugeklappter Ordner verbirgt auch seine Abschnitte.
+                            for (group in groups) {
+                                val open = group.key !in state.trayCollapsed
+                                item(key = "group:${group.key}") { GroupHeader(group, open) { onToggleGroup(group.key) } }
+                                if (!open) continue
+                                items(group.items, key = { it.taskId }) { candidate ->
+                                    CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, depth = 0, showFolder = false)
+                                }
+                                for (section in group.sections) {
+                                    val sectionOpen = section.key !in state.trayCollapsed
+                                    item(key = "group:${section.key}") { GroupHeader(section, sectionOpen) { onToggleGroup(section.key) } }
+                                    if (!sectionOpen) continue
+                                    items(section.items, key = { it.taskId }) { candidate ->
+                                        CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, depth = 1, showFolder = false)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -201,6 +222,57 @@ private fun SortChoice(sort: TraySort, onSort: (TraySort) -> Unit) {
 private fun sortLabel(sort: TraySort): String =
     stringResource(if (sort == TraySort.PRIORITY) R.string.planner_sort_priority else R.string.planner_sort_deadline)
 
+/**
+ * Kopfzeile einer Gruppe (AP28): Pfeil, Farbpunkt bzw. Eingangssymbol beim Ordner, Name, Anzahl.
+ * Tippen auf die ganze Zeile klappt; TalkBack liest „Arbeit, 12 Aufgaben, ausgeklappt“.
+ */
+@Composable
+private fun GroupHeader(group: TrayGroup<CandidateUi>, open: Boolean, onToggle: () -> Unit) {
+    val section = group.kind == TrayGroupKind.SECTION
+    val name = if (group.kind == TrayGroupKind.INBOX) stringResource(R.string.nav_inbox) else group.name
+    val state = stringResource(if (open) R.string.cd_planner_group_expanded else R.string.cd_planner_group_collapsed)
+    val description = pluralStringResource(R.plurals.cd_planner_tray_group, group.count, name, group.count, state)
+    val action = stringResource(if (open) R.string.cd_planner_group_toggle_collapse else R.string.cd_planner_group_toggle_expand)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
+            .padding(start = if (section) 28.dp else 12.dp, end = 16.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f).clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (open) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = AppTheme.colors.muted,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            // Symbol und Farbpunkt gleich breit, damit die Namen untereinander stehen.
+            if (!section) {
+                Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                    if (group.kind == TrayGroupKind.INBOX) {
+                        Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(18.dp))
+                    } else {
+                        ColorDot(group.color, size = 10.dp)
+                    }
+                }
+            }
+            if (!section) Spacer(Modifier.width(8.dp))
+            Text(
+                name,
+                style = if (section) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(group.count.toString(), style = MaterialTheme.typography.labelMedium, color = AppTheme.colors.muted)
+        }
+    }
+}
+
 @Composable
 private fun CandidateRow(
     candidate: CandidateUi,
@@ -209,6 +281,10 @@ private fun CandidateRow(
     drag: PlannerDragState,
     onSchedule: (String) -> Unit,
     onOpenTask: (String) -> Unit,
+    /** 0 = Ordner bzw. flache Liste, 1 = Abschnitt (AP28). */
+    depth: Int = 0,
+    /** Ordner in der Zeile: nur in der flachen Suche, in Gruppen zeigt ihn die Gruppe (AP28). */
+    showFolder: Boolean = true,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val words = dateWords()
@@ -226,7 +302,7 @@ private fun CandidateRow(
         stringResource(R.string.cd_priority, candidate.priority),
         deadline?.let { stringResource(R.string.cd_deadline, it) },
         if (candidate.overdue) stringResource(R.string.cd_overdue) else null,
-        folder,
+        if (showFolder) folder else null,
         candidate.remainingMin?.let { stringResource(R.string.cd_planner_remaining, formatDuration(it)) }
             ?: stringResource(R.string.cd_planner_block_length, formatDuration(candidate.blockMin)),
     ).joinToString(". ")
@@ -241,7 +317,7 @@ private fun CandidateRow(
             .onGloballyPositioned { drag.rowBounds[candidate.taskId] = it.boundsInRoot() }
             .alpha(if (lifted) 0.4f else 1f)
             .clickable(onClickLabel = actionSchedule) { onSchedule(candidate.taskId) }
-            .padding(start = if (candidate.indent) 32.dp else 8.dp)
+            .padding(start = (if (candidate.indent) 32.dp else 8.dp) + (if (depth == 1) 16.dp else 0.dp))
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 customActions = listOf(
@@ -266,21 +342,24 @@ private fun CandidateRow(
                         maxLines = 1,
                     )
                 }
-                if (candidate.folderName == null) {
-                    Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(14.dp))
-                } else {
-                    ColorDot(candidate.folderColor, size = 8.dp)
+                if (showFolder) {
+                    if (candidate.folderName == null) {
+                        Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(14.dp))
+                    } else {
+                        ColorDot(candidate.folderColor, size = 8.dp)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        folder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AppTheme.colors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(" · ", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted, maxLines = 1)
                 }
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    folder,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AppTheme.colors.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Text(" · $length", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted, maxLines = 1)
+                Text(length, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted, maxLines = 1)
             }
         }
         Box {

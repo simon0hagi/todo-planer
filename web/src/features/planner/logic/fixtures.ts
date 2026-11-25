@@ -1,5 +1,5 @@
 /** Testdaten für den Planer (nur in Tests verwendet), angelehnt an android/.../TestSupport.kt. */
-import { EMPTY_SNAPSHOT, type DataSnapshot, type Project, type Settings, type Task, type TimeBlock } from '../../../core/model';
+import { EMPTY_SNAPSHOT, type DataSnapshot, type Project, type Section, type Settings, type Task, type TimeBlock } from '../../../core/model';
 
 export const T0 = '2026-01-01T00:00:00.000Z';
 export const BERLIN = 'Europe/Berlin';
@@ -36,6 +36,10 @@ export function task(id: string, patch: Partial<Task> = {}): Task {
 
 export function project(id: string): Project {
   return { type: 'project', id, createdAt: T0, updatedAt: T0, deleted: false, name: id, color: 'teal', sortOrder: 1024, archived: false, viewMode: 'list' };
+}
+
+export function section(id: string, projectId: string, sortOrder = 1024): Section {
+  return { type: 'section', id, createdAt: T0, updatedAt: T0, deleted: false, projectId, name: id, sortOrder };
 }
 
 export function block(id: string, start: string, end: string, taskId = 't', deleted = false): TimeBlock {

@@ -12,7 +12,15 @@ import { iconBtn } from '../../app/ui/styles';
 import { readPref, useLocalPref, writePref } from '../shared/useLocalPref';
 import { useEditorNav } from '../tasks/editorNav';
 import { formatDayRange } from './format';
-import { DAY_COUNT, TRAY_SORTS, type PlannerMode } from './logic/planner';
+import {
+  DAY_COUNT,
+  TRAY_SORTS,
+  knownGroupKeys,
+  parseCollapsedKeys,
+  serializeCollapsedKeys,
+  toggleCollapsedKey,
+  type PlannerMode,
+} from './logic/planner';
 import { buildPlannerState } from './logic/state';
 import { INITIAL_VIEW, availableModes, pageView, resetToToday, viewAnchor, viewMode, withMode, type NarrowMode, type PlannerView } from './logic/view';
 import { DayHeader, PlannerGrid, useGridGeometry, type GridCallbacks } from './PlannerGrid';
@@ -27,6 +35,8 @@ const NOW_TICK_MS = 30_000;
 
 const MODE_LABELS: Record<PlannerMode, string> = { day: 'Tag', threeDays: '3 Tage', week: 'Woche' };
 const MODES: PlannerMode[] = ['day', 'threeDays', 'week'];
+/** `localStorage`-Schlüssel (mit Präfix `todo-planer.pref.`) der zugeklappten Ablage-Gruppen. */
+const TRAY_COLLAPSED_PREF = 'planner.trayCollapsed';
 
 function subscribeWide(listener: () => void): () => void {
   if (typeof window.matchMedia !== 'function') return () => {};
@@ -70,6 +80,13 @@ export function PlannerPage() {
   const [splitBlockId, setSplitBlockId] = useState<Id | null>(null);
   // Sortierung der Ablage, je Gerät gemerkt (AP27, W7).
   const [traySort, setTraySort] = useLocalPref('sort.planTray', TRAY_SORTS, 'deadline');
+  // Zugeklappte Gruppen der Ablage, je Gerät gemerkt (AP28, W15); Vorgabe: alles ausgeklappt.
+  const [trayCollapsed, setTrayCollapsed] = useState<ReadonlySet<string>>(() => parseCollapsedKeys(readPref(TRAY_COLLAPSED_PREF)));
+  const toggleTrayGroup = (key: string) => {
+    const next = toggleCollapsedKey(trayCollapsed, key, knownGroupKeys(snapshot));
+    setTrayCollapsed(next);
+    writePref(TRAY_COLLAPSED_PREF, serializeCollapsedKeys(next));
+  };
 
   useEffect(() => {
     document.title = 'Planer – ToDo-Planer';
@@ -130,6 +147,9 @@ export function PlannerPage() {
       onSort={setTraySort}
       expanded={trayExpanded}
       onToggleExpanded={() => setTrayExpanded((e) => !e)}
+      groups={state.trayGroups}
+      collapsed={trayCollapsed}
+      onToggleGroup={toggleTrayGroup}
       onSchedule={setScheduleTaskId}
       onOpenTask={openTask}
       onRowPointerDown={drag.onRowPointerDown}

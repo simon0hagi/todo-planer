@@ -6,6 +6,7 @@ import de.todoplaner.app.TestContainer
 import de.todoplaner.app.domain.planner.PlannerMode
 import de.todoplaner.app.domain.planner.TraySort
 import de.todoplaner.app.project
+import de.todoplaner.app.section
 import de.todoplaner.app.task
 import de.todoplaner.core.logic.DayLoad
 import de.todoplaner.core.model.Record
@@ -243,6 +244,48 @@ class PlannerViewModelTest {
         assertEquals(listOf("b", "a"), vm.s.candidates.map { it.taskId })
         // Ein neuer Planer (z. B. nach Neustart) übernimmt die Wahl.
         assertEquals(TraySort.PRIORITY, PlannerViewModel(c).s.traySort)
+    }
+
+    @Test
+    fun `the tray is grouped by folder and section, flat while searching (AP28)`() {
+        write(
+            project("work", name = "Arbeit"),
+            section("s1", "work"),
+            task("i", title = "Einkaufen"),
+            task("w", title = "Bericht", projectId = "work"),
+            task("a", title = "Anruf", projectId = "work", sectionId = "s1"),
+        )
+        val vm = PlannerViewModel(c)
+        val groups = vm.s.trayGroups!!
+        assertEquals(listOf("inbox", "work"), groups.map { it.key })
+        assertEquals(listOf("w"), groups[1].items.map { it.taskId })
+        assertEquals(listOf("s1" to listOf("a")), groups[1].sections.map { it.key to it.items.map { c -> c.taskId } })
+        assertEquals(3, groups.sumOf { it.count })
+        assertEquals(vm.s.candidates.first { it.taskId == "w" }, groups[1].items.single())
+        vm.setQuery("n")
+        assertNull(vm.s.trayGroups)
+        assertEquals(listOf("a", "i"), vm.s.candidates.map { it.taskId })
+    }
+
+    @Test
+    fun `folded tray groups are remembered on the device (AP28)`() {
+        write(project("work"), section("s1", "work"), task("a", projectId = "work", sectionId = "s1"))
+        val vm = PlannerViewModel(c)
+        assertTrue(vm.s.trayCollapsed.isEmpty())
+        vm.toggleTrayGroup("s1")
+        vm.toggleTrayGroup("work")
+        assertEquals(setOf("s1", "work"), c.devicePrefs.trayCollapsed.value)
+        assertEquals(setOf("s1", "work"), vm.s.trayCollapsed)
+        // Ein neuer Planer (z. B. nach Neustart) übernimmt den Zustand; der Zähler zählt weiter alles.
+        val again = PlannerViewModel(c)
+        assertEquals(setOf("s1", "work"), again.s.trayCollapsed)
+        assertEquals(1, again.s.candidates.size)
+        again.toggleTrayGroup("work")
+        assertEquals(setOf("s1"), c.devicePrefs.trayCollapsed.value)
+        // Gemerkte Schlüssel gelöschter Abschnitte fallen beim nächsten Umschalten weg.
+        c.devicePrefs.setTrayCollapsed(setOf("s1", "gone"))
+        again.toggleTrayGroup("inbox")
+        assertEquals(setOf("s1", "inbox"), c.devicePrefs.trayCollapsed.value)
     }
 
     @Test

@@ -193,6 +193,7 @@ fun PlannerScreen() {
                     onOpenTask = callbacks.onOpenTask,
                     modifier = modifier,
                     onSort = vm::setTraySort,
+                    onToggleGroup = vm::toggleTrayGroup,
                 )
             }
 

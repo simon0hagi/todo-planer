@@ -175,6 +175,11 @@ describe('Planer-Zustand', () => {
     expect(ids(build(d, { ...INITIAL_VIEW, query: 'ein' }).candidates)).toEqual(['b']);
     const s = build(d, { ...INITIAL_VIEW, query: 'steu' });
     expect(ids(s.candidates)).toEqual(['a']);
+    // AP28: ohne Suchtext Gruppen mit denselben Zeilen, mit Suchtext flach.
+    expect(s.trayGroups).toBeNull();
+    const grouped = build(d).trayGroups;
+    expect(grouped?.map((g) => [g.key, g.name, g.color, g.items.map((c) => c.taskId)])).toEqual([['p', 'p', 'teal', ['b']]]);
+    expect(grouped?.[0]?.items[0]).toEqual(build(d).candidates[0]);
   });
 
   it('block length comes from the task duration, otherwise from the settings', () => {

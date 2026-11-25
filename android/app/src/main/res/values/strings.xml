@@ -361,6 +361,15 @@
     <string name="planner_sort_deadline">Deadline</string>
     <string name="planner_sort_priority">Priorität</string>
     <string name="planner_remaining">noch %1$s</string>
+    <!-- AP28 (W15): Gruppen der Ablage; Bildschirmleser „Arbeit, 12 Aufgaben, ausgeklappt“. -->
+    <plurals name="cd_planner_tray_group">
+        <item quantity="one">%1$s, %2$d Aufgabe, %3$s</item>
+        <item quantity="other">%1$s, %2$d Aufgaben, %3$s</item>
+    </plurals>
+    <string name="cd_planner_group_expanded">ausgeklappt</string>
+    <string name="cd_planner_group_collapsed">zugeklappt</string>
+    <string name="cd_planner_group_toggle_expand">Aufklappen</string>
+    <string name="cd_planner_group_toggle_collapse">Zuklappen</string>
     <string name="planner_split">Aufteilen …</string>
     <string name="planner_split_title">Block aufteilen</string>
     <string name="planner_split_first">Länge des ersten Teils</string>
