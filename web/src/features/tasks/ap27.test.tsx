@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 /** Oberflächentests zu AP27 (W7–W14), soweit sie nicht in reinen Funktionen geprüft sind. */
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Task } from '../../core';
 import { project, task } from '../planner/logic/fixtures';
@@ -161,6 +161,65 @@ describe('W11: Unteraufgaben im Board', () => {
 
     await user.click(screen.getByRole('button', { name: 'Wagen' }));
     expect(window.location.hash).toBe('#/project/P?edit=s2');
+  });
+});
+
+describe('W14: Einrücken', () => {
+  const handle = (title: string) => screen.getByRole('button', { name: new RegExp(`^Verschieben: ${title}\\.`) });
+  const drag = (el: HTMLElement, dx: number, dy: number) => {
+    fireEvent.pointerDown(el, { clientX: 100, clientY: 100, pointerId: 1, pointerType: 'mouse', button: 0 });
+    fireEvent.pointerMove(el, { clientX: 100 + dx, clientY: 100 + dy, pointerId: 1, pointerType: 'mouse' });
+    fireEvent.pointerUp(el, { clientX: 100 + dx, clientY: 100 + dy, pointerId: 1, pointerType: 'mouse' });
+  };
+
+  it('nach rechts gezogen wird die Aufgabe Unteraufgabe der Aufgabe darüber; Rückgängig', async () => {
+    const { env, user } = setupPlanner([task('a', { title: 'Umzug', sortOrder: 1 }), task('b', { title: 'Kartons', sortOrder: 2 })]);
+    go('/inbox');
+    await screen.findByRole('heading', { level: 1, name: 'Eingang' });
+    drag(handle('Kartons'), 50, 1);
+    await waitFor(() => expect(stored(env, 'b')?.parentId).toBe('a'));
+    await user.click(await screen.findByRole('button', { name: 'Rückgängig' }));
+    await waitFor(() => expect(stored(env, 'b')?.parentId).toBeNull());
+  });
+
+  it('nach links gezogen wird die Unteraufgabe wieder Hauptaufgabe', async () => {
+    const { env } = setupPlanner([
+      task('a', { title: 'Umzug', sortOrder: 1 }),
+      task('s', { title: 'Kartons', parentId: 'a', sortOrder: 1 }),
+      task('b', { title: 'Brief', sortOrder: 2 }),
+    ]);
+    go('/inbox');
+    await screen.findByRole('heading', { level: 1, name: 'Eingang' });
+    drag(handle('Kartons'), -50, 0);
+    await waitFor(() => expect(stored(env, 's')?.parentId).toBeNull());
+    expect(stored(env, 's')?.sortOrder).toBeGreaterThan(1);
+    expect(stored(env, 's')?.sortOrder).toBeLessThan(2);
+  });
+
+  it('Menü: „Unteraufgabe von …“ und „Zur Hauptaufgabe machen“', async () => {
+    const { env, user } = setupPlanner([task('a', { title: 'Umzug', sortOrder: 1 }), task('b', { title: 'Kartons', sortOrder: 2 })]);
+    go('/inbox');
+    await screen.findByRole('heading', { level: 1, name: 'Eingang' });
+    await user.click(screen.getByRole('button', { name: 'Aktionen für Kartons' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Unteraufgabe von …' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Unteraufgabe von …' });
+    await user.click(within(dialog).getByRole('button', { name: 'Umzug' }));
+    await waitFor(() => expect(stored(env, 'b')?.parentId).toBe('a'));
+
+    await user.click(await screen.findByRole('button', { name: 'Aktionen für Kartons' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Zur Hauptaufgabe machen' }));
+    await waitFor(() => expect(stored(env, 'b')?.parentId).toBeNull());
+  });
+
+  it('nicht in Heute (keine eigene Reihenfolge)', async () => {
+    const { user } = setupPlanner([
+      task('a', { title: 'Umzug', sortOrder: 1, deadlineDate: '2026-11-16' }),
+      task('b', { title: 'Kartons', sortOrder: 2, deadlineDate: '2026-11-16' }),
+    ]);
+    go('/today');
+    await screen.findByRole('heading', { level: 1, name: 'Heute' });
+    await user.click(screen.getByRole('button', { name: 'Aktionen für Kartons' }));
+    expect(screen.queryByRole('menuitem', { name: 'Unteraufgabe von …' })).toBeNull();
   });
 });
 

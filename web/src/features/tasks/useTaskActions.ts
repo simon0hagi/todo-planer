@@ -6,6 +6,7 @@ import { useWriter } from '../../app/undo';
 import { newId } from '../shared/ids';
 import { duplicateChanges } from './duplicate';
 import { useEditorNav } from './editorNav';
+import { makeMainTaskChanges, makeSubtaskChanges } from './indent';
 import { reorderChanges } from './ordering';
 
 export function useTaskActions() {
@@ -44,6 +45,14 @@ export function useTaskActions() {
         const ok = await writer.write(result.changes, 'Aufgabe dupliziert');
         return ok ? result.copyId : null;
       },
+      /** W14: `id` wird letzte Unteraufgabe von `parentId` (mit Rückgängig). */
+      makeSubtask: (id: Id, parentId: Id) => {
+        const snapshot = repo.getSnapshot();
+        const parent = snapshot.tasks.find((t) => t.id === parentId);
+        return writer.write(makeSubtaskChanges(snapshot, id, parentId), `Unteraufgabe von „${parent?.title ?? ''}“`);
+      },
+      /** W14: Unteraufgabe wird Hauptaufgabe hinter ihrer bisherigen Elternaufgabe (mit Rückgängig). */
+      makeMainTask: (id: Id) => writer.write(makeMainTaskChanges(repo.getSnapshot(), id), 'Zur Hauptaufgabe gemacht'),
       /** Verschiebt innerhalb einer Liste (Anzeige-Reihenfolge) an die Stelle `toIndex`. */
       move: (list: readonly Task[], id: Id, toIndex: number) => writer.write(reorderChanges(list, id, toIndex)),
     }),

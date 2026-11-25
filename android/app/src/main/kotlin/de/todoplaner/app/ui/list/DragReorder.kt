@@ -11,6 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import de.todoplaner.app.domain.DragLevel
+import de.todoplaner.app.domain.INDENT_DP
+import de.todoplaner.app.domain.dragLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -20,11 +24,17 @@ import kotlinx.coroutines.launch
  * Während des Ziehens hält der Zustand eine eigene Reihenfolge der Listeneinträge ([items]);
  * beim Ziehen einer Aufgabe der obersten Ebene werden Unteraufgaben ausgeblendet, damit die
  * Gruppe zusammenhängend ist. Beim Loslassen meldet [onDrop] die neue Reihenfolge der Gruppe.
+ *
+ * AP27 (W14): Die waagerechte Richtung wählt die Ebene ([level]); nach rechts gezogen wird eine
+ * Hauptaufgabe Unteraufgabe der Zeile darüber, nach links eine Unteraufgabe wieder Hauptaufgabe
+ * ([onLevelDrop] mit der id der Zeile direkt über der Einfügestelle).
  */
 class DragReorderState(
     private val listState: LazyListState,
     private val scope: CoroutineScope,
+    private val pxPerDp: Float,
     private val onDrop: (taskId: String, orderedGroupIds: List<String>) -> Unit,
+    private val onLevelDrop: (taskId: String, level: DragLevel, aboveId: String?) -> Unit = { _, _, _ -> },
 ) {
     var items by mutableStateOf<List<ListItem>?>(null)
         private set
@@ -33,7 +43,21 @@ class DragReorderState(
     private var group: String? = null
     private var originalGroupIds: List<String> = emptyList()
     private var draggedDelta by mutableFloatStateOf(0f)
+    private var draggedDx = 0f
+    private var draggedRow: TaskRowUi? = null
     private var initialOffset = 0
+
+    /** Ebene beim Ziehen (W14); die gezogene Zeile springt sichtbar um eine Einrückung. */
+    var level by mutableStateOf(DragLevel.SAME)
+        private set
+
+    /** Waagerechte Verschiebung der gezogenen Zeile in Pixeln (zeigt die Ebene). */
+    val levelShift: Float
+        get() = when (level) {
+            DragLevel.CHILD -> (INDENT_DP + 8) * pxPerDp
+            DragLevel.MAIN -> -(INDENT_DP + 8) * pxPerDp
+            DragLevel.SAME -> 0f
+        }
 
     private fun currentInfo(): LazyListItemInfo? =
         draggingKey?.let { key -> listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } }
@@ -50,8 +74,11 @@ class DragReorderState(
         val groupKey = row.groupKey ?: return false
         group = groupKey
         draggingKey = row.key
+        draggedRow = row
         initialOffset = info.offset
         draggedDelta = 0f
+        draggedDx = 0f
+        level = DragLevel.SAME
         items = if (row.isSubtask) source else source.filterNot { it is ListItem.Row && it.task.isSubtask }
         originalGroupIds = groupIds(source, groupKey)
         return true
@@ -60,10 +87,17 @@ class DragReorderState(
     private fun groupOf(key: Any): String? =
         (items?.firstOrNull { it.key == key } as? ListItem.Row)?.task?.groupKey
 
-    fun drag(dy: Float) {
+    fun drag(dy: Float, dx: Float = 0f) {
         val list = items ?: return
         val key = draggingKey ?: return
         draggedDelta += dy
+        draggedDx += dx
+        draggedRow?.let { row ->
+            var next = dragLevel(draggedDx / pxPerDp, row.isSubtask, !row.isSubtask && !row.hasChildren)
+            // Über der obersten Hauptaufgabe gibt es keine Einrückung.
+            if (next == DragLevel.CHILD && aboveId(list, key) == null) next = DragLevel.SAME
+            level = next
+        }
         val info = currentInfo() ?: return
         val start = info.offset + translation
         val middle = (start + info.size / 2f).toInt()
@@ -104,7 +138,11 @@ class DragReorderState(
         if (key != null && list != null && groupKey != null) {
             val ids = groupIds(list, groupKey)
             val id = (list.first { it.key == key } as ListItem.Row).task.id
-            if (ids != originalGroupIds) {
+            val above = aboveId(list, key)
+            if (level == DragLevel.MAIN || (level == DragLevel.CHILD && above != null)) {
+                onLevelDrop(id, level, above)
+                items = null
+            } else if (ids != originalGroupIds) {
                 onDrop(id, ids)
                 // [items] bleibt bis zur nächsten Datenänderung stehen (verhindert kurzes Zurückspringen).
             } else {
@@ -112,8 +150,19 @@ class DragReorderState(
             }
         }
         draggingKey = null
+        draggedRow = null
         draggedDelta = 0f
+        draggedDx = 0f
+        level = DragLevel.SAME
         group = null
+    }
+
+    /** id der Aufgabe direkt über dem gezogenen Eintrag in seiner Gruppe (in der aktuellen Reihenfolge). */
+    private fun aboveId(list: List<ListItem>, key: String): String? {
+        val groupKey = group ?: return null
+        val rows = list.filterIsInstance<ListItem.Row>().filter { it.task.groupKey == groupKey }
+        val at = rows.indexOfFirst { it.key == key }
+        return if (at > 0) rows[at - 1].task.id else null
     }
 
     private fun groupIds(list: List<ListItem>, groupKey: String): List<String> =
@@ -121,6 +170,9 @@ class DragReorderState(
 
     fun cancel() {
         draggingKey = null
+        draggedRow = null
+        draggedDx = 0f
+        level = DragLevel.SAME
         draggedDelta = 0f
         group = null
         items = null
@@ -136,8 +188,15 @@ class DragReorderState(
 fun rememberDragReorderState(
     listState: LazyListState,
     onDrop: (taskId: String, orderedGroupIds: List<String>) -> Unit,
+    onLevelDrop: (taskId: String, level: DragLevel, aboveId: String?) -> Unit = { _, _, _ -> },
 ): DragReorderState {
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current.density
     val currentOnDrop by rememberUpdatedState(onDrop)
-    return remember(listState) { DragReorderState(listState, scope) { id, ids -> currentOnDrop(id, ids) } }
+    val currentOnLevelDrop by rememberUpdatedState(onLevelDrop)
+    return remember(listState, density) {
+        DragReorderState(listState, scope, density, { id, ids -> currentOnDrop(id, ids) }) { id, level, above ->
+            currentOnLevelDrop(id, level, above)
+        }
+    }
 }

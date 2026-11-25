@@ -133,6 +133,11 @@ fun TaskListScreen(
     var confirmDeleteLabel by rememberSaveable { mutableStateOf(false) }
     var editFilter by rememberSaveable { mutableStateOf(false) }
     var saveTemplate by rememberSaveable { mutableStateOf(false) }
+    var pickParentFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val madeMainText = stringResource(R.string.undo_made_main)
+    val madeSubtaskText = stringResource(R.string.undo_made_subtask)
+    // W14: Ebene ändern nur in Listen mit eigener Reihenfolge (Eingang, Projekt), nicht nur lesbar.
+    val manualOrder = state.spec.supportsManualOrder && state.sortMode == SortMode.MANUAL && !state.readOnly
 
     val newTaskRoute: EditorRoute? = when (spec) {
         ListSpec.Today -> EditorRoute(deadline = state.today.toString())
@@ -156,6 +161,8 @@ fun TaskListScreen(
         onSchedule = { scheduleTaskId = it },
         readOnly = state.readOnly,
         onDuplicate = { id -> vm.duplicate(id) { copy -> editor.open(EditorRoute(taskId = copy, selectTitle = true, nonce = System.nanoTime())) } },
+        onMakeSubtaskOf = if (manualOrder) { id -> pickParentFor = id } else null,
+        onMakeMainTask = if (manualOrder) { id -> vm.makeMainTask(id, madeMainText) } else null,
     )
 
     Scaffold(
@@ -260,6 +267,13 @@ fun TaskListScreen(
                     state = state,
                     callbacks = callbacks,
                     onDrop = vm::dropInGroup,
+                    onLevelDrop = { id, level, above ->
+                        when (level) {
+                            de.todoplaner.app.domain.DragLevel.MAIN -> vm.makeMainTask(id, madeMainText)
+                            de.todoplaner.app.domain.DragLevel.CHILD -> if (above != null) vm.indentUnder(id, above) { madeSubtaskText.format(it) }
+                            de.todoplaner.app.domain.DragLevel.SAME -> Unit
+                        }
+                    },
                     onToggleCollapsed = vm::toggleCollapsed,
                     onSectionAction = { header, action ->
                         when (action) {
@@ -290,6 +304,17 @@ fun TaskListScreen(
             weekStart = state.weekStart,
             onConfirm = { date, time -> vm.setDeadline(row.id, date, time); deadlineFor = null },
             onDismiss = { deadlineFor = null },
+        )
+    }
+
+    pickParentFor?.let { taskId ->
+        ParentPickerDialog(
+            candidates = remember(taskId, state.items) { vm.parentChoices(taskId) },
+            onPick = { parentId ->
+                pickParentFor = null
+                vm.makeSubtask(taskId, parentId) { madeSubtaskText.format(it) }
+            },
+            onDismiss = { pickParentFor = null },
         )
     }
 
@@ -577,12 +602,13 @@ private fun TaskList(
     state: ListUiState,
     callbacks: RowCallbacks,
     onDrop: (String, List<String>) -> Unit,
+    onLevelDrop: (String, de.todoplaner.app.domain.DragLevel, String?) -> Unit,
     onToggleCollapsed: (String) -> Unit,
     onSectionAction: (ListItem.Header, SectionAction) -> Unit,
     onAddSection: () -> Unit,
 ) {
     val listState = rememberLazyListState()
-    val drag = rememberDragReorderState(listState, onDrop)
+    val drag = rememberDragReorderState(listState, onDrop, onLevelDrop)
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.items) { drag.reset() }
     val items = drag.items ?: state.items
@@ -604,7 +630,7 @@ private fun TaskList(
                             onDrag = { change, amount ->
                                 if (drag.draggingKey != null) {
                                     change.consume()
-                                    drag.drag(amount.y)
+                                    drag.drag(amount.y, amount.x)
                                 }
                             },
                             onDragEnd = drag::end,
@@ -633,6 +659,7 @@ private fun TaskList(
                                 .zIndex(1f)
                                 .graphicsLayer {
                                     translationY = drag.translation
+                                    translationX = drag.levelShift
                                     shadowElevation = 8.dp.toPx()
                                 }
                         } else {

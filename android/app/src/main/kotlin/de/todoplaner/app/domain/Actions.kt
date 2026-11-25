@@ -100,6 +100,19 @@ class TaskActions(
         return result.copyId
     }
 
+    /** W14: [id] wird letzte Unteraufgabe von [parentId], mit Rückgängig; [message] bekommt den Titel der Elternaufgabe. */
+    suspend fun makeSubtask(id: String, parentId: String, message: (String) -> String? = { null }) {
+        val data = repository.snapshot.value
+        val changes = makeSubtaskChanges(data, id, parentId)
+        if (changes.isEmpty()) return
+        undo.perform(UndoKind.TASK_INDENTED, changes, message(task(parentId)?.title.orEmpty()))
+    }
+
+    /** W14: Unteraufgabe [id] wird Hauptaufgabe hinter ihrer bisherigen Elternaufgabe, mit Rückgängig. */
+    suspend fun makeMainTask(id: String, message: String? = null) {
+        undo.perform(UndoKind.TASK_INDENTED, makeMainTaskChanges(repository.snapshot.value, id), message)
+    }
+
     // --- Zeitblöcke (Planer) ---
 
     private fun block(id: String): TimeBlock? =

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.todoplaner.app.AppContainer
 import de.todoplaner.app.domain.SortMode
+import de.todoplaner.app.domain.parentCandidates
+import de.todoplaner.app.domain.parentFor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -74,6 +76,25 @@ class ListViewModel(
     fun delete(taskId: String) {
         viewModelScope.launch { container.taskActions.delete(taskId) }
     }
+
+    /** W14: Unteraufgabe von [parentId] machen; [message] bekommt den Titel der Elternaufgabe. */
+    fun makeSubtask(taskId: String, parentId: String, message: (String) -> String) {
+        viewModelScope.launch { container.taskActions.makeSubtask(taskId, parentId, message) }
+    }
+
+    /** W14: Einrücken beim Ziehen unter die Zeile [aboveId] (bzw. deren Elternaufgabe). */
+    fun indentUnder(taskId: String, aboveId: String, message: (String) -> String) {
+        val parent = parentFor(container.repository.snapshot.value, aboveId) ?: return
+        makeSubtask(taskId, parent.id, message)
+    }
+
+    fun makeMainTask(taskId: String, message: String) {
+        viewModelScope.launch { container.taskActions.makeMainTask(taskId, message) }
+    }
+
+    /** Mögliche Elternaufgaben für „Unteraufgabe von …“ (W14). */
+    fun parentChoices(taskId: String): List<de.todoplaner.core.model.Task> =
+        parentCandidates(container.repository.snapshot.value, taskId)
 
     /** Kopie anlegen (W9); [onCopy] bekommt die id der Kopie (zum Öffnen des Editors). */
     fun duplicate(taskId: String, onCopy: (String) -> Unit) {

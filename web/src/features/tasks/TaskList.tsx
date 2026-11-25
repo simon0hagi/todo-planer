@@ -1,10 +1,17 @@
 /**
  * Liste von Aufgabenzeilen. Optional umsortierbar (Ziehen am Griff, Pfeiltasten am Griff,
  * Menü „Nach oben/unten“) und mit eingerückten, auf-/zuklappbaren Unteraufgaben.
+ *
+ * Umsortierbare Listen (eigene Reihenfolge: Eingang, Projekt) können seit AP27 (W14) auch die Ebene
+ * ändern: nach rechts ziehen bzw. „Unteraufgabe von …“, nach links bzw. „Zur Hauptaufgabe machen“.
+ * `Tab`/`Umschalt+Tab` dafür gibt es bewusst nicht: `Tab` führt durch die Bedienelemente der Zeile.
  */
 import { useState } from 'react';
 import type { Id, Task } from '../../core';
 import type { MenuItem } from '../../app/ui/Menu';
+import { Modal } from '../../app/ui/Modal';
+import { btnSecondary } from '../../app/ui/styles';
+import { canIndent, dragLevel, parentCandidates, parentFor } from './indent';
 import { useEditorNav } from './editorNav';
 import { TaskRow } from './TaskRow';
 import { useTaskIndex, type TaskIndex } from './taskIndex';
@@ -58,8 +65,18 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
   const duplicate = useDuplicateAndOpen();
   const editor = useEditorNav();
   const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
+  const [pickParentFor, setPickParentFor] = useState<Task | null>(null);
   const ids = tasks.map((t) => t.id);
-  const { containerRef, handleProps, itemStyle } = useDragReorder(ids, (id, to) => void actions.move(tasks, id, to), reorderable);
+  const { containerRef, handleProps, itemStyle } = useDragReorder(ids, (id, to) => void actions.move(tasks, id, to), reorderable, {
+    levelOf: (id, dx) => dragLevel(dx, depth === 1, depth === 0 && canIndent(index.snapshot, id)),
+    onDrop: (id, level, aboveId) => {
+      if (level === 'main') void actions.makeMainTask(id);
+      else if (aboveId !== null) {
+        const parent = parentFor(index.snapshot, aboveId);
+        if (parent) void actions.makeSubtask(id, parent.id);
+      }
+    },
+  });
 
   const toggle = (id: Id) =>
     setCollapsed((prev) => {
@@ -87,6 +104,12 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
               onSelect: () => void actions.move(tasks, task.id, i + 1),
             },
           );
+        }
+        if (reorderable && task.parentId === null && parentCandidates(index.snapshot, task.id).length > 0) {
+          menu.push({ label: 'Unteraufgabe von …', icon: 'subtasks', onSelect: () => setPickParentFor(task) });
+        }
+        if (reorderable && task.parentId !== null) {
+          menu.push({ label: 'Zur Hauptaufgabe machen', onSelect: () => void actions.makeMainTask(task.id) });
         }
         if (!readOnly && task.parentId === null && task.completedAt === null) {
           menu.push({
@@ -131,6 +154,64 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
           </li>
         );
       })}
+      {pickParentFor ? (
+        <ParentPicker
+          task={pickParentFor}
+          candidates={parentCandidates(index.snapshot, pickParentFor.id)}
+          index={index}
+          onPick={(parentId) => {
+            setPickParentFor(null);
+            void actions.makeSubtask(pickParentFor.id, parentId);
+          }}
+          onClose={() => setPickParentFor(null)}
+        />
+      ) : null}
     </ul>
+  );
+}
+
+/** „Unteraufgabe von …“ (W14): Hauptaufgaben desselben Ordners zur Auswahl. */
+function ParentPicker({
+  task,
+  candidates,
+  index,
+  onPick,
+  onClose,
+}: {
+  task: Task;
+  candidates: readonly Task[];
+  index: TaskIndex;
+  onPick: (parentId: Id) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      title="Unteraufgabe von …"
+      onClose={onClose}
+      footer={
+        <button type="button" className={btnSecondary} onClick={onClose}>
+          Abbrechen
+        </button>
+      }
+    >
+      <p className="mb-3 text-sm text-muted">„{task.title}“ wird Unteraufgabe der gewählten Aufgabe.</p>
+      {candidates.length === 0 ? (
+        <p className="text-sm text-muted">Keine passende Hauptaufgabe in diesem Ordner.</p>
+      ) : (
+        <ul aria-label="Mögliche Hauptaufgaben" className="flex flex-col divide-y divide-line">
+          {candidates.map((c) => {
+            const section = c.sectionId !== null ? index.sections.get(c.sectionId) : undefined;
+            return (
+              <li key={c.id}>
+                <button type="button" className="flex min-h-11 w-full flex-col justify-center px-1 text-left hover:bg-bg" onClick={() => onPick(c.id)}>
+                  <span className="break-words">{c.title}</span>
+                  {section ? <span className="text-xs text-muted">{section.name}</span> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Modal>
   );
 }
