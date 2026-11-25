@@ -495,7 +495,9 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
 - **AP27 abgenommen (2026-11-25):** Merge 795c007; Web 1070 Tests, Android 881, Server 88.
   Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau, Einrücken per Ziehen im Android-Emulator.
 - **W15 Ablage nach Ordnern (2026-11-25):** Planer-Ablage in aufklappbaren Gruppen nach Ordner und
-  Abschnitt (Nutzer). Vorgaben: UI-LEITFADEN „Vorgaben für AP28“; startet nach Rückfrage.
+  Abschnitt (Nutzer). Vorgaben: UI-LEITFADEN „Vorgaben für AP28“.
+  **AP28 abgenommen (2026-11-25):** Merge 8c315d4; Web 1078, Android 889, Server 88; Website 1.3.0,
+  Android 1.4.0. Festlegungen in UI-LEITFADEN.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|

@@ -927,3 +927,15 @@ Vorgaben für AP27; Kandidaten, Restzeit, Sortierwahl und Unteraufgaben-Regeln v
 - Gruppierung als reine Funktion je App mit Tests (Reihenfolge der Gruppen, leere Gruppen fehlen,
   Unteraufgaben-Zuordnung, Sortierung innerhalb der Gruppe, archivierte Projekte fehlen).
 - **Version:** Website 1.3.0, Android 1.4.0 (`versionCode` 10400).
+
+## Festlegungen nach AP28 (2026-11-25) – ergänzen die Vorgaben oben
+
+- Die Suche in der Ablage zeigt den Ordner weiter in der Zeile (dort gibt es keine Gruppe).
+- Die Anzahl beim Ordner zählt alle Einträge samt seiner Abschnitte. Abschnitts-Kopfzeilen haben weder
+  Farbpunkt noch Symbol und sind eingerückt.
+- Unteraufgaben stehen in der Gruppe ihrer Elternaufgabe; gelöschte oder fremde Abschnitte zählen als
+  „ohne Abschnitt“.
+- Gemerkt werden die zugeklappten Schlüssel: Website `localStorage`
+  `todo-planer.pref.planner.trayCollapsed` (JSON-Liste), Android `DevicePrefs`
+  `planner_tray_collapsed` (String-Set). Schlüssel gelöschter Projekte/Abschnitte fallen beim nächsten
+  Umschalten weg.
