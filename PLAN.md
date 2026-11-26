@@ -499,6 +499,39 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   **AP28 abgenommen (2026-11-25):** Merge 8c315d4; Web 1078, Android 889, Server 88; Website 1.3.0,
   Android 1.4.0. Festlegungen in UI-LEITFADEN.
 
+**Weitere Wünsche (2026-11-26), geplant, noch nicht beauftragt:**
+
+- **W16 Dauer in Stunden und als Summe:** Eingabe auch in Stunden („2h“, „1,5 h“, „1h30“, „1:30“,
+  „90“ = Minuten). Hat eine Aufgabe kein eigenes `durationMin`, gilt die Summe der Dauern ihrer
+  **offenen** Unteraufgaben (Nutzer). Ein eigener Wert überschreibt die Summe; Leeren stellt sie
+  wieder her. Kein neues Feld. Neue LOGIK-Funktionen `parseDuration`, `formatDuration`,
+  `effectiveDuration` mit Testfällen. Die Restzeit im Planer (W10) nutzt die wirksame Dauer und zieht
+  auch die Blöcke der Unteraufgaben ab; die genaue Regel legt der Orchestrator in LOGIK fest.
+- **W17 Standard-Erinnerung:** Deadline ohne Uhrzeit → 1 Tag vorher (also um `defaultReminderTime`
+  am Vortag), mit Uhrzeit → 1 h vorher. Ohne Deadline keine. Zwei neue Felder in `settings`
+  (Vorgabe 1440 bzw. 60 Minuten, „aus“ möglich), einstellbar in den Einstellungen. Gilt nur ab jetzt
+  (Nutzer): Eine Aufgabe bekommt die Erinnerung, wenn sie eine Deadline bekommt und noch keine
+  Erinnerung hat. Im Editor ist sie vorab sichtbar und lässt sich entfernen. Solange sie unverändert
+  ist, folgt ihr Abstand dem Hinzufügen oder Entfernen der Uhrzeit. Kein Nachtrag für bestehende
+  Aufgaben. Neue Funktion `defaultReminderOffset` mit Testfällen; Schema und `parseRecord` erweitert.
+- **W18 Android, Töne je Priorität:** Vier Benachrichtigungskanäle P1–P4 statt einem. Am Anfang
+  klingeln P1 und P2 mit Pop-up, P3 und P4 kommen stumm in die Leiste (Nutzer). Feiner einstellen
+  lässt sich das in den Android-Einstellungen; die App verlinkt aus ihren Einstellungen auf jeden
+  Kanal. Der alte Kanal wird entfernt, und der Berechtigungshinweis prüft alle vier.
+- **W19 Zähler bei Projekten:** Jedes Projekt zeigt wie der Eingang die Zahl offener, schon
+  gestarteter Hauptaufgaben. Das gilt für die Seitenleiste der Website, die Tablet-Seitenleiste und
+  den Tab „Projekte“ am Handy. Eine 0 wird nicht angezeigt. Zählregel in LOGIK §4 mit Testfällen.
+- **W20 Website, Anlegen im Planer:** Mit der Maus auf freier Fläche einen Zeitraum ziehen, mit
+  Raster von 15 min und Vorschau. Beim Loslassen öffnet sich der Editor einer neuen Aufgabe im Eingang
+  mit diesem Zeitblock. Speichern legt Aufgabe und Block an, `Esc` bricht ab. Ein einfacher Klick
+  nimmt `defaultBlockMin`. Nur Website (Nutzer); bestehendes Ziehen von Blöcken und aus der Ablage
+  bleibt unverändert.
+- Vorschlag Pakete, nacheinander:
+  - **AP29** umfasst W16, W17 und W19 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
+    Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
+  - **AP30** umfasst W18 (nur Android) und W20 (nur Website), ohne Vertragsänderung;
+    Website 1.5.0, Android 1.6.0.
+
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
 | AP21 Aufräumen (2026-11-23) | Endgültiges Entfernen aus der Tabelle nach einer Frist (Vorgabe 6 Monate, in den Einstellungen änderbar): gelöschte Datensätze, erledigte einmalige Aufgaben samt ihren Erinnerungen, Blöcken und Unteraufgaben, `completion`-Einträge. Server räumt per Zeitauslöser auf und meldet im Abgleich eine Grenze `purgedBefore`; Geräte entfernen dieselben Datensätze lokal und laden ältere nie wieder hoch. **Vorher legt der Orchestrator die Regeln in SYNC.md und LOGIK.md mit gemeinsamen Testfällen fest.** Nach AP20. | opus | Tabelle schrumpft; ein Gerät, das länger als die Frist offline war, bringt Entferntes nicht zurück; seine eigenen neuen Änderungen gehen nicht verloren |
