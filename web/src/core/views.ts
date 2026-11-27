@@ -255,3 +255,26 @@ export function projectView(data: DataSnapshot, projectId: Id): ProjectView {
   }
   return { sections: result };
 }
+
+// ---------------------------------------------------------------------------
+// Zähler je Ordner
+// ---------------------------------------------------------------------------
+
+/** Schlüssel des Eingangs in `folderCounts`. */
+export const INBOX_COUNT_KEY = 'inbox';
+
+/**
+ * Zahl offener Aufgaben je Ordner (LOGIK.md 20, W19): sichtbare, am Tag `today` gestartete Aufgaben
+ * ohne Elternaufgabe. Schlüssel `inbox` (ohne bzw. mit unbekanntem/gelöschtem Projekt, wie
+ * `inboxView`) oder die Projekt-id; archivierte Projekte zählen für sich. Ordner mit 0 fehlen.
+ */
+export function folderCounts(data: DataSnapshot, today: LocalDate): Record<string, number> {
+  const liveProjects = new Set(data.projects.filter((p) => !p.deleted).map((p) => p.id));
+  const counts: Record<string, number> = {};
+  for (const t of visibleStartedTasks(data, today)) {
+    if (t.parentId !== null) continue;
+    const key = t.projectId !== null && liveProjects.has(t.projectId) ? t.projectId : INBOX_COUNT_KEY;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
