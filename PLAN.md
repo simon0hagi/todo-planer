@@ -538,8 +538,10 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   wenig hervor (Nutzer): Aufgabenzeilen in kleinerer Schrift als die Ordner-Kopfzeile, Ordnername
   halbfett. Den Zieh-Griff zeigt die Website nur beim Überfahren oder bei Fokus, Android zeigt ihn
   gedämpft. Abschnitte bleiben ohne Symbol.
+- **W22 Planer, 3-Tage-Ansicht:** Weiterblättern (Pfeile, Kürzel, Wischen) springt nur einen Tag statt
+  drei (Nutzer). Tag- und Wochenansicht bleiben. Beide Apps, in AP29.
 - Vorschlag Pakete, nacheinander:
-  - **AP29** umfasst W16, W17 und W19 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
+  - **AP29** umfasst W16, W17, W19 und W22 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
     Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
   - **AP30** umfasst W18 (nur Android), W20 (nur Website) und W21 (beide Apps), ohne
     Vertragsänderung; Website 1.5.0, Android 1.6.0.

@@ -1003,4 +1003,8 @@ Vertrag: LOGIK.md Abschnitte 18–20, DATENMODELL `settings`, Schema und Testfä
 - Bildschirmleser: „Uni, 4 offene Aufgaben“.
 - Die Zähler der Planer-Ablage (AP28, Einträge der Ablage) bleiben, wie sie sind.
 
+**3-Tage-Ansicht im Planer (W22, Nutzer):** Vor und zurück (Pfeile, Kürzel, Wischen) verschiebt
+den Ausschnitt um **einen Tag**, nicht um drei. „Heute“ setzt wie bisher heute als ersten Tag. Tag- und
+Wochenansicht bleiben unverändert (1 bzw. 7 Tage). Tests für den Schritt je Ansicht in beiden Apps.
+
 **Version:** Website 1.4.0, Android 1.5.0 (`versionCode` 10500).
