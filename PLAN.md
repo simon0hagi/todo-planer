@@ -544,7 +544,10 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   - **AP29** umfasst W16, W17, W19 und W22 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
     Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
   - **AP30** umfasst W18 (nur Android), W20 (nur Website) und W21 (beide Apps), ohne
-    Vertragsänderung; Website 1.5.0, Android 1.6.0.
+    Vertragsänderung; Website 1.5.0, Android 1.6.0. Dazu auf Android der
+    Erinnerungstext in Tagen („2 Tage vorher“ statt „48 h vor der Deadline“), siehe Festlegungen nach AP29.
+  - **AP29 abgenommen (2026-11-27):** Merge f7fb526; Web 1203, Android 994, Server 88; Website 1.4.0,
+    Android 1.5.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|

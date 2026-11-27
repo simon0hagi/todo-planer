@@ -1008,3 +1008,25 @@ den Ausschnitt um **einen Tag**, nicht um drei. „Heute“ setzt wie bisher heu
 Wochenansicht bleiben unverändert (1 bzw. 7 Tage). Tests für den Schritt je Ansicht in beiden Apps.
 
 **Version:** Website 1.4.0, Android 1.5.0 (`versionCode` 10500).
+
+## Festlegungen nach AP29 (2026-11-27) – ergänzen die Vorgaben oben
+
+- **Zähler:** Auch der Projektzähler in der Ordnerliste und in der Projektverwaltung (Android) nutzt
+  `folderCounts`, zählt also nur gestartete Hauptaufgaben. Das ersetzt die frühere Zählung „alle
+  offenen Aufgaben“ beim Projekt.
+- **Wege der Regel „wann“:** Website nur der Editor (auch mit Vorbelegung aus „Heute“ und
+  „Demnächst“), denn andere Wege setzen dort keine Deadline. Android: Editor, Schnelleingabe (auch aus
+  „Teilen an“) und Datum-Schnellwahl im Listenmenü. Im Listenmenü schreibt die Aktion die Erinnerung
+  im selben Schreibvorgang mit.
+- Auf Android übersteht der Zustand der Standard-Erinnerung im Editor (vorgeschlagen bzw. entfernt)
+  auch einen Prozess-Neustart.
+- **Benachrichtigungs-Erlaubnis:** wird erfragt, sobald eine Standard-Erinnerung vorgeschlagen wird;
+  auf der Website zusätzlich beim Speichern.
+- **Neuer Block aus der Ablage bei Restzeit 0** (nur über die Suche erreichbar): Länge = wirksame
+  Dauer, sonst `defaultBlockMin`.
+- **Android-Dauer-Dialog:** Das Feld ist beim Öffnen fokussiert, damit der Platzhalter
+  „Summe: …“ sichtbar ist.
+- **Offen für AP30:** Android zeigt Erinnerungen im Format „48 h vor der Deadline“. Ab ganzen
+  Tagen soll dort wie in den Einstellungen und auf der Website „2 Tage vorher“ stehen.
+- Ungeprüft: echte Geräte, Release-Bau, Systemdialog der Erlaubnis, Folgen der Uhrzeit in der
+  Android-Oberfläche (nur Unit-Tests), Auslösen der Benachrichtigungen.
