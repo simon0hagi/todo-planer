@@ -1,0 +1,273 @@
+{
+  "area": "duration",
+  "function": "parseDuration",
+  "description": "Eingabe: { text }. Ergebnis: Minuten (Zahl), null fuer leer oder \"invalid\" (LOGIK.md 18).",
+  "cases": [
+    {
+      "name": "leer",
+      "input": {
+        "text": ""
+      },
+      "expected": null
+    },
+    {
+      "name": "nur Leerzeichen",
+      "input": {
+        "text": "   "
+      },
+      "expected": null
+    },
+    {
+      "name": "ganze Zahl = Minuten",
+      "input": {
+        "text": "90"
+      },
+      "expected": 90
+    },
+    {
+      "name": "Leerzeichen aussen",
+      "input": {
+        "text": "  45  "
+      },
+      "expected": 45
+    },
+    {
+      "name": "min",
+      "input": {
+        "text": "45 min"
+      },
+      "expected": 45
+    },
+    {
+      "name": "m ohne Leerzeichen",
+      "input": {
+        "text": "45m"
+      },
+      "expected": 45
+    },
+    {
+      "name": "MIN gross",
+      "input": {
+        "text": "30 MIN"
+      },
+      "expected": 30
+    },
+    {
+      "name": "Stunden h",
+      "input": {
+        "text": "2h"
+      },
+      "expected": 120
+    },
+    {
+      "name": "Stunden mit Leerzeichen",
+      "input": {
+        "text": "2 h"
+      },
+      "expected": 120
+    },
+    {
+      "name": "Komma",
+      "input": {
+        "text": "1,5 h"
+      },
+      "expected": 90
+    },
+    {
+      "name": "Punkt",
+      "input": {
+        "text": "1.5h"
+      },
+      "expected": 90
+    },
+    {
+      "name": "zwei Nachkommastellen",
+      "input": {
+        "text": "0,25h"
+      },
+      "expected": 15
+    },
+    {
+      "name": "std",
+      "input": {
+        "text": "3 std"
+      },
+      "expected": 180
+    },
+    {
+      "name": "Rundung auf ganze Minuten",
+      "input": {
+        "text": "1,33h"
+      },
+      "expected": 80
+    },
+    {
+      "name": "24 h ist Obergrenze",
+      "input": {
+        "text": "24h"
+      },
+      "expected": 1440
+    },
+    {
+      "name": "h und Minuten",
+      "input": {
+        "text": "1h30"
+      },
+      "expected": 90
+    },
+    {
+      "name": "h und min mit Leerzeichen",
+      "input": {
+        "text": "1 h 30 min"
+      },
+      "expected": 90
+    },
+    {
+      "name": "std und Minuten",
+      "input": {
+        "text": "2std 5"
+      },
+      "expected": 125
+    },
+    {
+      "name": "h und m",
+      "input": {
+        "text": "1h 5m"
+      },
+      "expected": 65
+    },
+    {
+      "name": "h:mm",
+      "input": {
+        "text": "1:30"
+      },
+      "expected": 90
+    },
+    {
+      "name": "0:05 ist Untergrenze",
+      "input": {
+        "text": "0:05"
+      },
+      "expected": 5
+    },
+    {
+      "name": "1440 Minuten",
+      "input": {
+        "text": "1440"
+      },
+      "expected": 1440
+    },
+    {
+      "name": "5 Minuten",
+      "input": {
+        "text": "5"
+      },
+      "expected": 5
+    },
+    {
+      "name": "zu klein",
+      "input": {
+        "text": "4"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "0",
+      "input": {
+        "text": "0"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "zu gross",
+      "input": {
+        "text": "1441"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "25 h zu gross",
+      "input": {
+        "text": "25h"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "Kommazahl ohne Einheit",
+      "input": {
+        "text": "1,5"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "negativ",
+      "input": {
+        "text": "-30"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "Minuten ueber 59 zusammengesetzt",
+      "input": {
+        "text": "1h60"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "h:mm mit 60",
+      "input": {
+        "text": "1:60"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "h:m einstellig",
+      "input": {
+        "text": "1:5"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "drei Nachkommastellen",
+      "input": {
+        "text": "1,125h"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "Text",
+      "input": {
+        "text": "abc"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "Einheit ohne Zahl",
+      "input": {
+        "text": "h"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "fuenf Ziffern",
+      "input": {
+        "text": "00090"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "Tage gibt es nicht",
+      "input": {
+        "text": "1d"
+      },
+      "expected": "invalid"
+    },
+    {
+      "name": "Minuten mit Komma",
+      "input": {
+        "text": "1,5 min"
+      },
+      "expected": "invalid"
+    }
+  ]
+}

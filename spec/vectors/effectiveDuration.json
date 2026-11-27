@@ -1,0 +1,279 @@
+{
+  "area": "duration",
+  "function": "effectiveDuration",
+  "description": "Eingabe: { id, tasks } (verkuerzt). Ergebnis: Minuten oder null (LOGIK.md 18).",
+  "cases": [
+    {
+      "name": "eigene Dauer",
+      "input": {
+        "id": "t",
+        "tasks": [
+          {
+            "id": "t",
+            "durationMin": 300
+          }
+        ]
+      },
+      "expected": 300
+    },
+    {
+      "name": "ohne eigene Dauer: Summe der offenen Unteraufgaben; erledigte, geloeschte und ohne Dauer zaehlen nicht",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit"
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ]
+      },
+      "expected": 150
+    },
+    {
+      "name": "eigene Dauer ueberschreibt die Summe",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit",
+            "durationMin": 120
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ]
+      },
+      "expected": 120
+    },
+    {
+      "name": "keine Unteraufgabe mit Dauer: keine",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit"
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "ohne Unteraufgaben und ohne Dauer: keine",
+      "input": {
+        "id": "t",
+        "tasks": [
+          {
+            "id": "t"
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "Unteraufgabe ohne eigene Dauer: keine",
+      "input": {
+        "id": "sc",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit"
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "Unteraufgabe mit eigener Dauer",
+      "input": {
+        "id": "sa",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit"
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ]
+      },
+      "expected": 60
+    },
+    {
+      "name": "Summe darf 1440 uebersteigen",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p"
+          },
+          {
+            "id": "s1",
+            "parentId": "p",
+            "durationMin": 1000
+          },
+          {
+            "id": "s2",
+            "parentId": "p",
+            "durationMin": 600
+          }
+        ]
+      },
+      "expected": 1600
+    },
+    {
+      "name": "erledigte Hauptaufgabe: Regel gilt unveraendert",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p",
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "s1",
+            "parentId": "p",
+            "durationMin": 30
+          }
+        ]
+      },
+      "expected": 30
+    },
+    {
+      "name": "geloeschte Aufgabe: keine",
+      "input": {
+        "id": "t",
+        "tasks": [
+          {
+            "id": "t",
+            "durationMin": 60,
+            "deleted": true
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "unbekannte Aufgabe: keine",
+      "input": {
+        "id": "x",
+        "tasks": [
+          {
+            "id": "t",
+            "durationMin": 60
+          }
+        ]
+      },
+      "expected": null
+    }
+  ]
+}

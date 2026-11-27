@@ -135,6 +135,8 @@ Genau ein Datensatz mit `id: "settings"`.
 | `defaultReminderTime` | Uhrzeit | `09:00` – Bezugszeit für Deadlines ohne Uhrzeit |
 | `plannerStartHour` | Ganzzahl 0–23 | 6 – erste sichtbare Stunde im Planer |
 | `purgeMonths` | Ganzzahl 1–120 | 6 – Frist fürs Aufräumen (AP21, SYNC.md „Aufräumen“): Erledigtes und Gelöschtes wird danach endgültig entfernt |
+| `defaultReminderAllDayMin` | Ganzzahl −1 oder 0–40 320 | 1440 – Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor der Deadline (also vor `defaultReminderTime`); −1 = aus (W17, LOGIK.md 19) |
+| `defaultReminderTimedMin` | Ganzzahl −1 oder 0–40 320 | 60 – Standard-Erinnerung bei Deadline mit Uhrzeit; −1 = aus (W17) |
 
 Fehlt der Datensatz oder ein Feld, gilt die Vorgabe. Nicht synchronisiert (pro Gerät) sind:
 heller/dunkler Modus, Benachrichtigungs-Berechtigungen, Server-Adresse und Schlüssel.

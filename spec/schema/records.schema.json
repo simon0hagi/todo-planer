@@ -183,7 +183,9 @@
         "weekStart": { "enum": [1, 7] },
         "defaultReminderTime": { "$ref": "#/$defs/time" },
         "plannerStartHour": { "type": "integer", "minimum": 0, "maximum": 23 },
-        "purgeMonths": { "type": "integer", "minimum": 1, "maximum": 120 }
+        "purgeMonths": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "defaultReminderAllDayMin": { "type": "integer", "minimum": -1, "maximum": 40320, "$comment": "seit W17; -1 = aus" },
+        "defaultReminderTimedMin": { "type": "integer", "minimum": -1, "maximum": 40320, "$comment": "seit W17; -1 = aus" }
       }
     }
   }

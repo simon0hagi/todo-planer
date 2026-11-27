@@ -1,0 +1,113 @@
+{
+  "area": "reminders",
+  "function": "defaultReminderOffset",
+  "description": "Eingabe: { settings, deadlineDate, deadlineTime }; settings wie bei resolveSettings (null oder verkuerzt), die Testhilfe loest es mit resolveSettings auf. Ergebnis: offsetMin oder null (LOGIK.md 19).",
+  "cases": [
+    {
+      "name": "ohne Deadline: keine",
+      "input": {
+        "settings": null,
+        "deadlineDate": null,
+        "deadlineTime": null
+      },
+      "expected": null
+    },
+    {
+      "name": "Deadline ohne Uhrzeit: 1 Tag",
+      "input": {
+        "settings": null,
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": null
+      },
+      "expected": 1440
+    },
+    {
+      "name": "Deadline mit Uhrzeit: 1 h",
+      "input": {
+        "settings": null,
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": "14:00"
+      },
+      "expected": 60
+    },
+    {
+      "name": "eigene Werte",
+      "input": {
+        "settings": {
+          "defaultReminderAllDayMin": 2880,
+          "defaultReminderTimedMin": 30
+        },
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": "14:00"
+      },
+      "expected": 30
+    },
+    {
+      "name": "eigener Wert ohne Uhrzeit",
+      "input": {
+        "settings": {
+          "defaultReminderAllDayMin": 2880,
+          "defaultReminderTimedMin": 30
+        },
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": null
+      },
+      "expected": 2880
+    },
+    {
+      "name": "0 heisst zur Deadline",
+      "input": {
+        "settings": {
+          "defaultReminderTimedMin": 0
+        },
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": "14:00"
+      },
+      "expected": 0
+    },
+    {
+      "name": "mit Uhrzeit aus (-1): keine",
+      "input": {
+        "settings": {
+          "defaultReminderTimedMin": -1
+        },
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": "14:00"
+      },
+      "expected": null
+    },
+    {
+      "name": "mit Uhrzeit aus, ohne Uhrzeit weiter an",
+      "input": {
+        "settings": {
+          "defaultReminderTimedMin": -1
+        },
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": null
+      },
+      "expected": 1440
+    },
+    {
+      "name": "ohne Uhrzeit aus (-1): keine",
+      "input": {
+        "settings": {
+          "defaultReminderAllDayMin": -1
+        },
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": null
+      },
+      "expected": null
+    },
+    {
+      "name": "Wert ausserhalb: Vorgabe",
+      "input": {
+        "settings": {
+          "defaultReminderAllDayMin": -2
+        },
+        "deadlineDate": "2026-12-03",
+        "deadlineTime": null
+      },
+      "expected": 1440
+    }
+  ]
+}

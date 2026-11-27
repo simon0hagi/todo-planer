@@ -1,0 +1,326 @@
+{
+  "area": "duration",
+  "function": "remainingDuration",
+  "description": "Eingabe: { id, tasks, timeBlocks } (verkuerzt). Ergebnis: Minuten oder null (LOGIK.md 18).",
+  "cases": [
+    {
+      "name": "eigene Dauer minus alle nicht geloeschten Bloecke, auch vergangene",
+      "input": {
+        "id": "t",
+        "tasks": [
+          {
+            "id": "t",
+            "durationMin": 300
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "t",
+            "startAt": "2026-11-20T08:00:00.000Z",
+            "endAt": "2026-11-20T09:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "t",
+            "startAt": "2026-11-27T08:00:00.000Z",
+            "endAt": "2026-11-27T09:00:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "t",
+            "startAt": "2026-11-28T08:00:00.000Z",
+            "endAt": "2026-11-28T10:00:00.000Z",
+            "deleted": true
+          }
+        ]
+      },
+      "expected": 180
+    },
+    {
+      "name": "Summe: Bloecke der Hauptaufgabe und der offenen Unteraufgaben zaehlen",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit"
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "sa",
+            "startAt": "2026-11-27T08:00:00.000Z",
+            "endAt": "2026-11-27T09:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "p",
+            "startAt": "2026-11-27T10:00:00.000Z",
+            "endAt": "2026-11-27T10:30:00.000Z"
+          }
+        ]
+      },
+      "expected": 60
+    },
+    {
+      "name": "Summe: erledigte Unteraufgabe faellt mit Dauer und Bloecken heraus",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit"
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "sd",
+            "startAt": "2026-11-26T08:00:00.000Z",
+            "endAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "se",
+            "startAt": "2026-11-26T10:00:00.000Z",
+            "endAt": "2026-11-26T11:00:00.000Z"
+          }
+        ]
+      },
+      "expected": 150
+    },
+    {
+      "name": "eigene Dauer: Bloecke aller nicht geloeschten Unteraufgaben zaehlen, auch erledigter",
+      "input": {
+        "id": "p",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit",
+            "durationMin": 300
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "sd",
+            "startAt": "2026-11-26T08:00:00.000Z",
+            "endAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "p",
+            "startAt": "2026-11-27T08:00:00.000Z",
+            "endAt": "2026-11-27T09:00:00.000Z"
+          },
+          {
+            "id": "b3",
+            "taskId": "se",
+            "startAt": "2026-11-27T10:00:00.000Z",
+            "endAt": "2026-11-27T11:00:00.000Z"
+          }
+        ]
+      },
+      "expected": 180
+    },
+    {
+      "name": "nicht unter 0",
+      "input": {
+        "id": "t",
+        "tasks": [
+          {
+            "id": "t",
+            "durationMin": 60
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "t",
+            "startAt": "2026-11-27T08:00:00.000Z",
+            "endAt": "2026-11-27T10:00:00.000Z"
+          }
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "name": "Unteraufgabe zaehlt nur eigene Bloecke",
+      "input": {
+        "id": "sa",
+        "tasks": [
+          {
+            "id": "p",
+            "title": "Projektarbeit"
+          },
+          {
+            "id": "sa",
+            "parentId": "p",
+            "durationMin": 60
+          },
+          {
+            "id": "sb",
+            "parentId": "p",
+            "durationMin": 90
+          },
+          {
+            "id": "sc",
+            "parentId": "p"
+          },
+          {
+            "id": "sd",
+            "parentId": "p",
+            "durationMin": 30,
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "se",
+            "parentId": "p",
+            "durationMin": 45,
+            "deleted": true
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "sa",
+            "startAt": "2026-11-27T08:00:00.000Z",
+            "endAt": "2026-11-27T08:15:00.000Z"
+          },
+          {
+            "id": "b2",
+            "taskId": "p",
+            "startAt": "2026-11-27T09:00:00.000Z",
+            "endAt": "2026-11-27T10:00:00.000Z"
+          }
+        ]
+      },
+      "expected": 45
+    },
+    {
+      "name": "ohne wirksame Dauer: keine, auch mit Bloecken",
+      "input": {
+        "id": "t",
+        "tasks": [
+          {
+            "id": "t"
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "t",
+            "startAt": "2026-11-27T08:00:00.000Z",
+            "endAt": "2026-11-27T09:00:00.000Z"
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "Bloecke fremder Aufgaben zaehlen nicht",
+      "input": {
+        "id": "t",
+        "tasks": [
+          {
+            "id": "t",
+            "durationMin": 90
+          },
+          {
+            "id": "u",
+            "durationMin": 60
+          }
+        ],
+        "timeBlocks": [
+          {
+            "id": "b1",
+            "taskId": "u",
+            "startAt": "2026-11-27T08:00:00.000Z",
+            "endAt": "2026-11-27T09:00:00.000Z"
+          }
+        ]
+      },
+      "expected": 90
+    }
+  ]
+}

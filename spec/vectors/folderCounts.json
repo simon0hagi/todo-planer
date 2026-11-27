@@ -1,0 +1,138 @@
+{
+  "area": "views",
+  "function": "folderCounts",
+  "description": "Eingabe: { today, tasks, projects } (verkuerzt). Ergebnis: Objekt { Schluessel: Zahl }, Ordner mit 0 fehlen, Reihenfolge egal (LOGIK.md 20).",
+  "cases": [
+    {
+      "name": "offene gestartete Hauptaufgaben je Ordner; Unteraufgaben, Erledigtes, Geloeschtes und nicht Gestartetes zaehlen nicht",
+      "input": {
+        "today": "2026-11-27",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          },
+          {
+            "id": "p2",
+            "name": "Ideen"
+          },
+          {
+            "id": "p3",
+            "name": "Leer"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "i1"
+          },
+          {
+            "id": "i2",
+            "startDate": "2026-11-27"
+          },
+          {
+            "id": "i3",
+            "startDate": "2026-11-28"
+          },
+          {
+            "id": "is",
+            "parentId": "i1"
+          },
+          {
+            "id": "a1",
+            "projectId": "p1"
+          },
+          {
+            "id": "a2",
+            "projectId": "p1",
+            "sectionId": "s1"
+          },
+          {
+            "id": "a3",
+            "projectId": "p1",
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          },
+          {
+            "id": "a4",
+            "projectId": "p1",
+            "deleted": true
+          },
+          {
+            "id": "as",
+            "projectId": "p1",
+            "parentId": "a1"
+          },
+          {
+            "id": "b1",
+            "projectId": "p2"
+          },
+          {
+            "id": "c1",
+            "projectId": "p3",
+            "startDate": "2026-12-01"
+          }
+        ]
+      },
+      "expected": {
+        "inbox": 2,
+        "p1": 2,
+        "p2": 1
+      }
+    },
+    {
+      "name": "unbekanntes oder geloeschtes Projekt zaehlt zum Eingang, archiviertes Projekt zaehlt fuer sich",
+      "input": {
+        "today": "2026-11-27",
+        "projects": [
+          {
+            "id": "pd",
+            "name": "Alt",
+            "deleted": true
+          },
+          {
+            "id": "pa",
+            "name": "Archiv",
+            "archived": true
+          }
+        ],
+        "tasks": [
+          {
+            "id": "t1",
+            "projectId": "pd"
+          },
+          {
+            "id": "t2",
+            "projectId": "px"
+          },
+          {
+            "id": "t3",
+            "projectId": "pa"
+          }
+        ]
+      },
+      "expected": {
+        "inbox": 2,
+        "pa": 1
+      }
+    },
+    {
+      "name": "nichts offen: leeres Ergebnis",
+      "input": {
+        "today": "2026-11-27",
+        "projects": [
+          {
+            "id": "p1",
+            "name": "Uni"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "t1",
+            "projectId": "p1",
+            "completedAt": "2026-11-26T09:00:00.000Z"
+          }
+        ]
+      },
+      "expected": {}
+    }
+  ]
+}

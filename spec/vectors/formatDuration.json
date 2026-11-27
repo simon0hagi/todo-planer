@@ -1,0 +1,56 @@
+{
+  "area": "duration",
+  "function": "formatDuration",
+  "description": "Eingabe: { min } (>= 1). Ergebnis: Text (LOGIK.md 18).",
+  "cases": [
+    {
+      "name": "1 Minuten",
+      "input": {
+        "min": 1
+      },
+      "expected": "1 min"
+    },
+    {
+      "name": "45 Minuten",
+      "input": {
+        "min": 45
+      },
+      "expected": "45 min"
+    },
+    {
+      "name": "60 Minuten",
+      "input": {
+        "min": 60
+      },
+      "expected": "1 h"
+    },
+    {
+      "name": "90 Minuten",
+      "input": {
+        "min": 90
+      },
+      "expected": "1 h 30 min"
+    },
+    {
+      "name": "125 Minuten",
+      "input": {
+        "min": 125
+      },
+      "expected": "2 h 5 min"
+    },
+    {
+      "name": "1440 Minuten",
+      "input": {
+        "min": 1440
+      },
+      "expected": "24 h"
+    },
+    {
+      "name": "1575 Minuten",
+      "input": {
+        "min": 1575
+      },
+      "expected": "26 h 15 min"
+    }
+  ]
+}

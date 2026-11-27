@@ -939,3 +939,68 @@ Vorgaben für AP27; Kandidaten, Restzeit, Sortierwahl und Unteraufgaben-Regeln v
   `todo-planer.pref.planner.trayCollapsed` (JSON-Liste), Android `DevicePrefs`
   `planner_tray_collapsed` (String-Set). Schlüssel gelöschter Projekte/Abschnitte fallen beim nächsten
   Umschalten weg.
+
+## Vorgaben für AP29 (W16, W17, W19) – 2026-11-27
+
+Vertrag: LOGIK.md Abschnitte 18–20, DATENMODELL `settings`, Schema und Testfälle. Beide Apps.
+
+**Dauer (W16):**
+- **Editor:** Das Feld „Dauer“ wird ein Textfeld (Android: Texttastatur, nicht nur Ziffern). Es liest mit
+  `parseDuration`. Ein gespeicherter Wert erscheint mit `formatDuration` („1 h 30 min“). Die Chips
+  bleiben (15 min, 30 min, 1 h, 1 h 30 min), ebenso „Keine“. Bei leerem Feld und vorhandener Summe der
+  Unteraufgaben ist der Platzhalter „Summe: 2 h 30 min“ und darunter steht gedämpft „aus den
+  Unteraufgaben, eigener Wert ersetzt die Summe“. Sonst ist der Platzhalter „z. B. 90, 1,5 h, 1:30“.
+- **Fehler** beim Speichern wie bei den anderen Feldern: „Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30“
+  bzw. bei einem Wert außerhalb des Bereichs „Dauer zwischen 5 min und 24 h“. Die Prüfung muss nicht live
+  beim Tippen laufen.
+- **Anzeige:** Wo die Dauer bisher erscheint (Zeilen, Board, Planer), gilt die wirksame Dauer
+  (`effectiveDuration`). Sie sieht aus wie eine eigene Dauer, ohne besonderes Zeichen. Alle
+  Dauertexte kommen aus `formatDuration`; eigene Formatierer der Apps entfallen.
+- **Planer:** Die Restzeit ist `remainingDuration` und ersetzt die Restzeit-Regel aus den Vorgaben für
+  AP27. In der Ablage ist eine Aufgabe mit wirksamer Dauer und Restzeit 0 ausgeschlossen. Eine
+  Aufgabe ohne wirksame Dauer ist ausgeschlossen, wenn sie im angezeigten Zeitraum einen Block hat (wie
+  bisher). Ein neuer Block bekommt die Restzeit als Länge, sonst `defaultBlockMin`. „Aufteilen“ setzt
+  `durationMin` nur, wenn die Aufgabe keine wirksame Dauer hat. Dass eine Hauptaufgabe und ihre
+  Unteraufgaben zugleich in der Ablage stehen, ist gewollt (W10).
+- `dayLoad` bleibt (zählt Blöcke).
+
+**Standard-Erinnerung (W17, Nutzer: „nur ab jetzt“):**
+- **Einstellungen**, Abschnitt mit der Bezugszeit `defaultReminderTime`, zwei Auswahlfelder:
+  - „Standard-Erinnerung ohne Uhrzeit“: Aus, Am Tag der Deadline (0), 1 Tag vorher (Vorgabe),
+    2 Tage vorher, 1 Woche vorher.
+  - „Standard-Erinnerung mit Uhrzeit“: Aus, Zur Deadline (0), 15 min, 30 min, 1 h vorher (Vorgabe),
+    2 h, 1 Tag vorher.
+  - Ein Wert, der nicht in der Liste steht (von einem anderen Gerät), wird zusätzlich angezeigt.
+  - Aus = −1.
+- **Wann:** Eine Aufgabe (auch eine Unteraufgabe) bekommt beim Speichern eine Erinnerung
+  `beforeDeadline` mit `offsetMin` = `defaultReminderOffset(…)`, wenn alle drei Bedingungen gelten:
+  1. Sie hat nach dem Speichern eine Deadline.
+  2. Vorher hatte sie keine, oder sie ist neu.
+  3. Sie hat keine nicht gelöschte Erinnerung.
+
+  Das gilt für jeden Weg, der eine Deadline setzt: Editor, Schnelleingabe, Teilen an, Datum-
+  Schnellwahl in Menüs, Planer und Board.
+- **Kein Nachtrag:** Bestehende Aufgaben ohne Erinnerung bekommen keinen. Nicht betroffen sind das
+  Ändern einer vorhandenen Deadline, Kopie, Vorlage, Erledigen mit Wiederholung und Abgleich.
+- **Editor:** Die Standard-Erinnerung erscheint sofort beim Setzen der Deadline in der Liste der
+  Erinnerungen, als normaler Eintrag, und lässt sich ändern oder entfernen. Entfernt der Nutzer sie,
+  kommt sie in dieser Bearbeitung nicht wieder. Solange sie unverändert ist:
+  - Hinzufügen oder Entfernen der Uhrzeit stellt ihren Abstand auf den anderen Wert um bzw. entfernt
+    sie, wenn der andere Wert „aus“ ist.
+  - Entfernen der Deadline entfernt auch sie.
+- **Schnelleingabe:** Wird ein Datum gewählt und ist noch keine Erinnerung gewählt, zeigt der Chip
+  „Erinnerung“ die Standard-Erinnerung als gewählten Wert. Der Nutzer kann sie dort ändern oder
+  entfernen; sonst gelten dieselben Regeln wie im Editor.
+- Die Erlaubnis für Benachrichtigungen wird wie bisher beim ersten Anlegen einer Erinnerung erfragt,
+  auch wenn es die Standard-Erinnerung ist.
+- Die Regel „wann“ ist eine reine Funktion je App mit Tests: neu mit Deadline, Deadline nachträglich
+  gesetzt, Deadline geändert, schon eine Erinnerung vorhanden, Einstellung aus, mit und ohne Uhrzeit.
+
+**Zähler bei Projekten (W19):**
+- Seitenleiste der Website, Tablet-Seitenleiste und Ordnerliste im Tab „Projekte“ am Handy zeigen bei
+  Eingang und jedem Projekt rechts gedämpft die Zahl aus `folderCounts`. Der Eingang nutzt dieselbe
+  Funktion. 0 wird nicht gezeigt.
+- Bildschirmleser: „Uni, 4 offene Aufgaben“.
+- Die Zähler der Planer-Ablage (AP28, Einträge der Ablage) bleiben, wie sie sind.
+
+**Version:** Website 1.4.0, Android 1.5.0 (`versionCode` 10500).

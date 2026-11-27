@@ -6,7 +6,7 @@ Netz, keine Datenbank – „jetzt“, „heute“ und die Zeitzone werden immer
 
 Begriffe: **offen** = `deleted` ist `false` und `completedAt` ist `null`. **Sichtbar** = offen
 und, falls Unteraufgabe, die Elternaufgabe existiert und ist offen. **Gestartet am Tag h** (Sichtbar
-ab, W5): Abschnitt 16; `todayView`, `upcomingView`, `inboxView` und `filterView` lassen nicht gestartete
+ab, W5): Abschnitt 16; `todayView`, `upcomingView`, `inboxView`, `filterView` und `folderCounts` lassen nicht gestartete
 Aufgaben weg.
 
 ## 1. Wiederholung: `nextOccurrence(recurrence, deadlineDate, completionDate) → Datum`
@@ -133,6 +133,10 @@ Namen und Bedeutung sind in beiden Sprachen gleich. Typen: `web/src/core/model.t
 | `projectView` | Daten, Projekt-id → `ProjectView` |
 | `deleteCascade` | Daten, id → geänderte Datensätze |
 | `duplicateTask` | Daten, id, jetzt, Erzeuger für neue ids → neue Datensätze (Abschnitt 17) |
+| `folderCounts` | Daten, heute → Zähler je Ordner (Abschnitt 20) |
+| `parseDuration`, `formatDuration` | Text → Minuten / leer / ungültig; Minuten → Text (Abschnitt 18) |
+| `effectiveDuration`, `remainingDuration` | Daten, id → Minuten oder keine (Abschnitt 18) |
+| `defaultReminderOffset` | `SettingsValues`, Deadline-Datum, Deadline-Uhrzeit → Minuten oder keine (Abschnitt 19) |
 | `dayLoad` | Daten, Datum, Zone → `DayLoad` (Abschnitt 10) |
 | `filterView` | Daten, Kriterien, heute, jetzt → ids (Abschnitt 11) |
 | `completedView` | Daten, heute, Zone, Wochenanfang, Projektfilter → Liste `CompletedEntry` (Abschnitt 13) |
@@ -526,3 +530,94 @@ Legt eine Kopie der Aufgabe `id` an, damit man ähnliche Aufgaben schnell anlege
 
 Testfälle: `spec/vectors/duplicateTask.json`, Eingabe `{ id, now, newIds, tasks, reminders,
 timeBlocks }`.
+
+## 18. Dauer: Eingabe in Stunden, Summe der Unteraufgaben (W16, AP29)
+
+**`parseDuration(text) → Minuten | leer | ungültig`** – liest das Dauer-Feld des Editors.
+
+- Leerzeichen am Anfang und Ende fallen weg; Groß- und Kleinschreibung zählt nicht. Leerer Text →
+  **leer** (keine Dauer).
+- Erlaubte Formen (zwischen Zahl und Einheit und zwischen den Teilen beliebig viele Leerzeichen):
+
+  | Form | Beispiel | Minuten |
+  |---|---|---|
+  | ganze Zahl | `90` | 90 |
+  | ganze Zahl + `min` oder `m` | `45 min`, `45m` | 45 |
+  | Stunden mit bis zu 2 Nachkommastellen (`,` oder `.`) + `h` oder `std` | `2h`, `1,5 h`, `0.25std` | Stunden × 60, auf ganze Minuten gerundet |
+  | Stunden + `h`/`std` + Minuten 0–59, wahlweise + `min`/`m` | `1h30`, `1 h 30 min`, `2std 5` | h × 60 + m |
+  | `h:mm` mit Minuten 00–59 | `1:30` | 90 |
+
+  Stunden haben höchstens 2 Ziffern, ganze Minuten höchstens 4.
+- Alles andere → **ungültig**, auch eine Kommazahl ohne Einheit (`1,5`), negative Zahlen und
+  Minuten über 59 in den zusammengesetzten Formen.
+- Ergebnis außerhalb von 5–1440 (Bereich von `durationMin`) → **ungültig**.
+
+**`formatDuration(min) → Text`** für min ≥ 1: unter 60 → `45 min`; volle Stunden → `2 h`; sonst
+`1 h 30 min`. Es gibt keine Tage (`26 h 15 min`). Für jedes gültige m gilt
+`parseDuration(formatDuration(m)) = m`.
+
+**`effectiveDuration(daten, id) → Minuten | keine`** – die wirksame Dauer einer Aufgabe.
+
+- Unbekannte oder gelöschte Aufgabe → keine.
+- Hat die Aufgabe ein eigenes `durationMin`, gilt es (überschreibt die Summe).
+- Sonst, wenn sie keine Unteraufgabe ist: Summe der `durationMin` ihrer nicht gelöschten,
+  **offenen** Unteraufgaben (`completedAt` = `null`), die eine Dauer haben. Hat keine davon eine Dauer,
+  dann keine. Die Summe darf über 1440 liegen (sie wird nicht gespeichert).
+- Eine Unteraufgabe ohne eigenes `durationMin` hat keine.
+
+**`remainingDuration(daten, id) → Minuten | keine`** – die Restzeit im Planer (ersetzt die
+Restzeit-Regel aus den Vorgaben für AP27).
+
+- `effectiveDuration` keine → keine.
+- Sonst wirksame Dauer minus Summe der Längen (`endAt` − `startAt` in Minuten) der nicht gelöschten
+  Blöcke, vergangene eingeschlossen, nicht unter 0. Gezählt werden die Blöcke
+  - der Aufgabe selbst,
+  - bei einer Hauptaufgabe **mit eigenem `durationMin`** zusätzlich die Blöcke aller nicht gelöschten
+    Unteraufgaben (offen oder erledigt): die eigene Dauer ist der Gesamtaufwand;
+  - bei einer Hauptaufgabe **mit Summe** zusätzlich nur die Blöcke der offenen, nicht gelöschten
+    Unteraufgaben. Eine erledigte Unteraufgabe fällt mit Dauer und Blöcken heraus.
+- Eine Unteraufgabe zählt nur ihre eigenen Blöcke.
+
+Testfälle: `parseDuration.json` (Eingabe `{ text }`, Ergebnis Zahl, `null` für leer oder
+`"invalid"`), `formatDuration.json` (`{ min }` → Text), `effectiveDuration.json` (`{ id, tasks }`)
+und `remainingDuration.json` (`{ id, tasks, timeBlocks }`), Ergebnis Zahl oder `null`.
+
+## 19. Standard-Erinnerung (W17, AP29)
+
+Neue Felder in `settings` (DATENMODELL): `defaultReminderAllDayMin` (Vorgabe 1440) für Deadlines ohne
+Uhrzeit und `defaultReminderTimedMin` (Vorgabe 60) für Deadlines mit Uhrzeit. Erlaubt sind −1
+(**aus**) und 0–40 320. `resolveSettings` setzt bei einem Wert außerhalb davon die Vorgabe ein (wie
+Abschnitt 9). `null` ist wie in allen Einstellungen ungültig.
+
+**`defaultReminderOffset(settings, deadlineDate, deadlineTime) → Minuten | keine`**
+
+- `deadlineDate` = `null` → keine.
+- `deadlineTime` = `null` → `defaultReminderAllDayMin`, sonst `defaultReminderTimedMin`.
+- Wert −1 → keine.
+
+Das Ergebnis ist `offsetMin` einer Erinnerung der Art `beforeDeadline`. Bei einer Deadline ohne
+Uhrzeit zählt der Abstand wie immer ab `defaultReminderTime` (Abschnitt 3). 1440 heißt also „am
+Vortag um 09:00“.
+
+Wann eine Aufgabe die Standard-Erinnerung bekommt, regelt die Oberfläche (UI-LEITFADEN „Vorgaben für
+AP29“). `completeTask`, `duplicateTask`, `instantiateTemplate` und `computeNotifications` bleiben
+unverändert.
+
+Testfälle: `defaultReminderOffset.json`, Eingabe `{ settings, deadlineDate, deadlineTime }`;
+`settings` wie bei `resolveSettings` (`null` oder verkürzt), die Testhilfe löst es mit
+`resolveSettings` auf. Dazu neue Fälle in `resolveSettings.json` und `parseRecord.json` mit „(W17)“
+im Namen. Die erwarteten Ergebnisse aller `resolveSettings`-Fälle enthalten jetzt beide Felder.
+
+## 20. Zähler je Ordner: `folderCounts(daten, heute) → Zähler` (W19, AP29)
+
+Zahl offener Aufgaben neben Eingang und jedem Projekt (Seitenleisten, Tab „Projekte“).
+
+- Gezählt werden sichtbare Aufgaben ohne Elternaufgabe, die am Tag `heute` gestartet sind
+  (Abschnitt 16). Unteraufgaben zählen nicht mit.
+- Schlüssel `inbox` für Aufgaben mit `projectId: null` oder einem unbekannten bzw. gelöschten Projekt
+  (wie `inboxView`, die Zahl ist gleich lang wie `inboxView`). Sonst ist der Schlüssel die
+  Projekt-id; archivierte Projekte werden gezählt, die Navigation blendet sie aus.
+- Ordner mit 0 fehlen im Ergebnis. Die Oberfläche zeigt dort keine Zahl.
+
+Testfälle: `folderCounts.json`, Eingabe `{ today, tasks, projects }`, Ergebnis Objekt
+`{ Schlüssel: Zahl }`. Die Reihenfolge der Schlüssel spielt keine Rolle.
