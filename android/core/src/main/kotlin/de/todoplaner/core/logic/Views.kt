@@ -192,3 +192,22 @@ fun projectView(data: DataSnapshot, projectId: String): ProjectView {
             sections.map { ProjectViewSection(it.id, tasksOf(it.id)) },
     )
 }
+
+/** Schlüssel des Eingangs in [folderCounts]. */
+const val INBOX_COUNT_KEY = "inbox"
+
+/**
+ * Zahl offener Aufgaben je Ordner (LOGIK.md 20, W19): sichtbare, am Tag [today] gestartete Aufgaben
+ * ohne Elternaufgabe. Schlüssel `inbox` (ohne bzw. mit unbekanntem/gelöschtem Projekt, wie
+ * [inboxView]) oder die Projekt-id; archivierte Projekte zählen für sich. Ordner mit 0 fehlen.
+ */
+fun folderCounts(data: DataSnapshot, today: LocalDate): Map<String, Int> {
+    val liveProjects = data.projects.filter { !it.deleted }.map { it.id }.toSet()
+    val counts = LinkedHashMap<String, Int>()
+    for (t in TaskIndex(data.tasks).visibleStartedTasks(today)) {
+        if (t.parentId != null) continue
+        val key = t.projectId?.takeIf { it in liveProjects } ?: INBOX_COUNT_KEY
+        counts[key] = (counts[key] ?: 0) + 1
+    }
+    return counts
+}

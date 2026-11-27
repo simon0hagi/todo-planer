@@ -175,6 +175,8 @@ fun encodeRecord(record: Record): JsonObject = buildJsonObject {
             record.defaultReminderTime?.let { put("defaultReminderTime", formatTime(it)) }
             record.plannerStartHour?.let { put("plannerStartHour", it) }
             record.purgeMonths?.let { put("purgeMonths", it) }
+            record.defaultReminderAllDayMin?.let { put("defaultReminderAllDayMin", it) }
+            record.defaultReminderTimedMin?.let { put("defaultReminderTimedMin", it) }
         }
     }
 }
@@ -244,6 +246,7 @@ private val BASE_OPTIONAL_FIELDS = setOf("deletedWith")
 private val OPTIONAL_FIELDS: Map<String, Set<String>> = mapOf(
     Settings.TYPE to setOf(
         "dailyCapacityMin", "defaultBlockMin", "weekStart", "defaultReminderTime", "plannerStartHour", "purgeMonths",
+        "defaultReminderAllDayMin", "defaultReminderTimedMin",
     ),
 )
 
@@ -517,6 +520,9 @@ private fun decode(type: String, r: Reader): Record {
                 defaultReminderTime = r.optional("defaultReminderTime") { time(it) },
                 plannerStartHour = r.optional("plannerStartHour") { int(it, 0, 23) },
                 purgeMonths = r.optional("purgeMonths") { int(it, 1, 120) },
+                // Seit W17 (LOGIK.md 19): −1 = aus.
+                defaultReminderAllDayMin = r.optional("defaultReminderAllDayMin") { int(it, -1, 40_320) },
+                defaultReminderTimedMin = r.optional("defaultReminderTimedMin") { int(it, -1, 40_320) },
             )
         }
 

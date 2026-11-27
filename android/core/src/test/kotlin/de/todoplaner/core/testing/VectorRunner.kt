@@ -6,6 +6,13 @@ import de.todoplaner.core.logic.completedView
 import de.todoplaner.core.logic.computeNotifications
 import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.dayView
+import de.todoplaner.core.logic.defaultReminderOffset
+import de.todoplaner.core.logic.effectiveDuration
+import de.todoplaner.core.logic.folderCounts
+import de.todoplaner.core.logic.formatDuration
+import de.todoplaner.core.logic.parseDuration
+import de.todoplaner.core.logic.ParsedDuration
+import de.todoplaner.core.logic.remainingDuration
 import de.todoplaner.core.logic.deleteCascade
 import de.todoplaner.core.logic.deletionGroup
 import de.todoplaner.core.logic.duplicateTask
@@ -128,6 +135,8 @@ private fun settingsOf(short: JsonObject): Settings {
         defaultReminderTime = full["defaultReminderTime"]?.let { LocalTime.parse(it.jsonPrimitive.content) },
         plannerStartHour = int("plannerStartHour"),
         purgeMonths = int("purgeMonths"),
+        defaultReminderAllDayMin = int("defaultReminderAllDayMin"),
+        defaultReminderTimedMin = int("defaultReminderTimedMin"),
     )
 }
 
@@ -354,8 +363,37 @@ val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
             put("defaultReminderTime", formatTime(v.defaultReminderTime))
             put("plannerStartHour", v.plannerStartHour)
             put("purgeMonths", v.purgeMonths)
+            put("defaultReminderAllDayMin", v.defaultReminderAllDayMin)
+            put("defaultReminderTimedMin", v.defaultReminderTimedMin)
         }
         Outcome(actual, expected)
+    },
+    "defaultReminderOffset" to { input, expected ->
+        val s = input["settings"]?.takeIf { it !is JsonNull }?.let { settingsOf(it.jsonObject) }
+        val date = input["deadlineDate"]?.takeIf { it !is JsonNull }?.let { LocalDate.parse(it.jsonPrimitive.content) }
+        val time = input["deadlineTime"]?.takeIf { it !is JsonNull }?.let { LocalTime.parse(it.jsonPrimitive.content) }
+        Outcome(JsonPrimitive(defaultReminderOffset(resolveSettings(s), date, time)), expected)
+    },
+    "parseDuration" to { input, expected ->
+        val actual = when (val r = parseDuration(input.str("text"))) {
+            is ParsedDuration.Empty -> JsonNull
+            is ParsedDuration.Invalid -> JsonPrimitive("invalid")
+            is ParsedDuration.Minutes -> JsonPrimitive(r.value)
+        }
+        Outcome(actual, expected)
+    },
+    "formatDuration" to { input, expected ->
+        Outcome(JsonPrimitive(formatDuration(input.getValue("min").jsonPrimitive.int)), expected)
+    },
+    "effectiveDuration" to { input, expected ->
+        Outcome(JsonPrimitive(effectiveDuration(snapshotOf(input), input.str("id"))), expected)
+    },
+    "remainingDuration" to { input, expected ->
+        Outcome(JsonPrimitive(remainingDuration(snapshotOf(input), input.str("id"))), expected)
+    },
+    "folderCounts" to { input, expected ->
+        val counts = folderCounts(snapshotOf(input), input.date("today"))
+        Outcome(buildJsonObject { counts.forEach { (k, v) -> put(k, v) } }, expected)
     },
     "localDate" to { input, expected ->
         Outcome(JsonPrimitive(localDate(input.instant("instant"), input.zone()).toString()), expected)
