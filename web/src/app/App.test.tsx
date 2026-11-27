@@ -170,7 +170,7 @@ describe('Projekt löschen', () => {
     const after = env.repository.getSnapshot();
     expect(after.projects[0]?.deleted).toBe(false);
     expect(after.tasks.every((t) => !t.deleted)).toBe(true);
-    expect(screen.getByRole('link', { name: 'Umzug' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Umzug(, |$)/ })).toBeTruthy();
   });
 
   it('löscht ein leeres Projekt ohne Rückfrage', async () => {

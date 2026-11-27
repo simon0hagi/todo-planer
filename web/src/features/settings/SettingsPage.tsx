@@ -16,7 +16,7 @@ import { Icon } from '../../app/ui/Icon';
 import { btnDanger, btnPrimary, btnSecondary, card, errorText, hint, input, label as labelClass } from '../../app/ui/styles';
 import { NotificationSettingsCard } from '../notify/PermissionUi';
 import { ConfirmDialog } from '../projects/dialogs';
-import { formatAbsoluteDate, formatDuration, formatInstant } from '../shared/format';
+import { formatAbsoluteDate, formatDuration, formatInstant, formatOffset } from '../shared/format';
 import { PageHeader } from '../shared/PageHeader';
 import { buildExport, downloadJson, exportFileName } from './exportData';
 import { SYNC_ERROR_TEXT, SYNC_STATUS_ERROR_TEXT, validatePairing } from './pairing';
@@ -144,12 +144,47 @@ const intField = (min: number, max: number, message: string) =>
     .transform(Number)
     .pipe(z.number().int().min(min, message).max(max, message));
 
+/** Standard-Erinnerung (W17): −1 = aus, sonst 0–40 320 Minuten. */
+const reminderField = z
+  .string()
+  .regex(/^-?\d+$/, 'Wähle einen Wert.')
+  .transform(Number)
+  .pipe(z.number().int().min(-1, 'Wähle einen Wert.').max(40_320, 'Wähle einen Wert.'));
+
+/** Auswahl „Standard-Erinnerung ohne Uhrzeit“ (UI-LEITFADEN „Vorgaben für AP29“). */
+export const ALL_DAY_REMINDER_CHOICES: readonly { value: number; label: string }[] = [
+  { value: -1, label: 'Aus' },
+  { value: 0, label: 'Am Tag der Deadline' },
+  { value: 1440, label: '1 Tag vorher (Vorgabe)' },
+  { value: 2880, label: '2 Tage vorher' },
+  { value: 10080, label: '1 Woche vorher' },
+];
+
+/** Auswahl „Standard-Erinnerung mit Uhrzeit“. */
+export const TIMED_REMINDER_CHOICES: readonly { value: number; label: string }[] = [
+  { value: -1, label: 'Aus' },
+  { value: 0, label: 'Zur Deadline' },
+  { value: 15, label: '15 min vorher' },
+  { value: 30, label: '30 min vorher' },
+  { value: 60, label: '1 h vorher (Vorgabe)' },
+  { value: 120, label: '2 h vorher' },
+  { value: 1440, label: '1 Tag vorher' },
+];
+
+/** Die festen Stufen; ein anderer gültiger Wert (z. B. von einem anderen Gerät) kommt einsortiert dazu. */
+export function reminderChoices(choices: readonly { value: number; label: string }[], current: number): { value: number; label: string }[] {
+  if (choices.some((c) => c.value === current)) return [...choices];
+  return [...choices, { value: current, label: formatOffset(current) }].sort((a, b) => a.value - b.value);
+}
+
 const planningSchema = z.object({
   dailyCapacityMin: intField(0, 1440, 'Gib eine Zahl zwischen 0 und 1440 Minuten ein.'),
   defaultBlockMin: intField(5, 1440, 'Gib eine Zahl zwischen 5 und 1440 Minuten ein.'),
   weekStart: z.enum(['1', '7']).transform((v) => (v === '1' ? 1 : 7) as 1 | 7),
   defaultReminderTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Gib eine Uhrzeit wie 09:00 ein.'),
   plannerStartHour: intField(0, 23, 'Gib eine Stunde zwischen 0 und 23 ein.'),
+  defaultReminderAllDayMin: reminderField,
+  defaultReminderTimedMin: reminderField,
 });
 
 type PlanningForm = Record<keyof z.input<typeof planningSchema>, string>;
@@ -161,6 +196,8 @@ function toForm(v: SettingsValues): PlanningForm {
     weekStart: String(v.weekStart),
     defaultReminderTime: v.defaultReminderTime,
     plannerStartHour: String(v.plannerStartHour),
+    defaultReminderAllDayMin: String(v.defaultReminderAllDayMin),
+    defaultReminderTimedMin: String(v.defaultReminderTimedMin),
   };
 }
 
@@ -172,7 +209,7 @@ function PlanningCard() {
   const [form, setForm] = useState<PlanningForm>(() => toForm(values));
   const [errors, setErrors] = useState<Partial<Record<keyof PlanningForm, string>>>({});
   const [saved, setSaved] = useState(false);
-  const ids = { cap: useId(), block: useId(), week: useId(), time: useId(), start: useId() };
+  const ids = { cap: useId(), block: useId(), week: useId(), time: useId(), start: useId(), allDay: useId(), timed: useId() };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -281,6 +318,31 @@ function PlanningCard() {
             aria-describedby={described('defaultReminderTime', ids.time)}
           />,
           <p className={`${hint} mt-1`}>Für Erinnerungen vor einer Deadline ohne Uhrzeit.</p>,
+        )}
+        {field(
+          'defaultReminderAllDayMin',
+          ids.allDay,
+          'Standard-Erinnerung ohne Uhrzeit',
+          <select id={ids.allDay} className={`${input} mt-1`} value={form.defaultReminderAllDayMin} onChange={set('defaultReminderAllDayMin')}>
+            {reminderChoices(ALL_DAY_REMINDER_CHOICES, Number(form.defaultReminderAllDayMin)).map((c) => (
+              <option key={c.value} value={String(c.value)}>
+                {c.label}
+              </option>
+            ))}
+          </select>,
+          <p className={`${hint} mt-1`}>Bezogen auf die Bezugszeit. Gilt für Deadlines, die du ab jetzt setzt.</p>,
+        )}
+        {field(
+          'defaultReminderTimedMin',
+          ids.timed,
+          'Standard-Erinnerung mit Uhrzeit',
+          <select id={ids.timed} className={`${input} mt-1`} value={form.defaultReminderTimedMin} onChange={set('defaultReminderTimedMin')}>
+            {reminderChoices(TIMED_REMINDER_CHOICES, Number(form.defaultReminderTimedMin)).map((c) => (
+              <option key={c.value} value={String(c.value)}>
+                {c.label}
+              </option>
+            ))}
+          </select>,
         )}
         {field(
           'plannerStartHour',

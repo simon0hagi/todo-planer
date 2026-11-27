@@ -4,7 +4,7 @@
  * (Heute · Eingang · Planer · Mehr) und schwebende „+“-Schaltfläche.
  */
 import { useMemo, type ReactNode } from 'react';
-import { inboxView, todayView } from '../core';
+import { folderCounts, INBOX_COUNT_KEY, todayView } from '../core';
 import { ProjectPage } from '../features/projects/ProjectPage';
 import { LabelsPage, ProjectsPage } from '../features/projects/ManagePages';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -137,6 +137,7 @@ function NavLink({
   icon,
   children,
   count,
+  folder = false,
   dotColor,
 }: {
   to: string;
@@ -144,6 +145,8 @@ function NavLink({
   icon?: IconName;
   children: ReactNode;
   count?: number;
+  /** Ordner (Eingang, Projekt): Bildschirmleser hört „Uni, 4 offene Aufgaben“ (W19). */
+  folder?: boolean;
   dotColor?: string;
 }) {
   return (
@@ -156,10 +159,17 @@ function NavLink({
       {dotColor ? <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: dotColor }} aria-hidden="true" /> : null}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {count !== undefined && count > 0 ? (
-        <span className="text-xs text-muted">
-          {count}
-          <span className="sr-only"> Aufgaben</span>
-        </span>
+        folder ? (
+          <span className="text-xs text-muted">
+            <span aria-hidden="true">{count}</span>
+            <span className="sr-only">{`, ${count} ${count === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</span>
+          </span>
+        ) : (
+          <span className="text-xs text-muted">
+            {count}
+            <span className="sr-only"> Aufgaben</span>
+          </span>
+        )
       ) : null}
     </Link>
   );
@@ -171,7 +181,9 @@ function useCounts() {
   const today = useToday();
   return useMemo(() => {
     const t = todayView(index.snapshot, today, clock.zone);
-    return { today: t.overdue.length + t.today.length, inbox: inboxView(index.snapshot, today).length };
+    // W19: Eingang und Projekte zählen mit `folderCounts` (Eingang gleich lang wie `inboxView`).
+    const folders = folderCounts(index.snapshot, today);
+    return { today: t.overdue.length + t.today.length, inbox: folders[INBOX_COUNT_KEY] ?? 0, folders };
   }, [index, today, clock.zone]);
 }
 
@@ -222,11 +234,18 @@ function Sidebar({ route }: { route: Route }) {
             <Icon name="plus" size={18} />
           </button>
         </div>
-        <NavLink to="/inbox" active={isActive(route, 'inbox')} icon="inbox" count={counts.inbox}>
+        <NavLink to="/inbox" active={isActive(route, 'inbox')} icon="inbox" count={counts.inbox} folder>
           Eingang
         </NavLink>
         {index.activeProjects.map((p) => (
-          <NavLink key={p.id} to={projectPath(p.id)} active={isActive(route, 'project', p.id)} dotColor={colorVar(p.color)}>
+          <NavLink
+            key={p.id}
+            to={projectPath(p.id)}
+            active={isActive(route, 'project', p.id)}
+            dotColor={colorVar(p.color)}
+            count={counts.folders[p.id] ?? 0}
+            folder
+          >
             {p.name}
           </NavLink>
         ))}

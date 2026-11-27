@@ -193,6 +193,8 @@ describe('resolveSettings: Werte mit falschem Typ', () => {
       defaultReminderTime: '24:00',
       plannerStartHour: 9,
       purgeMonths: 2.5,
+      defaultReminderAllDayMin: '1440',
+      defaultReminderTimedMin: 1.5,
     } as unknown as Settings;
     expect(resolveSettings(settings)).toStrictEqual({
       dailyCapacityMin: 480,
@@ -201,6 +203,8 @@ describe('resolveSettings: Werte mit falschem Typ', () => {
       defaultReminderTime: '09:00',
       plannerStartHour: 9,
       purgeMonths: 6,
+      defaultReminderAllDayMin: 1440,
+      defaultReminderTimedMin: 60,
     });
   });
 });

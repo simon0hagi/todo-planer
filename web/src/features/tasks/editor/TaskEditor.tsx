@@ -3,7 +3,7 @@
  * Hängt an der Adresse (`?edit=…`), damit „Zurück“ ihn schließt.
  */
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { resolveSettings, type Id, type Task } from '../../../core';
+import { EMPTY_SNAPSHOT, effectiveDuration, resolveSettings, type Id, type Task } from '../../../core';
 import { addDays } from '../../../core/time';
 import { nowInstant, useClock, useToday } from '../../../app/data/context';
 import { useLocation } from '../../../app/router';
@@ -19,6 +19,7 @@ import { newId } from '../../shared/ids';
 import { editorTarget, useEditorNav, type EditorTarget, type NewTaskPrefill } from '../editorNav';
 import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
 import { useDuplicateAndOpen, useTaskActions } from '../useTaskActions';
+import { applyDefaultReminder, initialDefaultReminder, NO_DEFAULT_REMINDER, type DefaultReminderContext, type DefaultReminderState } from './defaultReminder';
 import { DeadlineField, describeRecurrence, FieldError, PriorityField, RecurrenceField, RemindersField, StartField } from './fields';
 import {
   codePointLength,
@@ -87,9 +88,16 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const actions = useTaskActions();
   const notifyActions = useNotifyActions();
   const settings = resolveSettings(index.snapshot.settings);
-  const [draft, setDraft] = useState<TaskDraft>(() =>
-    existing ? taskToDraft(existing, index.reminders.get(existing.id) ?? [], clock.zone) : prefillDraft(prefill, index),
-  );
+  // Standard-Erinnerung (W17): Regel „wann“ mit der Deadline vor der Bearbeitung (neu: keine).
+  const reminderCtx: DefaultReminderContext = { before: existing ? { deadlineDate: existing.deadlineDate } : null, settings, newId };
+  const [initial] = useState<{ draft: TaskDraft; auto: DefaultReminderState }>(() => {
+    if (existing) return { draft: taskToDraft(existing, index.reminders.get(existing.id) ?? [], clock.zone), auto: NO_DEFAULT_REMINDER };
+    // Neue Aufgabe mit vorbelegter Deadline (z. B. aus „Heute“): Standard-Erinnerung gleich zeigen.
+    const { draft: d, state } = initialDefaultReminder(prefillDraft(prefill, index), reminderCtx);
+    return { draft: d, auto: state };
+  });
+  const [draft, setDraft] = useState<TaskDraft>(initial.draft);
+  const [auto, setAuto] = useState<DefaultReminderState>(initial.auto);
   const [errors, setErrors] = useState<DraftErrors>({});
   const [tried, setTried] = useState(false);
   const [subtaskText, setSubtaskText] = useState('');
@@ -117,8 +125,12 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   };
 
   const set = (patch: Partial<TaskDraft>) => {
-    const next = { ...draft, ...patch };
+    const applied = applyDefaultReminder(draft, { ...draft, ...patch }, auto, reminderCtx);
+    const next = applied.draft;
     setDraft(next);
+    setAuto(applied.state);
+    // Erlaubnis für Benachrichtigungen wie beim ersten Anlegen einer Erinnerung (noch im Klick).
+    if (applied.added) notifyActions.askOnce();
     if (tried) setErrors(validateDraft(next, existing));
   };
 
@@ -131,6 +143,12 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
     .filter((s) => s.projectId === draft.projectId)
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const existingSubtasks = existing && existing.parentId === null ? (index.subtasks.get(existing.id) ?? []) : [];
+  // W16: Summe der offenen Unteraufgaben, die ohne eigene Dauer gilt.
+  const subtaskSum =
+    existing && existing.parentId === null
+      ? effectiveDuration({ ...EMPTY_SNAPSHOT, tasks: [{ ...existing, durationMin: null }, ...existingSubtasks] }, existing.id)
+      : null;
+  const showSum = subtaskSum !== null && draft.durationMin.trim() === '';
 
   /** `after`: statt zu schließen (z. B. „Duplizieren“ nach dem Speichern). */
   const submit = async (e?: FormEvent, after?: () => Promise<unknown>) => {
@@ -154,6 +172,8 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
       zone: clock.zone,
       newId,
     });
+    // Vorbelegte Standard-Erinnerung (W17): Erlaubnis spätestens beim Anlegen, noch im Klick.
+    if (auto.id !== null && pending.reminders.some((r) => r.id === auto.id)) notifyActions.askOnce();
     saving.current = true;
     const ok = await writer.write(records);
     saving.current = false;
@@ -390,24 +410,24 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
 
         <div data-field="duration">
           <label htmlFor={ids.duration} className={labelClass}>
-            Dauer in Minuten (optional)
+            Dauer (optional)
           </label>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input
               id={ids.duration}
-              type="number"
-              inputMode="numeric"
-              min={LIMITS.durationMin}
-              max={LIMITS.durationMax}
-              step={5}
-              className={`${input} w-28`}
+              type="text"
+              autoComplete="off"
+              className={`${input} w-44`}
               value={draft.durationMin}
+              placeholder={showSum && subtaskSum !== null ? `Summe: ${formatDuration(subtaskSum)}` : 'z. B. 90, 1,5 h, 1:30'}
               aria-invalid={errors.duration ? true : undefined}
-              aria-describedby={errors.duration ? `${ids.err}-duration` : undefined}
+              aria-describedby={
+                [showSum ? `${ids.duration}-sum` : null, errors.duration ? `${ids.err}-duration` : null].filter((x) => x !== null).join(' ') || undefined
+              }
               onChange={(e) => set({ durationMin: e.target.value })}
             />
             {[15, 30, 60, 90].map((m) => (
-              <button key={m} type="button" className={chip} onClick={() => set({ durationMin: String(m) })}>
+              <button key={m} type="button" className={chip} onClick={() => set({ durationMin: formatDuration(m) })}>
                 {formatDuration(m)}
               </button>
             ))}
@@ -417,6 +437,11 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               </button>
             ) : null}
           </div>
+          {showSum ? (
+            <p id={`${ids.duration}-sum`} className={`${hint} mt-1`}>
+              aus den Unteraufgaben, eigener Wert ersetzt die Summe
+            </p>
+          ) : null}
           <FieldError id={`${ids.err}-duration`} text={errors.duration} />
         </div>
 

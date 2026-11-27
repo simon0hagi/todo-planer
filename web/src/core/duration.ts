@@ -16,7 +16,14 @@ const HOURS = /^(\d{1,2})(?:[.,](\d{1,2}))?\s*(?:h|std)$/;
 const HOURS_MINUTES = /^(\d{1,2})\s*(?:h|std)\s*(\d{1,2})\s*(?:min|m)?$/;
 const CLOCK = /^(\d{1,2})\s*:\s*(\d{2})$/;
 
-/** Minuten aus dem Text ohne Bereichsprüfung; `null` = keine erlaubte Form. */
+/**
+ * Minuten der erkannten Form ohne Bereichsprüfung, `null` = keine erlaubte Form. Für die
+ * Fehlermeldung des Editors („nicht erkannt“ oder „außerhalb des Bereichs“); sonst `parseDuration`.
+ */
+export function parseDurationForm(text: string): number | null {
+  return parseForm(text.trim().toLowerCase());
+}
+
 function parseForm(text: string): number | null {
   let m = MINUTES.exec(text);
   if (m) return Number(m[1]);

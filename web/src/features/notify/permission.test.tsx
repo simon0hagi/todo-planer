@@ -149,7 +149,8 @@ describe('Editor', () => {
   it('fragt beim ersten Anlegen einer Erinnerung genau einmal; Hinweis mit „Erlauben“', async () => {
     const api = new FakeNotificationApi('default');
     api.answer = 'default'; // Abfrage geschlossen, ohne zu entscheiden
-    renderApp(api);
+    // Im Eingang ohne vorbelegte Deadline, also ohne Standard-Erinnerung (W17).
+    renderApp(api, [], '/inbox');
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Neue Aufgabe' }));
     const dialog = screen.getByRole('dialog', { name: 'Neue Aufgabe' });
@@ -169,12 +170,39 @@ describe('Editor', () => {
 
   it('schon erlaubt: keine Abfrage', async () => {
     const api = new FakeNotificationApi('granted');
-    renderApp(api);
+    renderApp(api, [], '/inbox');
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Neue Aufgabe' }));
     await user.click(screen.getByText(/Erinnerungen: keine/));
     await user.click(screen.getByRole('button', { name: 'Erinnerung hinzufügen' }));
     expect(api.requests).toBe(0);
+  });
+
+  it('Standard-Erinnerung (W17): fragt beim Setzen der Deadline', async () => {
+    const api = new FakeNotificationApi('default');
+    api.answer = 'default';
+    renderApp(api, [], '/inbox');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Neue Aufgabe' }));
+    const dialog = screen.getByRole('dialog', { name: 'Neue Aufgabe' });
+    const deadline = within(dialog).getByRole('group', { name: 'Deadline' });
+    await user.click(within(deadline).getByRole('button', { name: 'Morgen' }));
+    expect(within(dialog).getByText('Erinnerungen: 1')).toBeTruthy();
+    expect(api.requests).toBe(1);
+  });
+
+  it('Standard-Erinnerung (W17): vorbelegte Deadline in Heute fragt beim Anlegen', async () => {
+    const api = new FakeNotificationApi('default');
+    api.answer = 'default';
+    renderApp(api);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Neue Aufgabe' }));
+    const dialog = screen.getByRole('dialog', { name: 'Neue Aufgabe' });
+    expect(within(dialog).getByText('Erinnerungen: 1')).toBeTruthy();
+    expect(api.requests).toBe(0);
+    await user.type(within(dialog).getByLabelText('Titel'), 'Einkaufen');
+    await user.click(within(dialog).getByRole('button', { name: 'Anlegen' }));
+    expect(api.requests).toBe(1);
   });
 
   it('Einstellungsseite zeigt den Abschnitt', () => {

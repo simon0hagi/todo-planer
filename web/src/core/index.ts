@@ -20,6 +20,7 @@ export {
 } from './views';
 export {
   parseDuration,
+  parseDurationForm,
   formatDuration,
   effectiveDuration,
   remainingDuration,

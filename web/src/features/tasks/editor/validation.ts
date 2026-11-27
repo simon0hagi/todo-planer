@@ -4,8 +4,11 @@
  */
 import { z } from 'zod';
 import {
+  formatDuration,
   localDate,
   localToInstant,
+  parseDuration,
+  parseDurationForm,
   type AppRecord,
   type Id,
   type Instant,
@@ -114,9 +117,7 @@ const draftSchema = z
     deadlineDate: z.string().refine((s) => s === '' || isRealDate(s), { message: 'Das Datum ist ungültig.' }),
     deadlineTime: z.string().refine((s) => s === '' || TIME.test(s), { message: 'Die Uhrzeit ist ungültig.' }),
     startDate: z.string().refine((s) => s === '' || isRealDate(s), { message: 'Das Datum ist ungültig.' }),
-    durationMin: z.string().refine((s) => s.trim() === '' || intText(LIMITS.durationMin, LIMITS.durationMax).safeParse(s).success, {
-      message: `Die Dauer muss zwischen ${LIMITS.durationMin} und ${LIMITS.durationMax} Minuten liegen.`,
-    }),
+    durationMin: z.string(),
     recurrence: z
       .object({
         interval: intText(1, LIMITS.intervalMax),
@@ -146,6 +147,8 @@ const draftSchema = z
     if (d.parentId === null && startAfterDeadline(d as unknown as TaskDraft)) {
       ctx.addIssue({ code: 'custom', path: ['startDate'], message: START_AFTER_DEADLINE });
     }
+    const duration = durationError(d.durationMin);
+    if (duration !== null) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: duration });
     if (d.recurrence !== null && d.deadlineDate === '') {
       ctx.addIssue({ code: 'custom', path: ['recurrence'], message: 'Eine Wiederholung braucht eine Deadline.' });
     }
@@ -164,6 +167,16 @@ const draftSchema = z
       }
     });
   });
+
+/** Fehlermeldungen am Dauer-Feld (UI-LEITFADEN „Vorgaben für AP29“). */
+export const DURATION_UNKNOWN = 'Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30';
+export const DURATION_RANGE = 'Dauer zwischen 5 min und 24 h';
+
+/** Fehler zum Text im Dauer-Feld oder `null` (leer oder gültig, LOGIK.md 18). */
+export function durationError(text: string): string | null {
+  if (parseDuration(text) !== 'invalid') return null;
+  return parseDurationForm(text) === null ? DURATION_UNKNOWN : DURATION_RANGE;
+}
 
 /** Fehlermeldung, wenn „Sichtbar ab“ nach der Deadline liegt. */
 export const START_AFTER_DEADLINE = 'Liegt nach der Deadline';
@@ -307,7 +320,7 @@ export function taskToDraft(task: Task, reminders: readonly Reminder[], zone: st
     deadlineDate: task.deadlineDate ?? '',
     deadlineTime: task.deadlineTime ?? '',
     startDate: task.startDate ?? '',
-    durationMin: task.durationMin === null ? '' : String(task.durationMin),
+    durationMin: task.durationMin === null ? '' : formatDuration(task.durationMin),
     recurrence: recurrenceToDraft(task.recurrence),
     reminders: reminders.map((r) => reminderToDraft(r, zone)),
     newSubtasks: [],
@@ -346,6 +359,12 @@ export interface SaveContext {
   newId: () => Id;
 }
 
+/** Minuten aus dem Dauer-Feld; leer oder ungültig (nach der Prüfung nicht möglich) → `null`. */
+export function draftDuration(text: string): number | null {
+  const parsed = parseDuration(text);
+  return typeof parsed === 'number' ? parsed : null;
+}
+
 /** Datensätze zum Speichern; setzt eine gültige Prüfung voraus. */
 export function draftToRecords(draft: TaskDraft, ctx: SaveContext): AppRecord[] {
   const { existing, now } = ctx;
@@ -378,7 +397,7 @@ export function draftToRecords(draft: TaskDraft, ctx: SaveContext): AppRecord[] 
     deadlineDate,
     deadlineTime,
     startDate,
-    durationMin: draft.durationMin.trim() === '' ? null : Number(draft.durationMin),
+    durationMin: draftDuration(draft.durationMin),
     recurrence:
       draft.recurrence !== null && deadlineDate !== null
         ? draftToRecurrence(draft.recurrence, deadlineDate, existing?.deadlineDate ?? null)
