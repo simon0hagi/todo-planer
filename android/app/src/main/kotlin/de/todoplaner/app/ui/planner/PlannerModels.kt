@@ -174,7 +174,7 @@ fun buildPlannerState(
             deadlineDate = task.deadlineDate,
             deadlineTime = task.deadlineTime,
             overdue = task.deadlineDate?.isBefore(today) == true,
-            blockMin = newBlockMinutes(task, data.timeBlocks, settings.defaultBlockMin),
+            blockMin = newBlockMinutes(data, task.id, settings.defaultBlockMin),
             indent = candidate.indent,
             parentTitle = candidate.parentTitle,
             folderName = project?.name,

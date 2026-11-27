@@ -52,7 +52,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `paging moves by the number of shown days and today returns`() {
+    fun `paging moves a day, the three-day view by one day (W22), and today returns`() {
         val vm = PlannerViewModel(c)
         vm.next()
         assertEquals(listOf(today.plusDays(1)), vm.s.days)
@@ -60,10 +60,12 @@ class PlannerViewModelTest {
         vm.setNarrowMode(PlannerMode.THREE_DAYS)
         assertEquals((1L..3L).map { today.plusDays(it) }, vm.s.days)
         vm.next()
-        assertEquals(today.plusDays(4), vm.s.days.first())
+        assertEquals(today.plusDays(2), vm.s.days.first())
         vm.previous()
         vm.previous()
-        assertEquals(today.minusDays(2), vm.s.days.first())
+        assertEquals(today, vm.s.days.first())
+        vm.previous()
+        assertEquals(listOf(today.minusDays(1), today, today.plusDays(1)), vm.s.days)
         vm.goToToday()
         assertEquals(listOf(today, today.plusDays(1), today.plusDays(2)), vm.s.days)
         // Woche ist in der schmalen Ansicht nicht wählbar.

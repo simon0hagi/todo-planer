@@ -132,6 +132,7 @@ fun AppSidebar(selected: SidebarTarget?, onNavigate: (SidebarTarget) -> Unit, mo
                         colorKey = null,
                         text = viewName(entry.target),
                         count = entry.count,
+                        folder = entry.target == SidebarTarget.INBOX,
                         selected = entry.target == selected,
                         onClick = { onNavigate(entry.target) },
                     )
@@ -150,7 +151,8 @@ fun AppSidebar(selected: SidebarTarget?, onNavigate: (SidebarTarget) -> Unit, mo
                         icon = null,
                         colorKey = entry.color,
                         text = entry.name,
-                        count = null,
+                        count = entry.count,
+                        folder = true,
                         selected = entry.target == selected,
                         onClick = { onNavigate(entry.target) },
                     )
@@ -262,13 +264,16 @@ private fun SidebarRow(
     count: Int?,
     selected: Boolean,
     onClick: () -> Unit,
+    /** Eingang oder Projekt (W19): Bildschirmleser „Uni, 4 offene Aufgaben“. */
+    folder: Boolean = false,
 ) {
     val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
     val shown = count?.takeIf { it > 0 }
     val description = if (shown == null) {
         text
     } else {
-        LocalContext.current.resources.getQuantityString(R.plurals.cd_sidebar_count, shown, text, shown)
+        val plural = if (folder) R.plurals.cd_folder_count else R.plurals.cd_sidebar_count
+        LocalContext.current.resources.getQuantityString(plural, shown, text, shown)
     }
     Row(
         Modifier

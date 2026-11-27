@@ -349,6 +349,9 @@ private fun QuickAddBar(
     val addedText = stringResource(R.string.quick_add_added)
     val paneName = stringResource(R.string.quick_add_title)
     val notificationPermission = rememberNotificationPermissionRequest()
+    // Standard-Erinnerung (W17) ist da: wie beim ersten Anlegen einer Erinnerung einmal nachfragen.
+    val hasDefaultReminder = draft.defaultReminder.id != null
+    LaunchedEffect(hasDefaultReminder) { if (hasDefaultReminder) notificationPermission.askOnce() }
     var picker by remember { mutableStateOf<Picker?>(null) }
     val canSend = QuickAddLogic.canSend(draft)
 

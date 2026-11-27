@@ -59,7 +59,7 @@ class SettingsViewModelTest {
     @Test
     fun `shows the defaults and saves changed settings`() {
         val vm = SettingsViewModel(c)
-        assertEquals(SettingsForm("480", "60", 1, LocalTime.of(9, 0), "6"), vm.state.value.form)
+        assertEquals(SettingsForm("480", "60", 1, LocalTime.of(9, 0), "6", 1440, 60), vm.state.value.form)
         assertFalse(vm.state.value.formDirty)
 
         vm.setCapacity("3 60x")

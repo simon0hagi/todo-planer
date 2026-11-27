@@ -48,6 +48,12 @@ private fun parseForm(text: String): Int? {
 }
 
 /**
+ * Minuten aus dem Dauer-Feld ohne Bereichsprüfung; `null` = keine erlaubte Form (auch leer). Für
+ * die Fehlermeldung: „nicht erkannt“ gegenüber „außerhalb von 5 min bis 24 h“.
+ */
+fun parseDurationForm(text: String): Int? = parseForm(text.trim().lowercase())
+
+/**
  * Liest das Dauer-Feld des Editors: `90`, `45 min`, `1,5 h`, `2std`, `1h30`, `1 h 30 min`, `1:30`.
  * Leer → [ParsedDuration.Empty]; keine erlaubte Form oder außerhalb von 5–1440 min → [ParsedDuration.Invalid].
  */

@@ -93,7 +93,7 @@ import de.todoplaner.app.ui.common.recurrenceWords
 import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.describeRecurrence
 import de.todoplaner.app.ui.format.formatDeadline
-import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.list.CompleteCircle
 import de.todoplaner.app.ui.list.EmptyHint
@@ -244,6 +244,9 @@ private fun EditorContent(
     LaunchedEffect(Unit) { if (state.mode == EditorMode.NEW || selectTitle) titleFocus.requestFocus() }
     val words = dateWords()
     val notificationPermission = rememberNotificationPermissionRequest()
+    // Standard-Erinnerung (W17) ist da: wie beim ersten Anlegen einer Erinnerung einmal nachfragen.
+    val hasDefaultReminder = draft.defaultReminder.id != null
+    LaunchedEffect(hasDefaultReminder) { if (hasDefaultReminder) notificationPermission.askOnce() }
 
     Column(
         modifier
@@ -328,7 +331,9 @@ private fun EditorContent(
             )
             EditorChip(
                 icon = Icons.Outlined.Timer,
-                text = draft.durationMin?.let(::formatDuration) ?: stringResource(R.string.field_duration),
+                text = draft.durationMin?.let(::formatDuration)
+                    ?: state.subtaskSum?.let { stringResource(R.string.duration_sum, formatDuration(it)) }
+                    ?: stringResource(R.string.field_duration),
                 onClick = { dialog = EditorDialog.DURATION },
             )
             EditorChip(
@@ -394,7 +399,7 @@ private fun EditorContent(
             onDismiss = { dialog = null },
         )
         EditorDialog.LABELS -> LabelsDialog(state.labels, draft.labelIds, vm::toggleLabel) { dialog = null }
-        EditorDialog.DURATION -> DurationDialog(draft.durationMin, onConfirm = { vm.setDuration(it); dialog = null }) { dialog = null }
+        EditorDialog.DURATION -> DurationDialog(draft.durationMin, state.subtaskSum, onConfirm = { vm.setDuration(it); dialog = null }) { dialog = null }
         EditorDialog.RECURRENCE -> RecurrenceDialog(
             initial = draft.recurrence,
             deadline = draft.deadlineDate,

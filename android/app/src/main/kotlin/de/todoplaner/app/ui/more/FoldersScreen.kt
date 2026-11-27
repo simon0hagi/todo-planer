@@ -168,12 +168,12 @@ fun FoldersScreen(
     }
 }
 
-/** Eingang mit Eingangssymbol, Projekte mit Farbpunkt; Bildschirmleser „Eingang, 4 Aufgaben“. */
+/** Eingang mit Eingangssymbol, Projekte mit Farbpunkt; Bildschirmleser „Uni, 4 offene Aufgaben“ (W19). */
 @Composable
 private fun FolderNavRow(row: FolderRow, onClick: () -> Unit) {
     val name = row.name ?: stringResource(R.string.nav_inbox)
     val description = if (row.count > 0) {
-        LocalContext.current.resources.getQuantityString(R.plurals.cd_sidebar_count, row.count, name, row.count)
+        LocalContext.current.resources.getQuantityString(R.plurals.cd_folder_count, row.count, name, row.count)
     } else {
         name
     }

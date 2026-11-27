@@ -61,7 +61,7 @@ class QuickAddTest {
 
     @Test
     fun `unknown presets are dropped like in the editor`() {
-        val draft = QuickAddLogic.start(EditorRoute(projectId = "weg", sectionId = "weg", labelId = "weg", deadline = "kaputt"), data)
+        val draft = QuickAddLogic.start(EditorRoute(projectId = "weg", sectionId = "weg", labelId = "weg", deadline = "kaputt"), data) { "neu" }
         assertEquals(EditorDraft(), draft)
     }
 

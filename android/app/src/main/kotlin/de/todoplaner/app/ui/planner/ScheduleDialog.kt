@@ -52,7 +52,7 @@ import de.todoplaner.app.ui.common.LocalAppContainer
 import de.todoplaner.app.ui.common.TimePickerDialog
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.fieldErrorText
-import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.format.formatTime
 import de.todoplaner.app.ui.theme.AppTheme
@@ -101,7 +101,7 @@ fun ScheduleBlockDialog(taskId: String?, blockId: String?, defaultDate: LocalDat
             else -> {
                 val date = defaultDate ?: today
                 val minute = suggestedStartMinute(date, today, minuteOfDay(container.clock.now(), zone), settings.plannerStartHour)
-                ScheduleInitial(task.title, date, LocalTime.of(minute / 60, minute % 60), newBlockMinutes(task, data.timeBlocks, settings.defaultBlockMin))
+                ScheduleInitial(task.title, date, LocalTime.of(minute / 60, minute % 60), newBlockMinutes(data, task.id, settings.defaultBlockMin))
             }
         }
     }

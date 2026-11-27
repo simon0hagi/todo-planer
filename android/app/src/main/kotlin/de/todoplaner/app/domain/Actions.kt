@@ -6,11 +6,14 @@ import de.todoplaner.core.logic.deleteCascade
 import de.todoplaner.core.logic.instantiateTemplate
 import de.todoplaner.core.logic.isReadableTemplate
 import de.todoplaner.core.logic.reopenTask
+import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.logic.templateFromProject
 import de.todoplaner.core.model.Filter
 import de.todoplaner.core.model.Label
 import de.todoplaner.core.model.Project
 import de.todoplaner.core.model.Record
+import de.todoplaner.core.model.Reminder
+import de.todoplaner.core.model.ReminderKind
 import de.todoplaner.core.model.Section
 import de.todoplaner.core.model.Task
 import de.todoplaner.core.model.Template
@@ -71,9 +74,12 @@ class TaskActions(
         return true
     }
 
-    /** Neue Deadline; ohne Datum fallen Uhrzeit und Wiederholung weg (nur zusammen gültig). */
-    suspend fun setDeadline(id: String, date: LocalDate?, time: LocalTime?) {
-        val task = task(id) ?: return
+    /**
+     * Neue Deadline; ohne Datum fallen Uhrzeit und Wiederholung weg (nur zusammen gültig). Nach der
+     * Regel „wann“ (W17) kommt im selben Schreibvorgang die Standard-Erinnerung dazu; `true`, wenn ja.
+     */
+    suspend fun setDeadline(id: String, date: LocalDate?, time: LocalTime?): Boolean {
+        val task = task(id) ?: return false
         val updated = if (date == null) {
             task.copy(deadlineDate = null, deadlineTime = null, recurrence = null)
         } else {
@@ -83,7 +89,20 @@ class TaskActions(
             }
             task.copy(deadlineDate = date, deadlineTime = time, recurrence = recurrence)
         }
-        if (updated != task) repository.write(listOf(updated))
+        if (updated == task) return false
+        val data = repository.snapshot.value
+        val now = clock.now()
+        val reminder = defaultReminderFor(
+            hadDeadline = task.deadlineDate != null,
+            date = updated.deadlineDate,
+            time = updated.deadlineTime,
+            hasReminder = data.reminders.any { !it.deleted && it.taskId == id },
+            settings = resolveSettings(data.settings),
+        )?.let { offset ->
+            Reminder(newId(), now, now, taskId = id, kind = ReminderKind.BEFORE_DEADLINE, offsetMin = offset)
+        }
+        repository.write(listOfNotNull(updated, reminder))
+        return reminder != null
     }
 
     suspend fun delete(id: String) {

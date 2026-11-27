@@ -2,6 +2,7 @@ package de.todoplaner.app.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -75,7 +78,8 @@ import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.formatAbsoluteDate
 import de.todoplaner.app.ui.format.formatDeadline
-import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.core.logic.REMINDER_OFF
+import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.format.formatTime
 import de.todoplaner.app.ui.syncErrorText
 import de.todoplaner.app.ui.theme.AppTheme
@@ -246,6 +250,22 @@ private fun PlanningSection(state: SettingsUiState, vm: SettingsViewModel) {
         }
         TextButton(onClick = { pickTime = true }) { Text(formatTime(state.form.reminderTime)) }
     }
+    DefaultReminderRow(
+        label = stringResource(R.string.settings_default_reminder_all_day),
+        hint = stringResource(R.string.settings_default_reminder_hint),
+        value = state.form.reminderAllDayMin,
+        options = SettingsViewModel.reminderOptions(SettingsViewModel.ALL_DAY_REMINDER_CHOICES, state.form.reminderAllDayMin),
+        allDay = true,
+        onSelect = vm::setDefaultReminderAllDay,
+    )
+    DefaultReminderRow(
+        label = stringResource(R.string.settings_default_reminder_timed),
+        hint = null,
+        value = state.form.reminderTimedMin,
+        options = SettingsViewModel.reminderOptions(SettingsViewModel.TIMED_REMINDER_CHOICES, state.form.reminderTimedMin),
+        allDay = false,
+        onSelect = vm::setDefaultReminderTimed,
+    )
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(
             onClick = vm::saveSettings,
@@ -257,6 +277,47 @@ private fun PlanningSection(state: SettingsUiState, vm: SettingsViewModel) {
     }
     if (pickTime) {
         TimePickerDialog(state.form.reminderTime, onConfirm = { vm.setReminderTime(it); pickTime = false }, onDismiss = { pickTime = false })
+    }
+}
+
+/** Text eines Werts der Standard-Erinnerung (W17); die Vorgabe ist gekennzeichnet. */
+@Composable
+private fun defaultReminderLabel(minutes: Int, allDay: Boolean): String {
+    val base = when {
+        minutes == REMINDER_OFF -> stringResource(R.string.reminder_setting_off)
+        minutes == 0 -> stringResource(if (allDay) R.string.reminder_setting_day_of else R.string.reminder_setting_at_deadline)
+        minutes == 1440 -> stringResource(R.string.reminder_setting_one_day)
+        minutes == 2880 -> stringResource(R.string.reminder_setting_two_days)
+        minutes == 10080 -> stringResource(R.string.reminder_setting_one_week)
+        else -> stringResource(R.string.reminder_setting_before, formatDuration(minutes))
+    }
+    val defaults = SettingsValues()
+    val isDefault = minutes == if (allDay) defaults.defaultReminderAllDayMin else defaults.defaultReminderTimedMin
+    return if (isDefault) stringResource(R.string.reminder_setting_default, base) else base
+}
+
+/** Auswahlfeld „Standard-Erinnerung …“: Bezeichnung links, Wert als Schaltfläche mit Menü. */
+@Composable
+private fun DefaultReminderRow(label: String, hint: String?, value: Int, options: List<Int>, allDay: Boolean, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val current = defaultReminderLabel(value, allDay)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
+        }
+        Box {
+            TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = "$label: $current" }) { Text(current) }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                options.forEach { minutes ->
+                    DropdownMenuItem(
+                        text = { Text(defaultReminderLabel(minutes, allDay)) },
+                        onClick = { onSelect(minutes); open = false },
+                        leadingIcon = { RadioButton(selected = minutes == value, onClick = null) },
+                    )
+                }
+            }
+        }
     }
 }
 

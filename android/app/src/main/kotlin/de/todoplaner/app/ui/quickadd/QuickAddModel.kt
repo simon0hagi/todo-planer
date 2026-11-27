@@ -9,13 +9,17 @@ import de.todoplaner.app.AppContainer
 import de.todoplaner.app.domain.FieldError
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.domain.validateName
+import de.todoplaner.app.ui.editor.DefaultReminderContext
 import de.todoplaner.app.ui.editor.EditorDraft
 import de.todoplaner.app.ui.editor.EditorDraftCodec
 import de.todoplaner.app.ui.editor.Option
 import de.todoplaner.app.ui.editor.ReminderDraft
+import de.todoplaner.app.ui.editor.applyDefaultReminder
 import de.todoplaner.app.ui.editor.buildTaskRecords
+import de.todoplaner.app.ui.editor.initialDefaultReminder
 import de.todoplaner.app.ui.editor.presetDraft
 import de.todoplaner.app.ui.nav.EditorRoute
+import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.ReminderKind
 import kotlinx.coroutines.launch
@@ -33,9 +37,18 @@ data class ProjectChoice(val project: Option, val sections: List<Option>)
 
 /** Reine Regeln der Schnelleingabe; der Titel wird nicht ausgewertet (keine natürliche Spracheingabe). */
 internal object QuickAddLogic {
-    /** Entwurf mit der Vorbelegung der Ansicht: Projekt, Abschnitt, Label, Deadline, Priorität. */
-    fun start(prefill: EditorRoute, data: DataSnapshot): EditorDraft =
-        presetDraft(prefill.copy(taskId = null, parentId = null, title = null, description = null, quickDraft = null), data)
+    /**
+     * Entwurf mit der Vorbelegung der Ansicht: Projekt, Abschnitt, Label, Deadline, Priorität. Bringt
+     * die Vorbelegung eine Deadline mit (z. B. „Heute“), ist die Standard-Erinnerung (W17) schon gesetzt.
+     */
+    fun start(prefill: EditorRoute, data: DataSnapshot, newId: () -> String): EditorDraft = initialDefaultReminder(
+        presetDraft(prefill.copy(taskId = null, parentId = null, title = null, description = null, quickDraft = null), data),
+        reminderContext(data, newId),
+    )
+
+    /** Rahmen der Standard-Erinnerung: neue Aufgabe (keine Deadline vorher), aktuelle Einstellungen. */
+    fun reminderContext(data: DataSnapshot, newId: () -> String) =
+        DefaultReminderContext(hadDeadline = false, settings = resolveSettings(data.settings), newId = newId)
 
     /** Senden nur mit gültigem Titel (nicht leer, nicht zu lang). */
     fun canSend(draft: EditorDraft): Boolean = validateName(draft.title, Limits.TASK_TITLE) == null
@@ -121,7 +134,7 @@ class QuickAddViewModel(private val container: AppContainer) : ViewModel() {
     val isOpen: Boolean get() = session != null
 
     fun open(prefill: EditorRoute) {
-        session = QuickAddSession(prefill, QuickAddLogic.start(prefill, repository.snapshot.value))
+        session = QuickAddSession(prefill, QuickAddLogic.start(prefill, repository.snapshot.value, container::newId))
         saveFailed = false
         animateClose = true
     }
@@ -131,9 +144,11 @@ class QuickAddViewModel(private val container: AppContainer) : ViewModel() {
         session = null
     }
 
+    /** Jede Änderung läuft über die Regeln der Standard-Erinnerung (W17), wie im Editor. */
     private fun update(transform: (EditorDraft) -> EditorDraft) {
         val s = session ?: return
-        session = s.copy(draft = transform(s.draft))
+        val ctx = QuickAddLogic.reminderContext(repository.snapshot.value, container::newId)
+        session = s.copy(draft = applyDefaultReminder(s.draft, transform(s.draft), ctx).draft)
         saveFailed = false
     }
 
@@ -171,7 +186,7 @@ class QuickAddViewModel(private val container: AppContainer) : ViewModel() {
         if (!QuickAddLogic.canSend(s.draft)) return false
         val data = repository.snapshot.value
         val records = buildTaskRecords(container.newId(), null, s.draft, data, container.clock.now())
-        session = s.copy(draft = QuickAddLogic.start(s.prefill, data))
+        session = s.copy(draft = QuickAddLogic.start(s.prefill, data, container::newId))
         viewModelScope.launch {
             try {
                 repository.write(records)

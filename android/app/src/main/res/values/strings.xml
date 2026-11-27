@@ -171,7 +171,11 @@
     <string name="time_change">Ändern</string>
     <string name="time_remove">Entfernen</string>
     <string name="time_choose">Uhrzeit wählen</string>
-    <string name="duration_minutes">Minuten (5 bis 1440)</string>
+    <string name="duration_placeholder">z. B. 90, 1,5 h, 1:30</string>
+    <string name="duration_unknown">Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30</string>
+    <string name="duration_range">Dauer zwischen 5 min und 24 h</string>
+    <string name="duration_sum">Summe: %1$s</string>
+    <string name="duration_sum_hint">aus den Unteraufgaben, eigener Wert ersetzt die Summe</string>
     <string name="duration_none">Keine</string>
 
     <!-- Editor -->
@@ -278,6 +282,17 @@
     <string name="settings_week_start">Woche beginnt am</string>
     <string name="settings_reminder_time">Bezugszeit für Erinnerungen</string>
     <string name="settings_reminder_time_hint">Für Deadlines ohne Uhrzeit</string>
+    <string name="settings_default_reminder_all_day">Standard-Erinnerung ohne Uhrzeit</string>
+    <string name="settings_default_reminder_timed">Standard-Erinnerung mit Uhrzeit</string>
+    <string name="settings_default_reminder_hint">Bezogen auf die Bezugszeit. Gilt für Deadlines, die du ab jetzt setzt.</string>
+    <string name="reminder_setting_off">Aus</string>
+    <string name="reminder_setting_day_of">Am Tag der Deadline</string>
+    <string name="reminder_setting_at_deadline">Zur Deadline</string>
+    <string name="reminder_setting_one_day">1 Tag vorher</string>
+    <string name="reminder_setting_two_days">2 Tage vorher</string>
+    <string name="reminder_setting_one_week">1 Woche vorher</string>
+    <string name="reminder_setting_before">%1$s vorher</string>
+    <string name="reminder_setting_default">%1$s (Vorgabe)</string>
     <string name="settings_saved">Gespeichert</string>
     <string name="settings_purge">Aufräumen</string>
     <string name="settings_purge_after">Endgültig entfernen nach</string>
@@ -521,6 +536,10 @@
 
     <!-- AP26: Seitenleiste ab 840 dp -->
     <string name="sidebar_title">Hauptnavigation</string>
+    <plurals name="cd_folder_count">
+        <item quantity="one">%1$s, %2$d offene Aufgabe</item>
+        <item quantity="other">%1$s, %2$d offene Aufgaben</item>
+    </plurals>
     <plurals name="cd_sidebar_count">
         <item quantity="one">%1$s, %2$d Aufgabe</item>
         <item quantity="other">%1$s, %2$d Aufgaben</item>

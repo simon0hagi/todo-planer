@@ -38,6 +38,9 @@ internal object EditorDraftCodec {
         val reminders: List<SavedReminder> = emptyList(),
         val subtasks: List<SavedSubtask> = emptyList(),
         val recurrenceTouched: Boolean = false,
+        val defaultReminderId: String? = null,
+        val defaultReminderOffset: Int? = null,
+        val defaultReminderDismissed: Boolean = false,
     ) {
         fun toDraft() = EditorDraft(
             title = title,
@@ -54,6 +57,7 @@ internal object EditorDraftCodec {
             reminders = reminders.map { it.toDraft() },
             subtasks = subtasks.map { SubtaskDraft(it.id, it.title, it.done, it.isNew) },
             recurrenceTouched = recurrenceTouched,
+            defaultReminder = DefaultReminderState(defaultReminderId, defaultReminderOffset, defaultReminderDismissed),
         )
 
         companion object {
@@ -74,6 +78,9 @@ internal object EditorDraftCodec {
                 reminders = d.reminders.map { SavedReminder(it.id, it.kind.json, it.at?.toString(), it.offsetMin, it.isNew) },
                 subtasks = d.subtasks.map { SavedSubtask(it.id, it.title, it.done, it.isNew) },
                 recurrenceTouched = d.recurrenceTouched,
+                defaultReminderId = d.defaultReminder.id,
+                defaultReminderOffset = d.defaultReminder.offset,
+                defaultReminderDismissed = d.defaultReminder.dismissed,
             )
         }
     }

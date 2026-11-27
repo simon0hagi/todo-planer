@@ -45,7 +45,7 @@ import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.common.recurrenceWords
 import de.todoplaner.app.ui.format.describeRecurrence
 import de.todoplaner.app.ui.format.formatDeadline
-import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.core.model.Freq
 import de.todoplaner.core.model.Recurrence
 import de.todoplaner.core.model.RecurrenceBasis
@@ -91,10 +91,22 @@ fun LabelsDialog(labels: List<Option>, selected: List<String>, onToggle: (String
     )
 }
 
+/**
+ * Dauer (W16): Text wie `90`, `1,5 h`, `1h30` oder `1:30`. Leer = keine eigene Dauer; dann gilt
+ * [subtaskSum] (Summe der offenen Unteraufgaben), falls vorhanden. Der Fehler erscheint nach „OK“.
+ */
 @Composable
-fun DurationDialog(initial: Int?, onConfirm: (Int?) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(initial?.toString().orEmpty()) }
-    val parsed = parseIntInput(text, Limits.DURATION, optional = true)
+fun DurationDialog(initial: Int?, subtaskSum: Int?, onConfirm: (Int?) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial?.let(::formatDuration).orEmpty()) }
+    var shown by rememberSaveable { mutableStateOf<String?>(null) }
+    val parsed = durationInput(text)
+    val error = when {
+        shown != text -> null
+        parsed is DurationInput.Unknown -> stringResource(R.string.duration_unknown)
+        parsed is DurationInput.OutOfRange -> stringResource(R.string.duration_range)
+        else -> null
+    }
+    val showSum = subtaskSum != null && text.isBlank()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.field_duration)) },
@@ -102,27 +114,38 @@ fun DurationDialog(initial: Int?, onConfirm: (Int?) -> Unit, onDismiss: () -> Un
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(15, 30, 45, 60, 90, 120).forEach { minutes ->
+                        val label = formatDuration(minutes)
                         FilterChip(
-                            selected = text == minutes.toString(),
-                            onClick = { text = minutes.toString() },
-                            label = { Text(formatDuration(minutes)) },
+                            selected = parsed == DurationInput.Ok(minutes),
+                            onClick = { text = label },
+                            label = { Text(label) },
                         )
                     }
                 }
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { value -> text = value.filter { it.isDigit() }.take(4) },
-                    label = { Text(stringResource(R.string.duration_minutes)) },
+                    onValueChange = { value -> text = value.take(20) },
+                    label = { Text(stringResource(R.string.field_duration)) },
+                    placeholder = {
+                        Text(
+                            if (showSum && subtaskSum != null) stringResource(R.string.duration_sum, formatDuration(subtaskSum))
+                            else stringResource(R.string.duration_placeholder),
+                        )
+                    },
                     singleLine = true,
-                    isError = parsed is IntInput.Error,
-                    supportingText = (parsed as? IntInput.Error)?.let { { Text(fieldErrorText(it.error, range = Limits.DURATION)) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = error != null,
+                    supportingText = when {
+                        error != null -> { { Text(error) } }
+                        showSum -> { { Text(stringResource(R.string.duration_sum_hint)) } }
+                        else -> null
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { (parsed as? IntInput.Ok)?.let { onConfirm(it.value) } }, enabled = parsed is IntInput.Ok) {
+            TextButton(onClick = { (parsed as? DurationInput.Ok)?.let { onConfirm(it.minutes) } ?: run { shown = text } }) {
                 Text(stringResource(R.string.action_ok))
             }
         },

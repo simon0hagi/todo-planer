@@ -121,8 +121,8 @@ class VisibleFromTest {
         val catalog = buildCatalog(data(), SyncStatus(), today, now)
         assertEquals(1, catalog.inboxCount)
         assertEquals(1, catalog.labels.single().openCount)
-        // Das Projekt zeigt auch nicht gestartete Aufgaben.
-        assertEquals(3, catalog.projects.single().openCount)
+        // W19 (LOGIK.md 20): auch das Projekt zählt nur gestartete Hauptaufgaben (vorher 3).
+        assertEquals(1, catalog.projects.single().openCount)
     }
 
     // Editor

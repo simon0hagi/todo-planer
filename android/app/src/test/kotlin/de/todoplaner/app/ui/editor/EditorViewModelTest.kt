@@ -101,8 +101,11 @@ class EditorViewModelTest {
 
         val sub = data.tasks.single { it.parentId == vm.taskId }
         assertEquals("Eimer holen" to "p", sub.title to sub.projectId)
-        val reminder = data.reminders.single()
-        assertEquals(Triple(vm.taskId, ReminderKind.BEFORE_DEADLINE, 30), Triple(reminder.taskId, reminder.kind, reminder.offsetMin))
+        // Standard-Erinnerung (W17, 1 h bei Uhrzeit) aus dem Setzen der Deadline und die eigene.
+        assertEquals(
+            listOf(Triple(vm.taskId, ReminderKind.BEFORE_DEADLINE, 60), Triple(vm.taskId, ReminderKind.BEFORE_DEADLINE, 30)),
+            data.reminders.map { Triple(it.taskId, it.kind, it.offsetMin) },
+        )
     }
 
     @Test

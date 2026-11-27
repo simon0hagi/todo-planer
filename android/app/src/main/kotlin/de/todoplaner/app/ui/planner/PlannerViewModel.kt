@@ -112,7 +112,7 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
     fun dropTask(taskId: String, date: LocalDate, startMin: Int) {
         val data = container.repository.snapshot.value
         val task = data.tasks.firstOrNull { it.id == taskId && !it.deleted } ?: return
-        val duration = newBlockMinutes(task, data.timeBlocks, resolveSettings(data.settings).defaultBlockMin)
+        val duration = newBlockMinutes(data, task.id, resolveSettings(data.settings).defaultBlockMin)
         val (start, end) = newBlockRange(date, startMin, duration, container.clock.zone())
         viewModelScope.launch { container.taskActions.scheduleBlock(taskId, start, end) }
     }
@@ -157,7 +157,7 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
         val data = container.repository.snapshot.value
         val block = data.timeBlocks.firstOrNull { it.id == blockId && !it.deleted } ?: return
         val task = data.tasks.firstOrNull { it.id == block.taskId && !it.deleted } ?: return
-        val changes = splitBlockChanges(block, task, firstMin)
+        val changes = splitBlockChanges(data, block, task, firstMin)
         if (changes.isEmpty()) return
         viewModelScope.launch { container.taskActions.splitBlock(changes) }
     }

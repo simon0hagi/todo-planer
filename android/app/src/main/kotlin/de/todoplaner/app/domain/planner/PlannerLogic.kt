@@ -1,6 +1,8 @@
 package de.todoplaner.app.domain.planner
 
+import de.todoplaner.core.logic.effectiveDuration
 import de.todoplaner.core.logic.isStarted
+import de.todoplaner.core.logic.remainingDuration
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Task
@@ -38,7 +40,8 @@ const val MINUTES_PER_DAY = 1440
 const val MIN_BLOCK_MIN = 15
 const val MAX_BLOCK_MIN = 1440
 
-enum class PlannerMode(val dayCount: Int) { DAY(1), THREE_DAYS(3), WEEK(7) }
+/** [dayCount] angezeigte Tage, [shiftDays] Schritt beim Blättern (3 Tage: ein Tag, W22). */
+enum class PlannerMode(val dayCount: Int, val shiftDays: Int) { DAY(1, 1), THREE_DAYS(3, 1), WEEK(7, 7) }
 
 /** Rundet auf das nächste Vielfache von [step] (halbe Schritte nach oben). */
 fun snapMinutes(minutes: Int, step: Int = SNAP_MIN): Int =
@@ -90,9 +93,9 @@ fun visibleDays(anchor: LocalDate, mode: PlannerMode, weekStart: Int): List<Loca
     return List(mode.dayCount) { first.plusDays(it.toLong()) }
 }
 
-/** Anker nach „vor“ ([direction] = 1) bzw. „zurück“ (−1): um so viele Tage, wie angezeigt werden. */
+/** Anker nach „vor“ ([direction] = 1) bzw. „zurück“ (−1); die 3-Tage-Ansicht rückt um einen Tag (W22). */
 fun shiftAnchor(anchor: LocalDate, mode: PlannerMode, direction: Int): LocalDate =
-    anchor.plusDays(mode.dayCount.toLong() * direction)
+    anchor.plusDays(mode.shiftDays.toLong() * direction)
 
 /** Der Teil eines Blocks, der an einem Tag liegt. Minuten sind lokale Uhrzeit (0–1440). */
 data class BlockSegment(
@@ -229,7 +232,7 @@ data class Candidate(
     val indent: Boolean = false,
     /** Titel der Elternaufgabe, wenn sie nicht in der Liste steht („Umzug › Kartons“). */
     val parentTitle: String? = null,
-    /** Restzeit in Minuten (W10) bei Aufgaben mit `durationMin`, sonst `null`. */
+    /** Restzeit in Minuten (`remainingDuration`, W16) bei Aufgaben mit wirksamer Dauer, sonst `null`. */
     val remainingMin: Int? = null,
 )
 
@@ -238,32 +241,24 @@ fun blockMinutes(block: TimeBlock): Int =
     maxOf(0, Math.round(Duration.between(block.startAt, block.endAt).toMillis() / 60_000.0).toInt())
 
 /**
- * Restzeit (AP27, W10): `durationMin` minus die Längen aller nicht gelöschten Blöcke der Aufgabe
- * (auch vergangener), nicht unter 0. Ohne `durationMin`: `null`.
+ * Länge eines neuen Blocks aus der Ablage: die Restzeit (`remainingDuration`, LOGIK.md 18), solange
+ * sie größer als 0 ist; ohne wirksame Dauer die Vorgabe [defaultBlockMin]; ist schon alles eingeplant
+ * (Restzeit 0, nur über die Suche erreichbar), die wirksame Dauer. Höchstens 24 h.
  */
-fun remainingMinutes(task: Task, blocks: List<TimeBlock>): Int? {
-    val duration = task.durationMin ?: return null
-    val planned = blocks.filter { !it.deleted && it.taskId == task.id }.sumOf(::blockMinutes)
-    return maxOf(0, duration - planned)
+fun newBlockMinutes(data: DataSnapshot, taskId: String, defaultBlockMin: Int): Int {
+    val remaining = remainingDuration(data, taskId)
+    if (remaining != null && remaining > 0) return remaining.coerceIn(1, MAX_BLOCK_MIN)
+    return (effectiveDuration(data, taskId) ?: defaultBlockMin).coerceIn(1, MAX_BLOCK_MIN)
 }
 
 /**
- * Länge eines neuen Blocks aus der Ablage: die Restzeit, solange sie größer als 0 ist, sonst wie
- * bisher `durationMin` bzw. die Vorgabe; höchstens 24 h.
- */
-fun newBlockMinutes(task: Task, blocks: List<TimeBlock>, defaultBlockMin: Int): Int {
-    val remaining = remainingMinutes(task, blocks)
-    return if (remaining != null && remaining > 0) remaining.coerceIn(1, MAX_BLOCK_MIN) else newBlockDuration(task, defaultBlockMin)
-}
-
-/**
- * Aufgaben für die Ablage „Einplanen“ (UI-LEITFADEN, Vorgaben für AP27).
+ * Aufgaben für die Ablage „Einplanen“ (UI-LEITFADEN, Vorgaben für AP27 und AP29).
  *
  * Ohne Suchtext: alle sichtbaren, am Tag [today] gestarteten offenen Aufgaben **und Unteraufgaben**
  * aus dem Eingang und nicht archivierten Projekten, mit oder ohne Deadline. Ausgenommen sind
- * Aufgaben mit `durationMin`, deren Blöcke zusammen mindestens so lang sind (Restzeit 0), und
- * Aufgaben ohne `durationMin`, die an einem der angezeigten [days] schon einen Block haben (Tag des
- * lokalen Beginns). Sortiert nach [sort]; Unteraufgaben stehen direkt unter ihrer Elternaufgabe,
+ * Aufgaben mit wirksamer Dauer und Restzeit 0 (`remainingDuration`, zählt bei einer Hauptaufgabe
+ * auch Blöcke ihrer Unteraufgaben), und Aufgaben ohne wirksame Dauer, die an einem der angezeigten
+ * [days] schon einen Block haben (Tag des lokalen Beginns). Sortiert nach [sort]; Unteraufgaben stehen direkt unter ihrer Elternaufgabe,
  * fehlt diese, mit ihrem Titel als Vorsatz an ihrem eigenen Sortierplatz.
  *
  * Mit Suchtext: alle sichtbaren, gestarteten Aufgaben, deren Titel ihn enthält (auch schon
@@ -292,7 +287,7 @@ fun planningCandidates(
         return byId.values
             .filter { visible(it) && it.title.contains(needle, ignoreCase = true) }
             .sortedWith(compareBy<Task>({ it.title.lowercase() }, { it.id }))
-            .map { Candidate(it, parentTitle = parentTitleOf(it), remainingMin = remainingMinutes(it, data.timeBlocks)) }
+            .map { Candidate(it, parentTitle = parentTitleOf(it), remainingMin = remainingDuration(data, it.id)) }
     }
 
     // Ordner: Eingang zuerst, dann Projekte in ihrer Reihenfolge; archivierte und gelöschte fehlen.
@@ -311,7 +306,7 @@ fun planningCandidates(
     val remaining = HashMap<String, Int?>()
     val included = byId.values.filter { task ->
         if (!visible(task) || task.projectId !in folderRank) return@filter false
-        val rest = remainingMinutes(task, data.timeBlocks)
+        val rest = remainingDuration(data, task.id)
         remaining[task.id] = rest
         if (rest == null) task.id !in plannedInView else rest > 0
     }
@@ -444,12 +439,13 @@ fun defaultSplitMinutes(blockMin: Int): Int? {
 
 /**
  * „Aufteilen …“ (W10): Der Block wird auf [firstMin] gekürzt, der Rest geht über die Restzeit in die
- * Ablage. Hat die Aufgabe kein `durationMin`, wird es auf die bisherige Blocklänge gesetzt.
- * Liefert die Änderungen (Block, ggf. Aufgabe) oder eine leere Liste, wenn [firstMin] nicht erlaubt ist.
+ * Ablage. Hat die Aufgabe keine wirksame Dauer (W16: weder eigene noch Summe der Unteraufgaben), wird
+ * `durationMin` auf die bisherige Blocklänge gesetzt. Liefert die Änderungen (Block, ggf. Aufgabe)
+ * oder eine leere Liste, wenn [firstMin] nicht erlaubt ist.
  */
-fun splitBlockChanges(block: TimeBlock, task: Task, firstMin: Int): List<Record> {
+fun splitBlockChanges(data: DataSnapshot, block: TimeBlock, task: Task, firstMin: Int): List<Record> {
     val length = blockMinutes(block)
     if (firstMin !in splitOptions(length)) return emptyList()
     val shortened = block.copy(endAt = block.startAt.plus(Duration.ofMinutes(firstMin.toLong())))
-    return if (task.durationMin == null) listOf(shortened, task.copy(durationMin = length)) else listOf(shortened)
+    return if (effectiveDuration(data, task.id) == null) listOf(shortened, task.copy(durationMin = length)) else listOf(shortened)
 }

@@ -104,6 +104,7 @@ import de.todoplaner.app.ui.manage.SaveTemplateDialog
 import de.todoplaner.core.model.ViewMode
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.ViewKanban
+import de.todoplaner.app.notify.rememberNotificationPermissionRequest
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import de.todoplaner.app.ui.theme.FieldColors
@@ -125,6 +126,7 @@ fun TaskListScreen(
     val withSidebar = LocalNavLayout.current == NavLayout.SIDEBAR
 
     var deadlineFor by remember { mutableStateOf<TaskRowUi?>(null) }
+    val notificationPermission = rememberNotificationPermissionRequest()
     var scheduleTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     var sectionDialog by remember { mutableStateOf<SectionDialog?>(null) }
     var editProject by rememberSaveable { mutableStateOf(false) }
@@ -302,7 +304,10 @@ fun TaskListScreen(
             initialTime = row.deadlineTime,
             today = state.today,
             weekStart = state.weekStart,
-            onConfirm = { date, time -> vm.setDeadline(row.id, date, time); deadlineFor = null },
+            onConfirm = { date, time ->
+                vm.setDeadline(row.id, date, time, onDefaultReminder = notificationPermission.askOnce)
+                deadlineFor = null
+            },
             onDismiss = { deadlineFor = null },
         )
     }
