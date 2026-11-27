@@ -531,7 +531,10 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   Farbe statt des Farbpunkts (Nutzer): Planer-Ablage, Seitenleisten, Tab „Projekte“, Projektangabe in
   Aufgabenzeilen, Projektauswahl; beide Apps. Labels und Filter behalten ihre Punkte, der Eingang sein
   Symbol. In der Planer-Ablage zeigen Aufgaben die Priorität als Ring wie der Erledigt-Kreis (Rand in
-  Prioritätsfarbe, leichte Füllung) statt als gefüllten Punkt. Außerdem treten die Ordner dort zu
+  Prioritätsfarbe, leichte Füllung) statt als gefüllten Punkt. Der Ring ist wie in den Listen ein
+  Erledigt-Knopf (Nutzer). Erledigen läuft über denselben Weg wie in den Listen, mit Rückgängig, und
+  bei wiederkehrenden Aufgaben über die nächste Fälligkeit. Ein Klick auf den Ring startet kein
+  Ziehen. Außerdem treten die Ordner dort zu
   wenig hervor (Nutzer): Aufgabenzeilen in kleinerer Schrift als die Ordner-Kopfzeile, Ordnername
   halbfett. Den Zieh-Griff zeigt die Website nur beim Überfahren oder bei Fokus, Android zeigt ihn
   gedämpft. Abschnitte bleiben ohne Symbol.
