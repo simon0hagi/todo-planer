@@ -61,7 +61,7 @@ describe('W7/W8: Navigation', () => {
     go('/today');
     await screen.findByRole('heading', { level: 1, name: 'Heute' });
     const sidebar = screen.getAllByRole('navigation', { name: 'Hauptnavigation' })[0] as HTMLElement;
-    const links = [...sidebar.querySelectorAll('a')].map((a) => a.textContent?.replace(/\d+ Aufgaben?$/, '').trim());
+    const links = [...sidebar.querySelectorAll('a')].map((a) => a.textContent?.replace(/\d*(, \d+ offene Aufgaben?|\d+ Aufgaben?)$/, '').trim());
     expect(links.slice(0, 4)).toEqual(['Heute', 'Demnächst', 'Planer', 'Suche']);
     const projectsAt = links.indexOf('Projekte');
     expect(links.slice(projectsAt, projectsAt + 3)).toEqual(['Projekte', 'Eingang', 'Haus']);

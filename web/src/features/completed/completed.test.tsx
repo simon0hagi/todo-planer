@@ -205,7 +205,7 @@ describe('Erledigt-Ansicht', () => {
 
     // Wieder offen erscheint die Aufgabe in ihrer Liste.
     await user.click(screen.getByRole('button', { name: 'Wieder öffnen: Referat' }));
-    await user.click(screen.getAllByRole('link', { name: 'Uni' })[0] as HTMLElement);
+    await user.click(screen.getAllByRole('link', { name: /^Uni(, |$)/ })[0] as HTMLElement);
     expect(await screen.findByRole('button', { name: 'Erledigen: Referat' })).toBeTruthy();
   });
 

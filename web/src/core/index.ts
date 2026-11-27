@@ -5,9 +5,31 @@ export { nextOccurrence } from './recurrence';
 export { completeTask, reopenTask, deleteCascade } from './mutations';
 export { duplicateTask } from './duplicate';
 export { computeNotifications } from './notifications';
-export { dayView, todayView, upcomingView, inboxView, projectView, isOpen, isVisible, isStarted, visibleStartedTasks } from './views';
+export {
+  dayView,
+  todayView,
+  upcomingView,
+  inboxView,
+  projectView,
+  folderCounts,
+  INBOX_COUNT_KEY,
+  isOpen,
+  isVisible,
+  isStarted,
+  visibleStartedTasks,
+} from './views';
+export {
+  parseDuration,
+  parseDurationForm,
+  formatDuration,
+  effectiveDuration,
+  remainingDuration,
+  DURATION_MIN,
+  DURATION_MAX,
+  type ParsedDuration,
+} from './duration';
 export { sortOrderBetween, needsRenumber, renumber, SORT_STEP, RENUMBER_THRESHOLD } from './order';
-export { resolveSettings } from './settings';
+export { resolveSettings, defaultReminderOffset, REMINDER_OFF } from './settings';
 export { dayLoad, type DayLoad } from './dayload';
 export { filterView, INBOX_CRITERION } from './filter';
 export { completedView, completedGroup, weekStartOf } from './completed';

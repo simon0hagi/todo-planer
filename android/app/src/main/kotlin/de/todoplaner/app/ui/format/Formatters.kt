@@ -57,16 +57,7 @@ fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate, words: D
     return if (time == null) day else "$day ${formatTime(time)}"
 }
 
-/** `45 min`, `1 h 30 min`, `2 h`. */
-fun formatDuration(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return when {
-        h == 0 -> "$m min"
-        m == 0 -> "$h h"
-        else -> "$h h $m min"
-    }
-}
+// Dauertexte kommen seit AP29 (W16) aus der Logik: de.todoplaner.core.logic.formatDuration.
 
 /** Wörter für die Beschreibung einer Wiederholung. */
 data class RecurrenceWords(

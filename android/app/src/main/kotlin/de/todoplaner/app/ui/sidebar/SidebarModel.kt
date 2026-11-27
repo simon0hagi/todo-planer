@@ -15,7 +15,8 @@ import de.todoplaner.app.ui.nav.SettingsRoute
 import de.todoplaner.app.ui.nav.TodayRoute
 import de.todoplaner.app.ui.nav.TrashRoute
 import de.todoplaner.app.ui.nav.UpcomingRoute
-import de.todoplaner.core.logic.inboxView
+import de.todoplaner.core.logic.INBOX_COUNT_KEY
+import de.todoplaner.core.logic.folderCounts
 import de.todoplaner.core.logic.todayView
 import de.todoplaner.core.model.DataSnapshot
 import java.time.LocalDate
@@ -89,8 +90,8 @@ sealed interface SidebarEntry {
         override val key get() = "h-$group"
     }
 
-    /** Filter, Projekt oder Label mit Farbpunkt. */
-    data class Item(val target: SidebarTarget, val name: String, val color: String) : SidebarEntry {
+    /** Filter, Projekt oder Label mit Farbpunkt; [count] nur bei Projekten (W19), 0 wird nicht gezeigt. */
+    data class Item(val target: SidebarTarget, val name: String, val color: String, val count: Int? = null) : SidebarEntry {
         override val key get() = "i-${target.kind}-${target.id}"
     }
 
@@ -113,12 +114,13 @@ val SIDEBAR_VIEWS = listOf(
 
 /**
  * Inhalt der Seitenleiste (ohne den abgetrennten Fuß mit Einstellungen und Sync-Symbol):
- * Ansichten, dann Filter, Projekte (Eingang zuerst), Labels. Zähler bei Eingang und Heute wie die Ansicht, also ohne
- * noch nicht gestartete Aufgaben (AP25). Archivierte und gelöschte Projekte fehlen.
+ * Ansichten, dann Filter, Projekte (Eingang zuerst), Labels. Zähler bei Heute wie die Ansicht, bei Eingang und
+ * Projekten nach `folderCounts` (W19), also ohne noch nicht gestartete Aufgaben und ohne Unteraufgaben.
+ * Archivierte und gelöschte Projekte fehlen.
  */
 fun buildSidebar(data: DataSnapshot, today: LocalDate, zone: ZoneId): List<SidebarEntry> = buildList {
     val todayCount = todayView(data, today, zone).let { it.overdue.size + it.today.size }
-    val inboxCount = inboxView(data, today).size
+    val folders = folderCounts(data, today)
     SIDEBAR_VIEWS.forEach { target ->
         add(SidebarEntry.View(target, if (target == SidebarTarget.TODAY) todayCount else null))
     }
@@ -127,9 +129,9 @@ fun buildSidebar(data: DataSnapshot, today: LocalDate, zone: ZoneId): List<Sideb
     sortedFilters(data).forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.FILTER, it.id), it.name, it.color)) }
 
     add(SidebarEntry.Header(SidebarGroup.PROJECTS))
-    add(SidebarEntry.View(SidebarTarget.INBOX, inboxCount))
+    add(SidebarEntry.View(SidebarTarget.INBOX, folders[INBOX_COUNT_KEY] ?: 0))
     val projects = data.projects.filter { !it.deleted && !it.archived }.sortedWith(compareBy({ it.sortOrder }, { it.id }))
-    projects.forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.PROJECT, it.id), it.name, it.color)) }
+    projects.forEach { add(SidebarEntry.Item(SidebarTarget(SidebarTarget.Kind.PROJECT, it.id), it.name, it.color, folders[it.id] ?: 0)) }
     if (projects.isEmpty()) add(SidebarEntry.Empty(SidebarGroup.PROJECTS))
 
     add(SidebarEntry.Header(SidebarGroup.LABELS))

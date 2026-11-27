@@ -132,6 +132,10 @@ export interface SettingsValues {
   plannerStartHour: number;
   /** Frist fürs Aufräumen in Monaten zu 30 Tagen (AP21, SYNC.md „Aufräumen“). */
   purgeMonths: number;
+  /** Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor `defaultReminderTime` am Deadline-Tag; −1 = aus (W17, LOGIK.md 19). */
+  defaultReminderAllDayMin: number;
+  /** Standard-Erinnerung bei Deadline mit Uhrzeit, Minuten vorher; −1 = aus (W17). */
+  defaultReminderTimedMin: number;
 }
 
 export const DEFAULT_SETTINGS: SettingsValues = {
@@ -141,6 +145,8 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   defaultReminderTime: '09:00',
   plannerStartHour: 6,
   purgeMonths: 6,
+  defaultReminderAllDayMin: 1440,
+  defaultReminderTimedMin: 60,
 };
 
 export const SETTINGS_ID = 'settings';

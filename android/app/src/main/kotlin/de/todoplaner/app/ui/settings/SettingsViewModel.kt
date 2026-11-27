@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.net.URI
+import de.todoplaner.core.logic.REMINDER_OFF
+import de.todoplaner.core.logic.REMINDER_SETTING_RANGE
 import java.time.LocalTime
 
 /** Eingaben der synchronisierten Einstellungen (noch nicht gespeichert). */
@@ -34,6 +36,10 @@ data class SettingsForm(
     val weekStart: Int,
     val reminderTime: LocalTime,
     val startHourText: String,
+    /** Standard-Erinnerung ohne Uhrzeit (W17), Minuten vorher, −1 = aus. */
+    val reminderAllDayMin: Int = 1440,
+    /** Standard-Erinnerung mit Uhrzeit (W17), Minuten vorher, −1 = aus. */
+    val reminderTimedMin: Int = 60,
 )
 
 /** Eingaben zum Koppeln. Der Schlüssel liegt nur hier im Arbeitsspeicher, nie im gespeicherten Zustand. */
@@ -83,7 +89,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun formFromData(): SettingsForm {
         val values = resolveSettings(container.repository.snapshot.value.settings)
-        return SettingsForm(values.dailyCapacityMin.toString(), values.defaultBlockMin.toString(), values.weekStart, values.defaultReminderTime, values.plannerStartHour.toString())
+        return SettingsForm(
+            values.dailyCapacityMin.toString(), values.defaultBlockMin.toString(), values.weekStart, values.defaultReminderTime,
+            values.plannerStartHour.toString(), values.defaultReminderAllDayMin, values.defaultReminderTimedMin,
+        )
     }
 
     private fun purgeFromData(saved: Boolean): PurgeUi {
@@ -164,6 +173,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setStartHour(text: String) = editForm { it.copy(startHourText = cleanHour(text)) }
     fun setWeekStart(day: Int) = editForm { it.copy(weekStart = if (day == 7) 7 else 1) }
     fun setReminderTime(time: LocalTime) = editForm { it.copy(reminderTime = time) }
+    fun setDefaultReminderAllDay(min: Int) = editForm { if (min in REMINDER_SETTING_RANGE) it.copy(reminderAllDayMin = min) else it }
+    fun setDefaultReminderTimed(min: Int) = editForm { if (min in REMINDER_SETTING_RANGE) it.copy(reminderTimedMin = min) else it }
 
     private fun editForm(transform: (SettingsForm) -> SettingsForm) {
         form.update(transform)
@@ -185,6 +196,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 weekStart = current.weekStart,
                 defaultReminderTime = current.reminderTime,
                 plannerStartHour = startHour,
+                defaultReminderAllDayMin = current.reminderAllDayMin,
+                defaultReminderTimedMin = current.reminderTimedMin,
             )
             container.repository.write(listOf(record))
             saved.value = true
@@ -278,6 +291,16 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
         fun purgeMonthOptions(current: Int): List<Int> =
             (PURGE_MONTH_CHOICES + current).filter { it in PURGE_MONTHS_RANGE }.distinct().sorted()
+
+        /** Auswahl „Standard-Erinnerung ohne Uhrzeit“ (W17, wie die Website); −1 = aus. */
+        val ALL_DAY_REMINDER_CHOICES = listOf(REMINDER_OFF, 0, 1440, 2880, 10080)
+
+        /** Auswahl „Standard-Erinnerung mit Uhrzeit“. */
+        val TIMED_REMINDER_CHOICES = listOf(REMINDER_OFF, 0, 15, 30, 60, 120, 1440)
+
+        /** Angebotene Werte; ein anderer gültiger Wert (z. B. von einem anderen Gerät) erscheint zusätzlich. */
+        fun reminderOptions(choices: List<Int>, current: Int): List<Int> =
+            (choices + current).filter { it in REMINDER_SETTING_RANGE }.distinct().sorted()
 
         /** Bereinigung der Eingaben; das Feld wendet dieselbe Regel an, bevor es den Text zeigt. */
         fun cleanMinutes(text: String): String = text.filter(Char::isDigit).take(4)

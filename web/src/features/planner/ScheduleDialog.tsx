@@ -114,7 +114,7 @@ export function ScheduleDialog({
       taskTitle: task.title,
       date,
       startMin: suggestedStartMinute(date, today, nowMinute, settings.plannerStartHour),
-      durationMin: newBlockMinutes(task, snapshot.timeBlocks, settings.defaultBlockMin),
+      durationMin: newBlockMinutes(snapshot, task.id, settings.defaultBlockMin),
     };
   });
 

@@ -253,6 +253,10 @@ data class SettingsValues(
     val plannerStartHour: Int = 6,
     /** Frist fürs Aufräumen in Monaten zu 30 Tagen (AP21, SYNC.md „Aufräumen“), 1–120. */
     val purgeMonths: Int = 6,
+    /** Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor `defaultReminderTime`; −1 = aus (W17, LOGIK.md 19). */
+    val defaultReminderAllDayMin: Int = 1440,
+    /** Standard-Erinnerung bei Deadline mit Uhrzeit, Minuten vorher; −1 = aus (W17). */
+    val defaultReminderTimedMin: Int = 60,
 )
 
 /** Der eine Einstellungs-Datensatz (id ist immer [ID]); `null` bedeutet „Vorgabe“. */
@@ -266,6 +270,8 @@ data class Settings(
     val defaultReminderTime: LocalTime? = null,
     val plannerStartHour: Int? = null,
     val purgeMonths: Int? = null,
+    val defaultReminderAllDayMin: Int? = null,
+    val defaultReminderTimedMin: Int? = null,
     override val deletedWith: String? = null,
 ) : Record {
     override val id: String get() = ID

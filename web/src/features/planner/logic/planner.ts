@@ -20,6 +20,7 @@
 import type { DataSnapshot, Id, Instant, LocalDate, Task, TimeBlock } from '../../../core/model';
 import { addDays, instantToMs, isoWeekday, localDate, localTimeOfDayMs, localToMs, msToInstant, toEpochDay } from '../../../core/time';
 import { indexTasks, isStarted, isVisible } from '../../../core/views';
+import { effectiveDuration, remainingDuration } from '../../../core/duration';
 
 export const SNAP_MIN = 15;
 export const MINUTES_PER_DAY = 1440;
@@ -111,9 +112,12 @@ export function visibleDays(anchor: LocalDate, mode: PlannerMode, weekStart: num
   return Array.from({ length: DAY_COUNT[mode] }, (_, i) => addDays(first, i));
 }
 
-/** Anker nach „vor“ (`direction` = 1) bzw. „zurück“ (−1): um so viele Tage, wie angezeigt werden. */
+/** Schritt beim Blättern in Tagen: Tag 1, 3 Tage 1 (W22), Woche 7. */
+export const SHIFT_DAYS: Record<PlannerMode, number> = { day: 1, threeDays: 1, week: 7 };
+
+/** Anker nach „vor“ (`direction` = 1) bzw. „zurück“ (−1); die 3-Tage-Ansicht rückt um einen Tag (W22). */
 export function shiftAnchor(anchor: LocalDate, mode: PlannerMode, direction: number): LocalDate {
-  return addDays(anchor, DAY_COUNT[mode] * direction);
+  return addDays(anchor, SHIFT_DAYS[mode] * direction);
 }
 
 /** Der Teil eines Blocks, der an einem Tag liegt. Minuten sind lokale Uhrzeit (0–1440). */
@@ -258,7 +262,7 @@ export interface Candidate {
   indent: boolean;
   /** Titel der Elternaufgabe, wenn sie nicht in der Liste steht („Umzug › Kartons“). */
   parentTitle: string | null;
-  /** Restzeit in Minuten (W10) bei Aufgaben mit `durationMin`, sonst `null`. */
+  /** Restzeit in Minuten (`remainingDuration`, W16) bei Aufgaben mit wirksamer Dauer, sonst `null`. */
   remainingMin: number | null;
 }
 
@@ -268,34 +272,24 @@ export function blockMinutes(block: Pick<TimeBlock, 'startAt' | 'endAt'>): numbe
 }
 
 /**
- * Restzeit (AP27, W10): `durationMin` minus die Längen aller nicht gelöschten Blöcke der Aufgabe
- * (auch vergangener), nicht unter 0. Ohne `durationMin`: `null`.
+ * Länge eines neuen Blocks aus der Ablage: die Restzeit (`remainingDuration`, LOGIK.md 18), solange
+ * sie größer als 0 ist; ohne wirksame Dauer die Vorgabe `defaultBlockMin`; ist schon alles eingeplant
+ * (Restzeit 0, nur über die Suche erreichbar), die wirksame Dauer. Höchstens 24 h.
  */
-export function remainingMinutes(task: Pick<Task, 'id' | 'durationMin'>, blocks: readonly TimeBlock[]): number | null {
-  if (task.durationMin === null) return null;
-  let planned = 0;
-  for (const b of blocks) if (!b.deleted && b.taskId === task.id) planned += blockMinutes(b);
-  return Math.max(0, task.durationMin - planned);
-}
-
-/**
- * Länge eines neuen Blocks aus der Ablage: die Restzeit, solange sie größer als 0 ist, sonst wie
- * bisher `durationMin` bzw. die Vorgabe; höchstens 24 h.
- */
-export function newBlockMinutes(task: Pick<Task, 'id' | 'durationMin'>, blocks: readonly TimeBlock[], defaultBlockMin: number): number {
-  const remaining = remainingMinutes(task, blocks);
+export function newBlockMinutes(data: DataSnapshot, taskId: Id, defaultBlockMin: number): number {
+  const remaining = remainingDuration(data, taskId);
   if (remaining !== null && remaining > 0) return clamp(remaining, 1, MAX_BLOCK_MIN);
-  return newBlockDuration(task, defaultBlockMin);
+  return clamp(effectiveDuration(data, taskId) ?? defaultBlockMin, 1, MAX_BLOCK_MIN);
 }
 
 /**
- * Aufgaben für die Ablage „Einplanen“ (UI-LEITFADEN, Vorgaben für AP27).
+ * Aufgaben für die Ablage „Einplanen“ (UI-LEITFADEN, Vorgaben für AP27 und AP29).
  *
  * Ohne Suchtext: alle sichtbaren, am Tag `today` gestarteten offenen Aufgaben **und Unteraufgaben**
  * aus dem Eingang und nicht archivierten Projekten, mit oder ohne Deadline. Ausgenommen sind
- * Aufgaben mit `durationMin`, deren Blöcke zusammen mindestens so lang sind (Restzeit 0), und
- * Aufgaben ohne `durationMin`, die an einem der angezeigten `days` schon einen Block haben (Tag des
- * lokalen Beginns). Sortiert nach `sort`; Unteraufgaben stehen direkt unter ihrer Elternaufgabe,
+ * Aufgaben mit wirksamer Dauer und Restzeit 0 (`remainingDuration`, zählt bei einer Hauptaufgabe
+ * auch Blöcke ihrer Unteraufgaben), und Aufgaben ohne wirksame Dauer, die an einem der angezeigten
+ * `days` schon einen Block haben (Tag des lokalen Beginns). Sortiert nach `sort`; Unteraufgaben stehen direkt unter ihrer Elternaufgabe,
  * fehlt diese, mit ihrem Titel als Vorsatz an ihrem eigenen Sortierplatz.
  *
  * Mit Suchtext: alle sichtbaren, gestarteten Aufgaben, deren Titel ihn enthält (auch schon
@@ -318,7 +312,7 @@ export function planningCandidates(
     return [...byId.values()]
       .filter((t) => visible(t) && t.title.toLowerCase().includes(needle))
       .sort((a, b) => compareText(a.title.toLowerCase(), b.title.toLowerCase()) || compareText(a.id, b.id))
-      .map((task) => ({ task, indent: false, parentTitle: parentTitleOf(task), remainingMin: remainingMinutes(task, data.timeBlocks) }));
+      .map((task) => ({ task, indent: false, parentTitle: parentTitleOf(task), remainingMin: remainingDuration(data, task.id) }));
   }
 
   // Ordner: Eingang zuerst, dann Projekte in ihrer Reihenfolge; archivierte und gelöschte fehlen.
@@ -335,7 +329,7 @@ export function planningCandidates(
   const remaining = new Map<Id, number | null>();
   const included = [...byId.values()].filter((t) => {
     if (!visible(t) || !folderRank.has(t.projectId)) return false;
-    const rest = remainingMinutes(t, data.timeBlocks);
+    const rest = remainingDuration(data, t.id);
     remaining.set(t.id, rest);
     return rest === null ? !plannedInView.has(t.id) : rest > 0;
   });
@@ -500,12 +494,13 @@ export function defaultSplitMinutes(blockMin: number): number | null {
 
 /**
  * „Aufteilen …“ (W10): Der Block wird auf `firstMin` gekürzt, der Rest geht über die Restzeit in die
- * Ablage. Hat die Aufgabe kein `durationMin`, wird es auf die bisherige Blocklänge gesetzt.
- * Liefert die Änderungen (Block, ggf. Aufgabe) oder `[]`, wenn `firstMin` nicht erlaubt ist.
+ * Ablage. Hat die Aufgabe keine wirksame Dauer (W16: weder eigene noch Summe der Unteraufgaben), wird
+ * `durationMin` auf die bisherige Blocklänge gesetzt. Liefert die Änderungen (Block, ggf. Aufgabe)
+ * oder `[]`, wenn `firstMin` nicht erlaubt ist.
  */
-export function splitBlockChanges(block: TimeBlock, task: Task, firstMin: number): (TimeBlock | Task)[] {
+export function splitBlockChanges(data: DataSnapshot, block: TimeBlock, task: Task, firstMin: number): (TimeBlock | Task)[] {
   const length = blockMinutes(block);
   if (!splitOptions(length).includes(firstMin)) return [];
   const shortened: TimeBlock = { ...block, endAt: msToInstant(instantToMs(block.startAt) + firstMin * MS_PER_MIN) };
-  return task.durationMin === null ? [shortened, { ...task, durationMin: length }] : [shortened];
+  return effectiveDuration(data, task.id) === null ? [shortened, { ...task, durationMin: length }] : [shortened];
 }

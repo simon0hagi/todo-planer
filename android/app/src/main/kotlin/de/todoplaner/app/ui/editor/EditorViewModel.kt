@@ -6,16 +6,15 @@ import androidx.lifecycle.viewModelScope
 import de.todoplaner.app.AppContainer
 import de.todoplaner.app.data.InMemoryRepository
 import de.todoplaner.app.domain.FieldError
-import de.todoplaner.app.domain.IntInput
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.domain.SizeLevel
 import de.todoplaner.app.domain.bySortOrder
 import de.todoplaner.app.domain.codePointLength
-import de.todoplaner.app.domain.parseIntInput
 import de.todoplaner.app.domain.sizeLevel
 import de.todoplaner.app.domain.validateDescription
 import de.todoplaner.app.domain.validateName
 import de.todoplaner.app.ui.nav.EditorRoute
+import de.todoplaner.core.logic.effectiveDuration
 import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.model.DataSnapshot
 import de.todoplaner.core.model.Record
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -62,6 +60,8 @@ data class EditorDraft(
     val subtasks: List<SubtaskDraft> = emptyList(),
     /** Wiederholung oder Deadline in diesem Editor geändert → `monthDay` neu setzen. */
     val recurrenceTouched: Boolean = false,
+    /** Standard-Erinnerung dieser Bearbeitung (W17), siehe [applyDefaultReminder]. */
+    val defaultReminder: DefaultReminderState = DefaultReminderState(),
 )
 
 enum class EditorField { TITLE, DESCRIPTION, START, LABELS, DURATION, RECURRENCE, SUBTASK }
@@ -92,6 +92,11 @@ data class EditorUiState(
     val sizeLevel: SizeLevel = SizeLevel.OK,
     /** Das Speichern wurde von der Datenhaltung abgelehnt (sollte nach der Prüfung nicht vorkommen). */
     val saveFailed: Boolean = false,
+    /**
+     * Summe der offenen Unteraufgaben mit Dauer (W16), die ohne eigene Dauer gilt; nur bei einer
+     * gespeicherten Hauptaufgabe, sonst `null`.
+     */
+    val subtaskSum: Int? = null,
 )
 
 /**
@@ -124,7 +129,15 @@ class EditorViewModel(
         repository.snapshot.value.tasks.any { it.id == pid && !it.deleted && it.parentId == null }
     }
 
-    private val initialDraft: EditorDraft = existing?.let(::draftFromTask) ?: draftFromPresets()
+    /** Rahmen der Standard-Erinnerung (W17): Deadline vor der Bearbeitung, aktuelle Einstellungen. */
+    private fun reminderContext() = DefaultReminderContext(
+        hadDeadline = existing?.deadlineDate != null,
+        settings = resolveSettings(repository.snapshot.value.settings),
+        newId = container::newId,
+    )
+
+    private val initialDraft: EditorDraft =
+        existing?.let(::draftFromTask) ?: initialDefaultReminder(draftFromPresets(), reminderContext())
     private val draftFlow = MutableStateFlow(
         savedState?.get<String>(SAVED_DRAFT)?.let(EditorDraftCodec::decode) ?: quickDraft() ?: initialDraft,
     )
@@ -223,7 +236,15 @@ class EditorViewModel(
             recordBytes = bytes,
             sizeLevel = sizeLevel(bytes),
             saveFailed = failed,
+            subtaskSum = subtaskSum(current, data),
         )
+    }
+
+    /** Summe der Unteraufgaben ohne die eigene Dauer (wie `effectiveDuration` mit `durationMin` = `null`). */
+    private fun subtaskSum(current: Task?, data: DataSnapshot): Int? {
+        if (current == null || current.deleted || current.parentId != null) return null
+        val children = data.tasks.filter { it.parentId == current.id }
+        return effectiveDuration(DataSnapshot(tasks = listOf(current.copy(durationMin = null)) + children), current.id)
     }
 
     /**
@@ -267,8 +288,10 @@ class EditorViewModel(
 
     // Eingaben
 
+    /** Jede Änderung läuft über die Regeln der Standard-Erinnerung (W17). */
     private fun update(transform: (EditorDraft) -> EditorDraft) {
-        draftFlow.update(transform)
+        val prev = draftFlow.value
+        draftFlow.value = applyDefaultReminder(prev, transform(prev), reminderContext()).draft
         saveFailed.value = false
         savedState?.set(SAVED_DRAFT, EditorDraftCodec.encode(draftFlow.value))
     }
@@ -410,9 +433,6 @@ class EditorViewModel(
     companion object {
         /** Schlüssel des Entwurfs im [SavedStateHandle]. */
         internal const val SAVED_DRAFT = "draft"
-
-        /** Dauer-Eingabe prüfen (5–1440 min, leer = keine). */
-        fun parseDuration(text: String): IntInput = parseIntInput(text, Limits.DURATION, optional = true)
 
         fun titleLength(text: String) = codePointLength(text)
     }

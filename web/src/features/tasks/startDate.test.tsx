@@ -61,7 +61,7 @@ describe('Sichtbar ab – Ansichten', () => {
     expect(screen.getByText('Briefe')).toBeTruthy();
     expect(screen.queryByText('Lesen')).toBeNull();
     const sidebar = screen.getAllByRole('navigation', { name: 'Hauptnavigation' })[0] as HTMLElement;
-    expect(within(sidebar).getByRole('link', { name: /^Eingang/ }).textContent).toBe('Eingang1 Aufgaben');
+    expect(within(sidebar).getByRole('link', { name: 'Eingang, 1 offene Aufgabe' })).toBeTruthy();
     expect(within(sidebar).getByRole('link', { name: /^Heute/ }).textContent).toBe('Heute1 Aufgaben');
   });
 

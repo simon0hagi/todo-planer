@@ -69,8 +69,9 @@ class ListViewModel(
         viewModelScope.launch { container.taskActions.toggleComplete(taskId) }
     }
 
-    fun setDeadline(taskId: String, date: LocalDate?, time: LocalTime?) {
-        viewModelScope.launch { container.taskActions.setDeadline(taskId, date, time) }
+    /** [onDefaultReminder]: die Standard-Erinnerung (W17) ist dazugekommen. */
+    fun setDeadline(taskId: String, date: LocalDate?, time: LocalTime?, onDefaultReminder: () -> Unit = {}) {
+        viewModelScope.launch { if (container.taskActions.setDeadline(taskId, date, time)) onDefaultReminder() }
     }
 
     fun delete(taskId: String) {

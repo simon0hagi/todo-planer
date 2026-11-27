@@ -35,7 +35,27 @@ fun resolveSettings(settings: Settings?): SettingsValues {
         defaultReminderTime = settings.defaultReminderTime ?: defaults.defaultReminderTime,
         plannerStartHour = settings.plannerStartHour?.takeIf { it in 0..23 } ?: defaults.plannerStartHour,
         purgeMonths = settings.purgeMonths?.takeIf { it in 1..120 } ?: defaults.purgeMonths,
+        defaultReminderAllDayMin = settings.defaultReminderAllDayMin?.takeIf { it in REMINDER_SETTING_RANGE }
+            ?: defaults.defaultReminderAllDayMin,
+        defaultReminderTimedMin = settings.defaultReminderTimedMin?.takeIf { it in REMINDER_SETTING_RANGE }
+            ?: defaults.defaultReminderTimedMin,
     )
+}
+
+/** Wert der Einstellungen für „aus“ bei der Standard-Erinnerung (W17). */
+const val REMINDER_OFF = -1
+
+/** Erlaubte Werte der beiden Einstellungen zur Standard-Erinnerung (DATENMODELL `settings`). */
+val REMINDER_SETTING_RANGE = -1..40_320
+
+/**
+ * Abstand der Standard-Erinnerung (`beforeDeadline`, `offsetMin`) für eine Deadline – LOGIK.md 19.
+ * Ohne Deadline oder bei „aus“ (−1): `null`.
+ */
+fun defaultReminderOffset(settings: SettingsValues, deadlineDate: LocalDate?, deadlineTime: LocalTime?): Int? {
+    if (deadlineDate == null) return null
+    val value = if (deadlineTime == null) settings.defaultReminderAllDayMin else settings.defaultReminderTimedMin
+    return value.takeIf { it != REMINDER_OFF }
 }
 
 /** Lokale Datum-Uhrzeit → Zeitpunkt; Sommerzeit nach LOGIK.md Abschnitt 3 (Lücke: später, doppelt: erste). */

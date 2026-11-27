@@ -1,5 +1,6 @@
 package de.todoplaner.app.ui.format
 
+import de.todoplaner.core.logic.formatDuration
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate

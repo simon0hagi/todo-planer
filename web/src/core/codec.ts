@@ -182,6 +182,9 @@ const SCHEMAS = {
     defaultReminderTime: time.optional(),
     plannerStartHour: int(0, 23).optional(),
     purgeMonths: int(1, 120).optional(),
+    /** Seit W17 (LOGIK.md 19): −1 = aus. */
+    defaultReminderAllDayMin: int(-1, 40_320).optional(),
+    defaultReminderTimedMin: int(-1, 40_320).optional(),
   }),
 } satisfies Record<RecordType, z.ZodType>;
 

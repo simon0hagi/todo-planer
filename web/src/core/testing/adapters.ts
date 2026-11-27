@@ -9,7 +9,8 @@ import { duplicateTask } from '../duplicate';
 import { computeNotifications } from '../notifications';
 import { needsRenumber, renumber, sortOrderBetween } from '../order';
 import { nextOccurrence } from '../recurrence';
-import { resolveSettings } from '../settings';
+import { defaultReminderOffset, resolveSettings } from '../settings';
+import { effectiveDuration, formatDuration, parseDuration, remainingDuration } from '../duration';
 import { dayLoad } from '../dayload';
 import { filterView } from '../filter';
 import { completedView } from '../completed';
@@ -17,7 +18,7 @@ import { deletionGroup, restoreCascade, trashView } from '../trash';
 import { purgeSet } from '../purge';
 import { instantiateTemplate, templateFromProject } from '../template';
 import { localDate } from '../time';
-import { dayView, inboxView, projectView, todayView, upcomingView } from '../views';
+import { dayView, folderCounts, inboxView, projectView, todayView, upcomingView } from '../views';
 import { applySyncResponse, type ApplyState, type RecordStamp } from '../../sync/apply';
 import { parseSyncResponse, type ServerRecord } from '../../sync/protocol';
 import { fillRecord, fillTyped, snapshotFrom } from './fill';
@@ -105,6 +106,18 @@ export const ADAPTERS: Record<string, Adapter> = {
       return resolveSettings(raw === null ? null : fillRecord<Settings>('settings', raw));
     },
   },
+  defaultReminderOffset: {
+    run: (i) => {
+      const raw = i.settings as Raw | null;
+      const settings = resolveSettings(raw === null ? null : fillRecord<Settings>('settings', raw));
+      return defaultReminderOffset(settings, (i.deadlineDate as string | null) ?? null, (i.deadlineTime as string | null) ?? null);
+    },
+  },
+  parseDuration: { run: (i) => parseDuration(s(i.text)) },
+  formatDuration: { run: (i) => formatDuration(n(i.min)) },
+  effectiveDuration: { run: (i) => effectiveDuration(snapshotFrom(i), s(i.id)) },
+  remainingDuration: { run: (i) => remainingDuration(snapshotFrom(i), s(i.id)) },
+  folderCounts: { run: (i) => folderCounts(snapshotFrom(i), s(i.today)) },
   localDate: { run: (i) => localDate(s(i.instant), s(i.zone)) },
   parseRecord: {
     // Sprachneutral verglichen werden nur `status`, bei „unknown“ der `type`, bei „valid“ der Datensatz.

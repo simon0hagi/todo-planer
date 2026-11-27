@@ -78,7 +78,7 @@ import de.todoplaner.app.domain.planner.GridTarget
 import de.todoplaner.app.domain.planner.PlannerGeometry
 import de.todoplaner.app.domain.planner.PlannerMode
 import de.todoplaner.app.domain.planner.splitOptions
-import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.logic.DayLoad
 import java.time.LocalDate

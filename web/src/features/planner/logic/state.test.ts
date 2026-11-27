@@ -40,7 +40,7 @@ describe('Planer-Zustand', () => {
     expect(s.blocks).toEqual([]);
   });
 
-  it('paging moves by the number of shown days and today returns', () => {
+  it('paging moves one day (also in the 3-day view, W22) and today returns', () => {
     const d = data();
     let v = pageView(INITIAL_VIEW, today, 1);
     expect(build(d, v).days).toEqual([addDays(today, 1)]);
@@ -48,9 +48,9 @@ describe('Planer-Zustand', () => {
     v = withNarrowMode(v, 'threeDays');
     expect(build(d, v).days).toEqual([1, 2, 3].map((n) => addDays(today, n)));
     v = pageView(v, today, 1);
-    expect(build(d, v).days[0]).toBe(addDays(today, 4));
-    v = pageView(pageView(v, today, -1), today, -1);
-    expect(build(d, v).days[0]).toBe(addDays(today, -2));
+    expect(build(d, v).days).toEqual([2, 3, 4].map((n) => addDays(today, n)));
+    v = pageView(pageView(pageView(v, today, -1), today, -1), today, -1);
+    expect(build(d, v).days).toEqual([-1, 0, 1].map((n) => addDays(today, n)));
     v = resetToToday(v);
     expect(build(d, v).days).toEqual([today, addDays(today, 1), addDays(today, 2)]);
     // Woche ist in der schmalen Ansicht nicht wählbar.

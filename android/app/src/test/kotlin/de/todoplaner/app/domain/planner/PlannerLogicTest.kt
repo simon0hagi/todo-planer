@@ -141,9 +141,10 @@ class PlannerLogicTest {
     }
 
     @Test
-    fun `paging moves by the number of visible days`() {
+    fun `paging moves a day, three-day view by one day (W22), week by seven`() {
         assertEquals(normal.plusDays(1), shiftAnchor(normal, PlannerMode.DAY, 1))
-        assertEquals(normal.minusDays(3), shiftAnchor(normal, PlannerMode.THREE_DAYS, -1))
+        assertEquals(normal.minusDays(1), shiftAnchor(normal, PlannerMode.THREE_DAYS, -1))
+        assertEquals(normal.plusDays(1), shiftAnchor(normal, PlannerMode.THREE_DAYS, 1))
         assertEquals(normal.plusDays(7), shiftAnchor(normal, PlannerMode.WEEK, 1))
     }
 
@@ -603,20 +604,64 @@ class PlannerLogicTest {
         block("d", "2026-11-17T09:00:00Z", "2026-11-17T12:00:00Z", taskId = "other"),
     )
 
-    @Test
-    fun `remaining time is duration minus all live blocks, never below 0`() {
-        assertEquals(90, blockMinutes(restBlocks[0]))
-        assertEquals(180, remainingMinutes(task("t").copy(durationMin = 300), restBlocks))
-        assertEquals(0, remainingMinutes(task("t").copy(durationMin = 60), restBlocks))
-        assertEquals(null, remainingMinutes(task("t"), restBlocks))
-    }
+    private fun rest(t: de.todoplaner.core.model.Task, blocks: List<TimeBlock> = restBlocks) =
+        DataSnapshot(tasks = listOf(t), timeBlocks = blocks)
 
     @Test
     fun `a new block gets the remaining time, otherwise duration or default`() {
-        assertEquals(180, newBlockMinutes(task("t").copy(durationMin = 300), restBlocks, 60))
-        assertEquals(60, newBlockMinutes(task("t").copy(durationMin = 60), restBlocks, 30))
-        assertEquals(45, newBlockMinutes(task("t"), restBlocks, 45))
-        assertEquals(1440, newBlockMinutes(task("t").copy(durationMin = 3000), emptyList(), 45))
+        assertEquals(90, blockMinutes(restBlocks[0]))
+        assertEquals(180, newBlockMinutes(rest(task("t").copy(durationMin = 300)), "t", 60))
+        assertEquals(60, newBlockMinutes(rest(task("t").copy(durationMin = 60)), "t", 30))
+        assertEquals(45, newBlockMinutes(rest(task("t")), "t", 45))
+        assertEquals(1440, newBlockMinutes(rest(task("t").copy(durationMin = 3000), emptyList()), "t", 45))
+    }
+
+    // --- Restzeit aus Unteraufgaben (AP29, W16) ---
+
+    private fun subtaskData(ownDuration: Int? = null, vararg blocks: TimeBlock) = DataSnapshot(
+        tasks = listOf(
+            task("m").copy(durationMin = ownDuration),
+            task("s1", parentId = "m").copy(durationMin = 60),
+            task("s2", parentId = "m").copy(durationMin = 90),
+            task("s3", parentId = "m", completedAt = T0).copy(durationMin = 30),
+        ),
+        timeBlocks = blocks.toList(),
+    )
+
+    @Test
+    fun `tray shows the remaining time from open subtasks`() {
+        val blockOnSub = block("x", "2026-11-16T09:00:00Z", "2026-11-16T09:30:00Z", taskId = "s1")
+        val blockOnDone = block("y", "2026-11-16T10:00:00Z", "2026-11-16T10:30:00Z", taskId = "s3")
+        val data = subtaskData(null, blockOnSub, blockOnDone)
+        val rest = planningCandidates(data, normal, listOf(normal), BERLIN).associate { it.task.id to it.remainingMin }
+        // Summe 150 (s3 erledigt zählt nicht), Block auf s1 zählt, Block auf erledigter s3 nicht.
+        assertEquals(120, rest["m"])
+        assertEquals(30, rest["s1"])
+        assertEquals(90, rest["s2"])
+        assertEquals(120, newBlockMinutes(data, "m", 45))
+    }
+
+    @Test
+    fun `own duration overrides the sum and counts blocks of all subtasks`() {
+        val blockOnDone = block("y", "2026-11-16T10:00:00Z", "2026-11-16T10:30:00Z", taskId = "s3")
+        val data = subtaskData(200, blockOnDone)
+        assertEquals(170, planningCandidates(data, normal, listOf(normal), BERLIN).first { it.task.id == "m" }.remainingMin)
+    }
+
+    @Test
+    fun `main task without durations and fully planned subtasks leaves the tray`() {
+        val b1 = block("x", "2026-11-16T09:00:00Z", "2026-11-16T10:00:00Z", taskId = "s1")
+        val b2 = block("z", "2026-11-16T10:00:00Z", "2026-11-16T11:30:00Z", taskId = "s2")
+        val ids = planningCandidates(subtaskData(null, b1, b2), normal, listOf(normal), BERLIN).map { it.task.id }
+        assertFalse("m" in ids)
+        assertFalse("s1" in ids)
+    }
+
+    @Test
+    fun `splitting a block of a task with a subtask sum keeps durationMin empty`() {
+        val b = block("a", "2026-11-16T09:00:00Z", "2026-11-16T11:00:00Z", taskId = "m")
+        val data = subtaskData(null, b)
+        assertEquals(1, splitBlockChanges(data, b, data.tasks.first { it.id == "m" }, 60).size)
     }
 
     @Test
@@ -634,22 +679,23 @@ class PlannerLogicTest {
     @Test
     fun `splitting shortens the block and sets the duration when missing`() {
         val b = restBlocks[0]
-        val changes = splitBlockChanges(b, task("t"), 30)
+        val changes = splitBlockChanges(rest(task("t")), b, task("t"), 30)
         val shortened = changes[0] as TimeBlock
         assertEquals("a", shortened.id)
         assertEquals(b.startAt, shortened.startAt)
         assertEquals(Instant.parse("2026-11-16T09:30:00Z"), shortened.endAt)
         assertEquals(90, (changes[1] as de.todoplaner.core.model.Task).durationMin)
-        assertEquals(1, splitBlockChanges(b, task("t").copy(durationMin = 240), 60).size)
-        assertTrue(splitBlockChanges(b, task("t"), 90).isEmpty())
-        assertTrue(splitBlockChanges(b, task("t"), 20).isEmpty())
+        val withDuration = task("t").copy(durationMin = 240)
+        assertEquals(1, splitBlockChanges(rest(withDuration), b, withDuration, 60).size)
+        assertTrue(splitBlockChanges(rest(task("t")), b, task("t"), 90).isEmpty())
+        assertTrue(splitBlockChanges(rest(task("t")), b, task("t"), 20).isEmpty())
     }
 
     @Test
     fun `after splitting the rest shows up in the tray`() {
         val b = block("a", "2026-11-16T09:00:00Z", "2026-11-16T11:00:00Z", taskId = "t")
         assertTrue(planningCandidates(DataSnapshot(tasks = listOf(task("t")), timeBlocks = listOf(b)), normal, listOf(normal), BERLIN).isEmpty())
-        val changes = splitBlockChanges(b, task("t"), 45)
+        val changes = splitBlockChanges(DataSnapshot(tasks = listOf(task("t")), timeBlocks = listOf(b)), b, task("t"), 45)
         val after = DataSnapshot(
             tasks = changes.filterIsInstance<de.todoplaner.core.model.Task>(),
             timeBlocks = changes.filterIsInstance<TimeBlock>(),

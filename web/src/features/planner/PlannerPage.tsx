@@ -13,7 +13,7 @@ import { readPref, useLocalPref, writePref } from '../shared/useLocalPref';
 import { useEditorNav } from '../tasks/editorNav';
 import { formatDayRange } from './format';
 import {
-  DAY_COUNT,
+  SHIFT_DAYS,
   TRAY_SORTS,
   knownGroupKeys,
   parseCollapsedKeys,
@@ -134,7 +134,7 @@ export function PlannerPage() {
   const first = state.days[0] ?? today;
   const last = state.days[state.days.length - 1] ?? today;
   const rangeText = formatDayRange(first, last, today);
-  const step = DAY_COUNT[mode];
+  const step = SHIFT_DAYS[mode];
   const stepText = step === 1 ? 'Tag' : `${step} Tage`;
 
   const tray = (

@@ -1,5 +1,5 @@
 /** Wirksame Einstellungen – DATENMODELL.md „settings“. */
-import { DEFAULT_SETTINGS, type Settings, type SettingsValues } from './model';
+import { DEFAULT_SETTINGS, type LocalDate, type LocalTime, type Settings, type SettingsValues } from './model';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -24,5 +24,24 @@ export function resolveSettings(settings: Settings | null): SettingsValues {
         : DEFAULT_SETTINGS.defaultReminderTime,
     plannerStartHour: intInRange(s.plannerStartHour, 0, 23, DEFAULT_SETTINGS.plannerStartHour),
     purgeMonths: intInRange(s.purgeMonths, 1, 120, DEFAULT_SETTINGS.purgeMonths),
+    defaultReminderAllDayMin: intInRange(s.defaultReminderAllDayMin, -1, 40_320, DEFAULT_SETTINGS.defaultReminderAllDayMin),
+    defaultReminderTimedMin: intInRange(s.defaultReminderTimedMin, -1, 40_320, DEFAULT_SETTINGS.defaultReminderTimedMin),
   };
+}
+
+/** Wert der Einstellungen für „aus“ bei der Standard-Erinnerung (W17). */
+export const REMINDER_OFF = -1;
+
+/**
+ * Abstand der Standard-Erinnerung (`beforeDeadline`, `offsetMin`) für eine Deadline – LOGIK.md 19.
+ * Ohne Deadline oder bei „aus“ (−1): `null`.
+ */
+export function defaultReminderOffset(
+  settings: SettingsValues,
+  deadlineDate: LocalDate | null,
+  deadlineTime: LocalTime | null,
+): number | null {
+  if (deadlineDate === null) return null;
+  const value = deadlineTime === null ? settings.defaultReminderAllDayMin : settings.defaultReminderTimedMin;
+  return value === REMINDER_OFF ? null : value;
 }

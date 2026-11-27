@@ -1,6 +1,18 @@
 /** Nachschlage-Tabellen über dem Snapshot, einmal je Snapshot berechnet. */
 import { useMemo } from 'react';
-import { COLOR_KEYS, type DataSnapshot, type Id, type Label, type Project, type Reminder, type Section, type Task, type TimeBlock } from '../../core';
+import {
+  COLOR_KEYS,
+  EMPTY_SNAPSHOT,
+  effectiveDuration,
+  type DataSnapshot,
+  type Id,
+  type Label,
+  type Project,
+  type Reminder,
+  type Section,
+  type Task,
+  type TimeBlock,
+} from '../../core';
 import { useSnapshot } from '../../app/data/context';
 
 export interface TaskIndex {
@@ -60,6 +72,15 @@ export function buildTaskIndex(snapshot: DataSnapshot): TaskIndex {
     activeProjects: [...projects.values()].filter((p) => !p.archived).sort(byOrder),
     activeLabels: [...labels.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')),
   };
+}
+
+/**
+ * Wirksame Dauer einer Aufgabe (LOGIK.md 18, W16): eigene Dauer, sonst die Summe der offenen
+ * Unteraufgaben. Rechnet nur über die Aufgabe und ihre Unteraufgaben aus dem Index.
+ */
+export function effectiveDurationOf(index: TaskIndex, task: Task): number | null {
+  const subtasks = task.parentId === null ? (index.subtasks.get(task.id) ?? []) : [];
+  return effectiveDuration({ ...EMPTY_SNAPSHOT, tasks: [task, ...subtasks] }, task.id);
 }
 
 export function useTaskIndex(): TaskIndex {

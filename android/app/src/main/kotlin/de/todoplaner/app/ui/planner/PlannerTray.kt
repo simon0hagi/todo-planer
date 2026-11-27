@@ -72,7 +72,7 @@ import de.todoplaner.app.ui.common.ColorDot
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.formatDeadline
-import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 import java.time.LocalDate
 

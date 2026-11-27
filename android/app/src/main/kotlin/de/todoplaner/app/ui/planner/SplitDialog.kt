@@ -36,7 +36,7 @@ import de.todoplaner.app.domain.planner.blockMinutes
 import de.todoplaner.app.domain.planner.defaultSplitMinutes
 import de.todoplaner.app.domain.planner.splitOptions
 import de.todoplaner.app.ui.common.LocalAppContainer
-import de.todoplaner.app.ui.format.formatDuration
+import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 
 private data class SplitInitial(val taskTitle: String, val blockMin: Int, val options: List<Int>, val first: Int)

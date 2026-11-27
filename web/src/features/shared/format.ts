@@ -1,6 +1,6 @@
 /** Datum, Uhrzeit und Dauer nach UI-LEITFADEN „Datum und Zeit“. */
 import { isoWeekday, localTimeOfDayMs, parseDate, toEpochDay } from '../../core/time';
-import { localDate, type Instant, type LocalDate, type LocalTime } from '../../core';
+import { formatDuration, localDate, type Instant, type LocalDate, type LocalTime } from '../../core';
 
 const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const WEEKDAYS_SHORT = ['Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.', 'So.'];
@@ -66,13 +66,8 @@ export function formatCount(n: number): string {
   return String(Math.trunc(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 }
 
-/** `45 min`, `1 h 30 min`, `2 h`. */
-export function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
-}
+/** Dauertexte kommen aus der Logik (LOGIK.md 18, W16): `45 min`, `1 h 30 min`, `2 h`. */
+export { formatDuration } from '../../core';
 
 /** Abstand vor einem Bezugspunkt: „30 min“, „1 h“, „1 Tag“, „2 Tage“. */
 export function formatOffset(minutes: number): string {

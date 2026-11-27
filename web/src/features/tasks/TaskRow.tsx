@@ -10,7 +10,7 @@ import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { formatDeadline, formatDuration, formatInstant, formatLongDate, formatRelativeDate } from '../shared/format';
 import { ScheduleDialog } from '../planner/ScheduleDialog';
 import { descriptionExcerpt, type ExcerptPlace } from './excerpt';
-import { colorVar, type TaskIndex } from './taskIndex';
+import { colorVar, effectiveDurationOf, type TaskIndex } from './taskIndex';
 
 export interface TaskRowProps {
   task: Task;
@@ -42,6 +42,8 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
   const project = task.projectId !== null ? index.projects.get(task.projectId) : undefined;
   const section = task.sectionId !== null ? index.sections.get(task.sectionId) : undefined;
   const labels = task.labelIds.map((id) => index.labels.get(id)).filter((l) => l !== undefined);
+  // W16: wirksame Dauer (eigene oder Summe der offenen Unteraufgaben), ohne besonderes Zeichen.
+  const duration = effectiveDurationOf(index, task);
   // „Einplanen …“ (Planer, ohne Ziehen) für offene Aufgaben, vor den Lösch-Einträgen.
   const [scheduling, setScheduling] = useState(false);
   const items: MenuItem[] = [...menuItems];
@@ -135,10 +137,10 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
               {formatInstant(nextBlock.startAt, today, clock.zone)}
             </span>
           ) : null}
-          {task.durationMin !== null ? (
+          {duration !== null ? (
             <span>
               <span className="sr-only">Dauer </span>
-              {formatDuration(task.durationMin)}
+              {formatDuration(duration)}
             </span>
           ) : null}
           {task.recurrence !== null ? (
