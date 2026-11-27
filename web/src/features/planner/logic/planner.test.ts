@@ -25,7 +25,6 @@ import {
   newBlockMinutes,
   newBlockRange,
   planningCandidates,
-  remainingMinutes,
   resolveEnd,
   resolveLocal,
   shiftAnchor,
@@ -156,10 +155,15 @@ describe('Tage', () => {
     expect(weekStartOf('2026-11-15', 1)).toBe('2026-11-09');
   });
 
-  it('paging moves by the number of visible days', () => {
+  it('paging moves one day in day and 3-day view, seven in week view (W22)', () => {
     expect(shiftAnchor(normal, 'day', 1)).toBe(addDays(normal, 1));
-    expect(shiftAnchor(normal, 'threeDays', -1)).toBe(addDays(normal, -3));
+    expect(shiftAnchor(normal, 'day', -1)).toBe(addDays(normal, -1));
+    expect(shiftAnchor(normal, 'threeDays', 1)).toBe(addDays(normal, 1));
+    expect(shiftAnchor(normal, 'threeDays', -1)).toBe(addDays(normal, -1));
     expect(shiftAnchor(normal, 'week', 1)).toBe(addDays(normal, 7));
+    expect(shiftAnchor(normal, 'week', -1)).toBe(addDays(normal, -7));
+    // Die 3-Tage-Ansicht zeigt danach den Folgetag als ersten Tag, die anderen zwei überlappen.
+    expect(visibleDays(shiftAnchor(normal, 'threeDays', 1), 'threeDays', 1)).toEqual([addDays(normal, 1), addDays(normal, 2), addDays(normal, 3)]);
   });
 });
 
@@ -574,18 +578,20 @@ describe('Restzeit und Aufteilen (AP27, W10)', () => {
     block('d', '2026-11-17T09:00:00Z', '2026-11-17T12:00:00Z', 'other'),
   ];
 
-  it('remaining time is duration minus all live blocks, never below 0', () => {
+  const withTask = (t: ReturnType<typeof task>, timeBlocks: TimeBlock[] = blocks) => snapshot({ tasks: [t], timeBlocks });
+
+  it('block length counts real minutes', () => {
     expect(blockMinutes(blocks[0] as TimeBlock)).toBe(90);
-    expect(remainingMinutes(task('t', { durationMin: 300 }), blocks)).toBe(180);
-    expect(remainingMinutes(task('t', { durationMin: 60 }), blocks)).toBe(0);
-    expect(remainingMinutes(task('t'), blocks)).toBeNull();
   });
 
-  it('a new block gets the remaining time, otherwise duration or default', () => {
-    expect(newBlockMinutes(task('t', { durationMin: 300 }), blocks, 60)).toBe(180);
-    expect(newBlockMinutes(task('t', { durationMin: 60 }), blocks, 30)).toBe(60);
-    expect(newBlockMinutes(task('t'), blocks, 45)).toBe(45);
-    expect(newBlockMinutes(task('t', { durationMin: 3000 }), [], 45)).toBe(1440);
+  it('a new block gets the remaining time, otherwise the effective duration or the default (W16)', () => {
+    expect(newBlockMinutes(withTask(task('t', { durationMin: 300 })), 't', 60)).toBe(180);
+    expect(newBlockMinutes(withTask(task('t', { durationMin: 60 })), 't', 30)).toBe(60);
+    expect(newBlockMinutes(withTask(task('t')), 't', 45)).toBe(45);
+    expect(newBlockMinutes(withTask(task('t', { durationMin: 1440 }), []), 't', 45)).toBe(1440);
+    // Summe der Unteraufgaben über 24 h: höchstens 24 h.
+    const sum = snapshot({ tasks: [task('p'), task('s1', { parentId: 'p', durationMin: 1000 }), task('s2', { parentId: 'p', durationMin: 1000 })] });
+    expect(newBlockMinutes(sum, 'p', 45)).toBe(1440);
   });
 
   it('split options run in 15-min steps from 15 to length − 15, default half', () => {
@@ -599,26 +605,72 @@ describe('Restzeit und Aufteilen (AP27, W10)', () => {
     expect(defaultSplitMinutes(20)).toBeNull();
   });
 
-  it('splitting shortens the block and sets the duration when missing', () => {
+  it('splitting shortens the block and sets the duration only without an effective duration', () => {
     const b = blocks[0] as TimeBlock;
-    const [shortened, changedTask] = splitBlockChanges(b, task('t'), 30);
+    const plain = task('t');
+    const [shortened, changedTask] = splitBlockChanges(withTask(plain), b, plain, 30);
     expect(shortened).toMatchObject({ id: 'a', startAt: b.startAt, endAt: '2026-11-16T09:30:00.000Z' });
     expect(changedTask).toMatchObject({ id: 't', durationMin: 90 });
-    const withDuration = splitBlockChanges(b, task('t', { durationMin: 240 }), 60);
-    expect(withDuration).toHaveLength(1);
-    expect(splitBlockChanges(b, task('t'), 90)).toEqual([]);
-    expect(splitBlockChanges(b, task('t'), 20)).toEqual([]);
+    const own = task('t', { durationMin: 240 });
+    expect(splitBlockChanges(withTask(own), b, own, 60)).toHaveLength(1);
+    // W16: Summe der Unteraufgaben ist eine wirksame Dauer, also kein eigenes durationMin.
+    const sumData = snapshot({ tasks: [plain, task('s', { parentId: 't', durationMin: 120 })], timeBlocks: [b] });
+    expect(splitBlockChanges(sumData, b, plain, 60)).toHaveLength(1);
+    expect(splitBlockChanges(withTask(plain), b, plain, 90)).toEqual([]);
+    expect(splitBlockChanges(withTask(plain), b, plain, 20)).toEqual([]);
   });
 
   it('after splitting the rest shows up in the tray', () => {
     const b = block('a', '2026-11-16T09:00:00Z', '2026-11-16T11:00:00Z', 't');
     const before = snapshot({ tasks: [task('t')], timeBlocks: [b] });
     expect(planningCandidates(before, normal, [normal], BERLIN)).toEqual([]);
-    const changes = splitBlockChanges(b, task('t'), 45);
+    const changes = splitBlockChanges(before, b, task('t'), 45);
     const after = snapshot({
       tasks: changes.filter((c): c is ReturnType<typeof task> => c.type === 'task'),
       timeBlocks: changes.filter((c): c is TimeBlock => c.type === 'timeBlock'),
     });
     expect(planningCandidates(after, normal, [normal], BERLIN).map((c) => [c.task.id, c.remainingMin])).toEqual([['t', 75]]);
+  });
+});
+
+describe('Ablage mit Restzeit aus Unteraufgaben (AP29, W16)', () => {
+  // Hauptaufgabe ohne eigene Dauer, Unteraufgaben 1 h, 1 h 30 min und eine erledigte (30 min).
+  const tasks = [
+    task('p', { title: 'Hausarbeit' }),
+    task('s1', { parentId: 'p', durationMin: 60, sortOrder: 1 }),
+    task('s2', { parentId: 'p', durationMin: 90, sortOrder: 2 }),
+    task('s3', { parentId: 'p', durationMin: 30, sortOrder: 3, completedAt: '2026-11-15T10:00:00.000Z' }),
+  ];
+  const remaining = (data: ReturnType<typeof snapshot>) =>
+    planningCandidates(data, normal, [normal], BERLIN).map((c) => [c.task.id, c.remainingMin]);
+
+  it('the parent shows the sum of its open subtasks as remaining time', () => {
+    expect(remaining(snapshot({ tasks }))).toEqual([
+      ['p', 150],
+      ['s1', 60],
+      ['s2', 90],
+    ]);
+  });
+
+  it('blocks of open subtasks reduce the parent; a done subtask drops out with its blocks', () => {
+    const timeBlocks = [
+      block('b1', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z', 's1'),
+      block('b3', '2026-11-16T12:00:00Z', '2026-11-16T13:00:00Z', 's3'),
+      block('bp', '2026-11-17T09:00:00Z', '2026-11-17T09:30:00Z', 'p'),
+    ];
+    expect(remaining(snapshot({ tasks, timeBlocks }))).toEqual([
+      ['p', 60],
+      ['s2', 90],
+    ]);
+  });
+
+  it('a parent with a fully planned sum leaves the tray, and a new block gets the remaining time', () => {
+    const timeBlocks = [
+      block('b1', '2026-11-16T09:00:00Z', '2026-11-16T10:00:00Z', 's1'),
+      block('b2', '2026-11-16T10:00:00Z', '2026-11-16T11:30:00Z', 's2'),
+    ];
+    expect(remaining(snapshot({ tasks, timeBlocks }))).toEqual([]);
+    const partly = snapshot({ tasks, timeBlocks: [timeBlocks[0] as TimeBlock] });
+    expect(newBlockMinutes(partly, 'p', 45)).toBe(90);
   });
 });

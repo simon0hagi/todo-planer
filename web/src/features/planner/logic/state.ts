@@ -185,7 +185,7 @@ export function buildPlannerState(
         deadlineDate: task.deadlineDate,
         deadlineTime: task.deadlineTime,
         overdue: task.deadlineDate !== null && task.deadlineDate < today,
-        blockMin: newBlockMinutes(task, data.timeBlocks, settings.defaultBlockMin),
+        blockMin: newBlockMinutes(data, task.id, settings.defaultBlockMin),
       };
     },
   );

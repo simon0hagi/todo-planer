@@ -28,15 +28,19 @@ describe('Planer anzeigen', () => {
     expect(screen.getByRole('heading', { name: 'Einplanen (1)' })).toBeTruthy();
   });
 
-  it('pages by the shown days, returns to today and switches to three days', async () => {
+  it('pages by one day also in the 3-day view (W22), returns to today and switches to three days', async () => {
     const { user } = setupPlanner();
     await user.click(screen.getByRole('button', { name: /Späterer Zeitraum/ }));
     expect(screen.getByText('Di., 17. Nov.')).toBeTruthy();
     expect(screen.queryByTestId('now-line')).toBeNull();
     await user.click(screen.getByRole('button', { name: '3 Tage' }));
     expect(screen.getByText('17.–19. Nov.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /Früherer Zeitraum \(3 Tage zurück\)/ }));
-    expect(screen.getByText('14.–16. Nov.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Späterer Zeitraum \(Tag vor\)/ }));
+    expect(screen.getByText('18.–20. Nov.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Früherer Zeitraum \(Tag zurück\)/ }));
+    await user.click(screen.getByRole('button', { name: /Früherer Zeitraum \(Tag zurück\)/ }));
+    await user.click(screen.getByRole('button', { name: /Früherer Zeitraum \(Tag zurück\)/ }));
+    expect(screen.getByText('15.–17. Nov.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Heute' }));
     expect(screen.getByText('16.–18. Nov.')).toBeTruthy();
     // Die Wahl bleibt auf dem Gerät gespeichert.

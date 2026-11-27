@@ -68,7 +68,7 @@ export function usePlannerActions() {
         const block = liveBlock(blockId);
         const task = block ? liveTask(block.taskId) : undefined;
         if (!block || !task) return false;
-        const changes = splitBlockChanges(block, task, firstMin);
+        const changes = splitBlockChanges(repo.getSnapshot(), block, task, firstMin);
         if (changes.length === 0) return false;
         return writer.write(changes, UNDO_SPLIT);
       },
@@ -87,7 +87,7 @@ export function usePlannerActions() {
         const task = liveTask(taskId);
         if (!task) return Promise.resolve(null);
         const snapshot = repo.getSnapshot();
-        const duration = newBlockMinutes(task, snapshot.timeBlocks, resolveSettings(snapshot.settings).defaultBlockMin);
+        const duration = newBlockMinutes(snapshot, task.id, resolveSettings(snapshot.settings).defaultBlockMin);
         const r = newBlockRange(date, startMin, duration, clock.zone);
         return scheduleBlock(taskId, r.startAt, r.endAt);
       },
