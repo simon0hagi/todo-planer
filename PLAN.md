@@ -526,11 +526,20 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   mit diesem Zeitblock. Speichern legt Aufgabe und Block an, `Esc` bricht ab. Ein einfacher Klick
   nimmt `defaultBlockMin`. Nur Website (Nutzer); bestehendes Ziehen von Blöcken und aus der Ablage
   bleibt unverändert.
+- **W21 Ordner klar von Aufgaben unterscheiden (2026-11-27):** Projekt- und Prioritätsfarben sind
+  dieselben Töne, daher verwechselbar. Projekte bekommen **überall** ein Ordner-Symbol in ihrer
+  Farbe statt des Farbpunkts (Nutzer): Planer-Ablage, Seitenleisten, Tab „Projekte“, Projektangabe in
+  Aufgabenzeilen, Projektauswahl; beide Apps. Labels und Filter behalten ihre Punkte, der Eingang sein
+  Symbol. In der Planer-Ablage zeigen Aufgaben die Priorität als Ring wie der Erledigt-Kreis (Rand in
+  Prioritätsfarbe, leichte Füllung) statt als gefüllten Punkt. Außerdem treten die Ordner dort zu
+  wenig hervor (Nutzer): Aufgabenzeilen in kleinerer Schrift als die Ordner-Kopfzeile, Ordnername
+  halbfett. Den Zieh-Griff zeigt die Website nur beim Überfahren oder bei Fokus, Android zeigt ihn
+  gedämpft. Abschnitte bleiben ohne Symbol.
 - Vorschlag Pakete, nacheinander:
   - **AP29** umfasst W16, W17 und W19 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
     Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
-  - **AP30** umfasst W18 (nur Android) und W20 (nur Website), ohne Vertragsänderung;
-    Website 1.5.0, Android 1.6.0.
+  - **AP30** umfasst W18 (nur Android), W20 (nur Website) und W21 (beide Apps), ohne
+    Vertragsänderung; Website 1.5.0, Android 1.6.0.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
