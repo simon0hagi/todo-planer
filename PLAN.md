@@ -561,6 +561,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
     Erinnerungstext in Tagen („2 Tage vorher“ statt „48 h vor der Deadline“), siehe Festlegungen nach AP29.
   - **AP29 abgenommen (2026-11-27):** Merge f7fb526; Web 1203, Android 994, Server 88; Website 1.4.0,
     Android 1.5.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
+  - **AP30 abgenommen (2026-11-28):** Merge 6a2fa61; Web 1234, Android 1016, Server 88; Website 1.5.0,
+    Android 1.6.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|

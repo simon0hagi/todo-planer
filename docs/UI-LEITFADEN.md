@@ -1163,3 +1163,22 @@ PLAN.md „Weitere Wünsche (2026-11-26)“.
   - Am Handy ändert das Umschalten `project.viewMode` nicht, der lokale Eintrag hat Vorrang.
 
 **Version:** Website 1.5.0, Android 1.6.0 (`versionCode` 10600).
+
+## Festlegungen nach AP30 (2026-11-28) – ergänzen die Vorgaben oben
+
+- **Ordner-Symbol:** 16 px / 18 dp; in Nebenangaben-Zeilen 14 px / 14 dp; im Projektkopf 20 px / 24 dp
+  (so groß wie das Eingangssymbol). Die Projektauswahl im Web-Editor bleibt ein natives `<select>`
+  mit dem Symbol daneben. Web-Board-Karten zeigen kein Projekt.
+- **Anlegen im Planer:** Beim Ziehen wird der Beginn auf 15 min abgerundet und das Ende aufgerundet,
+  damit beide berührten Felder dazugehören.
+- **Kanäle:** Sind die App-Benachrichtigungen ganz aus, zeigen alle vier Kanalzeilen „Aus“.
+  Erinnerungstexte auf Android folgen `formatOffset` der Website.
+- **Android-Board:** Statt `LazyVerticalStaggeredGrid` ein eigenes `Layout` mit `TileArranger`,
+  damit die Verteilung beim Ziehen fest bleibt und testbar ist. Die TalkBack-Reihenfolge läuft über
+  `traversalIndex`.
+- **Ablage Android:** Abschnittskopf `titleSmall` SemiBold, gedämpft.
+- **Bekannt, offen (klein):**
+  - 10080 min heißen in der Erinnerung „7 Tage vorher“, in der Auswahl „1 Woche vorher“.
+  - Das Abschnittsmenü heißt weiter „Nach links/rechts“, obwohl Kacheln auch untereinander stehen.
+  - Erscheint beim Ziehen „Ohne Abschnitt“, verteilen sich die Kacheln einmal neu (gewollt).
+- **Ungeprüft:** echte Geräte, Release-Bau, Website per Touch.
