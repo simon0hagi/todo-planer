@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { deletionGroup, type Id, type LocalDate } from '../../core';
 import { nowInstant, useClock, useRepository, useToday } from '../../app/data/context';
 import { useWriter } from '../../app/undo';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { btnSecondary } from '../../app/ui/styles';
 import { PageHeader } from '../shared/PageHeader';
 import { ConfirmDialog } from '../projects/dialogs';
@@ -150,9 +150,7 @@ function TrashRowView({
     <div data-trash-id={row.entry.id} className="flex flex-wrap items-start gap-x-2 gap-y-1 py-2">
       <span className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center text-muted" aria-hidden="true">
         {isProject ? (
-          <span className="text-lg" style={{ color: colorVar(row.color ?? 'gray') }}>
-            ●
-          </span>
+          <FolderIcon color={colorVar(row.color ?? 'gray')} />
         ) : (
           <span className="inline-block size-5 rounded-full border-2 border-current" />
         )}

@@ -66,7 +66,8 @@ import de.todoplaner.app.AppContainer
 import de.todoplaner.app.R
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.ui.SyncIndicator
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ColorMarker
+import de.todoplaner.app.ui.common.ColorMarkerIcon
 import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.filter.FilterEditorDialog
@@ -149,6 +150,7 @@ fun AppSidebar(selected: SidebarTarget?, onNavigate: (SidebarTarget) -> Unit, mo
                     )
                     is SidebarEntry.Item -> SidebarRow(
                         icon = null,
+                        marker = entry.marker,
                         colorKey = entry.color,
                         text = entry.name,
                         count = entry.count,
@@ -260,6 +262,7 @@ private fun viewName(target: SidebarTarget): String = stringResource(
 private fun SidebarRow(
     icon: ImageVector?,
     colorKey: String?,
+    marker: ColorMarker = ColorMarker.DOT,
     text: String,
     count: Int?,
     selected: Boolean,
@@ -288,7 +291,7 @@ private fun SidebarRow(
     ) {
         Box(Modifier.size(20.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             if (icon != null) Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            else ColorDot(colorKey, size = 10.dp)
+            else ColorMarkerIcon(marker, colorKey)
         }
         Spacer(Modifier.width(12.dp))
         Text(

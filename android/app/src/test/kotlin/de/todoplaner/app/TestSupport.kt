@@ -57,6 +57,8 @@ class FakeDevicePrefs : DevicePrefs {
     override fun setTraySort(sort: TraySort) { traySort.value = sort }
     override val trayCollapsed = MutableStateFlow<Set<String>>(emptySet())
     override fun setTrayCollapsed(keys: Set<String>) { trayCollapsed.value = keys }
+    override val boardViewModePhone = MutableStateFlow<Set<String>>(emptySet())
+    override fun setBoardViewModePhone(entries: Set<String>) { boardViewModePhone.value = entries }
 }
 
 /** Container für Tests: alles im Arbeitsspeicher, ids `id-1`, `id-2`, … */

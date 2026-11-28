@@ -1,6 +1,7 @@
 package de.todoplaner.app.notify
 
 import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -17,7 +18,8 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * Zeigt und entfernt Benachrichtigungen im Kanal „Erinnerungen“.
+ * Zeigt und entfernt Benachrichtigungen in den Kanälen „Priorität 1“ … „Priorität 4“ der Gruppe
+ * „Erinnerungen“ (W18, [ReminderChannels]).
  *
  * Kennung einer Benachrichtigung: Tag = Schlüssel der Erinnerung, id = [NOTIFICATION_ID]. So ersetzt
  * ein „Später“ die Benachrichtigung derselben Erinnerung, statt eine zweite zu zeigen. Die Aufgabe
@@ -27,27 +29,54 @@ class ReminderNotifier(private val context: Context) {
     private val compat = NotificationManagerCompat.from(context)
     private val system: NotificationManager = context.getSystemService(NotificationManager::class.java)
 
-    /** Legt den Kanal an (mehrfach aufrufen ist harmlos; Name folgt der Sprache). */
-    fun ensureChannel() {
-        val channel = NotificationChannel(CHANNEL_ID, context.getString(R.string.notify_channel_name), NotificationManager.IMPORTANCE_HIGH)
-        channel.description = context.getString(R.string.notify_channel_description)
-        system.createNotificationChannel(channel)
+    /**
+     * Legt Gruppe und die vier Kanäle an und löscht den alten Kanal `reminders`. Mehrfach aufrufen
+     * ist harmlos: Android ändert an bestehenden Kanälen nur Name und Beschreibung, nie die
+     * Wichtigkeit, die der Nutzer gewählt hat.
+     */
+    fun ensureChannels() {
+        system.createNotificationChannelGroup(NotificationChannelGroup(ReminderChannels.GROUP_ID, context.getString(R.string.notify_channel_group)))
+        system.createNotificationChannels(
+            ReminderChannels.ALL.map { id ->
+                NotificationChannel(id, channelName(id), ReminderChannels.initialImportance(id)).apply {
+                    description = context.getString(R.string.notify_channel_description)
+                    group = ReminderChannels.GROUP_ID
+                }
+            },
+        )
+        if (system.getNotificationChannel(ReminderChannels.LEGACY_CHANNEL_ID) != null) {
+            system.deleteNotificationChannel(ReminderChannels.LEGACY_CHANNEL_ID)
+        }
     }
 
-    /** Erlaubnis erteilt, App-Benachrichtigungen an und Kanal nicht stummgeschaltet. */
+    /** „Priorität 1“ … „Priorität 4“. */
+    fun channelName(channelId: String): String =
+        context.getString(R.string.notify_channel_priority, ReminderChannels.priorityOf(channelId))
+
+    /** Zustand je Kanal in Prioritätsreihenfolge (App-Benachrichtigungen aus → alle „Aus“). */
+    fun channelStates(): List<Pair<String, ChannelState>> {
+        val appEnabled = compat.areNotificationsEnabled()
+        return ReminderChannels.ALL.map { id ->
+            id to if (!appEnabled) ChannelState.OFF else channelState(system.getNotificationChannel(id)?.importance, id)
+        }
+    }
+
+    /** Erlaubnis erteilt, App-Benachrichtigungen an und nicht alle vier Kanäle aus. */
     fun canPost(): Boolean {
         if (!compat.areNotificationsEnabled()) return false
-        val channel = system.getNotificationChannel(CHANNEL_ID) ?: return true
-        return channel.importance != NotificationManager.IMPORTANCE_NONE
+        return remindersPossible(true, ReminderChannels.ALL.map { channelState(system.getNotificationChannel(it)?.importance, it) })
     }
 
     /** Zeigt die Erinnerung [key]; `false`, wenn es die Aufgabe nicht gibt oder nichts gezeigt werden darf. */
     fun show(key: String, taskId: String, data: DataSnapshot, fireAt: Instant, now: Instant, zone: ZoneId): Boolean {
         val content = describeNotification(data, key, taskId, now.atZone(zone).toLocalDate(), zone, words()) ?: return false
-        if (!canPost()) return false
-        ensureChannel()
+        if (!compat.areNotificationsEnabled()) return false
+        ensureChannels()
+        // Kanal zur Priorität beim Anzeigen (unbekannt → P4). Ist er aus, zeigt Android ohnehin nichts.
+        val channelId = ReminderChannels.forPriority(data.tasks.firstOrNull { it.id == taskId }?.priority)
+        if (channelState(system.getNotificationChannel(channelId)?.importance, channelId) == ChannelState.OFF) return false
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentTitle(content.title)
@@ -130,7 +159,6 @@ class ReminderNotifier(private val context: Context) {
         Uri.Builder().scheme("todoplaner-notify").authority(kind).appendPath(key).build()
 
     companion object {
-        const val CHANNEL_ID = "reminders"
         const val NOTIFICATION_ID = 1
         const val EXTRA_TASK_ID = "taskId"
         const val ACTION_OPEN_TASK = "de.todoplaner.app.OPEN_TASK"

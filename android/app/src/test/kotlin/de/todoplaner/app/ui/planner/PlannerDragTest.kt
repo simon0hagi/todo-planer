@@ -145,4 +145,14 @@ class PlannerDragTest {
         drag.moveTo(Offset(190f, y(10 * 60 + 5)))
         assertNull(dropAction(source, drag.target(geometry, 0), 3))
     }
+
+    @Test
+    fun `pressing the priority ring of a tray row starts no drag (W21)`() {
+        val drag = state()
+        drag.ringBounds["t"] = Rect(28f, 721f, 76f, 769f)
+        assertNull(drag.hit(Offset(50f, 745f)))
+        // Daneben (Griff, Titel) hebt die Zeile weiter an.
+        assertTrue(drag.hit(Offset(10f, 745f))!!.source is DragSource.NewTask)
+        assertTrue(drag.hit(Offset(200f, 745f))!!.source is DragSource.NewTask)
+    }
 }

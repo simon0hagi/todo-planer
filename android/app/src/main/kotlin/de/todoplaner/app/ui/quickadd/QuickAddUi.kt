@@ -108,7 +108,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.R
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.notify.rememberNotificationPermissionRequest
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
 import de.todoplaner.app.ui.common.LocalAppContainer
 import de.todoplaner.app.ui.common.dateWords
@@ -572,7 +572,7 @@ private fun ProjectChip(
             selected = current != null,
             icon = {
                 if (current == null) chipIcon(Icons.Outlined.Inbox, AppTheme.colors.muted)
-                else ColorDot(current.project.color, size = 10.dp)
+                else ProjectFolderIcon(current.project.color)
             },
             onClick = onOpen,
         )
@@ -585,7 +585,7 @@ private fun ProjectChip(
             choices.forEach { choice ->
                 DropdownMenuItem(
                     text = { Text(choice.project.name) },
-                    leadingIcon = { ColorDot(choice.project.color, size = 12.dp) },
+                    leadingIcon = { ProjectFolderIcon(choice.project.color) },
                     onClick = { onSelect(choice.project.id, null) },
                 )
                 choice.sections.forEach { s ->

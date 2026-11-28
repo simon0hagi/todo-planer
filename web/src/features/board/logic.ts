@@ -145,14 +145,17 @@ export interface ColumnGeometry {
 }
 
 /**
- * Ziel unter dem Zeiger: die Spalte, die waagerecht am nächsten liegt (darüber/darunter zählt
- * mit), und darin der Platz nach den Kartenmitten oberhalb des Zeigers (ohne die gezogene Karte).
+ * Ziel unter dem Zeiger: die Kachel unter dem Zeiger, sonst die nächstgelegene (Abstand zum Rand in
+ * beide Richtungen, W23), und darin der Platz nach den Kartenmitten oberhalb des Zeigers (ohne die
+ * gezogene Karte). Bei gleichem Abstand gewinnt die frühere Kachel.
  */
 export function targetAt(columns: readonly ColumnGeometry[], point: { x: number; y: number }, draggedId: Id): CardTarget | null {
   let best: ColumnGeometry | null = null;
   let bestDist = Infinity;
   for (const col of columns) {
-    const d = point.x < col.rect.left ? col.rect.left - point.x : point.x > col.rect.right ? point.x - col.rect.right : 0;
+    const dx = point.x < col.rect.left ? col.rect.left - point.x : point.x > col.rect.right ? point.x - col.rect.right : 0;
+    const dy = point.y < col.rect.top ? col.rect.top - point.y : point.y > col.rect.bottom ? point.y - col.rect.bottom : 0;
+    const d = Math.hypot(dx, dy);
     if (d < bestDist) {
       best = col;
       bestDist = d;
@@ -165,6 +168,55 @@ export function targetAt(columns: readonly ColumnGeometry[], point: { x: number;
     if ((card.rect.top + card.rect.bottom) / 2 < point.y) index++;
   }
   return { sectionId: best.sectionId, index };
+}
+
+// ---------------------------------------------------------------------------
+// Kacheln wie Google Keep (W23)
+// ---------------------------------------------------------------------------
+
+/** Mindestbreite einer Kachel (bisher `sm:basis-72`) und Abstand zwischen den Kacheln, in px. */
+export const TILE_MIN_WIDTH = 288;
+export const TILE_GAP = 12;
+
+/** Spaltenzahl n = max(1, ⌊(B + 12) / (288 + 12)⌋) bei Breite B. */
+export function tileColumnCount(width: number): number {
+  if (!Number.isFinite(width) || width <= 0) return 1;
+  return Math.max(1, Math.floor((width + TILE_GAP) / (TILE_MIN_WIDTH + TILE_GAP)));
+}
+
+export interface TilePlacement {
+  column: number;
+  top: number;
+}
+
+/**
+ * Verteilt Kacheln mit den Höhen `heights` (in Abschnittsreihenfolge) auf `columns` Spalten: jede
+ * Kachel kommt in die gerade kürzeste Spalte, bei Gleichstand in die linke. Mit `fixed` (eine
+ * Spalte je Kachel, z. B. während des Ziehens) bleibt die Zuordnung, nur die Lage innerhalb der
+ * Spalte folgt den Höhen. Liefert Lage je Kachel und die Gesamthöhe.
+ */
+export function placeTiles(
+  heights: readonly number[],
+  columns: number,
+  gap: number = TILE_GAP,
+  fixed: readonly number[] | null = null,
+): { placements: TilePlacement[]; height: number } {
+  const n = Math.max(1, Math.floor(columns));
+  const bottoms = new Array<number>(n).fill(0);
+  const useFixed = fixed !== null && fixed.length === heights.length && fixed.every((c) => Number.isInteger(c) && c >= 0 && c < n);
+  const placements = heights.map((h, i) => {
+    let column = 0;
+    if (useFixed) {
+      column = fixed[i] as number;
+    } else {
+      for (let c = 1; c < n; c++) if ((bottoms[c] as number) < (bottoms[column] as number)) column = c;
+    }
+    const top = bottoms[column] as number;
+    bottoms[column] = top + Math.max(h, 0) + gap;
+    return { column, top };
+  });
+  const tallest = Math.max(...bottoms);
+  return { placements, height: heights.length === 0 ? 0 : Math.max(tallest - gap, 0) };
 }
 
 /** Ändert das Ziel nichts an der Lage der Karte? */

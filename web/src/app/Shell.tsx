@@ -28,7 +28,7 @@ import {
 import { useClock, useSnapshot, useSyncControl, useSyncStatus, useToday } from './data/context';
 import { filterPath, Link, labelPath, navigate, projectPath, useLocation, type Route } from './router';
 import { prefillFor, ShortcutsProvider, useCommands } from './shortcuts/ShortcutsProvider';
-import { Icon, type IconName } from './ui/Icon';
+import { FolderIcon, Icon, type IconName } from './ui/Icon';
 import { iconBtn } from './ui/styles';
 
 function Page({ route }: { route: Route }) {
@@ -101,7 +101,7 @@ export function Shell() {
           </main>
         ) : (
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 outline-none wide:px-8 wide:pb-10 wide:pt-6">
-            {/* Board (O5): volle Breite, die Spalten scrollen waagerecht. */}
+            {/* Board (O5, W23): volle Breite, Abschnitte als Kacheln in Spalten, die Seite scrollt senkrecht. */}
             <div className={isBoard ? '' : 'mx-auto max-w-3xl'}>
               <Page route={route} />
             </div>
@@ -139,6 +139,7 @@ function NavLink({
   count,
   folder = false,
   dotColor,
+  folderColor,
 }: {
   to: string;
   active: boolean;
@@ -148,6 +149,8 @@ function NavLink({
   /** Ordner (Eingang, Projekt): Bildschirmleser hört „Uni, 4 offene Aufgaben“ (W19). */
   folder?: boolean;
   dotColor?: string;
+  /** Projekt (W21): Ordner-Symbol in der Projektfarbe statt Farbpunkt. */
+  folderColor?: string;
 }) {
   return (
     <Link
@@ -157,6 +160,7 @@ function NavLink({
     >
       {icon ? <Icon name={icon} size={18} /> : null}
       {dotColor ? <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: dotColor }} aria-hidden="true" /> : null}
+      {folderColor ? <FolderIcon color={folderColor} /> : null}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {count !== undefined && count > 0 ? (
         folder ? (
@@ -242,7 +246,7 @@ function Sidebar({ route }: { route: Route }) {
             key={p.id}
             to={projectPath(p.id)}
             active={isActive(route, 'project', p.id)}
-            dotColor={colorVar(p.color)}
+            folderColor={colorVar(p.color)}
             count={counts.folders[p.id] ?? 0}
             folder
           >
@@ -382,7 +386,7 @@ function MorePage() {
             {index.activeProjects.map((p) => (
               <li key={p.id}>
                 <Link to={projectPath(p.id)} className="flex min-h-12 items-center gap-3 border-b border-line px-1">
-                  <span className="size-3 rounded-full" style={{ backgroundColor: colorVar(p.color) }} aria-hidden="true" />
+                  <FolderIcon color={colorVar(p.color)} />
                   {p.name}
                 </Link>
               </li>

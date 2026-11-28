@@ -1,12 +1,10 @@
 package de.todoplaner.app.ui.board
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,9 +60,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -76,11 +75,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -99,11 +101,40 @@ import de.todoplaner.app.ui.theme.AppTheme
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** Ab dieser Breite: mehrere Spalten fester Breite (Tablet), darunter eine Spalte mit ~85 % (Handy). */
-private const val MULTI_COLUMN_MIN_WIDTH_DP = 600
-private val ColumnWidthWide = 300.dp
-private val ColumnGap = 12.dp
+/** Rand des Boards und Abstand zwischen den Kacheln (W23). */
+private val BoardPadding = 12.dp
+private val TileGap = TILE_GAP_DP.dp
 private val EdgeZone = 48.dp
+
+/** Platz der Kachel in der Abschnittsreihenfolge für TalkBack, auch wenn die Kacheln versetzt stehen (W23). */
+private fun Modifier.tileOrder(index: Int): Modifier = semantics {
+    isTraversalGroup = true
+    traversalIndex = index.toFloat()
+}
+
+/**
+ * Kacheln wie Google Keep (W23): [columns] gleich breite Spalten, jede Kachel in Abschnittsreihenfolge
+ * in die gerade kürzeste Spalte ([TileArranger], während des Ziehens fest). Die Kinder bleiben in
+ * Abschnittsreihenfolge (Fokus und TalkBack), nur ihre Lage folgt der Verteilung.
+ */
+@Composable
+private fun TileGrid(keys: List<String>, columns: Int, dragging: Boolean, arranger: TileArranger, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = Modifier.fillMaxWidth().semantics { isTraversalGroup = true }) { measurables, constraints ->
+        val gap = TileGap.roundToPx()
+        val n = columns.coerceAtLeast(1)
+        val width = constraints.maxWidth
+        val tileWidth = ((width - gap * (n - 1)) / n).coerceAtLeast(0)
+        val placeables = measurables.map { it.measure(Constraints(minWidth = tileWidth, maxWidth = tileWidth)) }
+        val tileKeys = if (keys.size == placeables.size) keys else placeables.indices.map { "#$it" }
+        val result = arranger.arrange(tileKeys, placeables.map { it.height.toFloat() }, n, gap.toFloat(), dragging)
+        layout(width, result.height.roundToInt()) {
+            placeables.forEachIndexed { i, p ->
+                val place = result.placements[i]
+                p.place(place.column * (tileWidth + gap), place.top.roundToInt())
+            }
+        }
+    }
+}
 
 /** Was die Projektansicht für Abschnitte beisteuert (Logik der Listenansicht). */
 class BoardSectionCallbacks(
@@ -129,8 +160,9 @@ fun ProjectBoard(projectId: String, readOnly: Boolean, sections: BoardSectionCal
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val drag = remember { BoardDragState() }
-    val hScroll = rememberScrollState()
-    val columnScrolls = remember { HashMap<String?, ScrollState>() }
+    val vScroll = rememberScrollState()
+    // W23: Spaltenzuordnung der Kacheln, während des Ziehens fest.
+    val arranger = remember { TileArranger() }
     var moveDialogFor by rememberSaveable { mutableStateOf<String?>(null) }
     // Aufgeklappte Karten (W11): bleiben offen, bis man sie zuklappt oder die Seite verlässt.
     var expandedCards by remember { mutableStateOf(emptySet<String>()) }
@@ -158,19 +190,11 @@ fun ProjectBoard(projectId: String, readOnly: Boolean, sections: BoardSectionCal
                 onDrop = { id, target -> vm.move(id, target, currentMessage) },
             ),
     ) {
-        val multi = maxWidth.value >= MULTI_COLUMN_MIN_WIDTH_DP
-        val columnWidth = if (multi) ColumnWidthWide else maxWidth * 0.85f
+        // W23: breit (Fenster ab 600 dp) mehrere Spalten zu mindestens 300 dp, am Handy eine Spalte.
+        val wide = LocalConfiguration.current.screenWidthDp >= BOARD_WIDE_MIN_DP
+        val columns = if (wide) tileColumnCount((maxWidth - BoardPadding * 2).value) else 1
 
-        // Handy: nach dem Wischen auf den Anfang der nächstgelegenen Spalte einrasten.
-        LaunchedEffect(hScroll.isScrollInProgress, dragging, multi) {
-            if (multi || dragging || hScroll.isScrollInProgress) return@LaunchedEffect
-            val stride = with(density) { (columnWidth + ColumnGap).toPx() }
-            if (stride <= 0f) return@LaunchedEffect
-            val goal = ((hScroll.value / stride).roundToInt() * stride).roundToInt().coerceIn(0, hScroll.maxValue)
-            if (goal != hScroll.value) hScroll.animateScrollTo(goal)
-        }
-
-        // Beim Ziehen am Rand mitscrollen: waagerecht das Board, senkrecht die Spalte unter dem Finger.
+        // Beim Ziehen am oberen und unteren Rand senkrecht mitscrollen (W23).
         LaunchedEffect(dragging) {
             if (!dragging) return@LaunchedEffect
             val edge = with(density) { EdgeZone.toPx() }
@@ -179,74 +203,71 @@ fun ProjectBoard(projectId: String, readOnly: Boolean, sections: BoardSectionCal
                 withFrameNanos { }
                 val p = drag.pointer
                 val b = drag.bounds
-                val dx = when {
-                    p.x < b.left + edge -> -(b.left + edge - p.x) / edge
-                    p.x > b.right - edge -> (p.x - (b.right - edge)) / edge
+                val dy = when {
+                    p.y < b.top + edge -> -(b.top + edge - p.y) / edge
+                    p.y > b.bottom - edge -> (p.y - (b.bottom - edge)) / edge
                     else -> 0f
                 }
-                if (dx != 0f) hScroll.scrollBy(dx.coerceIn(-1f, 1f) * maxStep)
-                val column = drag.target?.sectionId.let { id -> if (drag.columnBounds.containsKey(id)) id else null }
-                val rect = drag.columnBounds[column]
-                val scroll = columnScrolls[column]
-                if (rect != null && scroll != null) {
-                    val dy = when {
-                        p.y < rect.top + edge -> -(rect.top + edge - p.y) / edge
-                        p.y > rect.bottom - edge -> (p.y - (rect.bottom - edge)) / edge
-                        else -> 0f
-                    }
-                    if (dy != 0f) scroll.scrollBy(dy.coerceIn(-1f, 1f) * maxStep)
-                }
+                if (dy != 0f) vScroll.scrollBy(dy.coerceIn(-1f, 1f) * maxStep)
                 drag.updateTarget()
             }
         }
 
-        Row(
+        Column(
             Modifier
                 .fillMaxSize()
-                .horizontalScroll(hScroll)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(ColumnGap),
+                .verticalScroll(vScroll)
+                .padding(horizontal = BoardPadding, vertical = 8.dp),
         ) {
-            shown.forEach { column ->
-                BoardColumnView(
-                    column = column,
-                    unsectionedName = unsectionedName,
-                    today = state.today,
-                    readOnly = readOnly,
-                    drag = drag,
-                    width = columnWidth,
-                    scrollStates = columnScrolls,
-                    onAddTask = {
-                        // AP26: Schnelleingabe mit diesem Abschnitt; ohne das schwebende „+“ blendet sie nur ein.
-                        val route = EditorRoute(projectId = projectId, sectionId = column.sectionId)
-                        if (quickAdd != null) quickAdd.open(route, origin = null)
-                        else editor.open(route.copy(nonce = System.nanoTime()))
-                    },
-                    onOpen = { editor.open(EditorRoute(taskId = it)) },
-                    onToggleComplete = vm::toggleComplete,
-                    onStep = { id, delta -> vm.step(id, delta, currentMessage) },
-                    onMoveTo = { moveDialogFor = it },
-                    onDelete = vm::delete,
-                    sections = sections,
-                    cardExtras = CardExtras(
-                        expanded = expandedCards,
-                        onToggleExpanded = { id -> expandedCards = if (id in expandedCards) expandedCards - id else expandedCards + id },
-                        onDuplicate = { id ->
-                            vm.duplicate(id) { copy -> editor.open(EditorRoute(taskId = copy, selectTitle = true, nonce = System.nanoTime())) }
+            TileGrid(
+                keys = boardTileKeys(shown.map { it.sectionId }, readOnly),
+                columns = columns,
+                dragging = dragging,
+                arranger = arranger,
+            ) {
+                shown.forEachIndexed { tileIndex, column ->
+                    BoardColumnView(
+                        column = column,
+                        unsectionedName = unsectionedName,
+                        today = state.today,
+                        readOnly = readOnly,
+                        drag = drag,
+                        modifier = Modifier.tileOrder(tileIndex),
+                        onAddTask = {
+                            // AP26: Schnelleingabe mit diesem Abschnitt; ohne das schwebende „+“ blendet sie nur ein.
+                            val route = EditorRoute(projectId = projectId, sectionId = column.sectionId)
+                            if (quickAdd != null) quickAdd.open(route, origin = null)
+                            else editor.open(route.copy(nonce = System.nanoTime()))
                         },
-                    ),
-                )
-            }
-            if (!readOnly) {
-                TextButton(
-                    onClick = sections.onAddSection,
-                    modifier = Modifier.width(columnWidth).heightIn(min = 48.dp),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.section_new), modifier = Modifier.weight(1f))
+                        onOpen = { editor.open(EditorRoute(taskId = it)) },
+                        onToggleComplete = vm::toggleComplete,
+                        onStep = { id, delta -> vm.step(id, delta, currentMessage) },
+                        onMoveTo = { moveDialogFor = it },
+                        onDelete = vm::delete,
+                        sections = sections,
+                        cardExtras = CardExtras(
+                            expanded = expandedCards,
+                            onToggleExpanded = { id -> expandedCards = if (id in expandedCards) expandedCards - id else expandedCards + id },
+                            onDuplicate = { id ->
+                                vm.duplicate(id) { copy -> editor.open(EditorRoute(taskId = copy, selectTitle = true, nonce = System.nanoTime())) }
+                            },
+                        ),
+                    )
+                }
+                // „Abschnitt hinzufügen“ ist die letzte Kachel.
+                if (!readOnly) {
+                    TextButton(
+                        onClick = sections.onAddSection,
+                        modifier = Modifier.tileOrder(shown.size).fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.section_new), modifier = Modifier.weight(1f))
+                    }
                 }
             }
+            // Platz für die schwebende „+“-Schaltfläche.
+            Spacer(Modifier.height(72.dp))
         }
 
         // Angehobene Karte folgt dem Finger.
@@ -298,8 +319,7 @@ private fun BoardColumnView(
     today: LocalDate,
     readOnly: Boolean,
     drag: BoardDragState,
-    width: androidx.compose.ui.unit.Dp,
-    scrollStates: HashMap<String?, ScrollState>,
+    modifier: Modifier,
     onAddTask: () -> Unit,
     onOpen: (String) -> Unit,
     onToggleComplete: (String) -> Unit,
@@ -310,21 +330,16 @@ private fun BoardColumnView(
     cardExtras: CardExtras,
 ) {
     val name = column.name ?: unsectionedName
-    val scroll = rememberScrollState()
     val key = column.sectionId
-    DisposableEffect(key, scroll) {
-        scrollStates[key] = scroll
-        onDispose {
-            scrollStates.remove(key)
-            drag.columnBounds.remove(key)
-        }
+    DisposableEffect(key) {
+        onDispose { drag.columnBounds.remove(key) }
     }
     val target = drag.target?.takeIf { drag.draggingId != null && it.sectionId == column.sectionId }
     val shape = RoundedCornerShape(8.dp)
+    // W23: Kachel in voller Höhe, ohne inneres Scrollen; das Board scrollt als Ganzes.
     Column(
-        Modifier
-            .width(width)
-            .fillMaxHeight()
+        modifier
+            .fillMaxWidth()
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(if (target != null) 2.dp else 1.dp, if (target != null) MaterialTheme.colorScheme.primary else AppTheme.colors.divider, shape)
@@ -333,9 +348,7 @@ private fun BoardColumnView(
         ColumnHeader(column, name, readOnly, onAddTask, sections)
         Column(
             Modifier
-                .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(scroll)
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -384,8 +397,6 @@ private fun BoardColumnView(
                     Text(stringResource(R.string.board_add_task), modifier = Modifier.weight(1f))
                 }
             }
-            // Platz für die schwebende „+“-Schaltfläche.
-            Spacer(Modifier.height(72.dp))
         }
     }
 }

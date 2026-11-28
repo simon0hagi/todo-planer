@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -61,6 +60,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,13 +68,28 @@ import de.todoplaner.app.R
 import de.todoplaner.app.domain.planner.TrayGroup
 import de.todoplaner.app.domain.planner.TrayGroupKind
 import de.todoplaner.app.domain.planner.TraySort
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ColorMarker
+import de.todoplaner.app.ui.common.ColorMarkerIcon
+import de.todoplaner.app.ui.common.ProjectFolderIcon
+import de.todoplaner.app.ui.list.CompleteCircle
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.format.formatDeadline
 import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 import java.time.LocalDate
+
+/** Deckkraft des Zieh-Griffs in der Ablage (W21). */
+private const val TRAY_GRIP_ALPHA = 0.6f
+
+/** Füllung des Prioritätsrings in der Ablage (W21). */
+private const val TRAY_RING_FILL = 0.15f
+
+/** Symbol vor einer Gruppe der Ablage (W21): Projekt ein Ordner, Eingang `null` (eigenes Symbol), Abschnitte keines. */
+fun trayGroupMarker(kind: TrayGroupKind): ColorMarker? = when (kind) {
+    TrayGroupKind.PROJECT -> ColorMarker.FOLDER
+    TrayGroupKind.INBOX, TrayGroupKind.SECTION -> null
+}
 
 /**
  * Einplan-Liste: Aufgaben zum Hineinziehen (langes Drücken) oder zum Einplanen über das Menü.
@@ -92,6 +107,8 @@ fun PlannerTray(
     modifier: Modifier = Modifier,
     onSort: (TraySort) -> Unit = {},
     onToggleGroup: (String) -> Unit = {},
+    /** Ring der Zeile (W21): Aufgabe erledigen wie in den Listen. */
+    onComplete: (String) -> Unit = {},
 ) {
     var searching by rememberSaveable { mutableStateOf(false) }
     SideEffect { drag.candidates = state.candidates }
@@ -164,7 +181,7 @@ fun PlannerTray(
                         if (groups == null) {
                             // Suche: flach, die Zeile zeigt ihren Ordner.
                             items(state.candidates, key = { it.taskId }) { candidate ->
-                                CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, depth = 0, showFolder = true)
+                                CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, onComplete, depth = 0, showFolder = true)
                             }
                         } else {
                             // AP28: Gruppen nach Ordner und Abschnitt; ein zugeklappter Ordner verbirgt auch seine Abschnitte.
@@ -173,14 +190,14 @@ fun PlannerTray(
                                 item(key = "group:${group.key}") { GroupHeader(group, open) { onToggleGroup(group.key) } }
                                 if (!open) continue
                                 items(group.items, key = { it.taskId }) { candidate ->
-                                    CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, depth = 0, showFolder = false)
+                                    CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, onComplete, depth = 0, showFolder = false)
                                 }
                                 for (section in group.sections) {
                                     val sectionOpen = section.key !in state.trayCollapsed
                                     item(key = "group:${section.key}") { GroupHeader(section, sectionOpen) { onToggleGroup(section.key) } }
                                     if (!sectionOpen) continue
                                     items(section.items, key = { it.taskId }) { candidate ->
-                                        CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, depth = 1, showFolder = false)
+                                        CandidateRow(candidate, state.today, candidate.taskId == draggedId, drag, onSchedule, onOpenTask, onComplete, depth = 1, showFolder = false)
                                     }
                                 }
                             }
@@ -253,17 +270,21 @@ private fun GroupHeader(group: TrayGroup<CandidateUi>, open: Boolean, onToggle: 
             // Symbol und Farbpunkt gleich breit, damit die Namen untereinander stehen.
             if (!section) {
                 Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                    if (group.kind == TrayGroupKind.INBOX) {
+                    val marker = trayGroupMarker(group.kind)
+                    if (marker == null) {
                         Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(18.dp))
                     } else {
-                        ColorDot(group.color, size = 10.dp)
+                        ColorMarkerIcon(marker, group.color)
                     }
                 }
             }
             if (!section) Spacer(Modifier.width(8.dp))
+            // W21: Ordner titleSmall halbfett, Abschnitte ebenso, aber gedämpft.
             Text(
                 name,
-                style = if (section) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (section) AppTheme.colors.muted else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -281,6 +302,7 @@ private fun CandidateRow(
     drag: PlannerDragState,
     onSchedule: (String) -> Unit,
     onOpenTask: (String) -> Unit,
+    onComplete: (String) -> Unit,
     /** 0 = Ordner bzw. flache Liste, 1 = Abschnitt (AP28). */
     depth: Int = 0,
     /** Ordner in der Zeile: nur in der flachen Suche, in Gruppen zeigt ihn die Gruppe (AP28). */
@@ -308,7 +330,10 @@ private fun CandidateRow(
     ).joinToString(". ")
 
     DisposableEffect(candidate.taskId) {
-        onDispose { drag.rowBounds.remove(candidate.taskId) }
+        onDispose {
+            drag.rowBounds.remove(candidate.taskId)
+            drag.ringBounds.remove(candidate.taskId)
+        }
     }
     Row(
         Modifier
@@ -327,17 +352,29 @@ private fun CandidateRow(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Outlined.DragIndicator, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(4.dp))
-        Box(Modifier.size(10.dp).background(AppTheme.colors.priority(candidate.priority), CircleShape))
-        Spacer(Modifier.width(10.dp))
+        // W21: Griff zurückhaltend („Text gedämpft“ mit 60 % Deckkraft).
+        Icon(
+            Icons.Outlined.DragIndicator,
+            contentDescription = null,
+            tint = AppTheme.colors.muted.copy(alpha = AppTheme.colors.muted.alpha * TRAY_GRIP_ALPHA),
+            modifier = Modifier.size(20.dp),
+        )
+        // W21: Ring statt Punkt, ein Erledigt-Knopf wie in den Listen; die Fläche startet kein Ziehen.
+        CompleteCircle(
+            priority = candidate.priority,
+            completed = false,
+            title = title,
+            onClick = { onComplete(candidate.taskId) },
+            fillAlpha = TRAY_RING_FILL,
+            modifier = Modifier.onGloballyPositioned { drag.ringBounds[candidate.taskId] = it.boundsInRoot() },
+        )
         Column(Modifier.weight(1f).padding(vertical = 6.dp).clearAndSetSemantics { }) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (deadline != null) {
                     Text(
                         "$deadline · ",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = if (candidate.overdue) AppTheme.colors.overdue else AppTheme.colors.muted,
                         maxLines = 1,
                     )
@@ -346,20 +383,20 @@ private fun CandidateRow(
                     if (candidate.folderName == null) {
                         Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AppTheme.colors.muted, modifier = Modifier.size(14.dp))
                     } else {
-                        ColorDot(candidate.folderColor, size = 8.dp)
+                        ProjectFolderIcon(candidate.folderColor, size = 14.dp)
                     }
                     Spacer(Modifier.width(4.dp))
                     Text(
                         folder,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Text(" · ", style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted, maxLines = 1)
+                    Text(" · ", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted, maxLines = 1)
                 }
-                Text(length, style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted, maxLines = 1)
+                Text(length, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted, maxLines = 1)
             }
         }
         Box {

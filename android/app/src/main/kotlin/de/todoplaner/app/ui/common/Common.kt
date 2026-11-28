@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
@@ -107,7 +110,7 @@ fun colorName(key: String): String = when (key) {
     else -> stringResource(R.string.color_gray)
 }
 
-/** Farbpunkt für Projekte und Labels (rein dekorativ). */
+/** Farbpunkt für Labels, Filter und die Farbwahl (rein dekorativ); Projekte zeigen [ProjectFolderIcon]. */
 @Composable
 fun ColorDot(colorKey: String?, size: Dp = 10.dp, modifier: Modifier = Modifier) {
     Box(
@@ -116,4 +119,22 @@ fun ColorDot(colorKey: String?, size: Dp = 10.dp, modifier: Modifier = Modifier)
             .background(AppTheme.colors.key(colorKey), CircleShape)
             .border(0.dp, AppTheme.colors.key(colorKey), CircleShape),
     )
+}
+
+/** Was vor einem farbigen Eintrag steht (W21): Projekte ein Ordner, Labels und Filter ein Punkt. */
+enum class ColorMarker { FOLDER, DOT }
+
+/** Gefüllter Ordner in der Projektfarbe (W21, 18 dp wie die 16 px der Website; rein dekorativ). */
+@Composable
+fun ProjectFolderIcon(colorKey: String?, size: Dp = 18.dp, modifier: Modifier = Modifier) {
+    Icon(Icons.Filled.Folder, contentDescription = null, tint = AppTheme.colors.key(colorKey), modifier = modifier.size(size))
+}
+
+/** Ordner oder Punkt je nach [marker]. */
+@Composable
+fun ColorMarkerIcon(marker: ColorMarker, colorKey: String?, dotSize: Dp = 10.dp, folderSize: Dp = 18.dp) {
+    when (marker) {
+        ColorMarker.FOLDER -> ProjectFolderIcon(colorKey, size = folderSize)
+        ColorMarker.DOT -> ColorDot(colorKey, size = dotSize)
+    }
 }

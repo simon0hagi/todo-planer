@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { completedView, type CompletedEntry, type Completion, type Id, type LocalDate, type Task } from '../../core';
 import { resolveSettings } from '../../core/settings';
 import { useClock, useToday } from '../../app/data/context';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { btnSecondary } from '../../app/ui/styles';
 import { formatAbsoluteDate, formatInstant, formatTimeOfInstant } from '../shared/format';
 import { PageHeader } from '../shared/PageHeader';
@@ -196,9 +196,7 @@ function CompletedRow({
           <span className="inline-flex items-center gap-1">
             {project ? (
               <>
-                <span style={{ color: colorVar(project.color) }} aria-hidden="true">
-                  ●
-                </span>
+                <FolderIcon color={colorVar(project.color)} size={14} />
                 <span className="sr-only">Projekt</span>
                 {project.name}
               </>

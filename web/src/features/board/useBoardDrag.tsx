@@ -1,8 +1,8 @@
 /**
  * Karten im Board ziehen (Zeigerereignisse: Maus, Stift, Touch), wie im Planer:
  * Maus und Stift ziehen, sobald sich der Zeiger 4 px bewegt hat (ein Klick bleibt ein Klick);
- * Touch hebt nach langem Drücken an, vorher scrollt der Finger. Am Rand scrollt das Board
- * waagerecht und die Seite senkrecht mit. Escape bricht ab.
+ * Touch hebt nach langem Drücken an, vorher scrollt der Finger. Am oberen und unteren Rand scrollt
+ * die Seite senkrecht mit (W23). Escape bricht ab.
  *
  * Gebrauch: Board-Element bekommt `boardRef`, jede Spalte `data-board-column` (Abschnitts-id,
  * leer = ohne Abschnitt), jede Karte `data-board-card` (Aufgaben-id) und `onPointerDown`.
@@ -141,15 +141,8 @@ export function useBoardDrag({
       const p = press.current;
       const board = boardRef.current;
       if (p && p.active && board) {
-        const r = board.getBoundingClientRect();
+        // W23: Das Board scrollt nicht mehr waagerecht; nur die Seite senkrecht am oberen und unteren Rand.
         let moved = false;
-        const x = p.client.x;
-        const dx = x < r.left + EDGE ? -(r.left + EDGE - x) / EDGE : x > r.right - EDGE ? (x - (r.right - EDGE)) / EDGE : 0;
-        if (dx !== 0) {
-          const before = board.scrollLeft;
-          board.scrollLeft = before + Math.max(-1, Math.min(1, dx)) * MAX_SPEED;
-          moved ||= board.scrollLeft !== before;
-        }
         const y = p.client.y;
         const h = window.innerHeight;
         const dy = y < EDGE ? -(EDGE - y) / EDGE : y > h - EDGE ? (y - (h - EDGE)) / EDGE : 0;

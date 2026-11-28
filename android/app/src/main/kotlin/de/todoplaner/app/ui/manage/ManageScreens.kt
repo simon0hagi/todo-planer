@@ -46,6 +46,7 @@ import de.todoplaner.app.R
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
@@ -265,7 +266,7 @@ private fun ProjectManageRow(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onOpen).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ColorDot(project.color, size = 12.dp)
+        ProjectFolderIcon(project.color)
         Spacer(Modifier.width(16.dp))
         Text(project.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (project.openCount > 0) Text(project.openCount.toString(), color = AppTheme.colors.muted)

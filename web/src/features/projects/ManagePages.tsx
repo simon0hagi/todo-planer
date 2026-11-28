@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import type { Id, Label, Project } from '../../core';
 import { Link, labelPath, navigate, projectPath } from '../../app/router';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu } from '../../app/ui/Menu';
 import { btnPrimary, btnSecondary } from '../../app/ui/styles';
 import { PageHeader, SectionHeading } from '../shared/PageHeader';
@@ -31,7 +31,7 @@ export function ProjectsPage() {
   const row = (p: Project) => (
     <li key={p.id} className="flex items-center gap-2 border-b border-line">
       <Link to={projectPath(p.id)} className="flex min-h-12 flex-1 items-center gap-3 rounded-lg px-1">
-        <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: colorVar(p.color) }} aria-hidden="true" />
+        <FolderIcon color={colorVar(p.color)} />
         <span className="flex-1 break-words">{p.name}</span>
         <span className="text-sm text-muted">
           {projectTaskCount(index, p.id)}

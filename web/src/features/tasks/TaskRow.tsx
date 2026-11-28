@@ -5,7 +5,7 @@
 import { useState, type HTMLAttributes } from 'react';
 import { isStarted, localDate, type Task } from '../../core';
 import { useClock, useToday } from '../../app/data/context';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { formatDeadline, formatDuration, formatInstant, formatLongDate, formatRelativeDate } from '../shared/format';
 import { ScheduleDialog } from '../planner/ScheduleDialog';
@@ -167,9 +167,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
           ))}
           {showProject && project ? (
             <span className="inline-flex items-center gap-1">
-              <span style={{ color: colorVar(project.color) }} aria-hidden="true">
-                ●
-              </span>
+              <FolderIcon color={colorVar(project.color)} size={14} />
               <span className="sr-only">Projekt</span>
               {project.name}
               {section ? ` / ${section.name}` : ''}

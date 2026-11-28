@@ -61,7 +61,7 @@ import de.todoplaner.app.domain.CompletedItem
 import de.todoplaner.app.domain.CompletedRowUi
 import de.todoplaner.app.domain.ProjectChoice
 import de.todoplaner.app.ui.LocalSnackbarHost
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.common.dateWords
@@ -287,7 +287,7 @@ private fun CompletedRow(
                         if (row.projectName == null) {
                             Icon(Icons.Outlined.Inbox, contentDescription = null, tint = muted, modifier = Modifier.size(14.dp))
                         } else {
-                            ColorDot(row.projectColor, size = 8.dp)
+                            ProjectFolderIcon(row.projectColor, size = 14.dp)
                         }
                         Spacer(Modifier.width(4.dp))
                         Text(row.projectName ?: inbox, style = meta, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

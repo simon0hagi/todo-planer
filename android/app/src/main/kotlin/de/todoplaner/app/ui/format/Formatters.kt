@@ -59,6 +59,29 @@ fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate, words: D
 
 // Dauertexte kommen seit AP29 (W16) aus der Logik: de.todoplaner.core.logic.formatDuration.
 
+/** Wörter für Abstände vor einem Bezugspunkt (strings.xml `reminder_offset_*`). */
+data class OffsetWords(
+    /** „Zum Zeitpunkt“ */
+    val atTime: String,
+    /** „1 Tag vorher“ */
+    val oneDay: String,
+    /** „%1$d Tage vorher“ */
+    val days: String,
+    /** „%1$s vorher“ mit einer Dauer wie „1 h 30 min“ */
+    val before: String,
+)
+
+/**
+ * Abstand einer Erinnerung vor Deadline bzw. Zeitblock wie auf der Website (`formatOffset`, AP30):
+ * „Zum Zeitpunkt“, ganze Tage als „1 Tag vorher“ / „2 Tage vorher“, sonst „30 min vorher“,
+ * „1 h 30 min vorher“ – statt „48 h vor der Deadline“.
+ */
+fun formatOffset(minutes: Int, words: OffsetWords): String = when {
+    minutes == 0 -> words.atTime
+    minutes % 1440 == 0 -> (minutes / 1440).let { d -> if (d == 1) words.oneDay else words.days.format(d) }
+    else -> words.before.format(de.todoplaner.core.logic.formatDuration(minutes))
+}
+
 /** Wörter für die Beschreibung einer Wiederholung. */
 data class RecurrenceWords(
     val daily: String,

@@ -81,7 +81,7 @@ import de.todoplaner.app.domain.FieldError
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.domain.SizeLevel
 import de.todoplaner.app.ui.LocalSnackbarHost
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
@@ -496,7 +496,7 @@ private fun ProjectChip(state: EditorUiState, onSelect: (String?) -> Unit) {
             label = { Text(current?.name ?: stringResource(R.string.nav_inbox), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = {
                 if (current == null) Icon(Icons.Outlined.Inbox, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
-                else ColorDot(current.color, size = 10.dp)
+                else ProjectFolderIcon(current.color, size = AssistChipDefaults.IconSize)
             },
             modifier = Modifier.heightIn(min = 48.dp),
         )
@@ -509,7 +509,7 @@ private fun ProjectChip(state: EditorUiState, onSelect: (String?) -> Unit) {
             state.projects.forEach { p ->
                 DropdownMenuItem(
                     text = { Text(p.name) },
-                    leadingIcon = { ColorDot(p.color, size = 12.dp) },
+                    leadingIcon = { ProjectFolderIcon(p.color) },
                     onClick = { onSelect(p.id); open = false },
                 )
             }

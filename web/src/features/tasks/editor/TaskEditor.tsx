@@ -8,15 +8,17 @@ import { addDays } from '../../../core/time';
 import { nowInstant, useClock, useToday } from '../../../app/data/context';
 import { useLocation } from '../../../app/router';
 import { useWriter } from '../../../app/undo';
-import { Icon } from '../../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../../app/ui/Icon';
 import { Modal } from '../../../app/ui/Modal';
 import { btnDanger, btnPrimary, btnSecondary, chip, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
 import { saveKeyHint } from '../../../app/shortcuts/commands';
 import { useNotifyActions } from '../../notify/context';
 import { ReminderPermissionHint } from '../../notify/PermissionUi';
-import { formatCount, formatDuration } from '../../shared/format';
+import { formatMinuteRange } from '../../planner/format';
+import { dialogRange, isValidBlockRange, UNDO_SCHEDULED } from '../../planner/usePlannerActions';
+import { formatAbsoluteDate, formatCount, formatDuration } from '../../shared/format';
 import { newId } from '../../shared/ids';
-import { editorTarget, useEditorNav, type EditorTarget, type NewTaskPrefill } from '../editorNav';
+import { editorTarget, useEditorNav, type EditorTarget, type NewTaskBlock, type NewTaskPrefill } from '../editorNav';
 import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
 import { useDuplicateAndOpen, useTaskActions } from '../useTaskActions';
 import { applyDefaultReminder, initialDefaultReminder, NO_DEFAULT_REMINDER, type DefaultReminderContext, type DefaultReminderState } from './defaultReminder';
@@ -101,6 +103,8 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const [errors, setErrors] = useState<DraftErrors>({});
   const [tried, setTried] = useState(false);
   const [subtaskText, setSubtaskText] = useState('');
+  // W20: im Planer gezogener Zeitraum; „×“ entfernt ihn, dann entsteht nur die Aufgabe.
+  const [block, setBlock] = useState<NewTaskBlock | null>(() => (existing === null && !prefill.parentId ? (prefill.block ?? null) : null));
   const titleRef = useRef<HTMLInputElement>(null);
   const duplicate = useDuplicateAndOpen();
   const { params } = useLocation();
@@ -164,21 +168,32 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
       return;
     }
     const snapshot = index.snapshot;
+    const now = nowInstant(clock);
     const records = draftToRecords(pending, {
       existing,
       tasks: snapshot.tasks,
       existingReminders: existing ? (index.reminders.get(existing.id) ?? []) : [],
-      now: nowInstant(clock),
+      now,
       zone: clock.zone,
       newId,
     });
+    // W20: Aufgabe und Zeitblock in einem Schreibvorgang; Meldung „Eingeplant“ mit Rückgängig.
+    let undoMessage: string | undefined;
+    const created = records[0];
+    if (!existing && block && created?.type === 'task') {
+      const range = dialogRange(block.date, block.startMin, block.endMin - block.startMin, clock.zone);
+      if (isValidBlockRange(range.startAt, range.endAt)) {
+        records.push({ type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId: created.id, ...range });
+        undoMessage = UNDO_SCHEDULED;
+      }
+    }
     // Vorbelegte Standard-Erinnerung (W17): Erlaubnis spätestens beim Anlegen, noch im Klick.
     if (auto.id !== null && pending.reminders.some((r) => r.id === auto.id)) notifyActions.askOnce();
     saving.current = true;
-    const ok = await writer.write(records);
+    const ok = await writer.write(records, undoMessage);
     saving.current = false;
     if (!ok) return;
-    if (!existing) writer.notify(isSubtask ? 'Unteraufgabe angelegt' : 'Aufgabe angelegt');
+    if (!existing && undoMessage === undefined) writer.notify(isSubtask ? 'Unteraufgabe angelegt' : 'Aufgabe angelegt');
     if (after) await after();
     else editor.close();
   };
@@ -262,6 +277,18 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
           </p>
         ) : null}
 
+        {block ? (
+          <div data-field="block" className="-mb-2 flex items-center gap-2 rounded-lg border border-line bg-bg py-0.5 pl-3 text-sm">
+            <Icon name="clock" size={16} className="shrink-0 text-muted" />
+            <span className="min-w-0 flex-1">
+              Zeitblock: {formatAbsoluteDate(block.date, today)}, {formatMinuteRange(block.startMin, block.endMin)}
+            </span>
+            <button type="button" className={iconBtn} aria-label="Zeitblock entfernen" onClick={() => setBlock(null)}>
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        ) : null}
+
         <div data-field="title">
           <label htmlFor={ids.title} className={labelClass}>
             Titel
@@ -339,20 +366,26 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               <label htmlFor={ids.project} className={labelClass}>
                 Projekt
               </label>
-              <select
-                id={ids.project}
-                className={`${input} mt-1`}
-                value={draft.projectId ?? ''}
-                onChange={(e) => set({ projectId: e.target.value === '' ? null : e.target.value, sectionId: null })}
-              >
-                <option value="">Eingang</option>
-                {projectOptions.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                    {p.archived ? ' (archiviert)' : ''}
-                  </option>
-                ))}
-              </select>
+              {/* W21: Ordner-Symbol des gewählten Projekts im Feld (die Liste selbst bleibt die des Browsers). */}
+              <div className="relative mt-1">
+                <span className="pointer-events-none absolute inset-y-0 left-3 inline-flex items-center" data-project-select-icon="">
+                  {currentProject ? <FolderIcon color={colorVar(currentProject.color)} /> : <Icon name="inbox" size={16} className="text-muted" />}
+                </span>
+                <select
+                  id={ids.project}
+                  className={`${input} pl-9`}
+                  value={draft.projectId ?? ''}
+                  onChange={(e) => set({ projectId: e.target.value === '' ? null : e.target.value, sectionId: null })}
+                >
+                  <option value="">Eingang</option>
+                  {projectOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.archived ? ' (archiviert)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             {sections.length > 0 ? (
               <div className="min-w-40 flex-1">

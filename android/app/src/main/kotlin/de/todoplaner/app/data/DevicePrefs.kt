@@ -24,6 +24,10 @@ interface DevicePrefs {
     /** Zugeklappte Gruppen der Planer-Ablage (AP28, W15): `inbox`, Projekt- bzw. Abschnitts-ids. */
     val trayCollapsed: StateFlow<Set<String>>
     fun setTrayCollapsed(keys: Set<String>)
+
+    /** Liste/Board je Projekt am Handy (W23): Einträge `<projectId>=list|board`, siehe `PhoneViewMode.kt`. */
+    val boardViewModePhone: StateFlow<Set<String>>
+    fun setBoardViewModePhone(entries: Set<String>)
 }
 
 /** Ablage in SharedPreferences. Enthält bewusst weder Server-Adresse noch Schlüssel. */
@@ -70,7 +74,17 @@ class SharedPrefsDevicePrefs(context: Context) : DevicePrefs {
         trayCollapsedFlow.value = copy
     }
 
+    private val boardViewModePhoneFlow = MutableStateFlow(prefs.getStringSet(KEY_BOARD_VIEW_MODE_PHONE, null)?.toSet().orEmpty())
+    override val boardViewModePhone: StateFlow<Set<String>> = boardViewModePhoneFlow.asStateFlow()
+
+    override fun setBoardViewModePhone(entries: Set<String>) {
+        val copy = entries.toSet()
+        prefs.edit().putStringSet(KEY_BOARD_VIEW_MODE_PHONE, HashSet(copy)).apply()
+        boardViewModePhoneFlow.value = copy
+    }
+
     private companion object {
+        const val KEY_BOARD_VIEW_MODE_PHONE = "board_view_mode_phone"
         const val KEY_THEME = "theme_mode"
         const val KEY_DEMO = "demo_on_start"
         const val KEY_TRAY_SORT = "planner_tray_sort"
