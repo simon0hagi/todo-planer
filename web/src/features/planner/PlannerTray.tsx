@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { Id, LocalDate } from '../../core/model';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu } from '../../app/ui/Menu';
 import { iconBtn, input } from '../../app/ui/styles';
 import { colorVar } from '../tasks/taskIndex';
@@ -36,20 +36,21 @@ function GroupHeader({ group, open, depth, contentId, onToggle }: { group: TrayG
   return (
     <button
       type="button"
-      className={`flex min-h-10 w-full items-center gap-2 pr-4 text-left hover:bg-bg ${depth === 0 ? 'pl-3 text-sm font-semibold' : 'pl-7 text-sm font-medium'}`}
+      // W21: Ordner 16 halbfett, Abschnitte 14 halbfett und gedämpft – deutlich über den Aufgaben (14/12).
+      className={`flex min-h-10 w-full items-center gap-2 pr-4 text-left hover:bg-bg ${depth === 0 ? 'pl-3 text-base font-semibold' : 'pl-7 text-sm font-semibold text-muted'}`}
       aria-expanded={open}
       aria-controls={open ? contentId : undefined}
       aria-label={groupLabel(group, open)}
       onClick={onToggle}
     >
       <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} className="shrink-0 text-muted" />
-      {/* Symbol und Farbpunkt gleich breit, damit die Namen untereinander stehen. */}
+      {/* Eingangssymbol und Ordner-Symbol gleich breit, damit die Namen untereinander stehen. */}
       {group.kind === 'section' ? null : (
         <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center">
           {group.kind === 'inbox' ? (
             <Icon name="inbox" size={16} className="text-muted" />
           ) : (
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: colorVar(group.color ?? '') }} />
+            <FolderIcon color={colorVar(group.color ?? '')} />
           )}
         </span>
       )}
@@ -121,6 +122,8 @@ export interface TrayProps {
   onToggleGroup?: (key: string) => void;
   onSchedule: (taskId: Id) => void;
   onOpenTask: (taskId: Id) => void;
+  /** Ring als Erledigt-Knopf (W21), derselbe Weg wie in den Listen; fehlt er, ist der Ring nur Anzeige. */
+  onComplete?: ((taskId: Id) => void) | undefined;
   /** Zeiger auf einer Zeile gedrückt (Ziehen ins Raster, Schritt 4). */
   onRowPointerDown?: ((e: ReactPointerEvent<HTMLElement>, candidate: CandidateUi) => void) | undefined;
   /** Gerade gezogene Aufgabe (wird blass gezeigt). */
@@ -142,6 +145,7 @@ export function PlannerTray({
   onToggleGroup = () => {},
   onSchedule,
   onOpenTask,
+  onComplete,
   onRowPointerDown,
   draggedTaskId,
   className = '',
@@ -167,6 +171,7 @@ export function PlannerTray({
       lifted={c.taskId === draggedTaskId}
       onSchedule={onSchedule}
       onOpenTask={onOpenTask}
+      onComplete={onComplete}
       onPointerDown={onRowPointerDown}
     />
   );
@@ -264,6 +269,7 @@ function CandidateRow({
   lifted,
   onSchedule,
   onOpenTask,
+  onComplete,
   onPointerDown,
 }: {
   candidate: CandidateUi;
@@ -275,6 +281,7 @@ function CandidateRow({
   lifted: boolean;
   onSchedule: (id: Id) => void;
   onOpenTask: (id: Id) => void;
+  onComplete: TrayProps['onComplete'];
   onPointerDown: TrayProps['onRowPointerDown'];
 }) {
   const deadline = c.deadlineDate !== null ? formatDeadline(c.deadlineDate, c.deadlineTime, today) : null;
@@ -293,24 +300,55 @@ function CandidateRow({
     .filter(Boolean)
     .join('. ');
   const padding = (ROW_PADDING[depth === 1 ? 1 : 0] as readonly [string, string])[c.indent ? 1 : 0];
+  const prioColor = `var(--prio-${c.priority})`;
+  const drag = onPointerDown ? (e: ReactPointerEvent<HTMLElement>) => onPointerDown(e, c) : undefined;
   return (
-    <li className="flex items-center pr-1" style={{ opacity: lifted ? 0.4 : 1 }} data-candidate-id={c.taskId}>
+    <li
+      className={`group/row flex items-center pr-1 hover:bg-bg ${padding}`}
+      style={{ opacity: lifted ? 0.4 : 1 }}
+      data-candidate-id={c.taskId}
+    >
+      {/* W21: Griff zurückhaltend – nur beim Überfahren oder mit Fokus in der Zeile, Platz bleibt reserviert;
+          ohne Überfahren (Touch) immer sichtbar. */}
+      <span
+        aria-hidden="true"
+        data-tray-grip=""
+        className="inline-flex h-10 shrink-0 cursor-grab items-center text-muted opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 active:cursor-grabbing [@media(hover:none)]:opacity-100"
+        style={{ touchAction: 'pan-y' }}
+        onPointerDown={drag}
+      >
+        <Icon name="grip" size={18} />
+      </span>
+      {/* W21: Priorität als Ring wie der Erledigt-Kreis der Listen; ein eigener Knopf, startet kein Ziehen. */}
+      {onComplete ? (
+        <button
+          type="button"
+          data-tray-complete=""
+          className="group/check inline-flex size-10 shrink-0 items-center justify-center rounded-full"
+          aria-label={`Erledigen: ${title}`}
+          onClick={() => onComplete(c.taskId)}
+        >
+          <PriorityRing color={prioColor} />
+        </button>
+      ) : (
+        <span aria-hidden="true" className="inline-flex size-10 shrink-0 items-center justify-center">
+          <PriorityRing color={prioColor} />
+        </span>
+      )}
       <button
         type="button"
-        className={`flex min-h-[52px] min-w-0 flex-1 cursor-grab items-center gap-2 text-left hover:bg-bg active:cursor-grabbing ${padding}`}
+        className="flex min-h-11 min-w-0 flex-1 cursor-grab items-center text-left active:cursor-grabbing"
         style={{ touchAction: 'pan-y' }}
         aria-label={description}
         onClick={() => onSchedule(c.taskId)}
-        onPointerDown={onPointerDown ? (e) => onPointerDown(e, c) : undefined}
+        onPointerDown={drag}
       >
-        <Icon name="grip" size={18} className="shrink-0 text-muted" />
-        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: `var(--prio-${c.priority})` }} />
         <span aria-hidden="true" className="min-w-0 flex-1 py-1.5">
-          <span className="block truncate text-base">
+          <span className="block truncate text-sm">
             {c.parentTitle !== null ? <span className="text-muted">{c.parentTitle} › </span> : null}
             {c.title}
           </span>
-          <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
+          <span className="flex min-w-0 items-center gap-1 text-xs text-muted">
             {deadline !== null ? (
               <>
                 <span className={`shrink-0 ${c.overdue ? 'text-danger' : ''}`}>{deadline}</span>
@@ -320,9 +358,9 @@ function CandidateRow({
             {showFolder ? (
               <>
                 {c.folderName !== null ? (
-                  <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorVar(c.folderColor ?? '') }} />
+                  <FolderIcon color={colorVar(c.folderColor ?? '')} size={12} />
                 ) : (
-                  <Icon name="inbox" size={14} className="shrink-0" />
+                  <Icon name="inbox" size={12} className="shrink-0" />
                 )}
                 <span className="min-w-0 truncate">{folder}</span>
                 <span className="shrink-0">·</span>
@@ -340,5 +378,19 @@ function CandidateRow({
         ]}
       />
     </li>
+  );
+}
+
+/** Ring in Prioritätsfarbe (Rand, Füllung 15 %), Häkchen beim Überfahren wie in den Listen. */
+function PriorityRing({ color }: { color: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-priority-ring=""
+      className="inline-flex size-5 items-center justify-center rounded-full border-2"
+      style={{ borderColor: color, backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`, color }}
+    >
+      <Icon name="check" size={12} className="opacity-0 group-hover/check:opacity-100" />
+    </span>
   );
 }

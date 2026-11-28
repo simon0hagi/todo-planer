@@ -8,7 +8,7 @@ import { addDays } from '../../../core/time';
 import { nowInstant, useClock, useToday } from '../../../app/data/context';
 import { useLocation } from '../../../app/router';
 import { useWriter } from '../../../app/undo';
-import { Icon } from '../../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../../app/ui/Icon';
 import { Modal } from '../../../app/ui/Modal';
 import { btnDanger, btnPrimary, btnSecondary, chip, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
 import { saveKeyHint } from '../../../app/shortcuts/commands';
@@ -339,20 +339,26 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               <label htmlFor={ids.project} className={labelClass}>
                 Projekt
               </label>
-              <select
-                id={ids.project}
-                className={`${input} mt-1`}
-                value={draft.projectId ?? ''}
-                onChange={(e) => set({ projectId: e.target.value === '' ? null : e.target.value, sectionId: null })}
-              >
-                <option value="">Eingang</option>
-                {projectOptions.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                    {p.archived ? ' (archiviert)' : ''}
-                  </option>
-                ))}
-              </select>
+              {/* W21: Ordner-Symbol des gewählten Projekts im Feld (die Liste selbst bleibt die des Browsers). */}
+              <div className="relative mt-1">
+                <span className="pointer-events-none absolute inset-y-0 left-3 inline-flex items-center" data-project-select-icon="">
+                  {currentProject ? <FolderIcon color={colorVar(currentProject.color)} /> : <Icon name="inbox" size={16} className="text-muted" />}
+                </span>
+                <select
+                  id={ids.project}
+                  className={`${input} pl-9`}
+                  value={draft.projectId ?? ''}
+                  onChange={(e) => set({ projectId: e.target.value === '' ? null : e.target.value, sectionId: null })}
+                >
+                  <option value="">Eingang</option>
+                  {projectOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.archived ? ' (archiviert)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             {sections.length > 0 ? (
               <div className="min-w-40 flex-1">

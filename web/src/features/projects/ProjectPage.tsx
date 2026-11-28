@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { projectView, type Id, type Project, type Section, type Task } from '../../core';
 import { navigate } from '../../app/router';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { btnGhost, btnSecondary } from '../../app/ui/styles';
 import { AddTaskButton, PageHeader, SortSelect } from '../shared/PageHeader';
@@ -114,7 +114,7 @@ export function ProjectPage({ id }: { id: Id }) {
         docTitle={project.name}
         title={
           <span className="inline-flex items-center gap-2">
-            <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: colorVar(project.color) }} aria-hidden="true" />
+            <FolderIcon color={colorVar(project.color)} size={20} />
             {project.name}
           </span>
         }

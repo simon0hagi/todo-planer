@@ -5,7 +5,7 @@
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { filterView, INBOX_CRITERION, type Filter } from '../../core';
 import { nowInstant, useClock, useToday } from '../../app/data/context';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Modal } from '../../app/ui/Modal';
 import { btnPrimary, btnSecondary, errorText, input, label as labelClass } from '../../app/ui/styles';
 import { ColorPicker } from '../projects/dialogs';
@@ -283,7 +283,8 @@ function ChoiceList({
                   <Icon name={name} size={16} />
                 </span>
               ) : (
-                <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorVar(c.color ?? 'gray') }} aria-hidden="true" />
+                // Projekte (W21): Ordner-Symbol in der Projektfarbe statt Farbpunkt.
+                <FolderIcon color={colorVar(c.color ?? 'gray')} />
               )}
               <span className="flex-1 break-words">
                 {c.name}

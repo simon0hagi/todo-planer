@@ -152,6 +152,7 @@ export function PlannerPage() {
       onToggleGroup={toggleTrayGroup}
       onSchedule={setScheduleTaskId}
       onOpenTask={openTask}
+      onComplete={(id) => void actions.toggleComplete(id)}
       onRowPointerDown={drag.onRowPointerDown}
       draggedTaskId={drag.draggedTaskId}
       className={wide ? (trayExpanded ? 'w-80 border-l border-line' : 'w-auto border-l border-line') : `border-t border-line ${trayExpanded ? 'h-56' : ''}`}
