@@ -46,7 +46,7 @@ class ReminderCoordinator(
 
     @OptIn(FlowPreview::class)
     fun start() {
-        notifier.ensureChannel()
+        notifier.ensureChannels()
         scope.launch {
             if (!awaitReady()) return@launch
             merge(container.repository.snapshot.map { }, triggers)

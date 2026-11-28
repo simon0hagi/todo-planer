@@ -101,16 +101,59 @@ class ReminderCoordinatorTest {
         coordinator(backgroundScope).onAlarm(AlarmKind.REMINDER, "r1", "t1", now)
 
         val n = shadowNm.allNotifications.single()
-        assertEquals(ReminderNotifier.CHANNEL_ID, n.channelId)
+        // W18: Priorität 4 (Vorgabe) → Kanal „Priorität 4“, anfangs stumm.
+        assertEquals(ReminderChannels.P4, n.channelId)
         assertEquals("Steuer", n.extras.getCharSequence("android.title").toString())
         assertEquals("Deadline: Morgen", n.extras.getCharSequence("android.text").toString())
         assertEquals("Haushalt", n.extras.getCharSequence("android.subText").toString())
         assertEquals(listOf("Erledigt", "Später (1 h)"), n.actions.map { it.title.toString() })
         assertEquals("t1", n.extras.getString(ReminderNotifier.EXTRA_TASK_ID))
         assertNotNull(n.contentIntent)
-        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(ReminderNotifier.CHANNEL_ID)
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(ReminderChannels.P4)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+        assertEquals("Priorität 4", channel.name.toString())
+        assertEquals(ReminderChannels.GROUP_ID, channel.group)
+    }
+
+    @Test
+    fun `Erinnerung einer P1-Aufgabe kommt im Kanal Prioritaet 1 mit Ton`() = runTest {
+        seed(task("t1", title = "Steuer", priority = 1), absoluteReminder("r1", "t1", now))
+        coordinator(backgroundScope).onAlarm(AlarmKind.REMINDER, "r1", "t1", now)
+        val n = shadowNm.allNotifications.single()
+        assertEquals(ReminderChannels.P1, n.channelId)
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel(ReminderChannels.P1)
         assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
-        assertEquals(context.getString(R.string.notify_channel_name), channel.name.toString())
+    }
+
+    @Test
+    fun `Kanaele anlegen loescht den alten Kanal und laesst die Wahl des Nutzers stehen`() {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(android.app.NotificationChannel(ReminderChannels.LEGACY_CHANNEL_ID, "Erinnerungen", NotificationManager.IMPORTANCE_HIGH))
+        notifier.ensureChannels()
+        assertNull(nm.getNotificationChannel(ReminderChannels.LEGACY_CHANNEL_ID))
+        assertEquals(ReminderChannels.ALL, ReminderChannels.ALL.filter { nm.getNotificationChannel(it) != null })
+        assertEquals(context.getString(R.string.notify_channel_group), nm.getNotificationChannelGroup(ReminderChannels.GROUP_ID).name.toString())
+
+        // Der Nutzer schaltet P1 stumm und P3 aus: erneutes Anlegen ändert das nicht.
+        nm.getNotificationChannel(ReminderChannels.P1).importance = NotificationManager.IMPORTANCE_LOW
+        nm.getNotificationChannel(ReminderChannels.P3).importance = NotificationManager.IMPORTANCE_NONE
+        notifier.ensureChannels()
+        assertEquals(
+            listOf(ChannelState.SILENT, ChannelState.SOUND, ChannelState.OFF, ChannelState.SILENT),
+            notifier.channelStates().map { it.second },
+        )
+        // Ein ausgeschalteter Kanal ist eine Entscheidung des Nutzers: Erinnerungen bleiben möglich.
+        assertTrue(notifier.canPost())
+    }
+
+    @Test
+    fun `alle vier Kanaele aus zaehlt wie fehlende Erlaubnis`() {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        notifier.ensureChannels()
+        ReminderChannels.ALL.forEach { id ->
+            nm.getNotificationChannel(id).importance = NotificationManager.IMPORTANCE_NONE
+        }
+        assertFalse(notifier.canPost())
     }
 
     @Test

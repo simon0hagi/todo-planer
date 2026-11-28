@@ -12,8 +12,11 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -24,10 +27,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -41,14 +49,23 @@ import de.todoplaner.app.ui.theme.AppTheme
  * nicht beim App-Start; danach nur noch über die Hinweise.
  */
 
-/** Zustand, wie ihn die Hinweise brauchen; wird bei jedem Fortsetzen der Seite neu gelesen. */
-data class NotificationAccess(val notificationsEnabled: Boolean, val exactAlarmsAllowed: Boolean)
+/**
+ * Zustand, wie ihn die Hinweise brauchen; wird bei jedem Fortsetzen der Seite neu gelesen.
+ * [notificationsEnabled] ist falsch, wenn die App nichts zeigen darf oder alle vier Kanäle aus sind (W18).
+ */
+data class NotificationAccess(
+    val notificationsEnabled: Boolean,
+    val exactAlarmsAllowed: Boolean,
+    /** Kanäle „Priorität 1“ … „Priorität 4“ mit ihrem Zustand. */
+    val channels: List<Pair<String, ChannelState>> = emptyList(),
+)
 
 private fun readAccess(context: Context): NotificationAccess {
     val coordinator = ReminderCoordinator.of(context)
     return NotificationAccess(
         notificationsEnabled = coordinator?.notifier?.canPost() ?: true,
         exactAlarmsAllowed = coordinator?.canScheduleExact() ?: true,
+        channels = coordinator?.notifier?.channelStates().orEmpty(),
     )
 }
 
@@ -77,6 +94,16 @@ private fun Context.startSafely(intent: Intent) {
 private fun openNotificationSettings(context: Context) = context.startSafely(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
 )
+
+/** Systemseite eines Kanals (W18); ohne sie die Benachrichtigungs-Einstellungen der App. */
+private fun openChannelSettings(context: Context, channelId: String) {
+    ReminderCoordinator.of(context)?.notifier?.ensureChannels()
+    context.startSafely(
+        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, channelId),
+    )
+}
 
 private fun openExactAlarmSettings(context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -162,6 +189,32 @@ fun NotificationSettingsSection() {
                 Text(stringResource(R.string.settings_notify_allow))
             }
         }
+        // W18: eine Zeile je Priorität mit dem Zustand des Kanals; Tippen öffnet seine Systemseite.
+        Column {
+            access.channels.forEach { (channelId, state) ->
+                val name = stringResource(R.string.notify_channel_priority, ReminderChannels.priorityOf(channelId))
+                val stateText = stringResource(channelStateText(state))
+                val a11y = stringResource(R.string.settings_channel_a11y, name, stateText)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { openChannelSettings(context, channelId) }
+                        .clearAndSetSemantics { contentDescription = a11y; role = Role.Button },
+                ) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(
+                        stateText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (state == ChannelState.OFF) AppTheme.colors.overdue else AppTheme.colors.muted,
+                    )
+                }
+            }
+            if (access.channels.isNotEmpty()) {
+                Text(stringResource(R.string.settings_channels_hint), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
+            }
+        }
         if (!access.exactAlarmsAllowed) {
             Text(stringResource(R.string.settings_exact_off), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.overdue)
             OutlinedButton(onClick = { openExactAlarmSettings(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -170,6 +223,13 @@ fun NotificationSettingsSection() {
         }
         Text(stringResource(R.string.settings_battery_hint), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
     }
+}
+
+/** „Ton“, „Stumm“ oder „Aus“. */
+fun channelStateText(state: ChannelState): Int = when (state) {
+    ChannelState.SOUND -> R.string.settings_channel_sound
+    ChannelState.SILENT -> R.string.settings_channel_silent
+    ChannelState.OFF -> R.string.settings_channel_off
 }
 
 /** Hinweis im Editor unter den Erinnerungen, wenn Benachrichtigungen aus sind. */

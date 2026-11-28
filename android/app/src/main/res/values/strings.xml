@@ -227,18 +227,27 @@
     <string name="reminder_kind_block">Vor einem Zeitblock</string>
     <string name="reminder_at_time">Pünktlich</string>
     <string name="reminder_offset_minutes">Minuten vorher</string>
-    <string name="reminder_before_deadline">%1$s vor der Deadline</string>
-    <string name="reminder_at_deadline">Zur Deadline</string>
-    <string name="reminder_before_block">%1$s vor jedem Zeitblock</string>
-    <string name="reminder_at_block">Zu Beginn jedes Zeitblocks</string>
+    <!-- Abstände wie auf der Website (formatOffset): „30 min vorher“, „2 Tage vorher“ (AP30). -->
+    <string name="reminder_offset_at_time">Zum Zeitpunkt</string>
+    <string name="reminder_offset_one_day">1 Tag vorher</string>
+    <string name="reminder_offset_days">%1$d Tage vorher</string>
+    <string name="reminder_offset_before">%1$s vorher</string>
+    <string name="reminder_offset_deadline">%1$s (Deadline)</string>
+    <string name="reminder_offset_block">%1$s (Zeitblock)</string>
     <string name="reminder_needs_deadline">Diese Erinnerung greift erst, wenn die Aufgabe eine Deadline hat.</string>
     <string name="reminder_block_hint">Gilt für jeden Zeitblock dieser Aufgabe im Planer.</string>
     <string name="reminder_notifications_off">Benachrichtigungen sind ausgeschaltet. Erinnerungen erscheinen erst, wenn du sie erlaubst.</string>
     <string name="reminder_notifications_allow">Erlauben</string>
 
     <!-- Benachrichtigungen (Android) -->
-    <string name="notify_channel_name">Erinnerungen</string>
+    <string name="notify_channel_group">Erinnerungen</string>
+    <string name="notify_channel_priority">Priorität %1$d</string>
     <string name="notify_channel_description">Erinnerungen an Aufgaben, auch bei geschlossener App</string>
+    <string name="settings_channel_sound">Ton</string>
+    <string name="settings_channel_silent">Stumm</string>
+    <string name="settings_channel_off">Aus</string>
+    <string name="settings_channels_hint">Tippen öffnet die Android-Einstellungen dieser Priorität (Ton, Pop-up, Sperrbildschirm).</string>
+    <string name="settings_channel_a11y">%1$s: %2$s. Android-Einstellungen öffnen</string>
     <string name="notify_action_done">Erledigt</string>
     <string name="notify_action_snooze">Später (1 h)</string>
     <string name="notify_text_deadline">Deadline: %1$s</string>

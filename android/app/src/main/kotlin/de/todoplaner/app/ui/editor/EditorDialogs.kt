@@ -47,7 +47,9 @@ import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.common.recurrenceWords
 import de.todoplaner.app.ui.format.describeRecurrence
+import de.todoplaner.app.ui.format.OffsetWords
 import de.todoplaner.app.ui.format.formatDeadline
+import de.todoplaner.app.ui.format.formatOffset
 import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.core.model.Freq
 import de.todoplaner.core.model.Recurrence
@@ -411,13 +413,16 @@ fun describeReminder(reminder: ReminderDraft, today: LocalDate): String {
         ReminderKind.ABSOLUTE -> reminder.at?.atZone(zone)?.let { local ->
             formatDeadline(local.toLocalDate(), local.toLocalTime(), today, words)
         } ?: stringResource(R.string.reminder_kind_absolute)
-        ReminderKind.BEFORE_DEADLINE -> {
-            val m = reminder.offsetMin ?: 0
-            if (m == 0) stringResource(R.string.reminder_at_deadline) else stringResource(R.string.reminder_before_deadline, formatDuration(m))
-        }
-        ReminderKind.BEFORE_BLOCK -> {
-            val m = reminder.offsetMin ?: 0
-            if (m == 0) stringResource(R.string.reminder_at_block) else stringResource(R.string.reminder_before_block, formatDuration(m))
-        }
+        // AP30: Wortlaut wie auf der Website („2 Tage vorher (Deadline)“).
+        ReminderKind.BEFORE_DEADLINE -> stringResource(R.string.reminder_offset_deadline, formatOffset(reminder.offsetMin ?: 0, offsetWords()))
+        ReminderKind.BEFORE_BLOCK -> stringResource(R.string.reminder_offset_block, formatOffset(reminder.offsetMin ?: 0, offsetWords()))
     }
 }
+
+@Composable
+fun offsetWords(): OffsetWords = OffsetWords(
+    atTime = stringResource(R.string.reminder_offset_at_time),
+    oneDay = stringResource(R.string.reminder_offset_one_day),
+    days = stringResource(R.string.reminder_offset_days),
+    before = stringResource(R.string.reminder_offset_before),
+)
