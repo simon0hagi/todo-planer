@@ -101,7 +101,7 @@ export function Shell() {
           </main>
         ) : (
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-28 pt-4 outline-none wide:px-8 wide:pb-10 wide:pt-6">
-            {/* Board (O5): volle Breite, die Spalten scrollen waagerecht. */}
+            {/* Board (O5, W23): volle Breite, Abschnitte als Kacheln in Spalten, die Seite scrollt senkrecht. */}
             <div className={isBoard ? '' : 'mx-auto max-w-3xl'}>
               <Page route={route} />
             </div>

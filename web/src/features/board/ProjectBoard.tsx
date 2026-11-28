@@ -4,8 +4,10 @@
  * Abschnitt und Reihenfolge; ohne Ziehen über das Kartenmenü („Nach oben/unten“,
  * „Verschieben nach …“). Jede Verschiebung mit Rückgängig; die Leiste wird als Statusmeldung
  * vorgelesen. Archivierte Projekte: nur lesend (Antippen öffnet den Editor).
+ * Seit W23 (AP30) sind die Spalten Kacheln wie bei Google Keep: breit in mehreren Spalten verteilt,
+ * schmal untereinander; kein waagerechtes Scrollen mehr.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { isStarted, type Id, type Project, type Section, type Task } from '../../core';
 import { useToday } from '../../app/data/context';
 import { useWriter } from '../../app/undo';
@@ -20,6 +22,7 @@ import { colorVar, type TaskIndex } from '../tasks/taskIndex';
 import { useDuplicateAndOpen, useTaskActions } from '../tasks/useTaskActions';
 import { buildBoard, isNoOp, moveCardChanges, moveMessage, stepTarget, type BoardColumn, type CardTarget } from './logic';
 import { useBoardDrag, type BoardDragView } from './useBoardDrag';
+import { useTileLayout } from './useTileLayout';
 
 interface ProjectBoardProps {
   project: Project;
@@ -66,19 +69,9 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
   );
   const sections = allColumns.map((c) => c.section).filter((s): s is Section => s !== null);
 
-  // Erscheint „Ohne Abschnitt“ erst beim Anheben, rückt alles nach rechts; so weit mitscrollen,
-  // damit die Spalten unter dem Zeiger bleiben (soweit das Board scrollen kann).
-  const hadUnsectioned = useRef(columns[0]?.sectionId === null);
-  useLayoutEffect(() => {
-    const has = columns[0]?.sectionId === null;
-    const board = boardRef.current;
-    if (has && !hadUnsectioned.current && drag !== null && board) {
-      const first = board.querySelector<HTMLElement>('[data-board-column]');
-      const second = first?.nextElementSibling as HTMLElement | null;
-      if (first && second) board.scrollLeft += second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-    }
-    hadUnsectioned.current = has;
-  }, [columns, drag]);
+  // W23: Abschnitte als Kacheln, senkrecht scrollend; „Abschnitt hinzufügen“ ist die letzte Kachel.
+  const tileKeys = [...columns.map((c) => tileKey(c.sectionId)), ...(readOnly ? [] : [ADD_TILE])];
+  const tiles = useTileLayout(boardRef, tileKeys, drag !== null);
 
   return (
     <>
@@ -86,12 +79,14 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
         ref={boardRef}
         role="region"
         aria-label={`Board ${project.name}`}
-        className="relative -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-6 sm:snap-none wide:-mx-8 wide:px-8"
-        style={{ scrollPaddingInline: '1rem' }}
+        data-board-columns={tiles.columns}
+        className={tiles.columns > 1 ? 'pb-6' : 'flex flex-col gap-3 pb-6'}
+        style={tiles.containerStyle}
       >
         {columns.map((column) => (
           <Column
             key={column.sectionId ?? '-'}
+            tileStyle={tiles.tileStyle(tileKey(column.sectionId))}
             column={column}
             index={index}
             projectId={project.id}
@@ -115,7 +110,7 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
           />
         ))}
         {readOnly ? null : (
-          <div className="shrink-0 basis-[85%] snap-start sm:basis-72">
+          <div data-board-tile={ADD_TILE} style={tiles.tileStyle(ADD_TILE)}>
             <button type="button" className={`${btnGhost} w-full justify-start text-muted`} onClick={onNewSection}>
               <Icon name="plus" size={18} />
               Abschnitt hinzufügen
@@ -136,7 +131,14 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
   );
 }
 
+/** Schlüssel der Kacheln für das Layout: Abschnitts-id, „Ohne Abschnitt“ bzw. „Abschnitt hinzufügen“. */
+const ADD_TILE = '+';
+function tileKey(sectionId: Id | null): string {
+  return sectionId ?? '-';
+}
+
 interface ColumnProps {
+  tileStyle: CSSProperties | undefined;
   column: BoardColumn;
   index: TaskIndex;
   projectId: Id;
@@ -205,7 +207,9 @@ function Column(props: ColumnProps) {
     <section
       aria-labelledby={headingId}
       data-board-column={column.sectionId ?? ''}
-      className={`flex shrink-0 basis-[85%] snap-start flex-col rounded-lg border bg-surface sm:basis-72 ${isTarget ? 'border-accent' : 'border-line'}`}
+      data-board-tile={tileKey(column.sectionId)}
+      className={`flex flex-col rounded-lg border bg-surface ${isTarget ? 'border-accent' : 'border-line'}`}
+      style={props.tileStyle}
     >
       <div className="flex items-center gap-1 border-b border-line py-1 pl-3 pr-1">
         <h2 id={headingId} className="min-w-0 flex-1 truncate font-semibold">
