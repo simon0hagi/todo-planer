@@ -48,7 +48,7 @@ import de.todoplaner.app.R
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.ui.LocalSnackbarHost
 import de.todoplaner.app.ui.SyncIndicator
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.manage.CatalogUiState
@@ -187,7 +187,7 @@ private fun FolderNavRow(row: FolderRow, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-            if (row.projectId == null) Icon(Icons.Outlined.Inbox, contentDescription = null) else ColorDot(row.color, size = 12.dp)
+            if (row.projectId == null) Icon(Icons.Outlined.Inbox, contentDescription = null) else ProjectFolderIcon(row.color)
         }
         Spacer(Modifier.width(16.dp))
         Text(

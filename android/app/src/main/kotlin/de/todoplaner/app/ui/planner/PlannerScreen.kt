@@ -194,6 +194,7 @@ fun PlannerScreen() {
                     modifier = modifier,
                     onSort = vm::setTraySort,
                     onToggleGroup = vm::toggleTrayGroup,
+                    onComplete = vm::toggleComplete,
                 )
             }
 

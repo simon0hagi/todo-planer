@@ -70,6 +70,9 @@ class PlannerDragState {
     /** Sichtbarer Bereich der Einplan-Liste und ihre Zeilen (Aufgaben-id → Lage). */
     var trayBounds = Rect.Zero
     val rowBounds = HashMap<String, Rect>()
+
+    /** Lage der Erledigt-Ringe je Zeile (W21): Drücken darauf startet kein Ziehen. */
+    val ringBounds = HashMap<String, Rect>()
     var candidates: List<CandidateUi> = emptyList()
 
     /** Was unter [position] (Wurzelkoordinaten) gezogen werden kann. */
@@ -87,6 +90,7 @@ class PlannerDragState {
         }
         if (trayBounds.contains(position)) {
             val id = rowBounds.entries.firstOrNull { it.value.contains(position) }?.key ?: return null
+            if (ringBounds[id]?.contains(position) == true) return null
             val candidate = candidates.firstOrNull { it.taskId == id } ?: return null
             return DragStart(DragSource.NewTask(candidate), immediate = false)
         }

@@ -84,6 +84,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import de.todoplaner.app.ui.common.rememberTextInput
 import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.DeadlinePickerDialog
 import de.todoplaner.app.ui.common.LocalAppContainer
@@ -457,7 +458,8 @@ private fun ListTitle(spec: ListSpec, state: ListUiState, onQuery: (String) -> U
         is ListSpec.Upcoming -> Text(stringResource(R.string.nav_upcoming))
         is ListSpec.Project -> Row(verticalAlignment = Alignment.CenterVertically) {
             state.project?.let {
-                ColorDot(it.color, size = 12.dp)
+                // W21: Ordner in der Projektfarbe, so groß wie das Eingangssymbol im Kopf.
+                ProjectFolderIcon(it.color, size = 24.dp)
                 Spacer(Modifier.width(8.dp))
             }
             Text(

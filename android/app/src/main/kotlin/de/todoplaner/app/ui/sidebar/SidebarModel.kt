@@ -1,6 +1,7 @@
 package de.todoplaner.app.ui.sidebar
 
 import de.todoplaner.app.domain.sortedFilters
+import de.todoplaner.app.ui.common.ColorMarker
 import de.todoplaner.app.ui.nav.CompletedRoute
 import de.todoplaner.app.ui.nav.FilterRoute
 import de.todoplaner.app.ui.nav.FiltersRoute
@@ -90,9 +91,12 @@ sealed interface SidebarEntry {
         override val key get() = "h-$group"
     }
 
-    /** Filter, Projekt oder Label mit Farbpunkt; [count] nur bei Projekten (W19), 0 wird nicht gezeigt. */
+    /** Filter, Projekt oder Label; [count] nur bei Projekten (W19), 0 wird nicht gezeigt. */
     data class Item(val target: SidebarTarget, val name: String, val color: String, val count: Int? = null) : SidebarEntry {
         override val key get() = "i-${target.kind}-${target.id}"
+
+        /** Projekte mit Ordner in ihrer Farbe, Filter und Labels mit Farbpunkt (W21). */
+        val marker: ColorMarker get() = if (target.kind == SidebarTarget.Kind.PROJECT) ColorMarker.FOLDER else ColorMarker.DOT
     }
 
     /** „Noch keine Projekte.“ (wie die Website nur bei Projekten). */

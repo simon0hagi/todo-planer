@@ -61,7 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.R
 import de.todoplaner.app.domain.TrashRowUi
 import de.todoplaner.app.ui.LocalSnackbarHost
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.ConfirmDialog
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.common.dateWords
@@ -238,7 +238,7 @@ private fun TrashRow(
         ) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 if (isProject) {
-                    ColorDot(row.projectColor, size = 12.dp)
+                    ProjectFolderIcon(row.projectColor)
                 } else {
                     Box(Modifier.size(20.dp).clip(CircleShape).border(2.dp, muted, CircleShape))
                 }
@@ -270,7 +270,7 @@ private fun TrashRow(
                                 if (row.projectName == null) {
                                     Icon(Icons.Outlined.Inbox, contentDescription = null, tint = muted, modifier = Modifier.size(14.dp))
                                 } else {
-                                    ColorDot(row.projectColor, size = 8.dp)
+                                    ProjectFolderIcon(row.projectColor, size = 14.dp)
                                 }
                                 Spacer(Modifier.width(4.dp))
                                 Text(text, style = style, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -52,7 +52,8 @@ import de.todoplaner.app.domain.draftFromFilter
 import de.todoplaner.app.domain.toggled
 import de.todoplaner.app.domain.validateName
 import de.todoplaner.app.ui.common.ColorChooser
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ColorMarker
+import de.todoplaner.app.ui.common.ColorMarkerIcon
 import de.todoplaner.app.ui.common.LocalAppContainer
 import de.todoplaner.app.ui.common.fieldErrorText
 import de.todoplaner.app.ui.theme.AppTheme
@@ -149,7 +150,7 @@ fun FilterEditorDialog(filter: Filter?, onConfirm: (FilterDraft) -> Unit, onDism
 
                 GroupTitle(stringResource(R.string.filter_projects), stringResource(R.string.filter_any_hint))
                 projects.forEach { c ->
-                    CheckRow(c, checked = c.id in draft.projectIds) { draft = draft.copy(projectIds = draft.projectIds.toggled(c.id)) }
+                    CheckRow(c, checked = c.id in draft.projectIds, marker = ColorMarker.FOLDER) { draft = draft.copy(projectIds = draft.projectIds.toggled(c.id)) }
                 }
 
                 GroupTitle(stringResource(R.string.filter_labels), stringResource(R.string.filter_any_hint))
@@ -217,7 +218,7 @@ private fun GroupTitle(title: String, hint: String?) {
 }
 
 @Composable
-private fun CheckRow(choice: Choice, checked: Boolean, onToggle: () -> Unit) {
+private fun CheckRow(choice: Choice, checked: Boolean, marker: ColorMarker = ColorMarker.DOT, onToggle: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -228,7 +229,7 @@ private fun CheckRow(choice: Choice, checked: Boolean, onToggle: () -> Unit) {
         Checkbox(checked = checked, onCheckedChange = null, colors = FieldColors.checkbox())
         Spacer(Modifier.width(12.dp))
         if (choice.id != INBOX_CRITERION) {
-            ColorDot(choice.color, size = 10.dp)
+            ColorMarkerIcon(marker, choice.color)
             Spacer(Modifier.width(8.dp))
         }
         Text(

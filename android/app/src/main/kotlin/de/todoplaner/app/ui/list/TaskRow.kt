@@ -64,7 +64,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.todoplaner.app.R
-import de.todoplaner.app.ui.common.ColorDot
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.app.ui.common.dateWords
 import de.todoplaner.app.ui.format.formatDeadline
 import de.todoplaner.app.ui.format.formatLongDate
@@ -105,8 +105,15 @@ fun CompleteCircle(
     modifier: Modifier = Modifier,
     /** Nur Statusanzeige (nicht antippbar), Vorlesetext „offen/erledigt, nur lesbar“. */
     readOnly: Boolean = false,
+    /** Füllung des offenen Kreises; `null` = wie die Listen (12 %, bei P4 keine). Ablage (W21): 15 % bei jeder Priorität. */
+    fillAlpha: Float? = null,
 ) {
     val color = AppTheme.colors.priority(priority)
+    val openFill = when {
+        fillAlpha != null -> color.copy(alpha = fillAlpha)
+        priority < 4 -> color.copy(alpha = 0.12f)
+        else -> Color.Transparent
+    }
     val description = if (readOnly) {
         stringResource(if (completed) R.string.cd_done_read_only else R.string.cd_open_read_only, title)
     } else {
@@ -126,7 +133,7 @@ fun CompleteCircle(
             Modifier
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(if (completed) color else if (priority < 4) color.copy(alpha = 0.12f) else Color.Transparent)
+                .background(if (completed) color else openFill)
                 .border(2.dp, color, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -340,7 +347,7 @@ private fun MetaLine(row: TaskRowUi, today: LocalDate, words: de.todoplaner.app.
                 if (project.name == null) {
                     Icon(Icons.Outlined.Inbox, contentDescription = null, tint = muted, modifier = Modifier.size(14.dp))
                 } else {
-                    ColorDot(project.color, size = 8.dp)
+                    ProjectFolderIcon(project.color, size = 14.dp)
                 }
                 Spacer(Modifier.width(4.dp))
                 Text(

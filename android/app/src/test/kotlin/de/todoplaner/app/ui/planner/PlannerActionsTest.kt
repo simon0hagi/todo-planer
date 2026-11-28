@@ -214,6 +214,23 @@ class PlannerActionsTest {
         assertFalse(vm.state.value.blocks.single().completed)
     }
 
+    @Test
+    fun `the ring of a tray row completes the task with undo (W21)`() {
+        write(task("t", title = "Steuer"))
+        val events = undoEvents()
+        val vm = PlannerViewModel(c)
+        assertTrue(vm.state.value.candidates.any { it.taskId == "t" })
+
+        vm.toggleComplete("t")
+        assertNotNull(data.tasks.single().completedAt)
+        assertTrue(vm.state.value.candidates.none { it.taskId == "t" })
+        assertEquals(UndoKind.COMPLETED, events.single().kind)
+
+        undoLast(events)
+        assertNull(data.tasks.single().completedAt)
+        assertTrue(vm.state.value.candidates.any { it.taskId == "t" })
+    }
+
     // --- Planer: Ergebnisse des Ziehens ---
 
     @Test
