@@ -4,6 +4,7 @@
  * Teil eingeschlossen); damit enthält `dy` automatisch, was beim Ziehen gescrollt wurde.
  */
 import type { Id } from '../../../core/model';
+import { dragCreateRange } from './create';
 import type { GridTarget, PlannerGeometry } from './geometry';
 import { MINUTES_PER_DAY, snapMinutes } from './planner';
 import type { BlockUi, CandidateUi } from './state';
@@ -15,7 +16,9 @@ export type DragSource =
   /** Block: verschieben, auch auf einen anderen Tag. */
   | { kind: 'move'; block: BlockUi }
   /** Unterer Rand eines Blocks: Dauer ändern. */
-  | { kind: 'resize'; block: BlockUi };
+  | { kind: 'resize'; block: BlockUi }
+  /** Freie Fläche einer Tagesspalte (W20): Zeitraum für eine neue Aufgabe, nur in diesem Tag. */
+  | { kind: 'create'; dayIndex: number };
 
 export interface Point {
   x: number;
@@ -40,6 +43,8 @@ export function dragTarget(source: DragSource, g: PlannerGeometry, start: Point,
       const segment = source.block.segment;
       return { dayIndex: segment.dayIndex, startMin: segment.startMin, endMin: g.resizeTarget(segment.startMin, now.y) };
     }
+    case 'create':
+      return { dayIndex: source.dayIndex, ...dragCreateRange(g.yToMinute(start.y), g.yToMinute(now.y)) };
   }
 }
 
@@ -47,7 +52,8 @@ export function dragTarget(source: DragSource, g: PlannerGeometry, start: Point,
 export type DropAction =
   | { kind: 'schedule'; taskId: Id; dayIndex: number; startMin: number }
   | { kind: 'moveBy'; blockId: Id; dayDelta: number; minuteDelta: number }
-  | { kind: 'resize'; blockId: Id; dayIndex: number; endMin: number };
+  | { kind: 'resize'; blockId: Id; dayIndex: number; endMin: number }
+  | { kind: 'create'; dayIndex: number; startMin: number; endMin: number };
 
 /** Übersetzt Quelle und Ziel in eine Aktion; `null`, wenn sich nichts ändert. */
 export function dropAction(source: DragSource, target: GridTarget | null, dayCount: number): DropAction | null {
@@ -68,5 +74,9 @@ export function dropAction(source: DragSource, target: GridTarget | null, dayCou
       return target.endMin === source.block.segment.endMin
         ? null
         : { kind: 'resize', blockId: source.block.blockId, dayIndex: target.dayIndex, endMin: target.endMin };
+    case 'create':
+      return target.dayIndex >= 0 && target.dayIndex < dayCount
+        ? { kind: 'create', dayIndex: target.dayIndex, startMin: target.startMin, endMin: target.endMin }
+        : null;
   }
 }

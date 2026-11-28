@@ -38,6 +38,10 @@ export interface GridDragProps {
   draggedBlockId?: Id | null;
   /** Vorschau, wohin das Gezogene fällt. */
   target?: GridTarget | null;
+  /** Zeiger auf dem Rasterinhalt gedrückt (W20: Zeitraum für eine neue Aufgabe ziehen). */
+  onGridPointerDown?: ((e: ReactPointerEvent<HTMLElement>) => void) | undefined;
+  /** Zeitraum einer neuen Aufgabe: beim Ziehen und solange ihr Editor offen ist (W20). */
+  createTarget?: GridTarget | null;
 }
 
 function priorityVar(p: number): string {
@@ -210,7 +214,19 @@ export function useGridGeometry(state: PlannerState, scrollRef: RefObject<HTMLDi
   return { geometry: makeGeometry(state, width), scrollbar };
 }
 
-export function PlannerGrid({ state, callbacks, scrollToNow, scrollRef, contentRef, geometry, onBlockPointerDown, draggedBlockId, target }: PlannerGridProps) {
+export function PlannerGrid({
+  state,
+  callbacks,
+  scrollToNow,
+  scrollRef,
+  contentRef,
+  geometry,
+  onBlockPointerDown,
+  draggedBlockId,
+  target,
+  onGridPointerDown,
+  createTarget,
+}: PlannerGridProps) {
   const g = geometry;
 
   // Beim Öffnen (und bei „Heute“) zur aktuellen Uhrzeit scrollen: „jetzt“ im oberen Drittel.
@@ -237,7 +253,7 @@ export function PlannerGrid({ state, callbacks, scrollToNow, scrollRef, contentR
 
   return (
     <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" role="region" aria-label="Zeitraster" tabIndex={-1}>
-      <div ref={contentRef} className="relative" style={{ height: g.contentHeight }}>
+      <div ref={contentRef} className="relative" style={{ height: g.contentHeight }} onPointerDown={onGridPointerDown}>
         {todayIndex !== null ? (
           <div
             aria-hidden="true"
@@ -287,6 +303,20 @@ export function PlannerGrid({ state, callbacks, scrollToNow, scrollRef, contentR
             style={{ ...at(g.rect(target.dayIndex, target.startMin, target.endMin)), backgroundColor: 'color-mix(in srgb, var(--accent) 22%, transparent)' }}
           >
             {formatMinuteRange(target.startMin, target.endMin)}
+          </div>
+        ) : null}
+
+        {createTarget && createTarget.dayIndex >= 0 && createTarget.dayIndex < state.days.length ? (
+          <div
+            aria-hidden="true"
+            data-testid="create-preview"
+            className="pointer-events-none absolute overflow-hidden rounded-md border-2 border-dashed border-accent px-1.5 text-xs font-semibold text-text"
+            style={{
+              ...at(g.rect(createTarget.dayIndex, createTarget.startMin, createTarget.endMin)),
+              backgroundColor: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+            }}
+          >
+            {formatMinuteRange(createTarget.startMin, createTarget.endMin)}
           </div>
         ) : null}
       </div>

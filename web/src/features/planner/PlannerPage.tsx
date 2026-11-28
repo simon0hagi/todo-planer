@@ -10,7 +10,9 @@ import { Icon } from '../../app/ui/Icon';
 import { NoticeSlot } from '../../app/undo';
 import { iconBtn } from '../../app/ui/styles';
 import { readPref, useLocalPref, writePref } from '../shared/useLocalPref';
-import { useEditorNav } from '../tasks/editorNav';
+import { useLocation } from '../../app/router';
+import { resolveSettings } from '../../core/settings';
+import { editorTarget, useEditorNav } from '../tasks/editorNav';
 import { formatDayRange } from './format';
 import {
   SHIFT_DAYS,
@@ -28,7 +30,7 @@ import { PlannerTray } from './PlannerTray';
 import { ScheduleDialog } from './ScheduleDialog';
 import { SplitDialog } from './SplitDialog';
 import { usePlannerActions } from './usePlannerActions';
-import { usePlannerDrag } from './usePlannerDrag';
+import { usePlannerDrag, type CreateRequest } from './usePlannerDrag';
 
 const WIDE_QUERY = '(min-width: 56.25rem)';
 const NOW_TICK_MS = 30_000;
@@ -124,7 +126,31 @@ export function PlannerPage() {
     [openTask, actions],
   );
 
-  const drag = usePlannerDrag({ state, geometry, scrollRef, contentRef, actions });
+  // W20: Zeitraum auf freier Fläche → Editor „Neue Aufgabe“ mit diesem Zeitblock (Eingang, ohne Dauer).
+  const onCreate = useCallback(
+    (r: CreateRequest) => {
+      const date = state.days[r.dayIndex];
+      if (date !== undefined) editor.openNew({ block: { date, startMin: r.startMin, endMin: r.endMin } });
+    },
+    [state.days, editor],
+  );
+  const drag = usePlannerDrag({
+    state,
+    geometry,
+    scrollRef,
+    contentRef,
+    actions,
+    defaultBlockMin: resolveSettings(snapshot.settings).defaultBlockMin,
+    onCreate,
+  });
+  // Die Vorschau bleibt stehen, solange der Editor der neuen Aufgabe offen ist (hängt an der Adresse).
+  const { params } = useLocation();
+  const pending = editorTarget(params);
+  const pendingBlock = pending?.mode === 'new' ? (pending.prefill.block ?? null) : null;
+  const pendingIndex = pendingBlock ? state.days.indexOf(pendingBlock.date) : -1;
+  const createTarget =
+    drag.createTarget ??
+    (pendingBlock && pendingIndex >= 0 ? { dayIndex: pendingIndex, startMin: pendingBlock.startMin, endMin: pendingBlock.endMin } : null);
 
   const setMode = (m: PlannerMode) => {
     setView((v) => withMode(v, m));
@@ -214,6 +240,8 @@ export function PlannerPage() {
             onBlockPointerDown={drag.onBlockPointerDown}
             draggedBlockId={drag.draggedBlockId}
             target={drag.target}
+            onGridPointerDown={drag.onGridPointerDown}
+            createTarget={createTarget}
           />
           {/* Rückgängig-Leiste unter dem Raster, also über bzw. neben der Einplan-Liste (AP22). */}
           <NoticeSlot />
