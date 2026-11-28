@@ -121,4 +121,28 @@ class BoardViewModelTest {
         vm.setViewMode(ViewMode.LIST)
         assertEquals(ViewMode.LIST, c.repository.snapshot.value.projects.first().viewMode)
     }
+
+    @Test
+    fun `on the phone the toggle only writes the local entry and leaves project viewMode alone (W23)`() {
+        seed()
+        val vm = ListViewModel(ListSpec.Project("P"), c)
+        val before = c.repository.snapshot.value
+        vm.setViewMode(ViewMode.BOARD, wide = false)
+        assertEquals(before, c.repository.snapshot.value)
+        assertEquals(ViewMode.LIST, c.repository.snapshot.value.projects.first().viewMode)
+        assertEquals(setOf("P=board"), c.devicePrefs.boardViewModePhone.value)
+        assertEquals(setOf("P=board"), vm.phoneViewModes.value)
+
+        // Der lokale Eintrag hat am Handy Vorrang, breit gilt project.viewMode.
+        val project = vm.state.value.project!!
+        assertEquals(ViewMode.BOARD, de.todoplaner.app.ui.list.effectiveViewMode(project.viewMode, vm.phoneViewModes.value, "P", wide = false))
+        assertEquals(ViewMode.LIST, de.todoplaner.app.ui.list.effectiveViewMode(project.viewMode, vm.phoneViewModes.value, "P", wide = true))
+
+        // Umschalten am Handy ersetzt den Eintrag, breit schreibt wieder das Projekt.
+        vm.setViewMode(ViewMode.LIST, wide = false)
+        assertEquals(setOf("P=list"), c.devicePrefs.boardViewModePhone.value)
+        vm.setViewMode(ViewMode.BOARD, wide = true)
+        assertEquals(ViewMode.BOARD, c.repository.snapshot.value.projects.first().viewMode)
+        assertEquals(setOf("P=list"), c.devicePrefs.boardViewModePhone.value)
+    }
 }

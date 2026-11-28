@@ -129,10 +129,21 @@ class ListViewModel(
         viewModelScope.launch { container.catalogActions.setArchived(id, archived) }
     }
 
-    /** Liste oder Board (AP14), gespeichert im Projekt. */
-    fun setViewMode(mode: de.todoplaner.core.model.ViewMode) {
+    /** Liste/Board je Projekt am Handy (W23), nur auf diesem Gerät. */
+    val phoneViewModes: StateFlow<Set<String>> = container.devicePrefs.boardViewModePhone
+
+    /**
+     * Liste oder Board (AP14). Breit (ab 600 dp) im Projekt gespeichert, am Handy nur lokal (W23):
+     * dann bleibt `project.viewMode` unberührt.
+     */
+    fun setViewMode(mode: de.todoplaner.core.model.ViewMode, wide: Boolean = true) {
         val id = (spec as? ListSpec.Project)?.projectId ?: return
-        viewModelScope.launch { container.catalogActions.setViewMode(id, mode) }
+        if (wide) {
+            viewModelScope.launch { container.catalogActions.setViewMode(id, mode) }
+        } else {
+            val prefs = container.devicePrefs
+            prefs.setBoardViewModePhone(withPhoneViewMode(prefs.boardViewModePhone.value, id, mode))
+        }
     }
 
     fun projectHasContent(): Boolean {

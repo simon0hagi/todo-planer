@@ -35,8 +35,8 @@ android {
         applicationId = "de.todoplaner.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10500
-        versionName = "1.5.0"
+        versionCode = 10600
+        versionName = "1.6.0"
     }
 
     signingConfigs {

@@ -97,6 +97,8 @@ import de.todoplaner.app.ui.format.formatShortDate
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.planner.ScheduleBlockDialog
 import de.todoplaner.app.ui.theme.AppTheme
+import androidx.compose.ui.platform.LocalConfiguration
+import de.todoplaner.app.ui.board.BOARD_WIDE_MIN_DP
 import de.todoplaner.app.ui.board.BoardSectionCallbacks
 import de.todoplaner.app.ui.board.ProjectBoard
 import de.todoplaner.app.ui.filter.FilterEditorDialog
@@ -120,7 +122,12 @@ fun TaskListScreen(
 ) {
     val vm = appViewModel(key = "list-$spec") { ListViewModel(spec, it) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val isBoard = spec is ListSpec.Project && state.project?.viewMode == ViewMode.BOARD
+    // W23: am Handy (unter 600 dp) Liste/Board je Projekt nur lokal, sonst `project.viewMode`.
+    val wide = LocalConfiguration.current.screenWidthDp >= BOARD_WIDE_MIN_DP
+    val phoneModes by vm.phoneViewModes.collectAsStateWithLifecycle()
+    val isBoard = spec is ListSpec.Project && state.project?.let {
+        effectiveViewMode(it.viewMode, phoneModes, spec.projectId, wide)
+    } == ViewMode.BOARD
     val editor = LocalEditorOpener.current
     val quickAdd = LocalQuickAdd.current
     // Mit Seitenleiste ist jede Seite direkt erreichbar: kein Zurück-Pfeil, Sync-Symbol in der Leiste.
@@ -183,7 +190,7 @@ fun TaskListScreen(
                     if (spec == ListSpec.Today && !withSidebar) SyncIndicator(onOpenSettings = onOpenSettings)
                     if (spec is ListSpec.Project && state.project != null) {
                         val board = isBoard
-                        IconButton(onClick = { vm.setViewMode(if (board) ViewMode.LIST else ViewMode.BOARD) }) {
+                        IconButton(onClick = { vm.setViewMode(if (board) ViewMode.LIST else ViewMode.BOARD, wide) }) {
                             Icon(
                                 if (board) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.ViewKanban,
                                 contentDescription = stringResource(if (board) R.string.board_view_list else R.string.board_view_board),
