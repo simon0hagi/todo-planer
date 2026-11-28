@@ -42,7 +42,7 @@ Verbindlich für Website, Android-App und Testfälle. Maschinenlesbar in
 | `color` | Text | Farbschlüssel aus `UI-LEITFADEN.md` |
 | `sortOrder` | Zahl | siehe „Reihenfolge“ |
 | `archived` | Wahrheitswert | archivierte Projekte erscheinen nicht in der Navigation |
-| `viewMode` | Text | `list` oder `board` |
+| `viewMode` | Text | `list` oder `board`. Gilt für Website und Android-Tablet; das Handy darf je Projekt eine eigene, nicht synchronisierte Wahl haben, die Vorrang hat (W23) |
 
 Der **Eingang** ist kein Projekt-Datensatz: Aufgaben mit `projectId: null` liegen im Eingang.
 

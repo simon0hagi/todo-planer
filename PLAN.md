@@ -540,10 +540,22 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   gedämpft. Abschnitte bleiben ohne Symbol.
 - **W22 Planer, 3-Tage-Ansicht:** Weiterblättern (Pfeile, Kürzel, Wischen) springt nur einen Tag statt
   drei (Nutzer). Tag- und Wochenansicht bleiben. Beide Apps, in AP29.
+- **W23 Board wie Google Keep (2026-11-28):** Waagerechtes Scrollen im Board ist lästig (Nutzer).
+  Website und Android-Tablet (ab 600 dp) zeigen die Abschnitte als Kacheln in mehreren Spalten über
+  die ganze Breite, ohne waagerechtes Scrollen. Kachelbreite wie bisher (Web `sm:basis-72`, Android
+  300 dp). Die Spaltenzahl ergibt sich aus der Breite. Jede Kachel kommt der Reihe nach in die gerade
+  kürzeste Spalte, bei Gleichstand die linke. Kacheln zeigen alle Karten in voller Höhe, die Seite
+  scrollt senkrecht (Nutzer). Ziehen, Mitscrollen am Rand (jetzt senkrecht), „Ohne Abschnitt“ und
+  `j`/`k` in Abschnittsreihenfolge bleiben. Handy (Website unter `sm`, Android unter 600 dp) bleibt
+  bei einer Spalte pro Seite mit Wischen.
+  **Ansicht am Handy getrennt (Nutzer):** Das Handy merkt sich Liste/Board je Projekt lokal und
+  synchronisiert das nicht. Solange am Handy nie umgeschaltet wurde, gilt `project.viewMode`. So kann
+  das Projekt am Handy in der Liste bleiben, während es auf Website und Tablet als Board erscheint.
+  Website und Tablet schreiben weiter `project.viewMode`. In AP30.
 - Vorschlag Pakete, nacheinander:
   - **AP29** umfasst W16, W17, W19 und W22 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
     Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
-  - **AP30** umfasst W18 (nur Android), W20 (nur Website) und W21 (beide Apps), ohne
+  - **AP30** umfasst W18 (nur Android), W20 (nur Website), W21 und W23 (beide Apps), ohne
     Vertragsänderung; Website 1.5.0, Android 1.6.0. Dazu auf Android der
     Erinnerungstext in Tagen („2 Tage vorher“ statt „48 h vor der Deadline“), siehe Festlegungen nach AP29.
   - **AP29 abgenommen (2026-11-27):** Merge f7fb526; Web 1203, Android 994, Server 88; Website 1.4.0,
