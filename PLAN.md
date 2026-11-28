@@ -546,8 +546,9 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   300 dp). Die Spaltenzahl ergibt sich aus der Breite. Jede Kachel kommt der Reihe nach in die gerade
   kürzeste Spalte, bei Gleichstand die linke. Kacheln zeigen alle Karten in voller Höhe, die Seite
   scrollt senkrecht (Nutzer). Ziehen, Mitscrollen am Rand (jetzt senkrecht), „Ohne Abschnitt“ und
-  `j`/`k` in Abschnittsreihenfolge bleiben. Handy (Website unter `sm`, Android unter 600 dp) bleibt
-  bei einer Spalte pro Seite mit Wischen.
+  `j`/`k` in Abschnittsreihenfolge bleiben. Auch am Handy (Website unter `sm`, Android unter 600 dp)
+  scrollt das Board senkrecht statt waagerecht (Nutzer, 2026-11-28): Die Kacheln stehen dort in einer
+  Spalte in voller Breite untereinander; das Wischen pro Spalte entfällt.
   **Ansicht am Handy getrennt (Nutzer):** Das Handy merkt sich Liste/Board je Projekt lokal und
   synchronisiert das nicht. Solange am Handy nie umgeschaltet wurde, gilt `project.viewMode`. So kann
   das Projekt am Handy in der Liste bleiben, während es auf Website und Tablet als Board erscheint.

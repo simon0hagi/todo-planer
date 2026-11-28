@@ -1030,3 +1030,136 @@ Wochenansicht bleiben unverändert (1 bzw. 7 Tage). Tests für den Schritt je An
   Tagen soll dort wie in den Einstellungen und auf der Website „2 Tage vorher“ stehen.
 - Ungeprüft: echte Geräte, Release-Bau, Systemdialog der Erlaubnis, Folgen der Uhrzeit in der
   Android-Oberfläche (nur Unit-Tests), Auslösen der Benachrichtigungen.
+
+## Vorgaben für AP30 (W18, W20, W21, W23) – 2026-11-28
+
+Ohne Vertragsänderung (LOGIK, Schema und Testfälle bleiben). Hintergrund und Nutzerentscheidungen:
+PLAN.md „Weitere Wünsche (2026-11-26)“.
+
+**Töne je Priorität (W18, nur Android):**
+- **Vier Kanäle** in einer Kanalgruppe „Erinnerungen“:
+
+  | id | Name | Anfangswert |
+  |---|---|---|
+  | `reminders_p1` | „Priorität 1“ | `IMPORTANCE_HIGH`: Ton und Pop-up |
+  | `reminders_p2` | „Priorität 2“ | `IMPORTANCE_HIGH` |
+  | `reminders_p3` | „Priorität 3“ | `IMPORTANCE_LOW`: stumm, nur in der Leiste |
+  | `reminders_p4` | „Priorität 4“ | `IMPORTANCE_LOW` |
+
+  Danach entscheidet der Nutzer in den Android-Einstellungen; die App überschreibt seine Wahl nie.
+  Der alte Kanal `reminders` wird beim Start gelöscht.
+- Die Benachrichtigung nimmt den Kanal zur Priorität der Aufgabe beim Anzeigen. Ist die Priorität
+  unbekannt oder ungültig, gilt P4.
+- **Einstellungen**, Abschnitt „Benachrichtigungen“:
+  - Vier Zeilen „Priorität 1“ … „Priorität 4“ mit dem aktuellen Zustand des Kanals: „Ton“, „Stumm“
+    oder „Aus“.
+  - Tippen öffnet die Systemseite dieses Kanals (`ACTION_CHANNEL_NOTIFICATION_SETTINGS`).
+- **Berechtigungshinweis:** wie bisher bei fehlender App-Erlaubnis; zusätzlich, wenn alle vier
+  Kanäle aus sind. Ein einzelner ausgeschalteter Kanal ist eine Entscheidung des Nutzers und zeigt
+  nur „Aus“ in seiner Zeile.
+- **Erinnerungstext:** Android beschreibt Abstände wie die Website und die Einstellungen,
+  z. B. „2 Tage vorher“ statt „48 h vor der Deadline“. Der Wortlaut folgt der Website-Funktion.
+  Das gilt überall, wo Android eine Erinnerung beschreibt: Editor, Schnelleingabe-Chip, Detail.
+- **Tests:** Kanalwahl je Priorität als reine Funktion, Zustandstext je Wichtigkeit,
+  Erinnerungstexte (min, h, Tage, Woche).
+
+**Anlegen im Planer (W20, nur Website):**
+- **Ziehen:** Maus oder Stift auf freier Fläche einer Tagesspalte drücken und ab 4 px ziehen. Das
+  zeigt eine Vorschau:
+  - Rechteck mit gestricheltem Rand in Akzentfarbe und Text „09:00–10:30“.
+  - Raster 15 min, mindestens 15 min.
+  - Auch nach oben ziehbar, nur innerhalb dieses Tages.
+  - Am Rand scrollt das Raster mit.
+  - Freie Fläche heißt: nicht auf einem Block und nicht auf seinem Griff.
+- **Einfacher Klick** (unter 4 px): Beginn auf die angeklickte Zeit, abgerundet auf 15 min, Länge
+  `defaultBlockMin`, gekappt am Tagesende.
+- **Loslassen** öffnet den Editor „Neue Aufgabe“:
+  - Projekt Eingang, Dauer leer. Die Dauer setzt der Block nicht, wie bei „Einplanen …“.
+  - Oben eine Zeile „Zeitblock: Fr., 28. Nov., 09:00–10:30“ mit „×“ zum Entfernen.
+  - Die Vorschau bleibt im Raster stehen, bis der Editor schließt.
+- **Speichern** legt Aufgabe und Block in einem Schreibvorgang an; die Meldung lautet „Eingeplant“
+  mit Rückgängig.
+- **Abbrechen:** „Abbrechen“, `Esc` im Editor oder `Esc` während des Ziehens legt nichts an, die
+  Vorschau verschwindet.
+- **Unverändert:** Ziehen von Blöcken und aus der Ablage, Klick auf Blöcke. Touch legt nichts an,
+  denn Wischen scrollt. Die Alternative ohne Ziehen bleibt „+“ und dann „Einplanen …“.
+- **Tests:** Rasterung als reine Funktion (Ziehen nach unten und nach oben, Klick mit
+  `defaultBlockMin`, Kappung am Tagesende, Mindestlänge); Editor speichert Aufgabe und Block; `Esc`
+  in beiden Phasen; ein Klick auf einen Block legt nichts an.
+
+**Ordner klar von Aufgaben unterscheiden (W21, beide Apps):**
+- **Ordner-Symbol statt Farbpunkt** bei Projekten, überall in der Projektfarbe, gefüllt. Website
+  16 px, Android 18 dp, Android-Symbol `Icons.Filled.Folder`. Es gilt in:
+  - Seitenleisten und Tablet-Seitenleiste, Tab „Projekte“, Projektkopf
+  - Projektverwaltung, Archiv
+  - Projektauswahl in Editor, Schnelleingabe, „Verschieben nach …“ und Filter-Editor
+  - Projektangabe in Aufgabenzeilen und Board-Karten
+  - Planer-Ablage (Gruppen und Suchzeilen)
+  - Erledigt und Papierkorb
+
+  Unverändert bleiben:
+  - die Farbauswahl im Projektdialog (Kreise, weil es um Farben geht)
+  - die Punkte bei Labels und Filtern
+  - das Symbol des Eingangs
+  - Abschnitte ohne Symbol
+- **Planer-Ablage, Ring statt Punkt:** Aufgabenzeilen zeigen die Priorität als Ring wie der
+  Erledigt-Kreis der Listen: Rand in Prioritätsfarbe, Füllung dieselbe Farbe mit 15 %. Tippfläche
+  40 px (Website) bzw. 48 dp (Android).
+  - Der Ring ist ein Erledigt-Knopf auf demselben Weg wie in den Listen: Rückgängig-Meldung,
+    Wiederholung über die nächste Fälligkeit, Unteraufgaben wie dort.
+  - Häkchen beim Überfahren wie in den Listen.
+  - Bildschirmleser wie in den Listen.
+  - Drücken auf den Ring startet kein Ziehen.
+- **Schrift in der Ablage:**
+  - Ordner-Kopfzeile 16 halbfett.
+  - Abschnitts-Kopfzeile 14 halbfett, gedämpft.
+  - Aufgabentitel 14 (bisher 16), Nebenangaben 12.
+  - Android entsprechend: `titleSmall`/SemiBold, `bodyMedium`, `bodySmall`.
+- **Zieh-Griff in der Ablage:**
+  - Website: nur sichtbar beim Überfahren der Zeile oder bei Fokus darin. Der Platz bleibt
+    reserviert, nichts springt. Auf Geräten ohne Überfahren (`hover: none`) immer sichtbar.
+  - Android: Griff in „Text gedämpft“ mit 60 % Deckkraft.
+- **Tests:**
+  - Ring als Knopf erledigt die Aufgabe, mit Rückgängig.
+  - Drücken auf den Ring startet kein Ziehen.
+  - An zwei Stellen je App: Ordner-Symbol statt Punkt.
+
+**Board als Kacheln, senkrecht scrollend (W23, beide Apps):**
+- **Kein waagerechtes Scrollen mehr**, auf keiner Breite. Jeder Abschnitt (und „Ohne Abschnitt“) ist
+  eine Kachel: Kopfzeile wie bisher (Name, Anzahl, Menü), alle Karten in voller Höhe ohne inneres
+  Scrollen, unten „+ Aufgabe hinzufügen“. „Abschnitt hinzufügen“ ist die letzte Kachel.
+- **Breit** (Website ab `sm`, Android ab 600 dp):
+  - Spaltenzahl n = max(1, ⌊(B + 12) / (288 + 12)⌋) bei Breite B (Website, px) bzw. Mindestbreite
+    300 dp (Android).
+  - Die Spalten teilen sich die volle Breite gleichmäßig, Abstand 12 px bzw. 12 dp.
+  - Die Kacheln kommen in Abschnittsreihenfolge jeweils in die gerade kürzeste Spalte, bei
+    Gleichstand in die linke (wie Google Keep).
+  - Android darf dafür `LazyVerticalStaggeredGrid` mit `Adaptive(300.dp)` nutzen.
+- **Schmal** (Handy): eine Spalte, Kacheln in voller Breite untereinander. Das Einrasten pro Spalte
+  entfällt.
+- **Reihenfolge für Tastatur und Bildschirmleser:** Die DOM- und Tab-Reihenfolge bleibt die
+  Abschnittsreihenfolge, auch wenn die Kacheln versetzt stehen. Website also über Positionierung
+  oder Grid mit festen Plätzen, nicht über CSS-Spalten. `j`/`k` laufen in Abschnittsreihenfolge.
+- **Ziehen:**
+  - Beim Ziehbeginn wird einmal neu verteilt, mit „Ohne Abschnitt“ als Ablageziel, falls diese
+    Kachel neu erscheint.
+  - Danach bleibt die Verteilung bis zum Ablegen fest; erst dann wird neu verteilt.
+  - Mitscrollen jetzt senkrecht am oberen und unteren Rand. Ablageziel ist die Kachel unter dem
+    Zeiger.
+  - Sonst wie AP14 (Schwellen, `Esc`, „Verschieben nach …“, Ansage).
+- **Neu verteilen** bei Größenänderung, Abhaken, Hinzufügen und Ein- und Ausklappen von
+  Unteraufgaben (Website über `ResizeObserver`).
+- **Ansicht am Handy getrennt** (nur Android, Fensterbreite unter 600 dp):
+  - Der Umschalter Liste/Board schreibt nur lokal in `DevicePrefs` `board_view_mode_phone`, einen
+    String-Set-Eintrag `<projectId>=list|board`. `project.viewMode` bleibt dabei unberührt.
+  - Gibt es für das Projekt keinen lokalen Eintrag, gilt `project.viewMode`.
+  - Ab 600 dp gilt und schreibt die App wie bisher `project.viewMode`.
+  - Die Website bleibt unverändert und schreibt immer `project.viewMode`.
+- **Tests:**
+  - Spaltenzahl aus der Breite und Verteilung in die kürzeste Spalte als reine Funktion (Höhen
+    rein, Spaltenzuordnung raus; Gleichstand links).
+  - DOM-Reihenfolge = Abschnittsreihenfolge.
+  - Die Verteilung bleibt während des Ziehens fest.
+  - Am Handy ändert das Umschalten `project.viewMode` nicht, der lokale Eintrag hat Vorrang.
+
+**Version:** Website 1.5.0, Android 1.6.0 (`versionCode` 10600).
