@@ -102,6 +102,7 @@ Auswertung: `LOGIK.md`.
 | `taskId` | Text | |
 | `startAt` | Zeitpunkt | |
 | `endAt` | Zeitpunkt | nach `startAt`, höchstens 24 h später |
+| `doneAt` | Zeitpunkt oder `null` | Block abgehakt (W25, seit Website 1.5.1 / Android 1.6.1). **Optional:** fehlt das Feld, gilt `null`. Die Aufgabe bleibt davon unberührt. Wirkung: LOGIK Abschnitt 21 |
 
 ### `completion`
 Verlaufseintrag, wird **nur bei wiederkehrenden Aufgaben** geschrieben (einmalige Aufgaben tragen

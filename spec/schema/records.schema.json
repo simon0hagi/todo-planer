@@ -122,7 +122,8 @@
         "type": { "const": "timeBlock" },
         "taskId": { "$ref": "#/$defs/uuid" },
         "startAt": { "$ref": "#/$defs/instant" },
-        "endAt": { "$ref": "#/$defs/instant" }
+        "endAt": { "$ref": "#/$defs/instant" },
+        "doneAt": { "oneOf": [{ "$ref": "#/$defs/instant" }, { "type": "null" }], "$comment": "optional seit W25; fehlt = null" }
       }
     },
     "completion": {

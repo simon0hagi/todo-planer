@@ -1183,15 +1183,17 @@ PLAN.md „Weitere Wünsche (2026-11-26)“.
   - Erscheint beim Ziehen „Ohne Abschnitt“, verteilen sich die Kacheln einmal neu (gewollt).
 - **Ungeprüft:** echte Geräte, Release-Bau, Website per Touch.
 
-## Vorgaben für AP31 (W24 und zwei Nachbesserungen) – 2026-11-29, beide Apps
+## Vorgaben für AP31 (W24, W25 und zwei Nachbesserungen) – 2026-11-29, beide Apps
 
-Ohne Vertragsänderung: Die Ablage ist Planerlogik je App (wie AP27), keine LOGIK-Funktion.
+Vertrag: neues Feld `timeBlock.doneAt` für W25 (DATENMODELL, Schema, LOGIK Abschnitt 21, Testfälle
+mit „(W25)“). Die Ablage samt „verpasst“ bleibt Planerlogik je App (wie AP27), keine LOGIK-Funktion.
 
 **Verpasste Aufgaben zurück in die Ablage (W24, Nutzer):**
 - **Verpasst** ist eine Aufgabe in der Ablage-Kandidatenmenge (sichtbar, gestartet, offen, Eingang oder
   nicht archiviertes Projekt), wenn
   - sie mindestens einen eigenen nicht gelöschten Block hat und
-  - alle diese Blöcke vorbei sind (`endAt` ≤ jetzt).
+  - alle diese Blöcke vorbei sind (`endAt` ≤ jetzt) und
+  - mindestens einer davon nicht abgehakt ist (`doneAt` = `null`, W25).
 
   Nur die eigenen Blöcke der Aufgabe zählen, auch bei Hauptaufgaben. Ein laufender Block (Beginn ≤
   jetzt < Ende) zählt nicht als vorbei.
@@ -1200,7 +1202,7 @@ Ohne Vertragsänderung: Die Ablage ist Planerlogik je App (wie AP27), keine LOGI
     würden: Restzeit 0, oder ohne wirksame Dauer schon ein Block an einem angezeigten Tag.
   - Sie steht wie jede andere in ihrem Ordner bzw. Abschnitt und in der gewählten Sortierung (Nutzer).
   - In der Nebenzeile steht vorne in Fehlerfarbe „verpasst: Mo., 14:00“, mit Datum und Beginn des
-    zuletzt endenden Blocks im Format von „Datum und Zeit“ („Heute 14:00“, „Gestern 09:30“). Danach
+    zuletzt endenden nicht abgehakten Blocks im Format von „Datum und Zeit“ („Heute 14:00“, „Gestern 09:30“). Danach
     folgen Deadline und, falls größer als 0, „noch …“ wie bisher.
   - Bildschirmleser: „verpasst am Montag, 14:00“.
   - „Einplanen (n)“ zählt sie mit.
@@ -1208,7 +1210,7 @@ Ohne Vertragsänderung: Die Ablage ist Planerlogik je App (wie AP27), keine LOGI
   - Der verpasste Block bleibt stehen (Nutzer). Ziehen aus der Ablage oder „Einplanen …“ legt einen
     **neuen** Block an.
   - Länge: die Restzeit, wenn sie größer als 0 ist; sonst die Länge des zuletzt endenden verpassten
-    Blocks; höchstens 24 h.
+    (nicht abgehakten) Blocks; höchstens 24 h.
   - Danach hat die Aufgabe einen künftigen Block und ist nicht mehr verpasst. Es gelten wieder die
     bisherigen Regeln, also verschwindet sie in der Regel aus der Ablage.
 - **Aktualität:** Die Ablage rechnet „jetzt“ mindestens einmal pro Minute neu (wie die Jetzt-Linie).
@@ -1226,6 +1228,49 @@ Ohne Vertragsänderung: Die Ablage ist Planerlogik je App (wie AP27), keine LOGI
   - Länge des neuen Blocks: Restzeit bzw. letzter verpasster Block
   - Text des Hinweises
   - Grenzfall `endAt` = jetzt → verpasst
+  - alle vergangenen Blöcke abgehakt → nicht verpasst; einer von zweien abgehakt → verpasst, Hinweis
+    nennt den nicht abgehakten
+
+**Einzelnen Block abhaken (W25, Nutzer):** Ein Block lässt sich abhaken, ohne dass die Aufgabe
+erledigt wird.
+- **Kreis im Block** (Nutzer):
+  - Links in der Kopfzeile jedes Blocks steht ein Kreis wie der Ring in der Ablage: Rand in
+    Prioritätsfarbe, Füllung dieselbe Farbe mit 15 %. Website 14 px, Android 16 dp.
+  - Die Tippfläche ist mindestens 24 px bzw. 40 dp groß und bleibt innerhalb des Blocks. Ist der
+    Block dafür zu niedrig, entfällt der Kreis; dann bleibt das Menü.
+  - Tippen setzt `doneAt` auf jetzt, erneutes Tippen setzt es auf `null`. Die Meldung lautet
+    „Block abgehakt“ bzw. „Block wieder offen“, jeweils mit Rückgängig.
+  - Drücken auf den Kreis startet kein Ziehen und öffnet nichts.
+  - Abhakbar sind vergangene, laufende und künftige Blöcke.
+  - Bei Blöcken erledigter Aufgaben entfällt der Kreis; sonst bleiben sie wie bisher.
+- **Menü des Blocks:** neuer erster Eintrag „Block abhaken“ bzw. „Block wieder öffnen“ (Tastatur und
+  Bildschirmleser ohne Kreis).
+- **Aussehen** (Nutzer): Der Block bleibt stehen, mit 50 % Deckkraft, Häkchen im gefüllten Kreis und
+  durchgestrichenem Titel. Verschieben, Größe ziehen, Aufteilen und Entfernen gehen weiter.
+- **Bildschirmleser:**
+  - Der Kreis ist ein Schalter „Block abhaken“, Zustand an oder aus.
+  - Die Beschreibung des Blocks endet auf „, abgehakt“.
+  - Auf der Website steht der Kreis als eigener Knopf in der Tab-Reihenfolge, vor dem Block.
+- **Aufgabe unberührt:**
+  - Abhaken erledigt die Aufgabe nie, auch nicht beim letzten Block.
+  - Erledigen oder Wiedereröffnen der Aufgabe ändert `doneAt` nicht.
+- **Wirkung:**
+  - Verpasst (W24): Ein abgehakter Block ist nicht verpasst (siehe oben).
+  - Restzeit: Abgehakte Blöcke zählen weiter mit (LOGIK 21).
+  - Erinnerung „vor dem Block“ entfällt (LOGIK 21). Android sagt einen schon gestellten Wecker beim
+    Abhaken ab und stellt ihn beim Wiederöffnen neu.
+  - Filter „eingeplant“ nach LOGIK 21.
+  - Raster, Tagesansicht, Heute und Tageslast bleiben unverändert.
+- **Ältere App-Versionen** kennen das Feld nicht und geben es beim Zurückschreiben unverändert mit
+  (DATENMODELL „Unbekannte Felder erhalten“). Sie zeigen den Block als offen.
+- **Tests je App:**
+  - Kreis hakt ab, mit Rückgängig; zweites Tippen öffnet wieder.
+  - Die Aufgabe bleibt offen.
+  - Drücken auf den Kreis startet kein Ziehen.
+  - Menüeintrag in beiden Zuständen.
+  - Zu niedriger Block zeigt keinen Kreis.
+  - Android: Wecker wird beim Abhaken abgesagt.
+  - Die neuen LOGIK-Testfälle mit „(W25)“.
 
 **Nachbesserungen aus AP30:**
 - Erinnerungstexte: Vielfache von 10080 min heißen „1 Woche vorher“ bzw. „n Wochen vorher“, wie in der
@@ -1233,4 +1278,4 @@ Ohne Vertragsänderung: Die Ablage ist Planerlogik je App (wie AP27), keine LOGI
 - Abschnittsmenü im Board: „Nach vorne“ und „Nach hinten“ statt „Nach links/rechts“, denn Kacheln
   stehen auch untereinander. Die Ansage nennt die Position wie bisher („Platz n von m“).
 
-**Version:** Website 1.5.1, Android 1.6.1 (`versionCode` 10601).
+**Version:** Website 1.6.0, Android 1.7.0 (`versionCode` 10700), wegen des neuen Felds.

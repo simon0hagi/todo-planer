@@ -60,7 +60,7 @@ Berücksichtigt werden nur nicht gelöschte Erinnerungen, deren Aufgabe existier
 |---|---|---|
 | `absolute` | `at` | id der Erinnerung |
 | `beforeDeadline` | Deadline-Zeitpunkt − `offsetMin`. Deadline-Zeitpunkt = `deadlineDate` um `deadlineTime` (fehlt sie: `defaultReminderTime`) in `zone`. Ohne `deadlineDate` kein Eintrag | id der Erinnerung |
-| `beforeBlock` | je nicht gelöschtem Zeitblock der Aufgabe: `startAt` − `offsetMin` | id der Erinnerung + `:` + id des Blocks |
+| `beforeBlock` | je nicht gelöschtem, nicht abgehaktem Zeitblock der Aufgabe (`doneAt` = `null`, Abschnitt 21): `startAt` − `offsetMin` | id der Erinnerung + `:` + id des Blocks |
 
 Behalten werden nur Einträge mit `jetzt < fireAt ≤ jetzt + horizontTage × 24 h`.
 
@@ -169,7 +169,7 @@ Jede Datei in `spec/vectors/` hat die Form
 | `title` | gleich der `id` |
 | `description` | `""` |
 | `priority` | 4 |
-| `projectId`, `sectionId`, `parentId`, `deadlineDate`, `deadlineTime`, `startDate`, `durationMin`, `recurrence`, `completedAt`, `at`, `offsetMin` | `null` |
+| `projectId`, `sectionId`, `parentId`, `deadlineDate`, `deadlineTime`, `startDate`, `durationMin`, `recurrence`, `completedAt`, `at`, `offsetMin`, `doneAt` | `null` |
 | `labelIds` | `[]` |
 | `sortOrder` | 0 |
 | `settings` | Vorgaben aus `DATENMODELL.md` |
@@ -260,7 +260,7 @@ Kriterien und leere Listen nicht, und `labelMode` nur zusammen mit `labelIds`.
 | `projectIds` | `projectId` in der Liste; `inbox` passt auf Eingangs-Aufgaben wie bei `inboxView` (`projectId: null`, unbekanntes oder gelöschtes Projekt) |
 | `labelIds` + `labelMode` | `any` (Vorgabe): mindestens eine der ids in `labelIds` der Aufgabe; `all`: alle. ids werden wörtlich verglichen |
 | `deadline` | `none`: kein `deadlineDate`; `overdue`: `deadlineDate` < heute; `today`: = heute; `next7`: heute ≤ `deadlineDate` ≤ heute + 6 Tage; `next30`: heute … heute + 29 Tage; `any`: `deadlineDate` gesetzt. Überfälliges gehört nicht zu `next7`/`next30` |
-| `scheduled` | `yes`: Die Aufgabe hat einen nicht gelöschten Zeitblock mit `endAt` > jetzt (auch einen laufenden); `no`: keinen solchen |
+| `scheduled` | `yes`: Die Aufgabe hat einen nicht gelöschten, nicht abgehakten Zeitblock (`doneAt` = `null`, Abschnitt 21) mit `endAt` > jetzt (auch einen laufenden); `no`: keinen solchen |
 
 Ergebnis sortiert nach `sortOrder`, dann `id` (wie Label-Ansicht und Suche ohne gewählte
 Sortierung; die Oberfläche bietet dieselbe Sortierwahl an). `heute` ist das lokale Datum, `jetzt`
@@ -621,3 +621,28 @@ Zahl offener Aufgaben neben Eingang und jedem Projekt (Seitenleisten, Tab „Pro
 
 Testfälle: `folderCounts.json`, Eingabe `{ today, tasks, projects }`, Ergebnis Objekt
 `{ Schlüssel: Zahl }`. Die Reihenfolge der Schlüssel spielt keine Rolle.
+
+## 21. Abgehakte Blöcke (W25, AP31)
+
+Ein einzelner Zeitblock lässt sich abhaken, ohne dass die Aufgabe erledigt wird (Nutzer). Neues
+optionales Feld `timeBlock.doneAt` (DATENMODELL): Zeitpunkt des Abhakens oder `null`.
+
+- **Lesen (`parseRecord`):** `doneAt` darf fehlen oder `null` sein (Ausnahme zur Regel „`null` in
+  einem optionalen Feld → ungültig“, wie `startDate`). Fehlt es, ist es im Ergebnis `null`. Ein
+  Text, der kein echter Zeitpunkt ist, oder ein anderer Typ → ungültig. `mergeRecord` schreibt das
+  Feld wie jedes bekannte Feld.
+- **Erinnerungen (`computeNotifications`, Abschnitt 3):** `beforeBlock` erzeugt für einen abgehakten
+  Block keinen Eintrag.
+- **Filter (`filterView`, Abschnitt 11):** Bei `scheduled` zählt ein abgehakter Block nicht. Eine
+  Aufgabe, deren einziger künftiger Block abgehakt ist, gilt also als nicht eingeplant.
+- **Unverändert:**
+  - `remainingDuration` (Abschnitt 18): Abgehakte Blöcke zählen weiter mit, denn die Zeit ist
+    verbraucht.
+  - `dayView`, `dayLoad`, Löschgruppen, Papierkorb und Aufräumen behandeln abgehakte Blöcke wie alle
+    anderen.
+  - `completeTask` und `reopenTask` ändern `doneAt` nicht. Alle Blöcke abzuhaken erledigt die
+    Aufgabe nicht.
+
+Testfälle: neue Fälle mit „(W25)“ im Namen in `parseRecord.json`, `notifications.json` und
+`filterView.json`. In älteren Fällen fehlt `doneAt`; es gilt dort `null` (Auffüllen nach
+Abschnitt 8).

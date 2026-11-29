@@ -559,6 +559,11 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   Der verpasste Block bleibt beim Neu-Einplanen stehen (Nutzer). Beide Apps.
   Vorgaben: UI-LEITFADEN „Vorgaben für AP31“. Dazu kommen die zwei kleinen Nachbesserungen aus
   AP30 („1 Woche“ und „Nach vorne/hinten“).
+- **W25 Einzelnen Block abhaken (2026-11-29):** Ein Zeitblock lässt sich abhaken, ohne dass die
+  Aufgabe erledigt wird (Nutzer). Kreis im Block (Nutzer), abgehakt blass mit Häkchen und
+  durchgestrichen (Nutzer). Ein abgehakter Block gilt nicht als verpasst (W24). Neues Feld
+  `timeBlock.doneAt` (Vertrag in DATENMODELL, Schema, LOGIK 21, Testfällen). Beide Apps, in AP31
+  (Nutzer). Vorgaben: UI-LEITFADEN „Vorgaben für AP31“.
 - Vorschlag Pakete, nacheinander:
   - **AP29** umfasst W16, W17, W19 und W22 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
     Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
@@ -569,8 +574,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
     Android 1.5.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
   - **AP30 abgenommen (2026-11-28):** Merge 6a2fa61; Web 1234, Android 1016, Server 88; Website 1.5.0,
     Android 1.6.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
-  - **AP31** umfasst W24 und die Nachbesserungen aus AP30, beide Apps, ohne Vertragsänderung;
-    Website 1.5.1, Android 1.6.1.
+  - **AP31** umfasst W24, W25 und die Nachbesserungen aus AP30, beide Apps, mit Vertrag für W25
+    (`timeBlock.doneAt`); Website 1.6.0, Android 1.7.0.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
