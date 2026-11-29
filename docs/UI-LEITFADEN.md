@@ -1182,3 +1182,55 @@ PLAN.md „Weitere Wünsche (2026-11-26)“.
   - Das Abschnittsmenü heißt weiter „Nach links/rechts“, obwohl Kacheln auch untereinander stehen.
   - Erscheint beim Ziehen „Ohne Abschnitt“, verteilen sich die Kacheln einmal neu (gewollt).
 - **Ungeprüft:** echte Geräte, Release-Bau, Website per Touch.
+
+## Vorgaben für AP31 (W24 und zwei Nachbesserungen) – 2026-11-29, beide Apps
+
+Ohne Vertragsänderung: Die Ablage ist Planerlogik je App (wie AP27), keine LOGIK-Funktion.
+
+**Verpasste Aufgaben zurück in die Ablage (W24, Nutzer):**
+- **Verpasst** ist eine Aufgabe in der Ablage-Kandidatenmenge (sichtbar, gestartet, offen, Eingang oder
+  nicht archiviertes Projekt), wenn
+  - sie mindestens einen eigenen nicht gelöschten Block hat und
+  - alle diese Blöcke vorbei sind (`endAt` ≤ jetzt).
+
+  Nur die eigenen Blöcke der Aufgabe zählen, auch bei Hauptaufgaben. Ein laufender Block (Beginn ≤
+  jetzt < Ende) zählt nicht als vorbei.
+- **Anzeige:**
+  - Eine verpasste Aufgabe steht in der Ablage, auch wenn die bisherigen Regeln sie ausschließen
+    würden: Restzeit 0, oder ohne wirksame Dauer schon ein Block an einem angezeigten Tag.
+  - Sie steht wie jede andere in ihrem Ordner bzw. Abschnitt und in der gewählten Sortierung (Nutzer).
+  - In der Nebenzeile steht vorne in Fehlerfarbe „verpasst: Mo., 14:00“, mit Datum und Beginn des
+    zuletzt endenden Blocks im Format von „Datum und Zeit“ („Heute 14:00“, „Gestern 09:30“). Danach
+    folgen Deadline und, falls größer als 0, „noch …“ wie bisher.
+  - Bildschirmleser: „verpasst am Montag, 14:00“.
+  - „Einplanen (n)“ zählt sie mit.
+- **Neu einplanen:**
+  - Der verpasste Block bleibt stehen (Nutzer). Ziehen aus der Ablage oder „Einplanen …“ legt einen
+    **neuen** Block an.
+  - Länge: die Restzeit, wenn sie größer als 0 ist; sonst die Länge des zuletzt endenden verpassten
+    Blocks; höchstens 24 h.
+  - Danach hat die Aufgabe einen künftigen Block und ist nicht mehr verpasst. Es gelten wieder die
+    bisherigen Regeln, also verschwindet sie in der Regel aus der Ablage.
+- **Aktualität:** Die Ablage rechnet „jetzt“ mindestens einmal pro Minute neu (wie die Jetzt-Linie).
+  Eine Aufgabe erscheint also spätestens eine Minute nach Ende ihres letzten Blocks.
+- **Unverändert:**
+  - Erledigte Aufgaben erscheinen nie.
+  - Vergangene Blöcke im Raster sehen aus wie bisher.
+  - Die Suche in der Ablage zeigt den Hinweis ebenfalls.
+- **Tests je App** (reine Funktion):
+  - verpasst mit und ohne Dauer
+  - Restzeit 0 und trotzdem verpasst
+  - ein laufender Block zählt nicht
+  - vergangener plus künftiger Block → nicht verpasst
+  - gelöschter Block zählt nicht
+  - Länge des neuen Blocks: Restzeit bzw. letzter verpasster Block
+  - Text des Hinweises
+  - Grenzfall `endAt` = jetzt → verpasst
+
+**Nachbesserungen aus AP30:**
+- Erinnerungstexte: Vielfache von 10080 min heißen „1 Woche vorher“ bzw. „n Wochen vorher“, wie in der
+  Auswahl der Einstellungen. Das gilt in beiden Apps, wo eine Erinnerung beschrieben wird.
+- Abschnittsmenü im Board: „Nach vorne“ und „Nach hinten“ statt „Nach links/rechts“, denn Kacheln
+  stehen auch untereinander. Die Ansage nennt die Position wie bisher („Platz n von m“).
+
+**Version:** Website 1.5.1, Android 1.6.1 (`versionCode` 10601).

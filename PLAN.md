@@ -553,6 +553,12 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
   synchronisiert das nicht. Solange am Handy nie umgeschaltet wurde, gilt `project.viewMode`. So kann
   das Projekt am Handy in der Liste bleiben, während es auf Website und Tablet als Board erscheint.
   Website und Tablet schreiben weiter `project.viewMode`. In AP30.
+- **W24 Verpasste Aufgaben zurück in die Ablage (2026-11-29):** Ist eine Aufgabe noch offen, obwohl
+  alle ihre Blöcke vorbei sind, erscheint sie wieder in der Planer-Ablage, damit man sie neu
+  einplanen kann (Nutzer). Sie steht in ihrem Ordner mit Hinweis „verpasst: Mo., 14:00“ (Nutzer).
+  Der verpasste Block bleibt beim Neu-Einplanen stehen (Nutzer). Beide Apps.
+  Vorgaben: UI-LEITFADEN „Vorgaben für AP31“. Dazu kommen die zwei kleinen Nachbesserungen aus
+  AP30 („1 Woche“ und „Nach vorne/hinten“).
 - Vorschlag Pakete, nacheinander:
   - **AP29** umfasst W16, W17, W19 und W22 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
     Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
@@ -563,6 +569,8 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
     Android 1.5.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
   - **AP30 abgenommen (2026-11-28):** Merge 6a2fa61; Web 1234, Android 1016, Server 88; Website 1.5.0,
     Android 1.6.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
+  - **AP31** umfasst W24 und die Nachbesserungen aus AP30, beide Apps, ohne Vertragsänderung;
+    Website 1.5.1, Android 1.6.1.
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
