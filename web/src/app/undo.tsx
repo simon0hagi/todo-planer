@@ -2,7 +2,7 @@
  * Leiste „… · Rückgängig“ (S7) und Fehlermeldungen beim Speichern.
  * `useWriter().write(changes, message)` speichert und bietet 5 s lang Rückgängig an.
  * Rückgängig schreibt die Fassungen vor der Aktion zurück; dabei neu entstandene Datensätze
- * (z. B. ein `completion`-Eintrag) werden als gelöscht markiert (LOGIK.md Abschnitt 2).
+ * (z. B. ein `completion`-Eintrag) werden als gelöscht markiert (LOGIC.md Abschnitt 2).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';

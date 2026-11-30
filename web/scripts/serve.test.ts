@@ -1,4 +1,4 @@
-/** Lokaler Server (docs/BETRIEB.md „Lokaler Server“). Läuft in Node, mit einem Wegwerf-`dist`. */
+/** Lokaler Server (docs/OPERATIONS.md „Lokaler Server“). Läuft in Node, mit einem Wegwerf-`dist`. */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, request } from 'node:http';

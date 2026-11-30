@@ -1,7 +1,7 @@
 {
   "area": "templates",
   "function": "instantiateTemplate",
-  "description": "Eingabe: content, name, projectSortOrder, labels (verkuerzt), now, newIds. Ergebnis: neue Datensaetze, sortiert nach type, dann id, verkuerzt (LOGIK.md 12).",
+  "description": "Eingabe: content, name, projectSortOrder, labels (verkuerzt), now, newIds. Ergebnis: neue Datensaetze, sortiert nach type, dann id, verkuerzt (LOGIC.md 12).",
   "cases": [
     {
       "name": "Projekt, Abschnitte, Aufgaben und Unteraufgaben",

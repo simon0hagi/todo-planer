@@ -1,7 +1,7 @@
 /**
- * Testhilfe: füllt verkürzte Datensätze aus Testfällen auf (docs/LOGIK.md Abschnitt 8).
+ * Testhilfe: füllt verkürzte Datensätze aus Testfällen auf (docs/LOGIC.md Abschnitt 8).
  *
- * Vorgaben laut Tabelle in LOGIK.md, je nur für Felder, die die Art hat. Zusätzlich (LOGIK.md
+ * Vorgaben laut Tabelle in LOGIC.md, je nur für Felder, die die Art hat. Zusätzlich (LOGIC.md
  * Abschnitt 9, „Testfälle“):
  * - `createdAt`/`updatedAt`: `2026-01-01T00:00:00.000Z`
  * - `name`: gleich der `id` (project, section, label, filter, template)

@@ -1,7 +1,7 @@
 {
   "area": "duration",
   "function": "formatDuration",
-  "description": "Eingabe: { min } (>= 1). Ergebnis: Text (LOGIK.md 18).",
+  "description": "Eingabe: { min } (>= 1). Ergebnis: Text (LOGIC.md 18).",
   "cases": [
     {
       "name": "1 Minuten",

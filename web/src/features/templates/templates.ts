@@ -5,7 +5,7 @@ import { codePointLength } from '../tasks/editor/validation';
 
 export const TEMPLATE_NAME_MAX = 120;
 
-/** Meldung aus LOGIK.md 12 für eine Vorlage mit anderer Version. */
+/** Meldung aus LOGIC.md 12 für eine Vorlage mit anderer Version. */
 export const UNREADABLE_TEMPLATE = 'Diese Vorlage kann diese Version nicht lesen.';
 
 export const TEMPLATE_HINT =

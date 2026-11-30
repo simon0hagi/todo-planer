@@ -1,7 +1,7 @@
 /**
- * Ansichten – LOGIK.md Abschnitt 4. Alle Ansichten liefern ids **sichtbarer** Aufgaben:
+ * Ansichten – LOGIC.md Abschnitt 4. Alle Ansichten liefern ids **sichtbarer** Aufgaben:
  * offen (nicht gelöscht, nicht erledigt) und, falls Unteraufgabe, mit vorhandener, offener
- * Elternaufgabe (Robustheit laut DATENMODELL.md).
+ * Elternaufgabe (Robustheit laut DATA-MODEL.md).
  */
 import type {
   DataSnapshot,
@@ -37,7 +37,7 @@ export function isVisible(task: Task, byId: ReadonlyMap<Id, Task>): boolean {
 }
 
 /**
- * Gestartet am Tag `day` (LOGIK.md 16): `startDate` fehlt oder ist ≤ `day`, und bei einer
+ * Gestartet am Tag `day` (LOGIC.md 16): `startDate` fehlt oder ist ≤ `day`, und bei einer
  * Unteraufgabe ist auch die Elternaufgabe gestartet (fehlt sie, entscheidet allein die Aufgabe).
  */
 export function isStarted(task: Task, byId: ReadonlyMap<Id, Task>, day: LocalDate): boolean {
@@ -58,7 +58,7 @@ export function visibleTasks(data: DataSnapshot): Task[] {
   return data.tasks.filter((t) => isVisible(t, byId));
 }
 
-/** Sichtbare Aufgaben, die am Tag `day` gestartet sind (LOGIK.md 16). */
+/** Sichtbare Aufgaben, die am Tag `day` gestartet sind (LOGIC.md 16). */
 export function visibleStartedTasks(data: DataSnapshot, day: LocalDate): Task[] {
   const byId = indexTasks(data.tasks);
   return data.tasks.filter((t) => isVisible(t, byId) && isStarted(t, byId, day));
@@ -90,7 +90,7 @@ interface DayIndex {
   blocksByTask: Map<Id, BlockStart[]>;
 }
 
-/** `startedOn`: nur Aufgaben, die an diesem Tag gestartet sind (LOGIK.md 16); `null` = alle. */
+/** `startedOn`: nur Aufgaben, die an diesem Tag gestartet sind (LOGIC.md 16); `null` = alle. */
 function buildDayIndex(data: DataSnapshot, zone: string, startedOn: LocalDate | null = null): DayIndex {
   const tasks = startedOn === null ? visibleTasks(data) : visibleStartedTasks(data, startedOn);
   const visibleIds = new Set(tasks.map((t) => t.id));
@@ -154,7 +154,7 @@ export function dayView(data: DataSnapshot, date: LocalDate, zone: string): Id[]
   return dayEntries(buildDayIndex(data, zone), date).map((e) => e.task.id);
 }
 
-/** Überfällig und heute; nur am Tag `today` gestartete Aufgaben (LOGIK.md 16). */
+/** Überfällig und heute; nur am Tag `today` gestartete Aufgaben (LOGIC.md 16). */
 export function todayView(data: DataSnapshot, today: LocalDate, zone: string): TodayView {
   const index = buildDayIndex(data, zone, today);
   const overdueTasks = index.tasks
@@ -176,7 +176,7 @@ export function todayView(data: DataSnapshot, today: LocalDate, zone: string): T
 
 /**
  * `days` aufeinander folgende Tage ab `from`, je `dayView`; leere Tage sind enthalten. Nur am Tag
- * `from` gestartete Aufgaben (LOGIK.md 16): Demnächst zeigt, was jetzt schon dran ist.
+ * `from` gestartete Aufgaben (LOGIC.md 16): Demnächst zeigt, was jetzt schon dran ist.
  */
 export function upcomingView(data: DataSnapshot, from: LocalDate, days: number, zone: string): UpcomingDay[] {
   const count = Number.isFinite(days) && days > 0 ? Math.floor(days) : 0;
@@ -195,7 +195,7 @@ export function upcomingView(data: DataSnapshot, from: LocalDate, days: number, 
 
 /**
  * Sichtbare, am Tag `today` gestartete Aufgaben ohne (gültiges) Projekt, ohne Unteraufgaben, nach
- * `sortOrder`, `id` (LOGIK.md 4 und 16).
+ * `sortOrder`, `id` (LOGIC.md 4 und 16).
  */
 export function inboxView(data: DataSnapshot, today: LocalDate): Id[] {
   const liveProjects = new Set(data.projects.filter((p) => !p.deleted).map((p) => p.id));
@@ -264,7 +264,7 @@ export function projectView(data: DataSnapshot, projectId: Id): ProjectView {
 export const INBOX_COUNT_KEY = 'inbox';
 
 /**
- * Zahl offener Aufgaben je Ordner (LOGIK.md 20, W19): sichtbare, am Tag `today` gestartete Aufgaben
+ * Zahl offener Aufgaben je Ordner (LOGIC.md 20, W19): sichtbare, am Tag `today` gestartete Aufgaben
  * ohne Elternaufgabe. Schlüssel `inbox` (ohne bzw. mit unbekanntem/gelöschtem Projekt, wie
  * `inboxView`) oder die Projekt-id; archivierte Projekte zählen für sich. Ordner mit 0 fehlen.
  */

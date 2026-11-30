@@ -4,7 +4,7 @@ import { needsRenumber, renumber, sortOrderBetween, type Id, type Task } from '.
 /**
  * Änderungen, wenn `movedId` innerhalb von `list` (in Anzeige-Reihenfolge) an die Stelle
  * `toIndex` der Liste **ohne** das verschobene Element rückt. Ist der Abstand zwischen den neuen
- * Nachbarn zu klein, wird die ganze Liste neu nummeriert (LOGIK.md Abschnitt 6).
+ * Nachbarn zu klein, wird die ganze Liste neu nummeriert (LOGIC.md Abschnitt 6).
  */
 export function reorderChanges(list: readonly Task[], movedId: Id, toIndex: number): Task[] {
   const from = list.findIndex((t) => t.id === movedId);

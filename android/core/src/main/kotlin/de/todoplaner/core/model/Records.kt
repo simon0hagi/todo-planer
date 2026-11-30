@@ -6,10 +6,10 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /*
- * Verbindliche Typen zum Datenmodell (docs/DATENMODELL.md, spec/schema/records.schema.json).
+ * Verbindliche Typen zum Datenmodell (docs/DATA-MODEL.md, spec/schema/records.schema.json).
  * Gegenstück zu web/src/core/model.ts. Änderungen nur durch den Orchestrator.
  *
- * JSON-Namen stehen in docs/DATENMODELL.md; das Lesen und Schreiben von JSON (mit Erhalt
+ * JSON-Namen stehen in docs/DATA-MODEL.md; das Lesen und Schreiben von JSON (mit Erhalt
  * unbekannter Felder) ist Aufgabe des Codecs aus AP5, nicht dieser Klassen.
  */
 
@@ -23,13 +23,13 @@ sealed interface Record {
 
     /**
      * Nur bei gelöschten Datensätzen: id des Datensatzes, dessen Löschen diesen mitgenommen hat;
-     * beim selbst gelöschten die eigene id (seit AP20, LOGIK.md 5 und 14). `null` bei nicht
+     * beim selbst gelöschten die eigene id (seit AP20, LOGIC.md 5 und 14). `null` bei nicht
      * gelöschten und bei älteren Löschungen.
      */
     val deletedWith: String?
 }
 
-/** Farbschlüssel aus docs/UI-LEITFADEN.md. Unbekannte Werte werden wie `gray` dargestellt. */
+/** Farbschlüssel aus docs/UI-GUIDE.md. Unbekannte Werte werden wie `gray` dargestellt. */
 val COLOR_KEYS: List<String> =
     listOf("red", "orange", "yellow", "green", "teal", "blue", "violet", "pink", "gray")
 
@@ -101,7 +101,7 @@ data class Task(
     val labelIds: List<String> = emptyList(),
     val deadlineDate: LocalDate? = null,
     val deadlineTime: LocalTime? = null,
-    /** „Sichtbar ab“ (W5, seit 1.1.0): vor diesem Tag fehlt die Aufgabe in den Arbeitslisten (LOGIK.md 16). */
+    /** „Sichtbar ab“ (W5, seit 1.1.0): vor diesem Tag fehlt die Aufgabe in den Arbeitslisten (LOGIC.md 16). */
     val startDate: LocalDate? = null,
     val durationMin: Int? = null,
     val recurrence: Recurrence? = null,
@@ -253,7 +253,7 @@ data class SettingsValues(
     val plannerStartHour: Int = 6,
     /** Frist fürs Aufräumen in Monaten zu 30 Tagen (AP21, SYNC.md „Aufräumen“), 1–120. */
     val purgeMonths: Int = 6,
-    /** Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor `defaultReminderTime`; −1 = aus (W17, LOGIK.md 19). */
+    /** Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor `defaultReminderTime`; −1 = aus (W17, LOGIC.md 19). */
     val defaultReminderAllDayMin: Int = 1440,
     /** Standard-Erinnerung bei Deadline mit Uhrzeit, Minuten vorher; −1 = aus (W17). */
     val defaultReminderTimedMin: Int = 60,
@@ -315,14 +315,14 @@ data class ProjectViewSection(val sectionId: String?, val tasks: List<ProjectVie
 
 data class ProjectView(val sections: List<ProjectViewSection>)
 
-/** Art eines Eintrags der Erledigt-Ansicht (LOGIK.md 13). */
+/** Art eines Eintrags der Erledigt-Ansicht (LOGIC.md 13). */
 enum class CompletedKind(val json: String) { TASK("task"), COMPLETION("completion") }
 
-/** Gruppe eines Eintrags der Erledigt-Ansicht (LOGIK.md 13). */
+/** Gruppe eines Eintrags der Erledigt-Ansicht (LOGIC.md 13). */
 enum class CompletedGroup(val json: String) { TODAY("today"), YESTERDAY("yesterday"), WEEK("week"), OLDER("older") }
 
 /**
- * Eintrag der Erledigt-Ansicht (`completedView`, LOGIK.md 13): eine erledigte Aufgabe
+ * Eintrag der Erledigt-Ansicht (`completedView`, LOGIC.md 13): eine erledigte Aufgabe
  * ([CompletedKind.TASK], [id] = [taskId]) oder ein Verlaufseintrag einer wiederkehrenden Aufgabe
  * ([CompletedKind.COMPLETION], [id] = id des `completion`-Datensatzes).
  */
@@ -334,11 +334,11 @@ data class CompletedEntry(
     val group: CompletedGroup,
 )
 
-/** Art eines Eintrags im Papierkorb (LOGIK.md 14). */
+/** Art eines Eintrags im Papierkorb (LOGIC.md 14). */
 enum class TrashKind(val json: String) { TASK("task"), PROJECT("project") }
 
-/** Eintrag des Papierkorbs (`trashView`, LOGIK.md 14): eine gelöschte Wurzel; [deletedAt] = ihr `updatedAt`. */
+/** Eintrag des Papierkorbs (`trashView`, LOGIC.md 14): eine gelöschte Wurzel; [deletedAt] = ihr `updatedAt`. */
 data class TrashEntry(val kind: TrashKind, val id: String, val deletedAt: Instant)
 
-/** Glied einer Löschgruppe (`deletionGroup`, LOGIK.md 14). */
+/** Glied einer Löschgruppe (`deletionGroup`, LOGIC.md 14). */
 data class RecordRef(val type: String, val id: String)

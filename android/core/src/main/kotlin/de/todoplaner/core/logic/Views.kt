@@ -13,7 +13,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /*
- * Ansichten nach docs/LOGIK.md, Abschnitt 4, mit den Robustheitsregeln aus DATENMODELL.md.
+ * Ansichten nach docs/LOGIC.md, Abschnitt 4, mit den Robustheitsregeln aus DATA-MODEL.md.
  *
  * Vergleiche: ids als Text nach UTF-16-Codeeinheiten (wie `<` in JavaScript), `sortOrder` als
  * Zahl, wobei -0.0 und 0.0 gleich sind (wie in JavaScript).
@@ -38,13 +38,13 @@ internal class TaskIndex(tasks: List<Task>) {
 
     fun visibleTasks(): List<Task> = byId.values.filter(::isVisible)
 
-    /** Sichtbar und am Tag [day] gestartet (LOGIK.md 16). */
+    /** Sichtbar und am Tag [day] gestartet (LOGIC.md 16). */
     fun visibleStartedTasks(day: LocalDate): List<Task> =
         byId.values.filter { isVisible(it) && isStarted(it, it.parentId?.let(byId::get), day) }
 }
 
 /**
- * Gestartet am Tag [day] (LOGIK.md 16, „Sichtbar ab“): `startDate` fehlt oder ist ≤ [day], und bei
+ * Gestartet am Tag [day] (LOGIC.md 16, „Sichtbar ab“): `startDate` fehlt oder ist ≤ [day], und bei
  * einer Unteraufgabe ist auch die Elternaufgabe [parent] gestartet (fehlt sie, entscheidet allein
  * die Aufgabe).
  */
@@ -73,9 +73,9 @@ private val bySortOrderId: Comparator<Task> = Comparator { a, b ->
 fun dayView(data: DataSnapshot, day: LocalDate, zone: ZoneId): List<String> =
     dayViewOf(TaskIndex(data.tasks), data, day, zone, startedOn = null)
 
-/** [startedOn]: nur Aufgaben, die an diesem Tag gestartet sind (LOGIK.md 16); `null` = alle. */
+/** [startedOn]: nur Aufgaben, die an diesem Tag gestartet sind (LOGIC.md 16); `null` = alle. */
 private fun dayViewOf(index: TaskIndex, data: DataSnapshot, day: LocalDate, zone: ZoneId, startedOn: LocalDate?): List<String> {
-    // LOGIK.md 9: Von mehreren Blöcken am Tag zählt der früheste nach Zeitpunkt; verglichen wird
+    // LOGIC.md 9: Von mehreren Blöcken am Tag zählt der früheste nach Zeitpunkt; verglichen wird
     // dann dessen lokale Uhrzeit (doppelte Herbststunde: gleiche Uhrzeit gilt als gleich).
     val firstBlockStart = HashMap<String, Instant>()
     for (block in data.timeBlocks) {
@@ -108,7 +108,7 @@ private fun dayViewOf(index: TaskIndex, data: DataSnapshot, day: LocalDate, zone
 /**
  * `overdue`: sichtbare Aufgaben mit `deadlineDate` < [today], nach `deadlineDate`, `priority`,
  * `sortOrder`, `id`. `today`: [dayView] für [today] ohne die überfälligen Aufgaben. Beide nur mit
- * Aufgaben, die am Tag [today] gestartet sind (LOGIK.md 16).
+ * Aufgaben, die am Tag [today] gestartet sind (LOGIC.md 16).
  */
 fun todayView(data: DataSnapshot, today: LocalDate, zone: ZoneId): TodayView {
     val index = TaskIndex(data.tasks)
@@ -123,7 +123,7 @@ fun todayView(data: DataSnapshot, today: LocalDate, zone: ZoneId): TodayView {
 
 /**
  * [days] aufeinander folgende Tage ab [from], je [dayView]; leere Tage sind enthalten. Nur Aufgaben,
- * die am Tag [from] gestartet sind (LOGIK.md 16): Demnächst zeigt, was jetzt schon dran ist.
+ * die am Tag [from] gestartet sind (LOGIC.md 16): Demnächst zeigt, was jetzt schon dran ist.
  */
 fun upcomingView(data: DataSnapshot, from: LocalDate, days: Int, zone: ZoneId): List<UpcomingDay> {
     if (days <= 0) return emptyList()
@@ -137,7 +137,7 @@ fun upcomingView(data: DataSnapshot, from: LocalDate, days: Int, zone: ZoneId): 
 /**
  * Sichtbare Aufgaben ohne Elternaufgabe mit `projectId: null` oder unbekanntem/gelöschtem
  * Projekt, nach `sortOrder`, `id`. (Archivierte Projekte zählen als vorhanden.) Nur am Tag [today]
- * gestartete Aufgaben (LOGIK.md 16).
+ * gestartete Aufgaben (LOGIC.md 16).
  */
 fun inboxView(data: DataSnapshot, today: LocalDate): List<String> {
     val liveProjects = data.projects.filter { !it.deleted }.map { it.id }.toSet()
@@ -197,7 +197,7 @@ fun projectView(data: DataSnapshot, projectId: String): ProjectView {
 const val INBOX_COUNT_KEY = "inbox"
 
 /**
- * Zahl offener Aufgaben je Ordner (LOGIK.md 20, W19): sichtbare, am Tag [today] gestartete Aufgaben
+ * Zahl offener Aufgaben je Ordner (LOGIC.md 20, W19): sichtbare, am Tag [today] gestartete Aufgaben
  * ohne Elternaufgabe. Schlüssel `inbox` (ohne bzw. mit unbekanntem/gelöschtem Projekt, wie
  * [inboxView]) oder die Projekt-id; archivierte Projekte zählen für sich. Ordner mit 0 fehlen.
  */

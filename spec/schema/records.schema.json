@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "todo-planer/records.schema.json",
   "title": "ToDo-Planer Datensatz",
-  "description": "Maschinenlesbare Fassung von docs/DATENMODELL.md. Unbekannte Felder sind ausdruecklich erlaubt.",
+  "description": "Maschinenlesbare Fassung von docs/DATA-MODEL.md. Unbekannte Felder sind ausdruecklich erlaubt.",
   "oneOf": [
     { "$ref": "#/$defs/project" },
     { "$ref": "#/$defs/section" },

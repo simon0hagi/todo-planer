@@ -1,6 +1,6 @@
 # Prüfliste für echte Geräte (Version 1.0.0)
 
-Nach der Einrichtung aus [ANLEITUNG.md](ANLEITUNG.md). Geräte: **L** = Laptop mit Firefox,
+Nach der Einrichtung aus [SETUP.md](SETUP.md). Geräte: **L** = Laptop mit Firefox,
 **P** = Pixel 8, **T** = Galaxy Tab S8. Hinter jeden Punkt „ok“ oder kurz, was passiert ist
 (gern mit Screenshot). Ohne Sync-Schlüssel auf Screenshots.
 

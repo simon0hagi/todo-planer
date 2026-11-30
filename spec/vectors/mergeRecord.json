@@ -1,7 +1,7 @@
 {
   "area": "codec",
   "function": "mergeRecord",
-  "description": "Eingabe: stored = gespeicherte Rohfassung (JSON-Objekt) oder null, record = der Datensatz als vollstaendiges JSON (keine Auffuellung; gueltig nach parseRecord). Ergebnis: das neue rohe JSON-Objekt (Schluesselreihenfolge egal, Zahlen nach Wert verglichen). Bekannte Felder kommen aus record; ein bekanntes optionales Feld, das record nicht hat, fehlt auch im Ergebnis; unbekannte Felder von stored bleiben, auch innerhalb von recurrence, criteria und content (LOGIK.md 9).",
+  "description": "Eingabe: stored = gespeicherte Rohfassung (JSON-Objekt) oder null, record = der Datensatz als vollstaendiges JSON (keine Auffuellung; gueltig nach parseRecord). Ergebnis: das neue rohe JSON-Objekt (Schluesselreihenfolge egal, Zahlen nach Wert verglichen). Bekannte Felder kommen aus record; ein bekanntes optionales Feld, das record nicht hat, fehlt auch im Ergebnis; unbekannte Felder von stored bleiben, auch innerhalb von recurrence, criteria und content (LOGIC.md 9).",
   "cases": [
     {
       "name": "keine Rohfassung: nur der Datensatz",

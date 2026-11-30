@@ -19,7 +19,7 @@ import kotlinx.serialization.json.put
 import java.time.Instant
 
 /*
- * Vorlagen (O15) – docs/LOGIK.md Abschnitt 12. Gegenstück zu web/src/core/template.ts.
+ * Vorlagen (O15) – docs/LOGIC.md Abschnitt 12. Gegenstück zu web/src/core/template.ts.
  *
  * [templateFromProject] hält die Struktur eines Projekts als `template.content` (Version 1) fest,
  * [instantiateTemplate] legt daraus ein neues Projekt an. `content` ist im Datenmodell ein freies

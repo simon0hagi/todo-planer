@@ -25,10 +25,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.math.BigDecimal
 
 /*
- * Verkürzte Datensätze aus Testfällen auffüllen (docs/LOGIK.md, Abschnitt 8) und JSON
+ * Verkürzte Datensätze aus Testfällen auffüllen (docs/LOGIC.md, Abschnitt 8) und JSON
  * vergleichen.
  *
- * Vorgaben über die Tabelle in LOGIK.md hinaus (dort nicht geregelt; spielen nur eine Rolle,
+ * Vorgaben über die Tabelle in LOGIC.md hinaus (dort nicht geregelt; spielen nur eine Rolle,
  * solange Eingabe und Erwartung mit denselben Werten aufgefüllt werden):
  * - `createdAt`/`updatedAt`: FILL_INSTANT
  * - `name` (project, section, label, filter, template): gleich der `id`

@@ -1,7 +1,7 @@
 {
   "area": "views",
   "function": "trashView",
-  "description": "Eingabe: now (Zeitpunkt), projects, tasks (verkuerzt; deletedWith fehlt, wenn nicht angegeben). Ergebnis: Liste { kind, id, deletedAt } der Wurzeln mit updatedAt >= now - 30 x 24 h, nach deletedAt absteigend, dann id (LOGIK.md 14).",
+  "description": "Eingabe: now (Zeitpunkt), projects, tasks (verkuerzt; deletedWith fehlt, wenn nicht angegeben). Ergebnis: Liste { kind, id, deletedAt } der Wurzeln mit updatedAt >= now - 30 x 24 h, nach deletedAt absteigend, dann id (LOGIC.md 14).",
   "cases": [
     {
       "name": "Wurzeln mit deletedWith: 30-Tage-Grenze, Gleichstand nach id, Zukunft zaehlt, Mitgenommenes nicht",

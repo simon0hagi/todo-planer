@@ -78,7 +78,7 @@ interface Slot<L, R> {
 }
 
 function byId(a: { record: RecordStamp }, b: { record: RecordStamp }): number {
-  // Vergleich nach UTF-16-Codeeinheiten (LOGIK.md 9), nicht sprachabhängig.
+  // Vergleich nach UTF-16-Codeeinheiten (LOGIC.md 9), nicht sprachabhängig.
   return a.record.id < b.record.id ? -1 : a.record.id > b.record.id ? 1 : 0;
 }
 

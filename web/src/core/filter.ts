@@ -1,7 +1,7 @@
 /**
- * Gespeicherte Filter (O6) – LOGIK.md Abschnitt 11.
+ * Gespeicherte Filter (O6) – LOGIC.md Abschnitt 11.
  *
- * Kandidaten sind alle sichtbaren, am Tag `today` gestarteten Aufgaben (LOGIK.md 16; auch Unteraufgaben und Aufgaben in archivierten
+ * Kandidaten sind alle sichtbaren, am Tag `today` gestarteten Aufgaben (LOGIC.md 16; auch Unteraufgaben und Aufgaben in archivierten
  * Projekten). Jedes vorhandene Feld von `criteria` schränkt ein (UND); ein fehlendes Feld und eine
  * leere Liste schränken nicht ein. Ergebnis nach `sortOrder`, dann `id`.
  */
@@ -54,7 +54,7 @@ export function filterView(data: DataSnapshot, criteria: FilterCriteria, today: 
     }
   }
 
-  // LOGIK.md 16: Kandidaten sind nur am Tag `today` gestartete sichtbare Aufgaben.
+  // LOGIC.md 16: Kandidaten sind nur am Tag `today` gestartete sichtbare Aufgaben.
   return visibleStartedTasks(data, today)
     .filter((t) => {
       if (priorities && !priorities.has(t.priority)) return false;

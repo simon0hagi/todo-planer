@@ -19,7 +19,7 @@ if (!root) throw new Error('Element #root fehlt in index.html');
 // doppelte Aufbau im StrictMode keine zweite Datenbankverbindung öffnet.
 const { env, ready } = createSyncedEnvironment();
 
-// Service Worker nur im Produktionsbau (docs/BETRIEB.md): nie im Vite-Entwicklungsserver, nie in Tests.
+// Service Worker nur im Produktionsbau (docs/OPERATIONS.md): nie im Vite-Entwicklungsserver, nie in Tests.
 const serviceWorkers = import.meta.env.PROD && 'serviceWorker' in navigator ? navigator.serviceWorker : undefined;
 if (serviceWorkers) {
   window.addEventListener('load', () => void registerServiceWorker(serviceWorkers), { once: true });

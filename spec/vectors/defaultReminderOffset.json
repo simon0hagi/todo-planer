@@ -1,7 +1,7 @@
 {
   "area": "reminders",
   "function": "defaultReminderOffset",
-  "description": "Eingabe: { settings, deadlineDate, deadlineTime }; settings wie bei resolveSettings (null oder verkuerzt), die Testhilfe loest es mit resolveSettings auf. Ergebnis: offsetMin oder null (LOGIK.md 19).",
+  "description": "Eingabe: { settings, deadlineDate, deadlineTime }; settings wie bei resolveSettings (null oder verkuerzt), die Testhilfe loest es mit resolveSettings auf. Ergebnis: offsetMin oder null (LOGIC.md 19).",
   "cases": [
     {
       "name": "ohne Deadline: keine",

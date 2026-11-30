@@ -13,16 +13,16 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /*
- * Erinnerungen (docs/LOGIK.md, Abschnitt 3), Einstellungen und Datumshilfen.
+ * Erinnerungen (docs/LOGIC.md, Abschnitt 3), Einstellungen und Datumshilfen.
  */
 
 /** Lokales Datum des Zeitpunkts [instant] in [zone]. */
 fun localDate(instant: Instant, zone: ZoneId): LocalDate = instant.atZone(zone).toLocalDate()
 
 /**
- * Wirksame Einstellungen: fehlender Datensatz oder fehlendes Feld → Vorgabe aus DATENMODELL.md.
+ * Wirksame Einstellungen: fehlender Datensatz oder fehlendes Feld → Vorgabe aus DATA-MODEL.md.
  *
- * LOGIK.md Abschnitt 9: Ein gelöschter Datensatz zählt wie ein fehlender. Werte außerhalb des
+ * LOGIC.md Abschnitt 9: Ein gelöschter Datensatz zählt wie ein fehlender. Werte außerhalb des
  * erlaubten Bereichs (nur durch schemawidrige Daten möglich) → Vorgabe.
  */
 fun resolveSettings(settings: Settings?): SettingsValues {
@@ -49,7 +49,7 @@ const val REMINDER_OFF = -1
 val REMINDER_SETTING_RANGE = -1..40_320
 
 /**
- * Abstand der Standard-Erinnerung (`beforeDeadline`, `offsetMin`) für eine Deadline – LOGIK.md 19.
+ * Abstand der Standard-Erinnerung (`beforeDeadline`, `offsetMin`) für eine Deadline – LOGIC.md 19.
  * Ohne Deadline oder bei „aus“ (−1): `null`.
  */
 fun defaultReminderOffset(settings: SettingsValues, deadlineDate: LocalDate?, deadlineTime: LocalTime?): Int? {
@@ -58,7 +58,7 @@ fun defaultReminderOffset(settings: SettingsValues, deadlineDate: LocalDate?, de
     return value.takeIf { it != REMINDER_OFF }
 }
 
-/** Lokale Datum-Uhrzeit → Zeitpunkt; Sommerzeit nach LOGIK.md Abschnitt 3 (Lücke: später, doppelt: erste). */
+/** Lokale Datum-Uhrzeit → Zeitpunkt; Sommerzeit nach LOGIC.md Abschnitt 3 (Lücke: später, doppelt: erste). */
 internal fun localToInstant(date: LocalDate, time: LocalTime, zone: ZoneId): Instant =
     LocalDateTime.of(date, time).atZone(zone).toInstant()
 

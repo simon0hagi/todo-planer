@@ -1,7 +1,7 @@
 {
   "area": "tasks",
   "function": "reopenTask",
-  "description": "Eingabe: task (verkuerzt). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIK.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Nur die Aufgabe selbst; schon offene Aufgabe: leere Liste.",
+  "description": "Eingabe: task (verkuerzt). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIC.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Nur die Aufgabe selbst; schon offene Aufgabe: leere Liste.",
   "cases": [
     {
       "name": "erledigte Aufgabe wird wieder offen",

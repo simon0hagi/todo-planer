@@ -16,7 +16,7 @@ sealed interface DurationInput {
     data object OutOfRange : DurationInput
 }
 
-/** Prüft das Dauer-Feld: `90`, `45 min`, `1,5 h`, `1h30`, `1:30` (LOGIK.md 18). */
+/** Prüft das Dauer-Feld: `90`, `45 min`, `1,5 h`, `1h30`, `1:30` (LOGIC.md 18). */
 fun durationInput(text: String): DurationInput = when (val parsed = parseDuration(text)) {
     ParsedDuration.Empty -> DurationInput.Ok(null)
     is ParsedDuration.Minutes -> DurationInput.Ok(parsed.value)

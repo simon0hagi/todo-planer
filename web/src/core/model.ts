@@ -1,5 +1,5 @@
 /**
- * Verbindliche Typen zum Datenmodell (docs/DATENMODELL.md, spec/schema/records.schema.json).
+ * Verbindliche Typen zum Datenmodell (docs/DATA-MODEL.md, spec/schema/records.schema.json).
  * Änderungen nur durch den Orchestrator.
  */
 
@@ -25,7 +25,7 @@ interface RecordBase<T extends string> {
   deleted: boolean;
   /**
    * Nur bei gelöschten Datensätzen: id des Datensatzes, dessen Löschen diesen mitgenommen hat;
-   * beim selbst gelöschten die eigene id (seit AP20, LOGIK.md 5 und 14). Fehlt bei nicht gelöschten
+   * beim selbst gelöschten die eigene id (seit AP20, LOGIC.md 5 und 14). Fehlt bei nicht gelöschten
    * und bei älteren Löschungen.
    */
   deletedWith?: Id;
@@ -67,7 +67,7 @@ export interface Task extends RecordBase<'task'> {
   labelIds: Id[];
   deadlineDate: LocalDate | null;
   deadlineTime: LocalTime | null;
-  /** „Sichtbar ab“ (W5, seit 1.1.0): vor diesem Tag fehlt die Aufgabe in den Arbeitslisten (LOGIK.md 16). */
+  /** „Sichtbar ab“ (W5, seit 1.1.0): vor diesem Tag fehlt die Aufgabe in den Arbeitslisten (LOGIC.md 16). */
   startDate: LocalDate | null;
   durationMin: number | null;
   recurrence: Recurrence | null;
@@ -132,7 +132,7 @@ export interface SettingsValues {
   plannerStartHour: number;
   /** Frist fürs Aufräumen in Monaten zu 30 Tagen (AP21, SYNC.md „Aufräumen“). */
   purgeMonths: number;
-  /** Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor `defaultReminderTime` am Deadline-Tag; −1 = aus (W17, LOGIK.md 19). */
+  /** Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor `defaultReminderTime` am Deadline-Tag; −1 = aus (W17, LOGIC.md 19). */
   defaultReminderAllDayMin: number;
   /** Standard-Erinnerung bei Deadline mit Uhrzeit, Minuten vorher; −1 = aus (W17). */
   defaultReminderTimedMin: number;
@@ -246,11 +246,11 @@ export interface ProjectView {
   sections: ProjectViewSection[];
 }
 
-/** Gruppe eines Eintrags der Erledigt-Ansicht (LOGIK.md 13). */
+/** Gruppe eines Eintrags der Erledigt-Ansicht (LOGIC.md 13). */
 export type CompletedGroup = 'today' | 'yesterday' | 'week' | 'older';
 
 /**
- * Eintrag der Erledigt-Ansicht (`completedView`, LOGIK.md 13): eine erledigte Aufgabe
+ * Eintrag der Erledigt-Ansicht (`completedView`, LOGIC.md 13): eine erledigte Aufgabe
  * (`kind: 'task'`, `id` = `taskId`) oder ein Verlaufseintrag einer wiederkehrenden Aufgabe
  * (`kind: 'completion'`, `id` = id des `completion`-Datensatzes).
  */
@@ -262,7 +262,7 @@ export interface CompletedEntry {
   group: CompletedGroup;
 }
 
-/** Eintrag des Papierkorbs (`trashView`, LOGIK.md 14): eine gelöschte Wurzel. */
+/** Eintrag des Papierkorbs (`trashView`, LOGIC.md 14): eine gelöschte Wurzel. */
 export interface TrashEntry {
   kind: 'task' | 'project';
   id: Id;
@@ -270,7 +270,7 @@ export interface TrashEntry {
   deletedAt: Instant;
 }
 
-/** Glied einer Löschgruppe (`deletionGroup`, LOGIK.md 14). */
+/** Glied einer Löschgruppe (`deletionGroup`, LOGIC.md 14). */
 export interface RecordRef {
   type: RecordType;
   id: Id;

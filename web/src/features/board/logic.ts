@@ -3,7 +3,7 @@
  *
  * Spalten = „Ohne Abschnitt“ und die Abschnitte nach `sortOrder` (aus `projectView`), Karten =
  * offene Aufgaben ohne Elternaufgabe nach `sortOrder`, `id`. Verschieben ändert `sectionId` und
- * `sortOrder` (LOGIK.md 6); Unteraufgaben übernehmen den neuen Abschnitt (DATENMODELL.md).
+ * `sortOrder` (LOGIC.md 6); Unteraufgaben übernehmen den neuen Abschnitt (DATA-MODEL.md).
  * Gleichlautend in android/app/.../ui/board/BoardLogic.kt.
  */
 import { needsRenumber, projectView, renumber, sortOrderBetween, type DataSnapshot, type Id, type Section, type Task } from '../../core';

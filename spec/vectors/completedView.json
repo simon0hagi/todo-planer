@@ -1,7 +1,7 @@
 {
   "area": "views",
   "function": "completedView",
-  "description": "Eingabe: today (lokales Datum), zone, weekStart (1 oder 7), projectFilter (null, Projekt-id oder inbox), projects, tasks, completions (verkuerzt; fehlend = leer). Ergebnis: Liste { kind, id, taskId, at, group } nach at absteigend, dann id aufsteigend (LOGIK.md 13).",
+  "description": "Eingabe: today (lokales Datum), zone, weekStart (1 oder 7), projectFilter (null, Projekt-id oder inbox), projects, tasks, completions (verkuerzt; fehlend = leer). Ergebnis: Liste { kind, id, taskId, at, group } nach at absteigend, dann id aufsteigend (LOGIC.md 13).",
   "cases": [
     {
       "name": "Grundfall: Gruppen nach lokalem Datum, Verlauf wiederkehrender Aufgaben, Ausschluesse, Gleichstand nach id",

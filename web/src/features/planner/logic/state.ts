@@ -82,7 +82,7 @@ export interface PlannerState {
   timedDeadlines: DeadlineUi[];
   /** Deadlines ohne Uhrzeit je Tag: Markierung im Tageskopf. */
   dayDeadlines: DeadlineUi[][];
-  /** Verplante Zeit und Kapazität je angezeigtem Tag (LOGIK.md 10). */
+  /** Verplante Zeit und Kapazität je angezeigtem Tag (LOGIC.md 10). */
   dayLoads: DayLoad[];
   candidates: CandidateUi[];
   /** Ablage in Gruppen nach Ordner und Abschnitt (AP28); `null` bei Suche (flache Liste). */

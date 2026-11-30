@@ -60,7 +60,7 @@ export function InboxPage() {
   const tasks = sortTasks(pick(inboxView(index.snapshot, today), index.tasks), sort);
   const subtaskIds = useMemo(() => {
     const map = new Map<Id, Id[]>();
-    // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIK.md 16).
+    // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIC.md 16).
     const visible = (t: Task) => isVisible(t, index.tasks) && isStarted(t, index.tasks, today);
     for (const [parent, subs] of index.subtasks) map.set(parent, subs.filter(visible).map((s) => s.id));
     return map;

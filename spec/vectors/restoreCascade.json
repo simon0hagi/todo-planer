@@ -1,7 +1,7 @@
 {
   "area": "cascade",
   "function": "restoreCascade",
-  "description": "Eingabe wie deletionGroup. Ergebnis: Liste der geaenderten Datensaetze in neuer Fassung (deleted false, ohne deletedWith), verkuerzt, jeder mit Feld type, sortiert nach type, dann id; verglichen nach dem Auffuellen beider Seiten (LOGIK.md 8, 9 und 14). updatedAt setzt die Logik nicht.",
+  "description": "Eingabe wie deletionGroup. Ergebnis: Liste der geaenderten Datensaetze in neuer Fassung (deleted false, ohne deletedWith), verkuerzt, jeder mit Feld type, sortiert nach type, dann id; verglichen nach dem Auffuellen beider Seiten (LOGIC.md 8, 9 und 14). updatedAt setzt die Logik nicht.",
   "cases": [
     {
       "name": "Aufgabe: ihre Gruppe kommt zurueck, vorher allein Geloeschtes bleibt geloescht",

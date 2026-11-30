@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 
 /**
  * Ein Datensatz, wie er vom Server kommt bzw. dorthin geht: Die Rohfassung [json] bleibt immer
- * vollständig erhalten, damit unbekannte Felder nicht verloren gehen (docs/DATENMODELL.md). Die
+ * vollständig erhalten, damit unbekannte Felder nicht verloren gehen (docs/DATA-MODEL.md). Die
  * übrigen Spalten sind Auszüge daraus. [dirty] = noch nicht bestätigt hochgeladen (docs/SYNC.md).
  */
 @Entity(tableName = "records", indices = [Index(value = ["dirty", "updated_at"], name = "index_records_dirty_updated_at")])

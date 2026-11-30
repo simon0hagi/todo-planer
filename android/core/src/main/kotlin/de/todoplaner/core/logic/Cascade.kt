@@ -14,7 +14,7 @@ import de.todoplaner.core.model.Template
 import de.todoplaner.core.model.TimeBlock
 
 /*
- * Löschen mit Folgen nach docs/LOGIK.md, Abschnitt 5, und der Tabelle in DATENMODELL.md.
+ * Löschen mit Folgen nach docs/LOGIC.md, Abschnitt 5, und der Tabelle in DATA-MODEL.md.
  */
 
 /**
@@ -39,7 +39,7 @@ fun deleteCascade(data: DataSnapshot, id: String): List<Record> {
     if (target.deleted) return emptyList()
 
     val changed = LinkedHashMap<Pair<String, String>, Record>()
-    // Jeder auf `deleted = true` gesetzte Datensatz merkt sich, wessen Löschen ihn mitnahm (LOGIK.md 5, 14).
+    // Jeder auf `deleted = true` gesetzte Datensatz merkt sich, wessen Löschen ihn mitnahm (LOGIC.md 5, 14).
     fun put(record: Record) {
         changed[record.type to record.id] = if (record.deleted) withDeletion(record, true, id) else record
     }
@@ -95,7 +95,7 @@ private fun findRecord(data: DataSnapshot, id: String): Record? =
 /** Kopie mit `deleted = true`; `deletedWith` bleibt. */
 internal fun markDeleted(record: Record): Record = withDeletion(record, true, record.deletedWith)
 
-/** Kopie mit [deleted] und [deletedWith] (LOGIK.md 5 und 14). */
+/** Kopie mit [deleted] und [deletedWith] (LOGIC.md 5 und 14). */
 fun withDeletion(record: Record, deleted: Boolean, deletedWith: String?): Record = when (record) {
     is Project -> record.copy(deleted = deleted, deletedWith = deletedWith)
     is Section -> record.copy(deleted = deleted, deletedWith = deletedWith)

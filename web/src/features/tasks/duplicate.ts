@@ -1,7 +1,7 @@
 /**
  * Kopie einer Aufgabe für die Oberfläche (AP27, W9): `duplicateTask` aus dem Kern, dazu die id der
  * Kopie und – falls zwischen Original und Nachbar kein Platz mehr ist – die Neunummerierung der
- * Gruppe (LOGIK.md 6). Alles in einem Schreibvorgang, also ein Rückgängig-Schritt.
+ * Gruppe (LOGIC.md 6). Alles in einem Schreibvorgang, also ein Rückgängig-Schritt.
  */
 import { duplicateTask, needsRenumber, renumber, type AppRecord, type DataSnapshot, type Id, type Instant, type Task } from '../../core';
 

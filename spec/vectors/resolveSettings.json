@@ -1,7 +1,7 @@
 {
   "area": "settings",
   "function": "resolveSettings",
-  "description": "Eingabe: settings = null (kein Datensatz) oder verkuerzter Einstellungs-Datensatz (nur die gesetzten Felder; type, id, createdAt, updatedAt, deleted werden aufgefuellt). Ergebnis: SettingsValues mit allen Feldern (seit W17 auch defaultReminderAllDayMin und defaultReminderTimedMin) (defaultReminderTime als HH:mm). Geloeschter Datensatz wie keiner; ganzzahliger Wert ausserhalb des erlaubten Bereichs: Vorgabe (LOGIK.md 9).",
+  "description": "Eingabe: settings = null (kein Datensatz) oder verkuerzter Einstellungs-Datensatz (nur die gesetzten Felder; type, id, createdAt, updatedAt, deleted werden aufgefuellt). Ergebnis: SettingsValues mit allen Feldern (seit W17 auch defaultReminderAllDayMin und defaultReminderTimedMin) (defaultReminderTime als HH:mm). Geloeschter Datensatz wie keiner; ganzzahliger Wert ausserhalb des erlaubten Bereichs: Vorgabe (LOGIC.md 9).",
   "cases": [
     {
       "name": "kein Datensatz: alle Vorgaben",

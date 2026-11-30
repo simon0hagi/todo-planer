@@ -10,7 +10,7 @@ import java.time.ZoneId
 /*
  * Reine Planungslogik für Android-Benachrichtigungen (AP10): welche Alarme gesetzt, welche
  * abgebrochen werden, ob ein ausgelöster Alarm noch gilt. Kein Android-Code, damit alles auf der
- * JVM testbar ist. Quelle der Erinnerungszeiten ist allein `computeNotifications` (LOGIK.md 3).
+ * JVM testbar ist. Quelle der Erinnerungszeiten ist allein `computeNotifications` (LOGIC.md 3).
  */
 
 /** Grenzen der Planung (PLAN.md „Benachrichtigungen“). */

@@ -1,5 +1,5 @@
 /**
- * Entwurf des Aufgaben-Editors, Prüfung (Zod, Regeln aus DATENMODELL.md) und Umwandlung in
+ * Entwurf des Aufgaben-Editors, Prüfung (Zod, Regeln aus DATA-MODEL.md) und Umwandlung in
  * Datensätze. Rein, ohne React – damit testbar.
  */
 import { z } from 'zod';
@@ -37,7 +37,7 @@ export const LIMITS = {
   offsetMax: 40_320,
 } as const;
 
-/** Obergrenze je Datensatz als JSON in UTF-8 (DATENMODELL.md „Größe“). */
+/** Obergrenze je Datensatz als JSON in UTF-8 (DATA-MODEL.md „Größe“). */
 export const MAX_RECORD_BYTES = 32 * 1024;
 /** Ab hier warnt der Editor. */
 export const RECORD_WARN_BYTES = Math.floor(MAX_RECORD_BYTES * 0.8);
@@ -172,7 +172,7 @@ const draftSchema = z
 export const DURATION_UNKNOWN = 'Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30';
 export const DURATION_RANGE = 'Dauer zwischen 5 min und 24 h';
 
-/** Fehler zum Text im Dauer-Feld oder `null` (leer oder gültig, LOGIK.md 18). */
+/** Fehler zum Text im Dauer-Feld oder `null` (leer oder gültig, LOGIC.md 18). */
 export function durationError(text: string): string | null {
   if (parseDuration(text) !== 'invalid') return null;
   return parseDurationForm(text) === null ? DURATION_UNKNOWN : DURATION_RANGE;
@@ -409,7 +409,7 @@ export function draftToRecords(draft: TaskDraft, ctx: SaveContext): AppRecord[] 
     : { ...base, type: 'task', id: ctx.newId(), completedAt: null, ...fields };
   const records: AppRecord[] = [task];
 
-  // Unteraufgaben ziehen beim Verschieben der Elternaufgabe mit (DATENMODELL.md).
+  // Unteraufgaben ziehen beim Verschieben der Elternaufgabe mit (DATA-MODEL.md).
   if (existing && task.parentId === null && (existing.projectId !== projectId || existing.sectionId !== sectionId)) {
     for (const s of live) if (s.parentId === task.id) records.push({ ...s, projectId, sectionId });
   }

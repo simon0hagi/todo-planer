@@ -394,7 +394,7 @@ function syncPurgeMonths_(store) {
 }
 
 /**
- * purgeSet(records, before) -> [{ type, id }] (docs/LOGIK.md 15, test cases
+ * purgeSet(records, before) -> [{ type, id }] (docs/LOGIC.md 15, test cases
  * spec/vectors/purgeSet.json). Works on raw records as stored; reads only the envelope,
  * completedAt/parentId of tasks, taskId of reminder/timeBlock/completion and completedAt of
  * completion. Result: each record at most once, sorted by type, then id (UTF-16 code units).

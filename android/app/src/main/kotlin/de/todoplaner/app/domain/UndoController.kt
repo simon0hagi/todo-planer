@@ -53,7 +53,7 @@ class UndoEvent(val kind: UndoKind, val revert: List<Record>, val message: Strin
 /**
  * Schreibt Änderungen und merkt sich die vorherigen Fassungen (S7). Rückgängig schreibt diese
  * zurück (mit neuem `updatedAt`) und markiert dabei neu entstandene Datensätze (z. B. einen
- * `completion`-Eintrag) als gelöscht – siehe LOGIK.md, Abschnitt 2 und 5.
+ * `completion`-Eintrag) als gelöscht – siehe LOGIC.md, Abschnitt 2 und 5.
  */
 class UndoController(private val repository: Repository) {
     private val eventFlow = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 8)

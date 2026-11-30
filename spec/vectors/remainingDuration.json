@@ -1,7 +1,7 @@
 {
   "area": "duration",
   "function": "remainingDuration",
-  "description": "Eingabe: { id, tasks, timeBlocks } (verkuerzt). Ergebnis: Minuten oder null (LOGIK.md 18).",
+  "description": "Eingabe: { id, tasks, timeBlocks } (verkuerzt). Ergebnis: Minuten oder null (LOGIC.md 18).",
   "cases": [
     {
       "name": "eigene Dauer minus alle nicht geloeschten Bloecke, auch vergangene",

@@ -1,5 +1,5 @@
 /**
- * Vorlagen (LOGIK.md 12): Rundlauf Projekt → Vorlage → neues Projekt → Vorlage und tolerantes
+ * Vorlagen (LOGIC.md 12): Rundlauf Projekt → Vorlage → neues Projekt → Vorlage und tolerantes
  * Lesen von `content`. Die gemeinsamen Testfälle laufen in logic-vectors.test.ts.
  */
 import { describe, expect, it } from 'vitest';

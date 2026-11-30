@@ -1,7 +1,7 @@
 {
   "area": "duration",
   "function": "parseDuration",
-  "description": "Eingabe: { text }. Ergebnis: Minuten (Zahl), null fuer leer oder \"invalid\" (LOGIK.md 18).",
+  "description": "Eingabe: { text }. Ergebnis: Minuten (Zahl), null fuer leer oder \"invalid\" (LOGIC.md 18).",
   "cases": [
     {
       "name": "leer",

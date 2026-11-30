@@ -29,7 +29,7 @@ describe('duplicateChanges (W9)', () => {
       ids(),
     );
     const byId = new Map((result?.changes as Task[]).map((t) => [t.id, t.sortOrder] as const));
-    // Reihenfolge danach: a, Kopie, b, c – neu durchnummeriert (LOGIK.md 6)
+    // Reihenfolge danach: a, Kopie, b, c – neu durchnummeriert (LOGIC.md 6)
     expect(Object.fromEntries(byId)).toEqual({ a: 1024, n1: 2048, b: 3072, c: 4096 });
     expect(result?.copyId).toBe('n1');
   });

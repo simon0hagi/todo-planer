@@ -60,7 +60,7 @@ class TaskActions(
     }
 
     /**
-     * „Erledigt“ aus der Benachrichtigung (S4): wie Abhaken (Wiederholungen nach LOGIK.md 2), aber
+     * „Erledigt“ aus der Benachrichtigung (S4): wie Abhaken (Wiederholungen nach LOGIC.md 2), aber
      * ohne Rückgängig-Leiste, weil keine Oberfläche offen sein muss. Schon erledigte oder gelöschte
      * Aufgabe → nichts. Liefert, ob etwas geschrieben wurde.
      */
@@ -110,7 +110,7 @@ class TaskActions(
     }
 
     /**
-     * Kopie anlegen (AP27, W9; LOGIK.md 17), ein Schreibvorgang mit Rückgängig (löscht die Kopie
+     * Kopie anlegen (AP27, W9; LOGIC.md 17), ein Schreibvorgang mit Rückgängig (löscht die Kopie
      * samt mitkopierten Unteraufgaben und Erinnerungen). Liefert die id der Kopie.
      */
     suspend fun duplicate(id: String): String? {

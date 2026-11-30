@@ -75,7 +75,7 @@ export function buildTaskIndex(snapshot: DataSnapshot): TaskIndex {
 }
 
 /**
- * Wirksame Dauer einer Aufgabe (LOGIK.md 18, W16): eigene Dauer, sonst die Summe der offenen
+ * Wirksame Dauer einer Aufgabe (LOGIC.md 18, W16): eigene Dauer, sonst die Summe der offenen
  * Unteraufgaben. Rechnet nur über die Aufgabe und ihre Unteraufgaben aus dem Index.
  */
 export function effectiveDurationOf(index: TaskIndex, task: Task): number | null {

@@ -1,7 +1,7 @@
 {
   "area": "templates",
   "function": "templateFromProject",
-  "description": "Eingabe: projectId, projects, sections, tasks (verkuerzt). Ergebnis: content Version 1 oder null (LOGIK.md 12).",
+  "description": "Eingabe: projectId, projects, sections, tasks (verkuerzt). Ergebnis: content Version 1 oder null (LOGIC.md 12).",
   "cases": [
     {
       "name": "Struktur: Abschnitte, offene Aufgaben und Unteraufgaben in Reihenfolge von projectView, ohne Deadline",

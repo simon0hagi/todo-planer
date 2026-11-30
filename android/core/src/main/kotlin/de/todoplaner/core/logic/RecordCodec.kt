@@ -37,7 +37,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /*
- * Codec zwischen rohem JSON (docs/DATENMODELL.md, spec/schema/records.schema.json) und den Typen
+ * Codec zwischen rohem JSON (docs/DATA-MODEL.md, spec/schema/records.schema.json) und den Typen
  * aus model/Records.kt.
  *
  * - parseRecord prüft nach dem Schema, wirft nie.
@@ -46,11 +46,11 @@ import kotlin.math.floor
  *   bleiben erhalten.
  *
  * Bewusst NICHT geprüft:
- * - das Format von ids: weder `id` (laut LOGIK.md Abschnitt 7) noch Verweise (`projectId`,
+ * - das Format von ids: weder `id` (laut LOGIC.md Abschnitt 7) noch Verweise (`projectId`,
  *   `sectionId`, `parentId`, `labelIds`, `taskId`), die laut Schema UUIDs sein müssten
- *   (LOGIK.md Abschnitt 8: „Die Logik darf ids nicht prüfen“). Es muss nur Text sein.
+ *   (LOGIC.md Abschnitt 8: „Die Logik darf ids nicht prüfen“). Es muss nur Text sein.
  *   Ausnahme: `settings` muss die id `settings` haben (sonst wäre die id nicht darstellbar).
- * - Regeln aus DATENMODELL.md, die nicht im Schema stehen (z. B. `deadlineTime` nur mit
+ * - Regeln aus DATA-MODEL.md, die nicht im Schema stehen (z. B. `deadlineTime` nur mit
  *   `deadlineDate`, `endAt` nach `startAt`).
  *
  * Textlängen zählen Unicode-Codepunkte (wie JSON Schema `minLength`/`maxLength`).
@@ -458,7 +458,7 @@ private fun decode(type: String, r: Reader): Record {
             labelIds = r.stringList("labelIds", maxItems = 20),
             deadlineDate = r.dateOrNull("deadlineDate"),
             deadlineTime = r.timeOrNull("deadlineTime"),
-            // Optional seit W5 (LOGIK.md 16): fehlt = `null`; `null` ist hier ausdrücklich erlaubt.
+            // Optional seit W5 (LOGIC.md 16): fehlt = `null`; `null` ist hier ausdrücklich erlaubt.
             startDate = if (r.has("startDate")) r.dateOrNull("startDate") else null,
             durationMin = r.intOrNull("durationMin", 5, 1440),
             recurrence = if (r.isNull("recurrence")) null else decodeRecurrence(r.element("recurrence"), "recurrence."),
@@ -520,7 +520,7 @@ private fun decode(type: String, r: Reader): Record {
                 defaultReminderTime = r.optional("defaultReminderTime") { time(it) },
                 plannerStartHour = r.optional("plannerStartHour") { int(it, 0, 23) },
                 purgeMonths = r.optional("purgeMonths") { int(it, 1, 120) },
-                // Seit W17 (LOGIK.md 19): −1 = aus.
+                // Seit W17 (LOGIC.md 19): −1 = aus.
                 defaultReminderAllDayMin = r.optional("defaultReminderAllDayMin") { int(it, -1, 40_320) },
                 defaultReminderTimedMin = r.optional("defaultReminderTimedMin") { int(it, -1, 40_320) },
             )

@@ -1,4 +1,4 @@
-/** Kopie einer Aufgabe – LOGIK.md Abschnitt 17 (W9, AP27). */
+/** Kopie einer Aufgabe – LOGIC.md Abschnitt 17 (W9, AP27). */
 import type { AppRecord, DataSnapshot, Id, Instant, Reminder, Task } from './model';
 import { sortChanges } from './mutations';
 import { compareNumber, compareText, sortOrderBetween } from './order';
@@ -24,7 +24,7 @@ function fresh<T extends AppRecord>(record: T, id: Id, now: Instant): T {
  * `id` → leere Liste. Ergebnis sortiert nach `type`, dann `id`.
  *
  * Die `sortOrder` der Kopie liegt zwischen Original und nächstem Nachbarn derselben Gruppe; meldet
- * `needsRenumber` für dieses Paar, nummeriert der Aufrufer die Gruppe neu (LOGIK.md 6).
+ * `needsRenumber` für dieses Paar, nummeriert der Aufrufer die Gruppe neu (LOGIC.md 6).
  */
 export function duplicateTask(data: DataSnapshot, id: Id, now: Instant, newId: () => string): AppRecord[] {
   const original = data.tasks.find((t) => t.id === id && !t.deleted);

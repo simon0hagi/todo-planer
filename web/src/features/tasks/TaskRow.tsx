@@ -205,7 +205,7 @@ export function ExcerptLines({ description, place }: { description: string; plac
 
 /**
  * Tag, ab dem die Aufgabe sichtbar wird: der eigene Start oder, bei einer Unteraufgabe, der spätere
- * von eigenem Start und Start der Elternaufgabe (LOGIK.md 16).
+ * von eigenem Start und Start der Elternaufgabe (LOGIC.md 16).
  */
 function startShown(task: Task, index: TaskIndex, today: string): string | null {
   const own = task.startDate ?? null;

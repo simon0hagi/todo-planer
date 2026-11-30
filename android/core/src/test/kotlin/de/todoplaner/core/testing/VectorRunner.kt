@@ -74,7 +74,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /*
- * Führt Testfälle im Format aus LOGIK.md Abschnitt 8 gegen die Kotlin-Umsetzung aus. Jede
+ * Führt Testfälle im Format aus LOGIC.md Abschnitt 8 gegen die Kotlin-Umsetzung aus. Jede
  * Funktion liefert ihr Ergebnis als JSON; verglichen wird mit [jsonEquals].
  */
 
@@ -89,7 +89,7 @@ private fun JsonObject.optDouble(key: String): Double? =
     get(key)?.takeIf { it !is JsonNull }?.jsonPrimitive?.double
 
 /**
- * LOGIK.md 16: In älteren Fällen fehlt `startDate` in erwarteten Aufgaben; es gilt dort `null`.
+ * LOGIC.md 16: In älteren Fällen fehlt `startDate` in erwarteten Aufgaben; es gilt dort `null`.
  * Kotlin kennt „fehlt“ und `null` nicht getrennt und schreibt das Feld immer (wie die Website).
  */
 private fun withStartDate(obj: JsonObject): JsonObject =
@@ -105,7 +105,7 @@ private fun recordList(records: List<Record>): JsonArray =
 private fun expectedRecordList(expected: JsonElement): JsonArray =
     JsonArray(expected.jsonArray.map { encodeRecord(typedRecordOf(it.jsonObject)) })
 
-/** Format aus LOGIK.md 9: `{ status: "valid", record }`, `{ status: "unknown", type }`, `{ status: "invalid" }`. */
+/** Format aus LOGIC.md 9: `{ status: "valid", record }`, `{ status: "unknown", type }`, `{ status: "invalid" }`. */
 private fun parseResultJson(result: ParseResult): JsonObject = when (result) {
     is ParseResult.Valid -> buildJsonObject {
         put("status", "valid")
@@ -120,7 +120,7 @@ private fun parseResultJson(result: ParseResult): JsonObject = when (result) {
 
 /**
  * Einstellungs-Datensatz direkt aus dem aufgefüllten JSON, ohne [parseRecord]: So lassen sich auch
- * schemawidrige Ganzzahlen (z. B. `weekStart` 3) an [resolveSettings] geben (LOGIK.md 9).
+ * schemawidrige Ganzzahlen (z. B. `weekStart` 3) an [resolveSettings] geben (LOGIC.md 9).
  */
 private fun settingsOf(short: JsonObject): Settings {
     val full = fillRecord(Settings.TYPE, short)
@@ -180,7 +180,7 @@ private fun runApplySyncResponse(input: JsonObject, expected: JsonElement): Outc
 /** Alle Funktionen, für die es einen Läufer gibt. */
 val RUNNERS: Map<String, (JsonObject, JsonElement) -> Outcome> = mapOf(
     "applySyncResponse" to ::runApplySyncResponse,
-    // purgeSet.json: Rohfassungen ohne Auffüllen (LOGIK.md 15).
+    // purgeSet.json: Rohfassungen ohne Auffüllen (LOGIC.md 15).
     "purgeSet" to { input, expected ->
         val result = purgeSet(input.getValue("records").jsonArray.toList(), input.getValue("before").jsonPrimitive.content)
         val actual = buildJsonArray {

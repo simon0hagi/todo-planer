@@ -424,7 +424,7 @@ private fun EditorContent(
 
 /**
  * Zähler unter der Beschreibung („1 234 / 10 000“). Warnt rechtzeitig vor der Zeichengrenze und
- * vor der 32-KiB-Grenze je Datensatz (DATENMODELL.md); die Warnung steht als Text da, nicht nur
+ * vor der 32-KiB-Grenze je Datensatz (DATA-MODEL.md); die Warnung steht als Text da, nicht nur
  * als Farbe.
  */
 @Composable

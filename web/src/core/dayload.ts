@@ -1,4 +1,4 @@
-/** Tagesauslastung – LOGIK.md Abschnitt 10 (O2). */
+/** Tagesauslastung – LOGIC.md Abschnitt 10 (O2). */
 import type { DataSnapshot, LocalDate } from './model';
 import { resolveSettings } from './settings';
 import { addDays, localToMs } from './time';

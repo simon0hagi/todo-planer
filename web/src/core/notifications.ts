@@ -1,4 +1,4 @@
-/** Erinnerungen – LOGIK.md Abschnitt 3. */
+/** Erinnerungen – LOGIC.md Abschnitt 3. */
 import type { DataSnapshot, Instant, NotificationEntry, TimeBlock } from './model';
 import { compareNumber, compareText } from './order';
 import { resolveSettings } from './settings';

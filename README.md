@@ -44,7 +44,7 @@ Versionen stehen nur in `android/gradle/libs.versions.toml`.
 
 ## Release bauen
 
-Regeln in [docs/BETRIEB.md](docs/BETRIEB.md). App-Version: Website `version` in `web/package.json`,
+Regeln in [docs/OPERATIONS.md](docs/OPERATIONS.md). App-Version: Website `version` in `web/package.json`,
 Android `versionName`/`versionCode` in `android/app/build.gradle.kts` (1.0.0 → 10000).
 
 - **Website:** `Website-starten.cmd` doppelklicken. Es baut, startet den lokalen Server

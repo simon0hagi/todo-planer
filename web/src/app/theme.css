@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Farben und Maße aus docs/UI-LEITFADEN.md. Einzige Quelle für Farbwerte in der Website:
+ * Farben und Maße aus docs/UI-GUIDE.md. Einzige Quelle für Farbwerte in der Website:
  * Komponenten verwenden die Tailwind-Namen unten (bg-surface, text-muted, …) oder var(--…),
  * nie eigene Hex-Werte.
  *

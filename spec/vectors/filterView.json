@@ -1,7 +1,7 @@
 {
   "area": "views",
   "function": "filterView",
-  "description": "Eingabe: criteria (Felder wie DATENMODELL filter), today (lokales Datum), now (Zeitpunkt), projects, tasks, timeBlocks (verkuerzt). Ergebnis: ids sichtbarer Aufgaben, die alle vorhandenen Kriterien erfuellen, nach sortOrder, dann id (LOGIK.md 11).",
+  "description": "Eingabe: criteria (Felder wie DATENMODELL filter), today (lokales Datum), now (Zeitpunkt), projects, tasks, timeBlocks (verkuerzt). Ergebnis: ids sichtbarer Aufgaben, die alle vorhandenen Kriterien erfuellen, nach sortOrder, dann id (LOGIC.md 11).",
   "cases": [
     {
       "name": "leere Kriterien: alle sichtbaren, auch Unteraufgaben und archivierte Projekte",

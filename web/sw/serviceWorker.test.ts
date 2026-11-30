@@ -1,5 +1,5 @@
 /**
- * Service Worker (docs/BETRIEB.md „Service Worker und Manifest“), ohne Browser geprüft: Die echte
+ * Service Worker (docs/OPERATIONS.md „Service Worker und Manifest“), ohne Browser geprüft: Die echte
  * erzeugte sw.js läuft in einem `node:vm`-Kontext mit nachgebildetem `self`, `caches` und `fetch`.
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';

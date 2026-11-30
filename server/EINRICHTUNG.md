@@ -139,7 +139,7 @@ die Apps laden dann ihre lokalen Daten neu hoch.
 
 | Datei | Inhalt |
 |---|---|
-| `src/SyncCore.js` | reine Logik `handleRequest(rohRumpfText, deps)` nach `docs/SYNC.md`, dazu Aufräumlauf (`syncRunPurge_`) und `purgeSet` (LOGIK.md 15), ohne Google- oder Node-Zugriffe |
+| `src/SyncCore.js` | reine Logik `handleRequest(rohRumpfText, deps)` nach `docs/SYNC.md`, dazu Aufräumlauf (`syncRunPurge_`) und `purgeSet` (LOGIC.md 15), ohne Google- oder Node-Zugriffe |
 | `src/gas/Server.js` | Apps-Script-Anbindung: `doPost`, `doGet`, Menü, Einrichten, Aufräum-Auslöser, Tabellen-Speicher |
 | `src/memory-store.js` | Speicher im Arbeitsspeicher (nur Node: Tests, Testserver) |
 | `dev/server.js` | lokaler Testserver |

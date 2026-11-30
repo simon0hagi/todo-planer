@@ -4,11 +4,11 @@ import de.todoplaner.core.model.DataSnapshot
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Ergebnis von [dayLoad] (docs/LOGIK.md, Abschnitt 10). */
+/** Ergebnis von [dayLoad] (docs/LOGIC.md, Abschnitt 10). */
 data class DayLoad(val plannedMin: Int, val capacityMin: Int, val over: Boolean)
 
 /**
- * Tagesauslastung nach docs/LOGIK.md, Abschnitt 10: Summe der Überlappung aller gültigen Zeitblöcke
+ * Tagesauslastung nach docs/LOGIC.md, Abschnitt 10: Summe der Überlappung aller gültigen Zeitblöcke
  * (nicht gelöscht, `endAt > startAt`, Aufgabe vorhanden und nicht gelöscht) mit dem lokalen Tag [day]
  * in [zone]. Erst Millisekunden addieren, dann einmal auf ganze Minuten abrunden.
  */

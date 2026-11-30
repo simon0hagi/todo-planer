@@ -1,7 +1,7 @@
 {
   "area": "tasks",
   "function": "completeTask",
-  "description": "Eingabe: task (verkuerzte Aufgabe), subtasks (verkuerzte Unteraufgaben), now (Zeitpunkt), zone, newIds (ids, die der Erzeuger fuer neue Datensaetze nacheinander liefert). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIK.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Der neue completion-Datensatz hat createdAt = updatedAt = now. Schon erledigte oder geloeschte Aufgabe: leere Liste; unveraenderte und geloeschte Unteraufgaben werden nicht geliefert.",
+  "description": "Eingabe: task (verkuerzte Aufgabe), subtasks (verkuerzte Unteraufgaben), now (Zeitpunkt), zone, newIds (ids, die der Erzeuger fuer neue Datensaetze nacheinander liefert). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIC.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Der neue completion-Datensatz hat createdAt = updatedAt = now. Schon erledigte oder geloeschte Aufgabe: leere Liste; unveraenderte und geloeschte Unteraufgaben werden nicht geliefert.",
   "cases": [
     {
       "name": "einmalig: Aufgabe und offene Unteraufgaben werden erledigt",

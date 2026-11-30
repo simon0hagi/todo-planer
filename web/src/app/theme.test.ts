@@ -1,5 +1,5 @@
 /**
- * Farbwerte in theme.css gegen die Tabelle „Farben“ in docs/UI-LEITFADEN.md (AP22b) und
+ * Farbwerte in theme.css gegen die Tabelle „Farben“ in docs/UI-GUIDE.md (AP22b) und
  * nachgerechnete Kontraste nach WCAG 2.1.
  */
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 // Tests laufen in web/ (npm test).
 const css = readFileSync(join(process.cwd(), 'src', 'app', 'theme.css'), 'utf8');
-const guide = readFileSync(join(process.cwd(), '..', 'docs', 'UI-LEITFADEN.md'), 'utf8');
+const guide = readFileSync(join(process.cwd(), '..', 'docs', 'UI-GUIDE.md'), 'utf8');
 
 type Pair = { light: string; dark: string };
 

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Lokaler Server für die gebaute Website (docs/BETRIEB.md, „Lokaler Server“).
+ * Lokaler Server für die gebaute Website (docs/OPERATIONS.md, „Lokaler Server“).
  *
  * Nur `node:`-Module. Liefert ausschließlich `web/dist` aus, lauscht nur auf der
  * Loopback-Schnittstelle und weicht nie auf einen anderen Port aus: Daten, Kopplung und Service
@@ -24,7 +24,7 @@ export const DIST_DIR = fileURLToPath(new URL('../dist/', import.meta.url));
 export const APP_NAME = 'ToDo-Planer';
 
 /**
- * Content-Security-Policy (BETRIEB.md). Kein `unsafe-inline`, kein `unsafe-eval`: Die App setzt
+ * Content-Security-Policy (OPERATIONS.md). Kein `unsafe-inline`, kein `unsafe-eval`: Die App setzt
  * Stile nur über React-`style`-Eigenschaften (CSSOM, von `style-src` nicht betroffen) und das
  * gebaute CSS; Zod läuft ohne `new Function` (`jitless`, siehe src/app/csp.ts).
  */

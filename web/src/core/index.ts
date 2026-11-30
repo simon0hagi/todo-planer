@@ -1,4 +1,4 @@
-/** Öffentliche Schnittstelle der Web-Logik (docs/LOGIK.md Abschnitt 7). */
+/** Öffentliche Schnittstelle der Web-Logik (docs/LOGIC.md Abschnitt 7). */
 export * from './model';
 export type { Repository, SyncControl, SyncStatus, SyncState, SyncErrorCode, PairResult } from './repository';
 export { nextOccurrence } from './recurrence';

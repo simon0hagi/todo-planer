@@ -84,7 +84,7 @@ data class PlannerUiState(
     val timedDeadlines: List<DeadlineUi>,
     /** Deadlines ohne Uhrzeit je Tag: Markierung im Tageskopf. */
     val dayDeadlines: List<List<DeadlineUi>>,
-    /** Verplante Zeit und Kapazität je angezeigtem Tag (LOGIK.md 10). */
+    /** Verplante Zeit und Kapazität je angezeigtem Tag (LOGIC.md 10). */
     val dayLoads: List<DayLoad>,
     val candidates: List<CandidateUi>,
     /** Sortierung der Ablage (W7). */

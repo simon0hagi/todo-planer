@@ -1,5 +1,5 @@
 /**
- * Dauer: Eingabe in Stunden, Summe der Unteraufgaben, Restzeit im Planer – LOGIK.md Abschnitt 18 (W16).
+ * Dauer: Eingabe in Stunden, Summe der Unteraufgaben, Restzeit im Planer – LOGIC.md Abschnitt 18 (W16).
  */
 import type { DataSnapshot, Id, Task } from './model';
 import { indexTasks } from './views';

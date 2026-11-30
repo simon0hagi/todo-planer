@@ -1,7 +1,7 @@
 {
   "area": "purge",
   "function": "purgeSet",
-  "description": "Eingabe: before (Grenze C) und records (vollstaendige Rohfassungen, keine Auffuellung; gelesen werden nur die Felder aus LOGIK.md 15). Ergebnis: Liste { type, id } der zu entfernenden Datensaetze, sortiert nach type, dann id (UTF-16-Codeeinheiten).",
+  "description": "Eingabe: before (Grenze C) und records (vollstaendige Rohfassungen, keine Auffuellung; gelesen werden nur die Felder aus LOGIC.md 15). Ergebnis: Liste { type, id } der zu entfernenden Datensaetze, sortiert nach type, dann id (UTF-16-Codeeinheiten).",
   "cases": [
     {
       "name": "Regel 1: Geloeschtes jeder Art vor der Grenze, auch Grabsteine; Grenze selbst und ungueltiger Umschlag bleiben",

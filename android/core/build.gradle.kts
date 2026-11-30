@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
-// Reine Kotlin-Logik: keine Android-Abhängigkeit, keine Uhr, kein Netz (docs/LOGIK.md).
+// Reine Kotlin-Logik: keine Android-Abhängigkeit, keine Uhr, kein Netz (docs/LOGIC.md).
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)

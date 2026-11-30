@@ -35,7 +35,7 @@ const s = (v: unknown): string => v as string;
 const n = (v: unknown): number => v as number;
 const fillList = (expected: unknown): AppRecord[] => (expected as Raw[]).map(fillTyped);
 
-/** Erzeuger für neue ids im Test: liefert `ids` nacheinander (LOGIK.md 9: `newIds`). */
+/** Erzeuger für neue ids im Test: liefert `ids` nacheinander (LOGIC.md 9: `newIds`). */
 export function idsFrom(ids: readonly string[]): () => string {
   let i = 0;
   return () => {
@@ -95,7 +95,7 @@ export const ADAPTERS: Record<string, Adapter> = {
   deletionGroup: { run: (i) => deletionGroup(snapshotFrom(i), s(i.id)) },
   restoreCascade: { run: (i) => restoreCascade(snapshotFrom(i), s(i.id)), expected: fillList },
   trashView: { run: (i) => trashView(snapshotFrom(i), s(i.now)) },
-  // purgeSet.json: Rohfassungen ohne Auffüllen (LOGIK.md 15).
+  // purgeSet.json: Rohfassungen ohne Auffüllen (LOGIC.md 15).
   purgeSet: { run: (i) => purgeSet(i.records as unknown[], s(i.before)) },
   sortOrderBetween: { run: (i) => sortOrderBetween(i.before as number | null, i.after as number | null) },
   needsRenumber: { run: (i) => needsRenumber(i.before as number | null, i.after as number | null) },
@@ -127,7 +127,7 @@ export const ADAPTERS: Record<string, Adapter> = {
       if (r.status === 'unknown') return { status: 'unknown', type: r.type };
       return { status: 'invalid' };
     },
-    // LOGIK.md 16: In älteren Fällen fehlt `startDate` im erwarteten Datensatz; es gilt dort `null`.
+    // LOGIC.md 16: In älteren Fällen fehlt `startDate` im erwarteten Datensatz; es gilt dort `null`.
     expected: (e) => {
       const exp = e as { status: string; record?: Raw };
       const rec = exp.record;

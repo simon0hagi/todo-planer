@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.util.Locale
 
 /*
- * Ergänzende Logik der Oberfläche, die es in :core (LOGIK.md) nicht gibt:
+ * Ergänzende Logik der Oberfläche, die es in :core (LOGIC.md) nicht gibt:
  * Label-Ansicht, Suche, Sortier-Optionen, Umsortieren einer Geschwisterliste.
  * Gemeldet im Abschlussbericht von AP7.
  */
@@ -18,14 +18,14 @@ import java.util.Locale
 /** offen = nicht gelöscht und nicht erledigt. */
 fun Task.isOpen(): Boolean = !deleted && completedAt == null
 
-/** Sichtbar nach LOGIK.md: offen und, falls Unteraufgabe, Elternaufgabe vorhanden und offen. */
+/** Sichtbar nach LOGIC.md: offen und, falls Unteraufgabe, Elternaufgabe vorhanden und offen. */
 fun isVisible(task: Task, byId: Map<String, Task>): Boolean {
     if (!task.isOpen()) return false
     val parentId = task.parentId ?: return true
     return byId[parentId]?.isOpen() == true
 }
 
-/** Am Tag [day] gestartet („Sichtbar ab“, LOGIK.md 16); die Elternaufgabe kommt aus [byId]. */
+/** Am Tag [day] gestartet („Sichtbar ab“, LOGIC.md 16); die Elternaufgabe kommt aus [byId]. */
 fun isStartedOn(task: Task, byId: Map<String, Task>, day: LocalDate): Boolean =
     isStarted(task, task.parentId?.let(byId::get), day)
 
@@ -136,7 +136,7 @@ data class Ordered(val id: String, val sortOrder: Double)
  * Verschiebt [movedId] innerhalb der (bereits sortierten) Liste [siblings] an die Stelle
  * [toIndex] (Index im Ergebnis). Liefert die
  * neuen `sortOrder`-Werte der geänderten Elemente: normalerweise nur das verschobene, bei zu
- * kleinem Abstand die ganze Liste neu durchnummeriert (LOGIK.md, Abschnitt 6).
+ * kleinem Abstand die ganze Liste neu durchnummeriert (LOGIC.md, Abschnitt 6).
  */
 fun reorder(siblings: List<Ordered>, movedId: String, toIndex: Int): Map<String, Double> {
     val moved = siblings.firstOrNull { it.id == movedId } ?: return emptyMap()

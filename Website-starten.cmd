@@ -1,5 +1,5 @@
 @echo off
-rem Startet die Website des ToDo-Planers auf http://localhost:4280 (docs/BETRIEB.md, Abschnitt Start).
+rem Startet die Website des ToDo-Planers auf http://localhost:4280 (docs/OPERATIONS.md, Abschnitt Start).
 rem Zum Doppelklicken. Dieses Fenster schliessen beendet den Server.
 setlocal
 chcp 65001 >nul

@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /*
- * Erledigt-Ansicht (O17) – docs/LOGIK.md Abschnitt 13.
+ * Erledigt-Ansicht (O17) – docs/LOGIC.md Abschnitt 13.
  *
  * Einträge sind erledigte Aufgaben (auch Unteraufgaben und Aufgaben in archivierten Projekten) und
  * nicht gelöschte `completion`-Datensätze vorhandener Aufgaben. Eine Unteraufgabe zählt nur, wenn
@@ -21,7 +21,7 @@ import java.time.ZoneId
 fun weekStartOf(today: LocalDate, weekStart: Int): LocalDate =
     today.minusDays(Math.floorMod(today.dayOfWeek.value - weekStart, 7).toLong())
 
-/** Gruppe zu einem Zeitpunkt (LOGIK.md 13, Tabelle „Gruppe“). */
+/** Gruppe zu einem Zeitpunkt (LOGIC.md 13, Tabelle „Gruppe“). */
 fun completedGroup(at: Instant, today: LocalDate, zone: ZoneId, weekStart: Int): CompletedGroup {
     val d = localDate(at, zone)
     return when {

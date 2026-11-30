@@ -28,7 +28,7 @@ class AppVersionTest {
         assertTrue(AppVersion.current.name.matches(Regex("""\d+\.\d+\.\d+""")))
     }
 
-    /** BETRIEB.md: versionCode = Major × 10000 + Minor × 100 + Patch (1.0.0 → 10000). */
+    /** OPERATIONS.md: versionCode = Major × 10000 + Minor × 100 + Patch (1.0.0 → 10000). */
     @Test
     fun `version code follows major minor patch`() {
         val (major, minor, patch) = AppVersion.current.name.split('.').map(String::toInt)

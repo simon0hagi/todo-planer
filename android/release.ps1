@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Baut die signierte Release-APK des ToDo-Planers (docs/BETRIEB.md, "Android-Release").
+  Baut die signierte Release-APK des ToDo-Planers (docs/OPERATIONS.md, "Android-Release").
 
 .DESCRIPTION
   Die Signatur kommt nur aus den Umgebungsvariablen TODO_KEYSTORE_PATH, TODO_KEYSTORE_PASSWORD,

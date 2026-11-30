@@ -3,7 +3,7 @@ package de.todoplaner.app.domain
 /*
  * „Teilen an“ (AP18): Text aus einer anderen App in Titel und Beschreibung einer neuen Aufgabe
  * zerlegen. Die Eingaben kommen von einer exportierten Activity und sind nicht vertrauenswürdig:
- * Steuerzeichen raus, Längen nach DATENMODELL.md (Codepunkte), nichts wird hier gespeichert.
+ * Steuerzeichen raus, Längen nach DATA-MODEL.md (Codepunkte), nichts wird hier gespeichert.
  */
 
 /** Vorbelegung der Schnelleingabe aus geteiltem Text. [title] ist nie leer. */

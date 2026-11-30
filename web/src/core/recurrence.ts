@@ -1,4 +1,4 @@
-/** Wiederholung – LOGIK.md Abschnitt 1. */
+/** Wiederholung – LOGIC.md Abschnitt 1. */
 import type { LocalDate, Recurrence } from './model';
 import {
   addDays,

@@ -9,7 +9,7 @@ import { nextOccurrence } from './recurrence';
 import { resolveSettings } from './settings';
 import { addDays, addMonths, isoWeekday, localDate, localToInstant, localToMs, msToInstant, toEpochDay } from './time';
 
-describe('localToInstant (Sommerzeit-Regel aus LOGIK.md Abschnitt 3)', () => {
+describe('localToInstant (Sommerzeit-Regel aus LOGIC.md Abschnitt 3)', () => {
   it.each([
     // [Datum, Uhrzeit, Zone, erwarteter Zeitpunkt, Beschreibung]
     ['2026-11-20', '15:00', 'Europe/Berlin', '2026-11-20T14:00:00.000Z', 'Winterzeit'],

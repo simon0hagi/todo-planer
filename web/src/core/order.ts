@@ -1,4 +1,4 @@
-/** Reihenfolge – LOGIK.md Abschnitt 6, DATENMODELL.md „Reihenfolge“. */
+/** Reihenfolge – LOGIC.md Abschnitt 6, DATA-MODEL.md „Reihenfolge“. */
 
 export const SORT_STEP = 1024;
 /** Unterhalb dieses Abstands wird neu durchnummeriert. */

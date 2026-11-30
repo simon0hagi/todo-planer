@@ -36,7 +36,7 @@ export function useTaskActions() {
       },
       remove: (id: Id, message = 'Aufgabe gelöscht') => writer.write(deleteCascade(repo.getSnapshot(), id), message),
       /**
-       * Legt eine Kopie an (AP27, W9; LOGIK.md 17) und liefert ihre id, sonst `null`.
+       * Legt eine Kopie an (AP27, W9; LOGIC.md 17) und liefert ihre id, sonst `null`.
        * Rückgängig löscht die Kopie samt mitkopierten Unteraufgaben und Erinnerungen.
        */
       duplicate: async (id: Id): Promise<Id | null> => {

@@ -10,7 +10,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /*
- * Gespeicherte Filter (O6) – docs/LOGIK.md Abschnitt 11.
+ * Gespeicherte Filter (O6) – docs/LOGIC.md Abschnitt 11.
  *
  * Kandidaten sind alle sichtbaren Aufgaben (auch Unteraufgaben und Aufgaben in archivierten
  * Projekten). Jedes vorhandene Feld von `criteria` schränkt ein (UND); ein fehlendes Feld und eine
@@ -47,7 +47,7 @@ fun filterView(data: DataSnapshot, criteria: FilterCriteria, today: LocalDate, n
         data.timeBlocks.filter { !it.deleted && it.endAt > now }.map { it.taskId }.toSet()
     }
 
-    // LOGIK.md 16: Kandidaten sind nur am Tag [today] gestartete sichtbare Aufgaben.
+    // LOGIC.md 16: Kandidaten sind nur am Tag [today] gestartete sichtbare Aufgaben.
     return TaskIndex(data.tasks).visibleStartedTasks(today)
         .filter { t ->
             (priorities == null || t.priority in priorities) &&

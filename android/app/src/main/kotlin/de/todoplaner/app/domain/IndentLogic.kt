@@ -12,7 +12,7 @@ import de.todoplaner.core.model.Task
  * Nur eine Ebene (DATENMODELL): Eine Aufgabe mit eigenen Unteraufgaben lässt sich nicht einrücken,
  * Elternaufgabe kann nur eine Hauptaufgabe sein. Beim Einrücken übernimmt die Aufgabe `projectId`
  * und `sectionId` der neuen Elternaufgabe und kommt ans Ende ihrer Unteraufgaben; beim Ausrücken
- * bleiben Projekt und Abschnitt, sie steht direkt hinter der bisherigen Elternaufgabe (LOGIK.md 6).
+ * bleiben Projekt und Abschnitt, sie steht direkt hinter der bisherigen Elternaufgabe (LOGIC.md 6).
  */
 const val INDENT_DP = 32
 

@@ -6,7 +6,7 @@ import java.time.Duration
 import kotlin.math.roundToInt
 
 /*
- * Dauer: Eingabe in Stunden, Summe der Unteraufgaben, Restzeit im Planer – LOGIK.md Abschnitt 18 (W16).
+ * Dauer: Eingabe in Stunden, Summe der Unteraufgaben, Restzeit im Planer – LOGIC.md Abschnitt 18 (W16).
  */
 
 /** Ergebnis von [parseDuration]. */

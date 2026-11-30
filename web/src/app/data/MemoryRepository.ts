@@ -58,7 +58,7 @@ export class WriteRejectedError extends Error {
   }
 }
 
-/** Obergrenze je Datensatz als JSON in UTF-8 (DATENMODELL.md „Größe“). */
+/** Obergrenze je Datensatz als JSON in UTF-8 (DATA-MODEL.md „Größe“). */
 export const MAX_RECORD_BYTES = 32 * 1024;
 
 export function recordBytes(raw: unknown): number {

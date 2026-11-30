@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  *   23 oder 25 echten Stunden. Die Lage eines Zeitpunkts im Raster ist seine lokale Uhrzeit.
  * - Raster → Zeitpunkt (Ablegen, Verschieben, Dialog): `LocalDateTime.atZone(zone)`. Gibt es die
  *   Uhrzeit nicht (Frühjahr, 02:00–03:00), gilt die um die Lücke spätere Zeit (02:15 → 03:15).
- *   Gibt es sie doppelt (Herbst), gilt die erste. Das entspricht LOGIK.md, Abschnitt 3.
+ *   Gibt es sie doppelt (Herbst), gilt die erste. Das entspricht LOGIC.md, Abschnitt 3.
  * - Verschieben erhält die echte Dauer (`endAt - startAt`). Ein neuer Block bekommt die Dauer
  *   in echten Minuten ab seinem Beginn.
  * - Die gezeichnete Höhe ist die Differenz der lokalen Uhrzeiten. Am 23-h-Tag wirkt ein Block
@@ -241,7 +241,7 @@ fun blockMinutes(block: TimeBlock): Int =
     maxOf(0, Math.round(Duration.between(block.startAt, block.endAt).toMillis() / 60_000.0).toInt())
 
 /**
- * Länge eines neuen Blocks aus der Ablage: die Restzeit (`remainingDuration`, LOGIK.md 18), solange
+ * Länge eines neuen Blocks aus der Ablage: die Restzeit (`remainingDuration`, LOGIC.md 18), solange
  * sie größer als 0 ist; ohne wirksame Dauer die Vorgabe [defaultBlockMin]; ist schon alles eingeplant
  * (Restzeit 0, nur über die Suche erreichbar), die wirksame Dauer. Höchstens 24 h.
  */

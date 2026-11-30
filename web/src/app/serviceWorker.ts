@@ -1,5 +1,5 @@
 /**
- * Anmeldung des Service Workers und Erkennen neuer Versionen (docs/BETRIEB.md).
+ * Anmeldung des Service Workers und Erkennen neuer Versionen (docs/OPERATIONS.md).
  *
  * Ein neuer Worker wartet, bis der Nutzer in der Leiste „Neue Version verfügbar“ auf „Neu laden“
  * tippt. Erst dann `skipWaiting` und genau einmal neu laden. Ohne Klick bleibt die alte Version bis

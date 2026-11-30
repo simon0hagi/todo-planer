@@ -1,7 +1,7 @@
 {
   "area": "planner",
   "function": "dayLoad",
-  "description": "Eingabe: date, zone, tasks, timeBlocks (verkuerzt), settings (null oder verkuerzter Einstellungs-Datensatz wie bei resolveSettings). Ergebnis: plannedMin (Ueberlappung der gueltigen Bloecke mit dem lokalen Tag, Summe in ms, dann abgerundet), capacityMin (dailyCapacityMin), over (capacityMin > 0 und plannedMin > capacityMin) (LOGIK.md 10).",
+  "description": "Eingabe: date, zone, tasks, timeBlocks (verkuerzt), settings (null oder verkuerzter Einstellungs-Datensatz wie bei resolveSettings). Ergebnis: plannedMin (Ueberlappung der gueltigen Bloecke mit dem lokalen Tag, Summe in ms, dann abgerundet), capacityMin (dailyCapacityMin), over (capacityMin > 0 und plannedMin > capacityMin) (LOGIC.md 10).",
   "cases": [
     {
       "name": "leerer Tag: Vorgabe-Kapazitaet",

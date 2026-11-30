@@ -3,7 +3,7 @@ package de.todoplaner.core.logic
 import kotlin.math.abs
 
 /*
- * Reihenfolge nach docs/LOGIK.md, Abschnitt 6. `null` = „kein Nachbar“.
+ * Reihenfolge nach docs/LOGIC.md, Abschnitt 6. `null` = „kein Nachbar“.
  */
 
 /** Abstand für neue Elemente am Rand und beim Durchnummerieren. */

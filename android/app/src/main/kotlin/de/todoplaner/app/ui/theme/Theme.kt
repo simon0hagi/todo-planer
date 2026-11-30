@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /*
- * Farben und Maße nach docs/UI-LEITFADEN.md. Bewusst kein dynamisches Farbschema (Material You),
+ * Farben und Maße nach docs/UI-GUIDE.md. Bewusst kein dynamisches Farbschema (Material You),
  * damit die App auf allen Geräten wie die Website aussieht.
  */
 

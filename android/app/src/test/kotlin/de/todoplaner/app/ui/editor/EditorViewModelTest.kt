@@ -178,7 +178,7 @@ class EditorViewModelTest {
         assertTrue(vm.save())
 
         assertEquals("q", stored("t").projectId)
-        // Unteraufgaben ziehen mit um (DATENMODELL.md).
+        // Unteraufgaben ziehen mit um (DATA-MODEL.md).
         assertEquals("q", stored("keep").projectId)
         assertTrue(stored("keep").completedAt != null)
         assertTrue(stored("drop").deleted)

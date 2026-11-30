@@ -10,7 +10,7 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 /*
- * Wiederholungen nach docs/LOGIK.md, Abschnitt 1.
+ * Wiederholungen nach docs/LOGIC.md, Abschnitt 1.
  */
 
 /**

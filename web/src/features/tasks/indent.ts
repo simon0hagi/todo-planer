@@ -4,7 +4,7 @@
  * Nur eine Ebene (DATENMODELL): Eine Aufgabe mit eigenen Unteraufgaben lässt sich nicht einrücken,
  * Elternaufgabe kann nur eine Hauptaufgabe sein. Beim Einrücken übernimmt die Aufgabe `projectId`
  * und `sectionId` der neuen Elternaufgabe und kommt ans Ende ihrer Unteraufgaben; beim Ausrücken
- * bleiben Projekt und Abschnitt, sie steht direkt hinter der bisherigen Elternaufgabe (LOGIK.md 6).
+ * bleiben Projekt und Abschnitt, sie steht direkt hinter der bisherigen Elternaufgabe (LOGIC.md 6).
  */
 import { needsRenumber, renumber, sortOrderBetween, type DataSnapshot, type Id, type Task } from '../../core';
 

@@ -4,7 +4,7 @@
  * - Kalenderdaten (`JJJJ-MM-TT`) werden als „Tag seit 1970-01-01“ gerechnet (UTC-Mitternacht),
  *   damit Sommerzeit und die Zone des Rechners keine Rolle spielen.
  * - Zeitzonen werden über `Intl.DateTimeFormat` ausgewertet (IANA-Name, z. B. `Europe/Berlin`).
- *   Lokal → UTC folgt LOGIK.md Abschnitt 3: Lücke (Frühjahr) → die um die Lücke spätere Zeit,
+ *   Lokal → UTC folgt LOGIC.md Abschnitt 3: Lücke (Frühjahr) → die um die Lücke spätere Zeit,
  *   doppelte Zeit (Herbst) → die erste. Das entspricht `java.time` bzw. Temporal „compatible“.
  */
 import type { Instant, LocalDate, LocalTime } from './model';

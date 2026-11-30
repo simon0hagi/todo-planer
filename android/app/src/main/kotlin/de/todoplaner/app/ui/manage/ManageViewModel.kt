@@ -57,7 +57,7 @@ fun buildCatalog(
     val byId = data.tasks.associateBy { it.id }
     val openStarted = open.filter { isStartedOn(it, byId, today) }
     val liveProjects = data.projects.filter { !it.deleted }
-    // Ordner (Eingang, Projekte) zählen nach folderCounts (LOGIK.md 20, W19).
+    // Ordner (Eingang, Projekte) zählen nach folderCounts (LOGIC.md 20, W19).
     val folders = folderCounts(data, today)
     val sorted = liveProjects.sortedWith(compareBy({ it.sortOrder }, { it.id }))
         .map { ProjectItem(it.id, it.name, it.color, it.archived, folders[it.id] ?: 0) }

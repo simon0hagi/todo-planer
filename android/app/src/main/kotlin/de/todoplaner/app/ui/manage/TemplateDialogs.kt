@@ -152,7 +152,7 @@ fun SaveTemplateDialog(projectId: String, projectName: String, onDismiss: () -> 
 /**
  * Vorlage wählen und daraus ein Projekt anlegen. Der Projektname folgt der gewählten Vorlage,
  * bis man ihn selbst ändert. Eine Vorlage mit unlesbarer Version lässt sich wählen, aber nicht
- * anlegen (Meldung aus LOGIK.md 12).
+ * anlegen (Meldung aus LOGIC.md 12).
  */
 @Composable
 fun NewFromTemplateDialog(

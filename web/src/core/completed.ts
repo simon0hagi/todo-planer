@@ -1,5 +1,5 @@
 /**
- * Erledigt-Ansicht (O17) – LOGIK.md Abschnitt 13.
+ * Erledigt-Ansicht (O17) – LOGIC.md Abschnitt 13.
  *
  * Einträge sind erledigte Aufgaben (auch Unteraufgaben und Aufgaben in archivierten Projekten) und
  * nicht gelöschte `completion`-Datensätze vorhandener Aufgaben. Eine Unteraufgabe zählt nur, wenn
@@ -16,7 +16,7 @@ export function weekStartOf(today: LocalDate, weekStart: number): LocalDate {
   return addDays(today, -((((isoWeekday(today) - weekStart) % 7) + 7) % 7));
 }
 
-/** Gruppe zu einem Zeitpunkt (LOGIK.md 13, Tabelle „Gruppe“). */
+/** Gruppe zu einem Zeitpunkt (LOGIC.md 13, Tabelle „Gruppe“). */
 export function completedGroup(at: Instant, today: LocalDate, zone: string, weekStart: number): CompletedGroup {
   const d = localDate(at, zone);
   if (d >= today) return 'today';

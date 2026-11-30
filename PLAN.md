@@ -109,7 +109,7 @@ Nicht vorgesehen: iOS, Play-Store-Veröffentlichung, Ende-zu-Ende-Verschlüsselu
 ```
 todo-planer/
   PLAN.md               dieses Dokument (Orchestrator)
-  docs/                 DATENMODELL.md, LOGIK.md, SYNC.md, UI-LEITFADEN.md (Orchestrator)
+  docs/                 DATA-MODEL.md, LOGIC.md, SYNC.md, UI-GUIDE.md (Orchestrator)
   spec/
     schema/             Datenmodell als JSON Schema (Orchestrator)
     vectors/            gemeinsame Testfälle: Eingabe → erwartete Ausgabe (Orchestrator)
@@ -199,7 +199,7 @@ unten noch „sonnet“ nennen.
 
 ### Phase 0 – Fundament (Orchestrator selbst)
 
-- Ordnerstruktur, `docs/DATENMODELL.md`, `docs/SYNC.md`, `docs/UI-LEITFADEN.md` (gemeinsame Farben,
+- Ordnerstruktur, `docs/DATA-MODEL.md`, `docs/SYNC.md`, `docs/UI-GUIDE.md` (gemeinsame Farben,
   Prioritätsfarben, Begriffe – damit sich beide Apps gleich anfühlen)
 - `spec/schema/` und erste `spec/vectors/` (Wiederholungen, Erinnerungszeiten, Ansichten, Sync-Zusammenführung)
 - Leeres Web-Projekt und leeres Android-Projekt, die beide bauen und je einen Test ausführen
@@ -267,7 +267,7 @@ Stand 2026-11-23 abends: AP11 (Web-Benachrichtigungen, Opus; 630 Web-Tests) ist 
 Schließen bei Erledigt/Gelöscht); Drosselung und Ruhezustand nur in Unit-Tests. Echter Test in
 Firefox durch den Nutzer bestanden (Benachrichtigung pünktlich). Phase 2 ist fertig.
 
-Stand 2026-11-23 (Phase 3): Vertrag für AP12 festgelegt – `dayLoad` in LOGIK.md 10 mit
+Stand 2026-11-23 (Phase 3): Vertrag für AP12 festgelegt – `dayLoad` in LOGIC.md 10 mit
 `spec/vectors/dayLoad.json` (10 Fälle). AP12 (Sonnet; 645 Web-, 608 Android-Tests) ist abgenommen und
 in `main`: Tagesauslastung und Überbuchungs-Warnung in beiden Planern, `plannerStartHour` in den
 Android-Einstellungen. Dauer im Editor, Standard-Blocklänge und Kapazität gab es schon.
@@ -276,17 +276,17 @@ Stand 2026-11-23 abends: AP14 (Kanban, Opus; 665 Web-, 621 Android-Tests) ist ab
 `main`. Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEITFADEN
 „Festlegungen nach AP14“.
 
-Vertrag für AP15 festgelegt: `filterView` in LOGIK.md 11 mit `spec/vectors/filterView.json`
+Vertrag für AP15 festgelegt: `filterView` in LOGIC.md 11 mit `spec/vectors/filterView.json`
 (18 Fälle). AP15 (Filter, Opus; 699 Web-, 645 Android-Tests) ist abgenommen und in `main`;
 Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEITFADEN
 „Festlegungen nach AP15“.
 
 Vertrag für AP16 festgelegt (Nutzer wünscht Opus statt Sonnet): Vorlagen-Aufbau Version 1,
-`templateFromProject` und `instantiateTemplate` in LOGIK.md 12 mit gemeinsamen Testfällen. Bis
+`templateFromProject` und `instantiateTemplate` in LOGIC.md 12 mit gemeinsamen Testfällen. Bis
 AP16 zusammengeführt ist, melden beide Testläufer „kein Läufer“ für diese beiden.
 AP16 (Vorlagen, Opus; 726 Web-, 663 Android-Tests) ist abgenommen und in `main`. Sync-Probe
 Website → Emulator bestanden: Vorlage auf der Website gespeichert, daraus in Android ein Projekt
-angelegt, gleiche Struktur auf beiden Seiten. Nachgetragen in LOGIK.md 12: Regeln für tolerantes
+angelegt, gleiche Struktur auf beiden Seiten. Nachgetragen in LOGIC.md 12: Regeln für tolerantes
 Lesen und Vorwärtsverweise bei `parentKey`, mit einem vierten Testfall. Regeln in UI-LEITFADEN
 „Festlegungen nach AP16“.
 
@@ -301,17 +301,17 @@ System-Auswahl. Teilen direkt aus Chrome blieb ungeprüft, weil die Zeitkonto-Ap
 → auf echtem Gerät nachholen. Regeln in UI-LEITFADEN „Festlegungen nach AP18“.
 
 AP19 (Erledigt-Ansicht, Opus; 822 Web-, 713 Android-Tests) ist abgenommen und in `main`. Vertrag vorab
-in LOGIK.md 13 (`completedView`, 7 Fälle). Sync-Probe bestanden: auf der Website erledigt, in Android unter
+in LOGIC.md 13 (`completedView`, 7 Fälle). Sync-Probe bestanden: auf der Website erledigt, in Android unter
 „Erledigt“ wieder geöffnet, danach in beiden Apps offen in „Uni“. Regeln in UI-LEITFADEN „Festlegungen nach AP19“.
 
 AP20 (Papierkorb, Opus; 871 Web-, 750 Android-Tests) ist abgenommen und in `main`. Vertrag vorab: `deletedWith`,
-Grabstein (DATENMODELL), LOGIK.md 14 (`deletionGroup`, `restoreCascade`, `trashView`, 20 neue Fälle). Sync-Probe bestanden:
+Grabstein (DATENMODELL), LOGIC.md 14 (`deletionGroup`, `restoreCascade`, `trashView`, 20 neue Fälle). Sync-Probe bestanden:
 Projekt mit Abschnitt, Unteraufgabe und Erinnerung auf der Website gelöscht, in Android wiederhergestellt → auf dem Server
 alle Datensätze bis auf `updatedAt` wie vorher; vorher allein gelöschte Aufgabe blieb im Papierkorb; endgültig gelöscht →
 nur noch der Umschlag, auf beiden Seiten weg. Regeln in UI-LEITFADEN „Festlegungen nach AP20“. Phase 3 ist damit fertig.
 
 AP21 (Aufräumen, Opus; Server 88, Web 896, Android 770 Tests) ist abgenommen und in `main`. Vertrag vorab:
-SYNC.md „Aufräumen“ (Grenze, Aufräumstand, Fehler `purge`, Nachziehen der Geräte), LOGIK.md 15 (`purgeSet`),
+SYNC.md „Aufräumen“ (Grenze, Aufräumstand, Fehler `purge`, Nachziehen der Geräte), LOGIC.md 15 (`purgeSet`),
 Einstellung `purgeMonths`; 16 neue Fälle. Sync-Probe bestanden: Datendatei 96 → 77 Zeilen; Android war offline,
 sein offline geänderter Datensatz kam an, Entferntes kam nicht zurück. Nachgebessert: `cursor` = Höchststand, wenn
 nichts mehr folgt. Vorfall: Der Agent hat einmal `npx tsc` ohne installierte Abhängigkeiten aufgerufen und so das
@@ -331,13 +331,13 @@ prüfen ihre Farben jetzt per Test gegen die Tabelle im UI-LEITFADEN. Selbst gez
 nur in Chromium angesehen → Firefox im Echttest. Regeln in UI-LEITFADEN „Festlegungen nach AP22b“.
 
 AP23 (Release-Bau, Opus; Server 88, Web 984, Android 783 Tests) ist abgenommen und in `main`. Vertrag vorab in
-`docs/BETRIEB.md`. Website: `http://localhost:4280`, lokaler Server `web/scripts/serve.mjs` (nur Loopback, CSP),
+`docs/OPERATIONS.md`. Website: `http://localhost:4280`, lokaler Server `web/scripts/serve.mjs` (nur Loopback, CSP),
 Service Worker mit Update-Leiste, `Website-starten.cmd`. Android: Version 1.0.0 (Build 10000), Signatur nur aus
 Umgebungsvariablen, `android/release.ps1`. Probe in Firefox 160 headless: Start ohne Server und Update-Leiste
 bestanden; signierte APK im Emulator geprüft. Die CSP gegen echtes Apps Script prüfen wir bei der Inbetriebnahme.
-Regeln in BETRIEB.md „Festlegungen nach AP23“.
+Regeln in OPERATIONS.md „Festlegungen nach AP23“.
 
-`ANLEITUNG.md` (Einrichtung in sechs Schritten, Bedienung, Aktualisieren, Fehlerbehebung) und `PRUEFLISTE.md`
+`SETUP.md` (Einrichtung in sechs Schritten, Bedienung, Aktualisieren, Fehlerbehebung) und `CHECKLIST.md`
 (Server, Website, App, Abgleich; 29 Punkte) stehen im Repo-Wurzelordner. Offener Gedanke für die Nachbesserung:
 Die Website fordert keinen dauerhaften Speicher an (`navigator.storage.persist()`); bei Speichermangel könnte
 Firefox ihre Daten verwerfen. Die Daten liegen dann noch auf dem Server, nur Ungesendetes und die Kopplung fehlen.
@@ -380,7 +380,7 @@ Jedes Paket hat einen Web- und einen Android-Teil, die parallel an zwei Subagent
 | AP17 Tastatur (O16, nur Web) | Kürzel, Befehlspalette, Kürzel-Übersicht | sonnet | Kürzel greifen nicht in Textfeldern |
 | AP18 Teilen an (O10, nur Android) | Text/Link empfangen, Schnelleingabe vorbefüllt | opus | Link aus dem Emulator-Browser legt eine Aufgabe an |
 | AP19 Erledigt-Ansicht (O17) | Erledigte Aufgaben nach `completedAt` absteigend, gruppiert (Heute/Gestern/Diese Woche/Älter), Filter nach Projekt, Nachladen beim Scrollen; Haken = `reopenTask`. Wiederkehrende Aufgaben: `completion`-Einträge nur als Verlauf, ohne Wiederherstellen (nach AP21 nur noch innerhalb der Aufräum-Frist) | sonnet | wieder geöffnete Aufgabe erscheint in ihrer Liste und auf dem anderen Gerät |
-| AP20 Papierkorb (O18) | Gelöschte Aufgaben und Projekte der letzten 30 Tage; „Wiederherstellen“ holt alles zurück, was mit demselben Löschen mitgelöscht wurde (Unteraufgaben, Erinnerungen, Blöcke, Abschnitte). „Endgültig löschen“ leert nur den Inhalt, die Löschmarkierung bleibt für den Abgleich. **Vorher legt der Orchestrator `restoreCascade` in LOGIK.md mit gemeinsamen Testfällen fest.** | opus | Wiederherstellen ergibt in beiden Apps denselben Stand wie vor dem Löschen, auch nach Abgleich |
+| AP20 Papierkorb (O18) | Gelöschte Aufgaben und Projekte der letzten 30 Tage; „Wiederherstellen“ holt alles zurück, was mit demselben Löschen mitgelöscht wurde (Unteraufgaben, Erinnerungen, Blöcke, Abschnitte). „Endgültig löschen“ leert nur den Inhalt, die Löschmarkierung bleibt für den Abgleich. **Vorher legt der Orchestrator `restoreCascade` in LOGIC.md mit gemeinsamen Testfällen fest.** | opus | Wiederherstellen ergibt in beiden Apps denselben Stand wie vor dem Löschen, auch nach Abgleich |
 
 ### Phase 4 – Inbetriebnahme
 
@@ -394,8 +394,8 @@ Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
 3. **AP23 Release-Bau** – Website: Service Worker und Manifest (Start ohne laufenden Server), feste
    Adresse, Startskript. Android: Signatur aus Umgebungsvariablen (Schlüsseldatei außerhalb des
    Repos), Version 1.0.0, Release-Build prüfen.
-4. **`ANLEITUNG.md`** für Einrichtung und Bedienung, dazu eine Prüfliste für echte Geräte
-   (`PRUEFLISTE.md`). *Erledigt 2026-11-24.*
+4. **`SETUP.md`** für Einrichtung und Bedienung, dazu eine Prüfliste für echte Geräte
+   (`CHECKLIST.md`). *Erledigt 2026-11-24.*
 5. **Inbetriebnahme durch den Nutzer** (Orchestrator leitet an): Script in seinem Google-Konto
    bereitstellen, Sync-Schlüssel in den Passwortmanager; Signaturschlüssel mit `keytool` erzeugen
    (Passwort nur vom Nutzer); APK auf Pixel 8 und Tab S8 bringen (kein USB-Zugriff durch Claude);
@@ -579,7 +579,7 @@ flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame vo
 
 | AP | Inhalt | Modell | Fertig, wenn |
 |---|---|---|---|
-| AP21 Aufräumen (2026-11-23) | Endgültiges Entfernen aus der Tabelle nach einer Frist (Vorgabe 6 Monate, in den Einstellungen änderbar): gelöschte Datensätze, erledigte einmalige Aufgaben samt ihren Erinnerungen, Blöcken und Unteraufgaben, `completion`-Einträge. Server räumt per Zeitauslöser auf und meldet im Abgleich eine Grenze `purgedBefore`; Geräte entfernen dieselben Datensätze lokal und laden ältere nie wieder hoch. **Vorher legt der Orchestrator die Regeln in SYNC.md und LOGIK.md mit gemeinsamen Testfällen fest.** Nach AP20. | opus | Tabelle schrumpft; ein Gerät, das länger als die Frist offline war, bringt Entferntes nicht zurück; seine eigenen neuen Änderungen gehen nicht verloren |
+| AP21 Aufräumen (2026-11-23) | Endgültiges Entfernen aus der Tabelle nach einer Frist (Vorgabe 6 Monate, in den Einstellungen änderbar): gelöschte Datensätze, erledigte einmalige Aufgaben samt ihren Erinnerungen, Blöcken und Unteraufgaben, `completion`-Einträge. Server räumt per Zeitauslöser auf und meldet im Abgleich eine Grenze `purgedBefore`; Geräte entfernen dieselben Datensätze lokal und laden ältere nie wieder hoch. **Vorher legt der Orchestrator die Regeln in SYNC.md und LOGIC.md mit gemeinsamen Testfällen fest.** Nach AP20. | opus | Tabelle schrumpft; ein Gerät, das länger als die Frist offline war, bringt Entferntes nicht zurück; seine eigenen neuen Änderungen gehen nicht verloren |
 
 ---
 

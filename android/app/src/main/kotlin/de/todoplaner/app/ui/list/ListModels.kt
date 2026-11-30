@@ -214,7 +214,7 @@ fun buildListState(
 
         ListSpec.Inbox -> {
             val ids = inboxView(data, today)
-            // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIK.md 16).
+            // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIC.md 16).
             addTree(ids.mapNotNull { ctx.byId[it] }, groupKey = "inbox", showProject = false, startedOnly = true)
         }
 
@@ -277,7 +277,7 @@ fun buildListState(
                 missing = true
             } else {
                 filter = FilterInfo(f.id, f.name, f.color, f.criteria)
-                // filterView liefert sortOrder, id (= „Eigene Reihenfolge“), LOGIK.md 11.
+                // filterView liefert sortOrder, id (= „Eigene Reihenfolge“), LOGIC.md 11.
                 val tasks = filterView(data, f.criteria, today, now).mapNotNull { ctx.byId[it] }.sortedWith(comparatorFor(effectiveSort))
                 addRows(tasks.map { it.id }, showProject = true)
             }

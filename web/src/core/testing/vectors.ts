@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Ordner mit den gemeinsamen Testfällen (siehe docs/LOGIK.md, Abschnitte 8 und 9). */
+/** Ordner mit den gemeinsamen Testfällen (siehe docs/LOGIC.md, Abschnitte 8 und 9). */
 const VECTOR_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'spec', 'vectors');
 
 export interface VectorCase<I = unknown, E = unknown> {

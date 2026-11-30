@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.net.URI
 
 /*
- * Eingabeprüfung nach docs/DATENMODELL.md. Textlängen zählen Unicode-Codepunkte (LOGIK.md §9).
+ * Eingabeprüfung nach docs/DATA-MODEL.md. Textlängen zählen Unicode-Codepunkte (LOGIC.md §9).
  */
 
 enum class FieldError {
@@ -33,7 +33,7 @@ object Limits {
     /** Sync-Schlüssel: 1–512 Zeichen (SYNC.md, Kopplung). */
     const val SYNC_KEY = 512
 
-    /** Ein Datensatz als JSON in UTF-8 (DATENMODELL.md, Grundregeln). */
+    /** Ein Datensatz als JSON in UTF-8 (DATA-MODEL.md, Grundregeln). */
     const val RECORD_BYTES = 32 * 1024
 
     /** Höchstgröße beim Speichern aus dem Editor: 512 Byte Reserve (UI-LEITFADEN, Festlegungen nach AP4). */

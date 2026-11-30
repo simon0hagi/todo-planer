@@ -16,8 +16,8 @@ private fun sameGroup(a: Task, b: Task): Boolean =
     else a.projectId == b.projectId && a.sectionId == b.sectionId
 
 /**
- * `duplicateTask` aus dem Kern (LOGIK.md 17); ist zwischen Original und Nachbar kein Platz mehr,
- * wird die Gruppe mit der Kopie hinter dem Original neu nummeriert (LOGIK.md 6). Unbekannte oder
+ * `duplicateTask` aus dem Kern (LOGIC.md 17); ist zwischen Original und Nachbar kein Platz mehr,
+ * wird die Gruppe mit der Kopie hinter dem Original neu nummeriert (LOGIC.md 6). Unbekannte oder
  * gelöschte Aufgabe → `null`.
  */
 fun duplicateChanges(data: DataSnapshot, id: String, now: Instant, newId: () -> String): Duplicate? {

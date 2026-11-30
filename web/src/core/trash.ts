@@ -1,5 +1,5 @@
 /**
- * Papierkorb (O18) – LOGIK.md Abschnitt 14.
+ * Papierkorb (O18) – LOGIC.md Abschnitt 14.
  *
  * Eine **Wurzel** ist eine gelöschte Aufgabe oder ein gelöschtes Projekt, die der Nutzer selbst
  * gelöscht hat; was sie dabei mitnahm, ist ihre **Gruppe**. Seit AP20 erkennt man die Gruppe an
@@ -7,7 +7,7 @@
  * „Löschen mit Folgen“ mit genau demselben `updatedAt`. Grabsteine sind ungültig und kommen in
  * `data` nicht vor.
  *
- * Wie die übrigen Funktionen setzen diese hier `updatedAt` nicht (LOGIK.md 7).
+ * Wie die übrigen Funktionen setzen diese hier `updatedAt` nicht (LOGIC.md 7).
  */
 import type { AppRecord, DataSnapshot, Id, Instant, Project, RecordRef, Task, TrashEntry } from './model';
 import { compareText } from './order';
@@ -104,7 +104,7 @@ function undeleted<T extends AppRecord>(r: T): T {
 }
 
 /**
- * Holt alles zurück, was mit demselben Löschen verschwunden ist (LOGIK.md 14):
+ * Holt alles zurück, was mit demselben Löschen verschwunden ist (LOGIC.md 14):
  * - die ganze Gruppe von `id` (`deleted: false`, ohne `deletedWith`),
  * - bei einer Unteraufgabe mit gelöschter Elternaufgabe auch deren Gruppe; fehlt die
  *   Elternaufgabe ganz, wird die Unteraufgabe eigenständig (`parentId: null`).
@@ -138,7 +138,7 @@ export function restoreCascade(data: DataSnapshot, id: Id): AppRecord[] {
   return sortChanges([...changed.values()]);
 }
 
-/** Wurzel nach LOGIK.md 14: selbst gelöscht, nicht von Elternaufgabe oder Projekt mitgenommen. */
+/** Wurzel nach LOGIC.md 14: selbst gelöscht, nicht von Elternaufgabe oder Projekt mitgenommen. */
 function isRoot(r: Project | Task, tasks: ReadonlyMap<Id, Task>, projects: ReadonlyMap<Id, Project>): boolean {
   if (r.deletedWith !== undefined) return r.deletedWith === r.id;
   if (r.type === 'project') return true;

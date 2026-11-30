@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Release-Signatur nur aus Umgebungsvariablen, nie aus Dateien im Repo (docs/BETRIEB.md).
+// Release-Signatur nur aus Umgebungsvariablen, nie aus Dateien im Repo (docs/OPERATIONS.md).
 // Werte werden nie ausgegeben; Meldungen nennen nur Variablennamen und den Pfad der Schlüsseldatei.
 val releaseSigningVariables =
     listOf("TODO_KEYSTORE_PATH", "TODO_KEYSTORE_PASSWORD", "TODO_KEY_ALIAS", "TODO_KEY_PASSWORD")
@@ -54,7 +54,7 @@ android {
 
     buildTypes {
         release {
-            // Keine Verkleinerung (BETRIEB.md): keine Fehler durch entfernte Klassen bei Serialisierung und Room.
+            // Keine Verkleinerung (OPERATIONS.md): keine Fehler durch entfernte Klassen bei Serialisierung und Room.
             isMinifyEnabled = false
             isShrinkResources = false
             signingConfig = signingConfigs.findByName("release")

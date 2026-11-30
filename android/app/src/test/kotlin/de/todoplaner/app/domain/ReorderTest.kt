@@ -64,7 +64,7 @@ class ReorderTest {
         assertEquals(listOf("b", "a"), ids("a"))
         assertEquals(listOf("c"), ids("c"))
         assertEquals(listOf("a2", "a1"), ids("a1"))
-        // Unbekanntes Projekt zählt als Eingang (DATENMODELL.md, Robustheit).
+        // Unbekanntes Projekt zählt als Eingang (DATA-MODEL.md, Robustheit).
         assertEquals(listOf("ghost", "inbox"), ids("inbox"))
     }
 

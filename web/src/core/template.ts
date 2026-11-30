@@ -1,5 +1,5 @@
 /**
- * Vorlagen (O15) – LOGIK.md Abschnitt 12.
+ * Vorlagen (O15) – LOGIC.md Abschnitt 12.
  *
  * `templateFromProject` hält die Struktur eines Projekts als `template.content` (Version 1) fest,
  * `instantiateTemplate` legt daraus ein neues Projekt an. `content` ist im Datenmodell ein freies

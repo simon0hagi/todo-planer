@@ -1,7 +1,7 @@
 package de.todoplaner.core
 
 /**
- * Gemeinsame Konstanten. Die Logik nach docs/LOGIK.md (Wiederholungen, Erinnerungen, Ansichten,
+ * Gemeinsame Konstanten. Die Logik nach docs/LOGIC.md (Wiederholungen, Erinnerungen, Ansichten,
  * Löschen mit Folgen, Reihenfolge, Codec) liegt im Paket [de.todoplaner.core.logic].
  */
 object Core {

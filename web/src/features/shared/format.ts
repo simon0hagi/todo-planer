@@ -66,7 +66,7 @@ export function formatCount(n: number): string {
   return String(Math.trunc(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 }
 
-/** Dauertexte kommen aus der Logik (LOGIK.md 18, W16): `45 min`, `1 h 30 min`, `2 h`. */
+/** Dauertexte kommen aus der Logik (LOGIC.md 18, W16): `45 min`, `1 h 30 min`, `2 h`. */
 export { formatDuration } from '../../core';
 
 /** Abstand vor einem Bezugspunkt: „30 min“, „1 h“, „1 Tag“, „2 Tage“. */

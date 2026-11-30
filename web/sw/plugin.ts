@@ -1,5 +1,5 @@
 /**
- * Kleines Vite-Plugin, das beim Bauen `dist/sw.js` schreibt (docs/BETRIEB.md): die Vorlage
+ * Kleines Vite-Plugin, das beim Bauen `dist/sw.js` schreibt (docs/OPERATIONS.md): die Vorlage
  * `sw/serviceWorker.js` mit der Liste aller Dateien des Builds und einer Build-Kennung, die in den
  * Cache-Namen eingeht. Keine Abhängigkeit, nur `node:`-Module.
  *

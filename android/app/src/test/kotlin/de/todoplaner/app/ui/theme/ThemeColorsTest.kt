@@ -17,14 +17,14 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * Farbwerte der App gegen die Tabelle „Farben“ in docs/UI-LEITFADEN.md (AP22b): Rollen, nur
+ * Farbwerte der App gegen die Tabelle „Farben“ in docs/UI-GUIDE.md (AP22b): Rollen, nur
  * Tabellenfarben im Material-Farbschema, Abdunklung und nachgerechnete Kontraste (WCAG 2.1).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
 class ThemeColorsTest {
     /** Unit-Tests laufen im Modulordner `android/app`. */
-    private val guide = File("../../docs/UI-LEITFADEN.md").readText()
+    private val guide = File("../../docs/UI-GUIDE.md").readText()
 
     private data class Pair(val light: Color, val dark: Color)
 

@@ -1,7 +1,7 @@
 /**
  * Reine Regeln für Browser-Benachrichtigungen (AP11), ohne Browser-Schnittstellen, damit alles in
  * Vitest prüfbar ist. Quelle der Erinnerungszeiten ist allein `computeNotifications`
- * (LOGIK.md 3); die Grenzen folgen UI-LEITFADEN „Festlegungen nach AP10“.
+ * (LOGIC.md 3); die Grenzen folgen UI-LEITFADEN „Festlegungen nach AP10“.
  */
 import { computeNotifications, localDate, type DataSnapshot, type Id } from '../../core';
 import { instantToMs, msToInstant } from '../../core/time';

@@ -15,7 +15,7 @@ Verbindlich für Website, Android-App und Testfälle. Maschinenlesbar in
 | `createdAt` | Zeitpunkt | Anlage |
 | `updatedAt` | Zeitpunkt | letzte Änderung; entscheidet Konflikte (siehe `SYNC.md`) |
 | `deleted` | Wahrheitswert | Löschen = `true` setzen, nie entfernen |
-| `deletedWith` | Text, optional | nur bei gelöschten Datensätzen: id des Datensatzes, dessen Löschen diesen mitgenommen hat; beim selbst gelöschten die eigene id (seit AP20, LOGIK.md 5 und 14). Fehlt bei nicht gelöschten und bei älteren Löschungen |
+| `deletedWith` | Text, optional | nur bei gelöschten Datensätzen: id des Datensatzes, dessen Löschen diesen mitgenommen hat; beim selbst gelöschten die eigene id (seit AP20, LOGIC.md 5 und 14). Fehlt bei nicht gelöschten und bei älteren Löschungen |
 
 - **Zeitpunkt** = ISO 8601 in UTC mit Millisekunden, z. B. `2026-11-15T14:30:00.000Z`.
 - **Datum** = `JJJJ-MM-TT`, **Uhrzeit** = `HH:mm` (24 h). Beide sind „lokal“: Sie gelten in der
@@ -39,7 +39,7 @@ Verbindlich für Website, Android-App und Testfälle. Maschinenlesbar in
 | Feld | Typ | Regeln |
 |---|---|---|
 | `name` | Text | 1–120 Zeichen |
-| `color` | Text | Farbschlüssel aus `UI-LEITFADEN.md` |
+| `color` | Text | Farbschlüssel aus `UI-GUIDE.md` |
 | `sortOrder` | Zahl | siehe „Reihenfolge“ |
 | `archived` | Wahrheitswert | archivierte Projekte erscheinen nicht in der Navigation |
 | `viewMode` | Text | `list` oder `board`. Gilt für Website und Android-Tablet; das Handy darf je Projekt eine eigene, nicht synchronisierte Wahl haben, die Vorrang hat (W23) |
@@ -83,7 +83,7 @@ Elternaufgabe mitziehen).
 | `monthDay` | Ganzzahl oder `null` | nur bei `monthly`/`yearly`; 1–31; `null` = Tag der Deadline |
 | `basis` | Text | `deadline` (fester Rhythmus) oder `completion` (ab Erledigung) |
 
-Auswertung: `LOGIK.md`.
+Auswertung: `LOGIC.md`.
 
 ### `label`
 `name` (1–60 Zeichen), `color` (Farbschlüssel).
@@ -120,10 +120,10 @@ fehlend = keine Einschränkung; mehrere Felder werden mit UND verknüpft:
 | `labelIds` | Liste von Text | |
 | `labelMode` | Text | `any` (Vorgabe) oder `all` |
 | `deadline` | Text | `none`, `overdue`, `today`, `next7`, `next30`, `any` |
-| `scheduled` | Text | `yes` (hat künftigen oder laufenden Zeitblock, LOGIK.md 11) oder `no` |
+| `scheduled` | Text | `yes` (hat künftigen oder laufenden Zeitblock, LOGIC.md 11) oder `no` |
 
 ### `template` (O15)
-`name` (1–120), `content` (Objekt; Aufbau in LOGIK.md 12, Version 1).
+`name` (1–120), `content` (Objekt; Aufbau in LOGIC.md 12, Version 1).
 
 ### `settings`
 Genau ein Datensatz mit `id: "settings"`.
@@ -136,7 +136,7 @@ Genau ein Datensatz mit `id: "settings"`.
 | `defaultReminderTime` | Uhrzeit | `09:00` – Bezugszeit für Deadlines ohne Uhrzeit |
 | `plannerStartHour` | Ganzzahl 0–23 | 6 – erste sichtbare Stunde im Planer |
 | `purgeMonths` | Ganzzahl 1–120 | 6 – Frist fürs Aufräumen (AP21, SYNC.md „Aufräumen“): Erledigtes und Gelöschtes wird danach endgültig entfernt |
-| `defaultReminderAllDayMin` | Ganzzahl −1 oder 0–40 320 | 1440 – Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor der Deadline (also vor `defaultReminderTime`); −1 = aus (W17, LOGIK.md 19) |
+| `defaultReminderAllDayMin` | Ganzzahl −1 oder 0–40 320 | 1440 – Standard-Erinnerung bei Deadline ohne Uhrzeit, Minuten vor der Deadline (also vor `defaultReminderTime`); −1 = aus (W17, LOGIC.md 19) |
 | `defaultReminderTimedMin` | Ganzzahl −1 oder 0–40 320 | 60 – Standard-Erinnerung bei Deadline mit Uhrzeit; −1 = aus (W17) |
 
 Fehlt der Datensatz oder ein Feld, gilt die Vorgabe. Nicht synchronisiert (pro Gerät) sind:
@@ -161,7 +161,7 @@ Mittelwert. Wird der Abstand kleiner als 0,000001, die betroffene Liste neu durc
 
 Jeder dabei auf `deleted: true` gesetzte Datensatz bekommt `deletedWith` = id des gelöschten
 Datensatzes. Daran erkennt der Papierkorb (O18, AP20), was zusammen gelöscht wurde; Wiederherstellen
-entfernt `deletedWith` wieder (LOGIK.md 14).
+entfernt `deletedWith` wieder (LOGIC.md 14).
 
 **Grabstein:** „Endgültig löschen“ ersetzt die Rohfassung eines gelöschten Datensatzes durch
 `{ type, id, createdAt, updatedAt, deleted: true }` – ohne Inhalt, ohne unbekannte Felder (also

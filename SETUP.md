@@ -1,7 +1,7 @@
 # ToDo-Planer – Einrichtung und Bedienung
 
 Stand: Version 1.0.0, 2026-11-24. Für Entwickler: [README.md](README.md), Regeln für den Betrieb in
-[docs/BETRIEB.md](docs/BETRIEB.md).
+[docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 ## Überblick
 
@@ -21,7 +21,7 @@ Einmalige Einrichtung, in dieser Reihenfolge, zusammen etwa eine Stunde:
 3. Signaturschlüssel für Android erzeugen
 4. Android-App bauen
 5. App auf Pixel 8 und Tab S8 installieren und koppeln
-6. Prüfliste durchgehen ([PRUEFLISTE.md](PRUEFLISTE.md))
+6. Prüfliste durchgehen ([CHECKLIST.md](CHECKLIST.md))
 
 ---
 
@@ -145,7 +145,7 @@ Ein Weg genügt:
 
 ## 6. Prüfliste
 
-Geh danach **[PRUEFLISTE.md](PRUEFLISTE.md)** durch und schreib zu jedem Punkt „ok“ oder was
+Geh danach **[CHECKLIST.md](CHECKLIST.md)** durch und schreib zu jedem Punkt „ok“ oder was
 passiert ist. Fehler beheben wir dann gesammelt.
 
 ---

@@ -1,7 +1,7 @@
 {
   "area": "cascade",
   "function": "deletionGroup",
-  "description": "Eingabe: id und die Sammlungen projects, sections, tasks, reminders, timeBlocks (verkuerzt; fehlend = leer; deletedWith fehlt, wenn nicht angegeben). Ergebnis: Liste { type, id } der Gruppe, sortiert nach type, dann id (LOGIK.md 14).",
+  "description": "Eingabe: id und die Sammlungen projects, sections, tasks, reminders, timeBlocks (verkuerzt; fehlend = leer; deletedWith fehlt, wenn nicht angegeben). Ergebnis: Liste { type, id } der Gruppe, sortiert nach type, dann id (LOGIC.md 14).",
   "cases": [
     {
       "name": "Aufgabe mit deletedWith: Unteraufgabe, Erinnerung, Zeitblock; vorher allein Geloeschtes und Offenes nicht",

@@ -1,5 +1,5 @@
 /**
- * Aufräumen (AP21) – LOGIK.md Abschnitt 15: `purgeSet(records, before)`.
+ * Aufräumen (AP21) – LOGIC.md Abschnitt 15: `purgeSet(records, before)`.
  *
  * Arbeitet auf **Rohfassungen** (JSON-Objekten wie gespeichert), denn Grabsteine und unbekannte
  * Arten sind keine gültigen Datensätze. Dieselbe Funktion gibt es im Server

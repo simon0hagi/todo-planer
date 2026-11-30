@@ -6,7 +6,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** Formate nach UI-LEITFADEN.md, Abschnitt „Datum und Zeit“. */
+/** Formate nach UI-GUIDE.md, Abschnitt „Datum und Zeit“. */
 class FormattersTest {
     private val today = LocalDate.of(2026, 11, 15) // Sonntag
     private val words = DateWords(today = "Heute", tomorrow = "Morgen", yesterday = "Gestern")

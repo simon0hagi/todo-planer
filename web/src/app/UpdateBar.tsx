@@ -1,5 +1,5 @@
 /**
- * Leiste „Neue Version verfügbar · Neu laden“ (docs/BETRIEB.md). Aussehen wie die
+ * Leiste „Neue Version verfügbar · Neu laden“ (docs/OPERATIONS.md). Aussehen wie die
  * Rückgängig-Leiste (undo.tsx); sie sitzt darüber, damit beide gleichzeitig sichtbar sein können.
  * Sie bleibt stehen, bis der Nutzer neu lädt.
  */

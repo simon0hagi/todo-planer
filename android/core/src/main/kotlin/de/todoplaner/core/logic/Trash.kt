@@ -11,13 +11,13 @@ import java.time.Duration
 import java.time.Instant
 
 /*
- * Papierkorb (O18) – docs/LOGIK.md Abschnitt 14. Gegenstück zu web/src/core/trash.ts.
+ * Papierkorb (O18) – docs/LOGIC.md Abschnitt 14. Gegenstück zu web/src/core/trash.ts.
  *
  * Eine **Wurzel** ist eine gelöschte Aufgabe oder ein gelöschtes Projekt, die der Nutzer selbst
  * gelöscht hat; was sie dabei mitnahm, ist ihre **Gruppe**. Seit AP20 erkennt man die Gruppe an
  * `deletedWith`. Ältere Löschungen (ohne `deletedWith`) erkennt man an den Folgen nach
  * „Löschen mit Folgen“ mit genau demselben `updatedAt`. Grabsteine sind ungültig und kommen in
- * den Daten nicht vor. `updatedAt` setzen diese Funktionen nicht (LOGIK.md 7).
+ * den Daten nicht vor. `updatedAt` setzen diese Funktionen nicht (LOGIC.md 7).
  */
 
 /** Gelöschtes bleibt so lange im Papierkorb. */
@@ -80,7 +80,7 @@ fun deletionGroup(data: DataSnapshot, id: String): List<RecordRef> =
     sortedByTypeAndId(groupRecords(data, id)).map { RecordRef(it.type, it.id) }
 
 /**
- * Holt alles zurück, was mit demselben Löschen verschwunden ist (LOGIK.md 14):
+ * Holt alles zurück, was mit demselben Löschen verschwunden ist (LOGIC.md 14):
  * - die ganze Gruppe von [id] (`deleted = false`, ohne `deletedWith`),
  * - bei einer Unteraufgabe mit gelöschter Elternaufgabe auch deren Gruppe; fehlt die Elternaufgabe
  *   ganz, wird die Unteraufgabe eigenständig (`parentId = null`).
@@ -111,7 +111,7 @@ fun restoreCascade(data: DataSnapshot, id: String): List<Record> {
     return sortedByTypeAndId(changed.values)
 }
 
-/** Wurzel nach LOGIK.md 14: selbst gelöscht, nicht von Elternaufgabe oder Projekt mitgenommen. */
+/** Wurzel nach LOGIC.md 14: selbst gelöscht, nicht von Elternaufgabe oder Projekt mitgenommen. */
 private fun isRoot(r: Record, tasks: Map<String, Task>, projects: Map<String, Project>): Boolean {
     r.deletedWith?.let { return it == r.id }
     if (r !is Task) return true

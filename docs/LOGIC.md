@@ -102,7 +102,7 @@ Elternaufgabe, ebenfalls nach `sortOrder`, `id`.
 ## 5. Löschen mit Folgen: `deleteCascade(daten, id) → geänderte Datensätze`
 
 Liefert alle Datensätze, die sich durch das Löschen des Datensatzes `id` ändern, in ihrer neuen
-Fassung (Regeln: Tabelle „Löschen mit Folgen“ in `DATENMODELL.md`). Enthält den Datensatz selbst
+Fassung (Regeln: Tabelle „Löschen mit Folgen“ in `DATA-MODEL.md`). Enthält den Datensatz selbst
 mit `deleted: true`. Jeder gelieferte Datensatz mit `deleted: true` (auch der gelöschte selbst) trägt
 `deletedWith` = `id` (seit AP20, Abschnitt 14). Schon gelöschte Datensätze werden nicht erneut geliefert. Unbekannte `id` →
 leere Liste. Die Oberfläche merkt sich für „Rückgängig“ die vorherigen Fassungen und schreibt
@@ -172,7 +172,7 @@ Jede Datei in `spec/vectors/` hat die Form
 | `projectId`, `sectionId`, `parentId`, `deadlineDate`, `deadlineTime`, `startDate`, `durationMin`, `recurrence`, `completedAt`, `at`, `offsetMin`, `doneAt` | `null` |
 | `labelIds` | `[]` |
 | `sortOrder` | 0 |
-| `settings` | Vorgaben aus `DATENMODELL.md` |
+| `settings` | Vorgaben aus `DATA-MODEL.md` |
 
 Eine Umsetzung, die einen Testfall für falsch hält, ändert ihn nicht, sondern meldet es.
 

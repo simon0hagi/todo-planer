@@ -1,5 +1,5 @@
 /**
- * Erledigen, Wiederöffnen, Löschen mit Folgen – LOGIK.md Abschnitte 2 und 5.
+ * Erledigen, Wiederöffnen, Löschen mit Folgen – LOGIC.md Abschnitte 2 und 5.
  *
  * Alle Funktionen liefern nur die **geänderten** Datensätze in ihrer neuen Fassung, sortiert nach
  * `type`, dann `id` (Textvergleich nach Codeeinheiten). `updatedAt` setzen sie laut Vertrag nicht:
@@ -18,13 +18,13 @@ export function sortChanges<T extends AppRecord>(records: T[]): T[] {
 /**
  * Hakt eine Aufgabe ab.
  *
- * - Ist die Aufgabe schon erledigt oder gelöscht, ändert sich nichts (leere Liste; LOGIK.md 9).
+ * - Ist die Aufgabe schon erledigt oder gelöscht, ändert sich nichts (leere Liste; LOGIC.md 9).
  * - Ohne Wiederholung: `completedAt = now` bei der Aufgabe und allen offenen Unteraufgaben.
  * - Mit Wiederholung (und `deadlineDate`): neue Deadline nach `nextOccurrence` mit
  *   C = lokales Datum von `now` in `zone`; `completedAt` bleibt bzw. wird `null`; erledigte
  *   Unteraufgaben werden wieder geöffnet; dazu ein neuer `completion`-Datensatz mit der bisherigen
  *   Deadline (id von `newId`, `createdAt = updatedAt = now`). Ein gesetztes `startDate` rückt um
- *   denselben Abstand in Tagen wie die Deadline (LOGIK.md 16); ohne Wiederholung bleibt es.
+ *   denselben Abstand in Tagen wie die Deadline (LOGIC.md 16); ohne Wiederholung bleibt es.
  * - Wiederholung ohne `deadlineDate` (laut Datenmodell unzulässig) zählt als „ohne Wiederholung“.
  * - Unteraufgabe (`parentId` gesetzt): `subtasks` wird nicht beachtet.
  *
@@ -38,7 +38,7 @@ export function completeTask(
   zone: string,
   newId: () => string,
 ): AppRecord[] {
-  // LOGIK.md 9: schon erledigte oder gelöschte Aufgabe → keine Änderung.
+  // LOGIC.md 9: schon erledigte oder gelöschte Aufgabe → keine Änderung.
   if (task.deleted || task.completedAt !== null) return [];
   const children = task.parentId === null ? subtasks.filter((s) => s.parentId === task.id && !s.deleted) : [];
 
@@ -54,7 +54,7 @@ export function completeTask(
       completedAt: now,
       deadlineDate: task.deadlineDate,
     };
-    // LOGIK.md 16: Der Start rückt um denselben Abstand wie die Deadline.
+    // LOGIC.md 16: Der Start rückt um denselben Abstand wie die Deadline.
     const startDate =
       task.startDate === null ? null : addDays(task.startDate, toEpochDay(next) - toEpochDay(task.deadlineDate));
     const changes: AppRecord[] = [{ ...task, deadlineDate: next, startDate, completedAt: null }, completion];
@@ -73,7 +73,7 @@ export function reopenTask(task: Task): AppRecord[] {
 }
 
 /**
- * Löschen mit Folgen (DATENMODELL.md „Löschen mit Folgen“):
+ * Löschen mit Folgen (DATA-MODEL.md „Löschen mit Folgen“):
  *
  * | gelöscht wird | Folgen |
  * |---|---|
@@ -94,7 +94,7 @@ export function deleteCascade(data: DataSnapshot, id: Id): AppRecord[] {
   if (target === undefined || target.deleted) return [];
 
   const changed = new Map<string, AppRecord>();
-  // Jeder auf `deleted: true` gesetzte Datensatz merkt sich, wessen Löschen ihn mitnahm (LOGIK.md 5, 14).
+  // Jeder auf `deleted: true` gesetzte Datensatz merkt sich, wessen Löschen ihn mitnahm (LOGIC.md 5, 14).
   const put = (r: AppRecord): void => {
     changed.set(`${r.type}\u0000${r.id}`, r.deleted ? ({ ...r, deletedWith: id } as AppRecord) : r);
   };

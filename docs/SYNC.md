@@ -103,7 +103,7 @@ einem Speicher im Arbeitsspeicher läuft (Tests, lokaler Testserver unter `serve
 Lokal gehört zu jedem Datensatz die Markierung **dirty** („noch nicht bestätigt hochgeladen“).
 Dazu merkt sich die App `cursor`, `epoch` und `deviceId`.
 
-**Lokale Änderung:** Datensatz speichern, `updatedAt` setzen (siehe `DATENMODELL.md`), `dirty = true`.
+**Lokale Änderung:** Datensatz speichern, `updatedAt` setzen (siehe `DATA-MODEL.md`), `dirty = true`.
 
 **Ein Abgleich:**
 
@@ -186,7 +186,7 @@ Android-App nur im Debug-Build und nur für diese Adresse erlaubt.
 
 Ziel: Erledigtes und Gelöschtes verschwindet nach einer Frist endgültig aus der Tabelle. Kein Gerät
 bringt es zurück, und keine neuere Änderung geht verloren. Welche Datensätze betroffen sind,
-bestimmt `purgeSet` (LOGIK.md 15). Das ist die einzige Stelle, an der der Server Felder außerhalb
+bestimmt `purgeSet` (LOGIC.md 15). Das ist die einzige Stelle, an der der Server Felder außerhalb
 des Umschlags liest.
 
 ### Frist und Grenze

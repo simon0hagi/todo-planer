@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "ToDo-Planer sync server: Google Apps Script web app plus local Node test server",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },

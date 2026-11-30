@@ -174,13 +174,13 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 ## Festlegungen nach AP10 (2026-11-23) – gelten sinngemäß auch für AP11
 
 - **Prüfung beim Auslösen:** Eine fällige Erinnerung wird aus den aktuellen Daten neu berechnet
-  (LOGIK.md 3). Angezeigt wird sie nur, wenn sie noch gilt, höchstens 1 min zu früh und höchstens
+  (LOGIC.md 3). Angezeigt wird sie nur, wenn sie noch gilt, höchstens 1 min zu früh und höchstens
   12 h zu spät (z. B. Gerät war aus). Älteres wird still verworfen.
 - **„Später (1 h)“:** nur lokal auf dem Gerät gespeichert, übersteht einen Neustart. Ein neues
   „Später“ ersetzt ein älteres derselben Erinnerung (`key`). Es verfällt, wenn die Aufgabe erledigt
   oder gelöscht ist (bei Wiederholungen: erledigt seit dem „Später“), wenn die Erinnerung gelöscht
   ist oder ihr Zeitpunkt mehr als 12 h zurückliegt.
-- **„Erledigt“:** wie Abhaken (LOGIK.md 2, also auch Wiederholungen), ohne Rückgängig-Leiste;
+- **„Erledigt“:** wie Abhaken (LOGIC.md 2, also auch Wiederholungen), ohne Rückgängig-Leiste;
   stößt sofort einen Abgleich an.
 - **Aufräumen:** Benachrichtigungen erledigter oder gelöschter Aufgaben verschwinden nach jeder
   Datenänderung, auch nach einem Abgleich. Je Erinnerung (`key`) höchstens eine Benachrichtigung.
@@ -202,7 +202,7 @@ für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
 
 ## Festlegungen nach AP12 (2026-11-23) – gelten für beide Planer
 
-- **Tagesauslastung** (`dayLoad`, LOGIK.md 10) im Kopf jedes angezeigten Tages, auch bei 0:
+- **Tagesauslastung** (`dayLoad`, LOGIC.md 10) im Kopf jedes angezeigten Tages, auch bei 0:
   „2 h 30 / 8 h“. Dauer-Format: „45 min“, „2 h“, „2 h 30“ (Minuten zweistellig, „1 h 05“).
   Bildschirmleser: „2 h 30 min von 8 h verplant“. Umbruch nur an „ / “, nie in einer Dauer.
 - **Überbucht:** Warnfarbe, Warndreieck und Zusatz „+1 h 30“; Ansage „…, überbucht um 1 h 30 min“.
@@ -352,7 +352,7 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
 
 ## Vorgaben für AP19 (2026-11-24) – Erledigt-Ansicht, beide Apps
 
-- **Inhalt:** `completedView` (LOGIK.md 13). `weekStart` kommt aus den Einstellungen, `heute` und
+- **Inhalt:** `completedView` (LOGIC.md 13). `weekStart` kommt aus den Einstellungen, `heute` und
   die Zone wie in den übrigen Ansichten. Die Liste aktualisiert sich bei Datenänderungen, auch
   nach dem Abgleich.
 - **Navigation:**
@@ -417,7 +417,7 @@ Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Eins
 
 ## Vorgaben für AP20 (2026-11-24) – Papierkorb, beide Apps
 
-- **Inhalt:** `trashView` (LOGIK.md 14), die neuesten zuerst. Darüber steht der Hinweis
+- **Inhalt:** `trashView` (LOGIC.md 14), die neuesten zuerst. Darüber steht der Hinweis
   „Gelöschtes bleibt 30 Tage im Papierkorb.“ Die Liste aktualisiert sich bei Datenänderungen.
 - **Navigation:**
   - Website: Seitenleiste „Papierkorb“ nach „Erledigt“ und in der Befehlspalette (Ansichten).
@@ -601,7 +601,7 @@ Die Tabelle „Farben“ ist dafür geändert: neue Rollen **Feldrand** und **Ab
   - `android:icon` und `android:roundIcon` im Manifest; minSdk 26, daher keine PNG-Fassungen.
   - Das Benachrichtigungssymbol bleibt.
 - **Version 1.0.1:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.0.1,
-  `versionCode` 10001 (Formel in BETRIEB.md).
+  `versionCode` 10001 (Formel in OPERATIONS.md).
 
 ## Festlegungen nach AP24 (2026-11-25) – ergänzen die Vorgaben oben
 
@@ -942,7 +942,7 @@ Vorgaben für AP27; Kandidaten, Restzeit, Sortierwahl und Unteraufgaben-Regeln v
 
 ## Vorgaben für AP29 (W16, W17, W19) – 2026-11-27
 
-Vertrag: LOGIK.md Abschnitte 18–20, DATENMODELL `settings`, Schema und Testfälle. Beide Apps.
+Vertrag: LOGIC.md Abschnitte 18–20, DATENMODELL `settings`, Schema und Testfälle. Beide Apps.
 
 **Dauer (W16):**
 - **Editor:** Das Feld „Dauer“ wird ein Textfeld (Android: Texttastatur, nicht nur Ziffern). Es liest mit

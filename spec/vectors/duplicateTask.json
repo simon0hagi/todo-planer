@@ -1,7 +1,7 @@
 {
   "area": "tasks",
   "function": "duplicateTask",
-  "description": "Eingabe: id, now, newIds, tasks, reminders, timeBlocks (verkuerzt). Ergebnis: neue Datensaetze, sortiert nach type, dann id, verkuerzt (LOGIK.md 17).",
+  "description": "Eingabe: id, now, newIds, tasks, reminders, timeBlocks (verkuerzt). Ergebnis: neue Datensaetze, sortiert nach type, dann id, verkuerzt (LOGIC.md 17).",
   "cases": [
     {
       "name": "Aufgabe mit Unteraufgaben und Erinnerungen; Kopie direkt hinter dem Original im selben Abschnitt",

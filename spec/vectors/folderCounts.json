@@ -1,7 +1,7 @@
 {
   "area": "views",
   "function": "folderCounts",
-  "description": "Eingabe: { today, tasks, projects } (verkuerzt). Ergebnis: Objekt { Schluessel: Zahl }, Ordner mit 0 fehlen, Reihenfolge egal (LOGIK.md 20).",
+  "description": "Eingabe: { today, tasks, projects } (verkuerzt). Ergebnis: Objekt { Schluessel: Zahl }, Ordner mit 0 fehlen, Reihenfolge egal (LOGIC.md 20).",
   "cases": [
     {
       "name": "offene gestartete Hauptaufgaben je Ordner; Unteraufgaben, Erledigtes, Geloeschtes und nicht Gestartetes zaehlen nicht",

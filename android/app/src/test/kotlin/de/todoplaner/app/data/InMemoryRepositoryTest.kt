@@ -27,7 +27,7 @@ class InMemoryRepositoryTest {
     fun `an invalid record is rejected and nothing is written`() = runTest {
         val repo = InMemoryRepository(clock::now)
         try {
-            // Titel muss 1 bis 500 Zeichen haben (DATENMODELL.md).
+            // Titel muss 1 bis 500 Zeichen haben (DATA-MODEL.md).
             repo.write(listOf(task("ok"), task("bad", title = "")))
             fail("expected IllegalArgumentException")
         } catch (e: IllegalArgumentException) {

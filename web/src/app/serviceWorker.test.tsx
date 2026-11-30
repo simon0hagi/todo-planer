@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-/** Anmeldung des Service Workers und Leiste „Neue Version verfügbar“ (docs/BETRIEB.md). */
+/** Anmeldung des Service Workers und Leiste „Neue Version verfügbar“ (docs/OPERATIONS.md). */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';

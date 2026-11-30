@@ -1,12 +1,12 @@
 /**
- * Einlesen und Zurückschreiben roher Datensätze – LOGIK.md Abschnitt 7, DATENMODELL.md.
+ * Einlesen und Zurückschreiben roher Datensätze – LOGIC.md Abschnitt 7, DATA-MODEL.md.
  *
  * `parseRecord` prüft nach `spec/schema/records.schema.json`, mit einer bewussten Ausnahme:
  * Das UUID-Format von `id` und von Verweisen (`projectId`, `taskId`, `labelIds` …) wird nicht
  * geprüft (Testfälle nutzen kurze ids; die Logik darf ids nicht prüfen). Textlängen zählen wie
  * JSON Schema in Unicode-Codepunkten, nicht in UTF-16-Codeeinheiten.
  *
- * Datum und Zeitpunkt müssen außer dem Muster echte Kalenderwerte sein (LOGIK.md 9):
+ * Datum und Zeitpunkt müssen außer dem Muster echte Kalenderwerte sein (LOGIC.md 9):
  * `2026-02-30` oder Stunde `25` → ungültig.
  *
  * Das gelesene Datensatz-Objekt enthält nur die bekannten Felder seiner Art, auch in `recurrence`
@@ -123,7 +123,7 @@ const SCHEMAS = {
     labelIds: z.array(ref).max(20),
     deadlineDate: date.nullable(),
     deadlineTime: time.nullable(),
-    /** Optional seit W5 (LOGIK.md 16): fehlt = `null`; `null` ist hier ausdrücklich erlaubt. */
+    /** Optional seit W5 (LOGIC.md 16): fehlt = `null`; `null` ist hier ausdrücklich erlaubt. */
     startDate: date.nullable().default(null),
     durationMin: int(5, 1440).nullable(),
     recurrence: recurrence.nullable(),
@@ -182,7 +182,7 @@ const SCHEMAS = {
     defaultReminderTime: time.optional(),
     plannerStartHour: int(0, 23).optional(),
     purgeMonths: int(1, 120).optional(),
-    /** Seit W17 (LOGIK.md 19): −1 = aus. */
+    /** Seit W17 (LOGIC.md 19): −1 = aus. */
     defaultReminderAllDayMin: int(-1, 40_320).optional(),
     defaultReminderTimedMin: int(-1, 40_320).optional(),
   }),
@@ -251,7 +251,7 @@ function mergeObject(stored: unknown, next: Record<string, unknown>, known: read
  * Rohfassung zum Speichern/Hochladen: Die bekannten Felder der Art von `record` kommen aus
  * `record` (fehlt ein bekanntes, optionales Feld dort, fehlt es auch im Ergebnis), alle übrigen
  * Felder bleiben aus `stored` unverändert erhalten. Dasselbe gilt innerhalb von `recurrence` und
- * `criteria`, wenn beide Fassungen dort ein Objekt haben (LOGIK.md 9). `stored` = `null` oder
+ * `criteria`, wenn beide Fassungen dort ein Objekt haben (LOGIC.md 9). `stored` = `null` oder
  * kein Objekt → nur `record`. Eingaben werden nicht verändert.
  */
 export function mergeRecord(stored: unknown, record: AppRecord): Record<string, unknown> {

@@ -1,4 +1,4 @@
-/** Wirksame Einstellungen – DATENMODELL.md „settings“. */
+/** Wirksame Einstellungen – DATA-MODEL.md „settings“. */
 import { DEFAULT_SETTINGS, type LocalDate, type LocalTime, type Settings, type SettingsValues } from './model';
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -33,7 +33,7 @@ export function resolveSettings(settings: Settings | null): SettingsValues {
 export const REMINDER_OFF = -1;
 
 /**
- * Abstand der Standard-Erinnerung (`beforeDeadline`, `offsetMin`) für eine Deadline – LOGIK.md 19.
+ * Abstand der Standard-Erinnerung (`beforeDeadline`, `offsetMin`) für eine Deadline – LOGIC.md 19.
  * Ohne Deadline oder bei „aus“ (−1): `null`.
  */
 export function defaultReminderOffset(

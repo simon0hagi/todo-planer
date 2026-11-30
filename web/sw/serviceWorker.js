@@ -1,5 +1,5 @@
 /*
- * Service Worker des ToDo-Planers (docs/BETRIEB.md, „Service Worker und Manifest“).
+ * Service Worker des ToDo-Planers (docs/OPERATIONS.md, „Service Worker und Manifest“).
  *
  * Vorlage: Das Vite-Plugin (sw/plugin.ts) setzt beim Bauen `BUILD_ID` und `PRECACHE_FILES` davor
  * und schreibt das Ergebnis als `dist/sw.js` (für ESLint als Globale in eslint.config.js).

@@ -1,7 +1,7 @@
 {
   "area": "cascade",
   "function": "deleteCascade",
-  "description": "Eingabe: id und die Sammlungen projects, sections, tasks, labels, reminders, timeBlocks, completions (verkuerzt; fehlend = leer). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIK.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Die Reihenfolge des Ergebnisses ist nicht festgelegt, die Testhilfe sortiert. Jeder dabei auf deleted gesetzte Datensatz bekommt deletedWith = id (LOGIK.md 5). completion-Eintraege bleiben unberuehrt; schon geloeschte Datensaetze werden weder geliefert noch weiter aufgeraeumt.",
+  "description": "Eingabe: id und die Sammlungen projects, sections, tasks, labels, reminders, timeBlocks, completions (verkuerzt; fehlend = leer). Ergebnis: Liste der geaenderten bzw. neuen Datensaetze in neuer Fassung, verkuerzt, jeder mit Feld type, sortiert nach type, dann id (UTF-16-Codeeinheiten); verglichen wird nach dem Auffuellen beider Seiten mit denselben Vorgaben (LOGIC.md 8 und 9). updatedAt wird von der Logik nicht gesetzt. Die Reihenfolge des Ergebnisses ist nicht festgelegt, die Testhilfe sortiert. Jeder dabei auf deleted gesetzte Datensatz bekommt deletedWith = id (LOGIC.md 5). completion-Eintraege bleiben unberuehrt; schon geloeschte Datensaetze werden weder geliefert noch weiter aufgeraeumt.",
   "cases": [
     {
       "name": "Aufgabe: Unteraufgaben, Erinnerungen und Zeitbloecke mit",

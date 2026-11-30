@@ -1,7 +1,7 @@
 {
   "area": "views",
   "function": "dayView",
-  "description": "Eingabe: date (Datum), zone und Datensatz-Listen wie in views-today.json. Ergebnis: ids in Anzeigereihenfolge. Uhrzeit eines Blocks = lokale Uhrzeit seines Beginns; bei mehreren Bloecken am Tag zaehlt der frueheste nach Zeitpunkt; gleiche lokale Uhrzeit (doppelte Herbststunde) gilt als gleich, dann entscheiden priority, sortOrder, id (LOGIK.md 4 und 9).",
+  "description": "Eingabe: date (Datum), zone und Datensatz-Listen wie in views-today.json. Ergebnis: ids in Anzeigereihenfolge. Uhrzeit eines Blocks = lokale Uhrzeit seines Beginns; bei mehreren Bloecken am Tag zaehlt der frueheste nach Zeitpunkt; gleiche lokale Uhrzeit (doppelte Herbststunde) gilt als gleich, dann entscheiden priority, sortOrder, id (LOGIC.md 4 und 9).",
   "cases": [
     {
       "name": "Herbst: Wanduhr-Zeit entscheidet, fruehester Block nach Zeitpunkt",

@@ -8,7 +8,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /*
- * Erledigen und Wiederöffnen nach docs/LOGIK.md, Abschnitt 2.
+ * Erledigen und Wiederöffnen nach docs/LOGIC.md, Abschnitt 2.
  *
  * Wie alle Funktionen der Logik setzen diese `updatedAt` NICHT – das macht die Datenhaltung beim
  * Speichern (Repository.write). Geänderte Datensätze behalten also ihr bisheriges `updatedAt`;
@@ -24,10 +24,10 @@ import java.time.temporal.ChronoUnit
  *   lokalen Datum von [now] in [zone]; `completedAt` bleibt `null`, `deadlineTime` bleibt;
  *   erledigte Unteraufgaben werden wieder geöffnet; dazu ein neuer [Completion]-Datensatz mit
  *   der bisherigen Deadline und der id aus [newId]. Ein gesetztes `startDate` rückt um denselben
- *   Abstand wie die Deadline (LOGIK.md 16); ohne Wiederholung bleibt es.
+ *   Abstand wie die Deadline (LOGIC.md 16); ohne Wiederholung bleibt es.
  * - Ist [task] eine Unteraufgabe (`parentId` gesetzt), betrifft es nur sie selbst.
  *
- * Festlegungen aus LOGIK.md Abschnitt 9:
+ * Festlegungen aus LOGIC.md Abschnitt 9:
  * - Ist [task] nicht offen (gelöscht oder schon erledigt), ändert sich nichts → leere Liste.
  * - Eine Wiederholung ohne `deadlineDate` (schemawidrig) wird wie „ohne Wiederholung“ behandelt.
  * - Aus [subtasks] zählen nur nicht gelöschte Aufgaben mit `parentId == task.id`; unverändert
@@ -66,7 +66,7 @@ fun completeTask(
         completedAt = now,
         deadlineDate = deadline,
     )
-    // LOGIK.md 16: Ein gesetzter Start rückt um denselben Abstand in Tagen wie die Deadline.
+    // LOGIC.md 16: Ein gesetzter Start rückt um denselben Abstand in Tagen wie die Deadline.
     val start = task.startDate?.plusDays(ChronoUnit.DAYS.between(deadline, next))
     return listOf(task.copy(deadlineDate = next, startDate = start, completedAt = null)) + reopenedChildren + completion
 }

@@ -7,7 +7,7 @@ import de.todoplaner.core.model.Task
 import java.time.Instant
 
 /*
- * Kopie einer Aufgabe nach docs/LOGIK.md, Abschnitt 17 (W9, AP27).
+ * Kopie einer Aufgabe nach docs/LOGIC.md, Abschnitt 17 (W9, AP27).
  */
 
 private val taskOrder = compareBy<Task> { it.sortOrder }.thenBy { it.id }
@@ -27,7 +27,7 @@ private fun sameGroup(a: Task, b: Task): Boolean =
  * `createdAt = updatedAt = now`.
  *
  * Die `sortOrder` der Kopie liegt zwischen Original und nächstem Nachbarn derselben Gruppe; meldet
- * [needsRenumber] für dieses Paar, nummeriert der Aufrufer die Gruppe neu (LOGIK.md 6).
+ * [needsRenumber] für dieses Paar, nummeriert der Aufrufer die Gruppe neu (LOGIC.md 6).
  *
  * ids aus [newId] nacheinander: Aufgabe, Unteraufgaben nach `sortOrder`, `id`, dann Erinnerungen
  * (erst die der Aufgabe, dann je Unteraufgabe, jeweils nach `id`).

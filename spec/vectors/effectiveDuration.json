@@ -1,7 +1,7 @@
 {
   "area": "duration",
   "function": "effectiveDuration",
-  "description": "Eingabe: { id, tasks } (verkuerzt). Ergebnis: Minuten oder null (LOGIK.md 18).",
+  "description": "Eingabe: { id, tasks } (verkuerzt). Ergebnis: Minuten oder null (LOGIC.md 18).",
   "cases": [
     {
       "name": "eigene Dauer",

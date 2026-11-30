@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Vorlagen (LOGIK.md 12): Rundlauf Projekt → Vorlage → neues Projekt → Vorlage und tolerantes
+ * Vorlagen (LOGIC.md 12): Rundlauf Projekt → Vorlage → neues Projekt → Vorlage und tolerantes
  * Lesen von `content`. Die gemeinsamen Testfälle laufen in [SharedVectorsTest].
  */
 class TemplatesTest {
