@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { EMPTY_SNAPSHOT, effectiveDuration, resolveSettings, type Id, type Task } from '../../../core';
 import { addDays } from '../../../core/time';
 import { nowInstant, useClock, useToday } from '../../../app/data/context';
+import { currentTexts, useLanguage, useT } from '../../../app/i18n';
 import { useLocation } from '../../../app/router';
 import { useWriter } from '../../../app/undo';
 import { FolderIcon, Icon } from '../../../app/ui/Icon';
@@ -15,7 +16,7 @@ import { saveKeyHint } from '../../../app/shortcuts/commands';
 import { useNotifyActions } from '../../notify/context';
 import { ReminderPermissionHint } from '../../notify/PermissionUi';
 import { formatMinuteRange } from '../../planner/format';
-import { dialogRange, isValidBlockRange, UNDO_SCHEDULED } from '../../planner/usePlannerActions';
+import { dialogRange, isValidBlockRange } from '../../planner/usePlannerActions';
 import { formatAbsoluteDate, formatCount, formatDuration } from '../../shared/format';
 import { newId } from '../../shared/ids';
 import { editorTarget, useEditorNav, type EditorTarget, type NewTaskBlock, type NewTaskPrefill } from '../editorNav';
@@ -33,7 +34,6 @@ import {
   LIMITS,
   RECORD_SAVE_LIMIT_BYTES,
   RECORD_WARN_BYTES,
-  START_AFTER_DEADLINE,
   startAfterDeadline,
   taskToDraft,
   validateDraft,
@@ -71,11 +71,12 @@ const FIELD_ORDER: (keyof DraftErrors)[] = ['title', 'description', 'deadline', 
 function TaskEditor({ target }: { target: NonNullable<EditorTarget> }) {
   const index = useTaskIndex();
   const editor = useEditorNav();
+  const t = useT();
   const existing = target.mode === 'edit' ? index.tasks.get(target.id) : undefined;
   if (target.mode === 'edit' && !existing) {
     return (
-      <Modal title="Aufgabe" onClose={editor.close} variant="panel">
-        <p className="text-muted">Diese Aufgabe gibt es nicht mehr. Vielleicht wurde sie gelöscht.</p>
+      <Modal title={t.editor.task} onClose={editor.close} variant="panel">
+        <p className="text-muted">{t.editor.taskGone}</p>
       </Modal>
     );
   }
@@ -89,6 +90,8 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const writer = useWriter();
   const actions = useTaskActions();
   const notifyActions = useNotifyActions();
+  const t = useT();
+  const lang = useLanguage();
   const settings = resolveSettings(index.snapshot.settings);
   // Standard-Erinnerung (W17): Regel „wann“ mit der Deadline vor der Bearbeitung (neu: keine).
   const reminderCtx: DefaultReminderContext = { before: existing ? { deadlineDate: existing.deadlineDate } : null, settings, newId };
@@ -135,7 +138,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
     setAuto(applied.state);
     // Erlaubnis für Benachrichtigungen wie beim ersten Anlegen einer Erinnerung (noch im Klick).
     if (applied.added) notifyActions.askOnce();
-    if (tried) setErrors(validateDraft(next, existing));
+    if (tried) setErrors(validateDraft(next, existing, lang));
   };
 
   const parent = draft.parentId !== null ? index.tasks.get(draft.parentId) : undefined;
@@ -159,7 +162,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
     e?.preventDefault();
     if (saving.current) return;
     const pending = subtaskText.trim() !== '' ? { ...draft, newSubtasks: [...draft.newSubtasks, subtaskText] } : draft;
-    const found = validateDraft(pending, existing);
+    const found = validateDraft(pending, existing, lang);
     setTried(true);
     setErrors(found);
     const first = FIELD_ORDER.find((f) => found[f]);
@@ -184,7 +187,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
       const range = dialogRange(block.date, block.startMin, block.endMin - block.startMin, clock.zone);
       if (isValidBlockRange(range.startAt, range.endAt)) {
         records.push({ type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId: created.id, ...range });
-        undoMessage = UNDO_SCHEDULED;
+        undoMessage = currentTexts().planner.scheduled;
       }
     }
     // Vorbelegte Standard-Erinnerung (W17): Erlaubnis spätestens beim Anlegen, noch im Klick.
@@ -193,7 +196,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
     const ok = await writer.write(records, undoMessage);
     saving.current = false;
     if (!ok) return;
-    if (!existing && undoMessage === undefined) writer.notify(isSubtask ? 'Unteraufgabe angelegt' : 'Aufgabe angelegt');
+    if (!existing && undoMessage === undefined) writer.notify(isSubtask ? currentTexts().editor.subtaskCreated : currentTexts().editor.created);
     if (after) await after();
     else editor.close();
   };
@@ -219,8 +222,14 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
   const sizeOver = recordBytes > RECORD_SAVE_LIMIT_BYTES;
   // Start nach der Deadline: sofort anzeigen, Speichern gesperrt (UI-LEITFADEN „Vorgaben für AP25“).
   const startBlocked = !isSubtask && startAfterDeadline(draft);
-  const startError = errors.start ?? (startBlocked ? START_AFTER_DEADLINE : undefined);
-  const title = existing ? (isSubtask ? 'Unteraufgabe bearbeiten' : 'Aufgabe bearbeiten') : isSubtask ? 'Neue Unteraufgabe' : 'Neue Aufgabe';
+  const startError = errors.start ?? (startBlocked ? t.editor.startAfterDeadline : undefined);
+  const title = existing
+    ? isSubtask
+      ? t.editor.editSubtask
+      : t.editor.editTask
+    : isSubtask
+      ? t.editor.newSubtask
+      : t.editor.newTask;
 
   return (
     <Modal
@@ -241,7 +250,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               }}
             >
               <Icon name="trash" size={18} />
-              Löschen
+              {t.common.delete}
             </button>
           ) : null}
           {existing ? (
@@ -252,14 +261,14 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               onClick={() => void submit(undefined, () => duplicate(existing.id, { replace: true }))}
             >
               <Icon name="copy" size={18} />
-              Duplizieren
+              {t.task.duplicate}
             </button>
           ) : null}
           <button type="button" className={btnSecondary} onClick={editor.close}>
-            Abbrechen
+            {t.common.cancel}
           </button>
           <button type="submit" form={formId} className={btnPrimary} disabled={startBlocked} title={saveKeyHint()}>
-            {existing ? 'Speichern' : 'Anlegen'}
+            {existing ? t.common.save : t.common.create}
           </button>
         </>
       }
@@ -267,13 +276,13 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
       <form id={formId} onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-5">
         {errorCount > 0 ? (
           <p role="alert" className={errorText}>
-            Bitte prüf die markierten Felder.
+            {t.editor.checkFields}
           </p>
         ) : null}
 
         {isSubtask ? (
           <p className="text-sm text-muted">
-            Unteraufgabe von „{parent?.title ?? 'unbekannt'}“
+            {t.editor.subtaskOf(parent?.title ?? t.editor.unknown)}
           </p>
         ) : null}
 
@@ -281,9 +290,9 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
           <div data-field="block" className="-mb-2 flex items-center gap-2 rounded-lg border border-line bg-bg py-0.5 pl-3 text-sm">
             <Icon name="clock" size={16} className="shrink-0 text-muted" />
             <span className="min-w-0 flex-1">
-              Zeitblock: {formatAbsoluteDate(block.date, today)}, {formatMinuteRange(block.startMin, block.endMin)}
+              {t.editor.timeBlock(formatAbsoluteDate(block.date, today, lang), formatMinuteRange(block.startMin, block.endMin))}
             </span>
-            <button type="button" className={iconBtn} aria-label="Zeitblock entfernen" onClick={() => setBlock(null)}>
+            <button type="button" className={iconBtn} aria-label={t.editor.removeTimeBlock} onClick={() => setBlock(null)}>
               <Icon name="close" size={16} />
             </button>
           </div>
@@ -291,7 +300,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
 
         <div data-field="title">
           <label htmlFor={ids.title} className={labelClass}>
-            Titel
+            {t.editor.title}
           </label>
           <input
             ref={titleRef}
@@ -308,7 +317,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
 
         <div data-field="description">
           <label htmlFor={ids.description} className={labelClass}>
-            Beschreibung
+            {t.editor.description}
           </label>
           <textarea
             id={ids.description}
@@ -320,15 +329,15 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
             onChange={(e) => set({ description: e.target.value })}
           />
           <p id={`${ids.description}-count`} className={`mt-1 text-right text-xs ${descriptionOver ? 'text-danger' : 'text-muted'}`}>
-            {formatCount(descriptionLength)} / {formatCount(LIMITS.description)} Zeichen
-            {descriptionOver ? ' – zu lang' : ''}
+            {t.editor.characters(formatCount(descriptionLength, lang), formatCount(LIMITS.description, lang))}
+            {descriptionOver ? t.editor.tooLong : ''}
           </p>
           {sizeWarning && !errors.description ? (
             <p role="status" className={`mt-1 text-sm ${sizeOver ? 'text-danger' : 'text-text'}`}>
               <Icon name="alert" size={16} className="mr-1 inline" />
               {sizeOver
-                ? `Die Aufgabe ist mit ${formatKib(recordBytes)} KiB zu groß zum Speichern (höchstens 32 KiB). Kürz die Beschreibung.`
-                : `Die Aufgabe belegt ${formatKib(recordBytes)} von 32 KiB. Wird sie größer, lässt sie sich nicht mehr speichern. Sonderzeichen und Emojis zählen mehrfach.`}
+                ? t.editor.sizeOver(formatKib(recordBytes, lang))
+                : t.editor.sizeWarning(formatKib(recordBytes, lang))}
             </p>
           ) : null}
           <FieldError id={`${ids.err}-description`} text={errors.description} />
@@ -364,7 +373,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
           <div className="flex flex-wrap gap-3">
             <div className="min-w-40 flex-1">
               <label htmlFor={ids.project} className={labelClass}>
-                Projekt
+                {t.editor.project}
               </label>
               {/* W21: Ordner-Symbol des gewählten Projekts im Feld (die Liste selbst bleibt die des Browsers). */}
               <div className="relative mt-1">
@@ -377,11 +386,11 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
                   value={draft.projectId ?? ''}
                   onChange={(e) => set({ projectId: e.target.value === '' ? null : e.target.value, sectionId: null })}
                 >
-                  <option value="">Eingang</option>
+                  <option value="">{t.nav.inbox}</option>
                   {projectOptions.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
-                      {p.archived ? ' (archiviert)' : ''}
+                      {p.archived ? t.editor.archivedSuffix : ''}
                     </option>
                   ))}
                 </select>
@@ -390,7 +399,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
             {sections.length > 0 ? (
               <div className="min-w-40 flex-1">
                 <label htmlFor={ids.section} className={labelClass}>
-                  Abschnitt
+                  {t.editor.section}
                 </label>
                 <select
                   id={ids.section}
@@ -398,7 +407,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
                   value={draft.sectionId ?? ''}
                   onChange={(e) => set({ sectionId: e.target.value === '' ? null : e.target.value })}
                 >
-                  <option value="">Ohne Abschnitt</option>
+                  <option value="">{t.editor.noSection}</option>
                   {sections.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -411,9 +420,9 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
         ) : null}
 
         <fieldset data-field="labels" aria-describedby={errors.labels ? `${ids.err}-labels` : undefined}>
-          <legend className={labelClass}>Labels</legend>
+          <legend className={labelClass}>{t.editor.labels}</legend>
           {index.activeLabels.length === 0 ? (
-            <p className={`${hint} mt-1`}>Noch keine Labels. Du kannst sie unter „Labels“ anlegen.</p>
+            <p className={`${hint} mt-1`}>{t.editor.noLabelsYet}</p>
           ) : (
             <div className="mt-1 flex flex-wrap gap-2">
               {index.activeLabels.map((l) => {
@@ -443,7 +452,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
 
         <div data-field="duration">
           <label htmlFor={ids.duration} className={labelClass}>
-            Dauer (optional)
+            {t.editor.durationOptional}
           </label>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input
@@ -452,7 +461,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
               autoComplete="off"
               className={`${input} w-44`}
               value={draft.durationMin}
-              placeholder={showSum && subtaskSum !== null ? `Summe: ${formatDuration(subtaskSum)}` : 'z. B. 90, 1,5 h, 1:30'}
+              placeholder={showSum && subtaskSum !== null ? t.editor.durationSum(formatDuration(subtaskSum)) : t.editor.durationPlaceholder}
               aria-invalid={errors.duration ? true : undefined}
               aria-describedby={
                 [showSum ? `${ids.duration}-sum` : null, errors.duration ? `${ids.err}-duration` : null].filter((x) => x !== null).join(' ') || undefined
@@ -466,13 +475,13 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
             ))}
             {draft.durationMin !== '' ? (
               <button type="button" className={chip} onClick={() => set({ durationMin: '' })}>
-                Keine
+                {t.common.none}
               </button>
             ) : null}
           </div>
           {showSum ? (
             <p id={`${ids.duration}-sum`} className={`${hint} mt-1`}>
-              aus den Unteraufgaben, eigener Wert ersetzt die Summe
+              {t.editor.durationFromSubtasks}
             </p>
           ) : null}
           <FieldError id={`${ids.err}-duration`} text={errors.duration} />
@@ -481,7 +490,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
         <details className="rounded-lg border border-line p-3" open={draft.recurrence !== null || errors.recurrence !== undefined}>
           <summary className="cursor-pointer text-sm font-medium">
             <Icon name="repeat" size={16} className="mr-1 inline" />
-            Wiederholung: {describeRecurrence(draft.recurrence)}
+            {t.editor.repeatSummary(describeRecurrence(draft.recurrence, lang))}
           </summary>
           <div className="mt-3" data-field="recurrence">
             <RecurrenceField
@@ -500,7 +509,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
         <details className="rounded-lg border border-line p-3" open={draft.reminders.length > 0 || errors.reminders !== undefined}>
           <summary className="cursor-pointer text-sm font-medium">
             <Icon name="bell" size={16} className="mr-1 inline" />
-            Erinnerungen: {draft.reminders.length === 0 ? 'keine' : draft.reminders.length}
+            {t.editor.remindersSummary(draft.reminders.length)}
           </summary>
           <div className="mt-3" data-field="reminders">
             <RemindersField
@@ -518,19 +527,19 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
         {!isSubtask ? (
           <section aria-labelledby={`${ids.subtask}-h`} data-field="subtasks">
             <h3 id={`${ids.subtask}-h`} className={labelClass}>
-              Unteraufgaben
+              {t.editor.subtasks}
             </h3>
             <SubtaskList subtasks={existingSubtasks} />
             {draft.newSubtasks.length > 0 ? (
-              <ul className="mt-1 flex flex-col" aria-label="Neue Unteraufgaben">
-                {draft.newSubtasks.map((t, i) => (
-                  <li key={`${i}-${t}`} className="flex items-center gap-2 border-b border-line py-1 text-sm">
-                    <span className="flex-1 break-words">{t}</span>
-                    <span className={hint}>neu</span>
+              <ul className="mt-1 flex flex-col" aria-label={t.editor.newSubtasks}>
+                {draft.newSubtasks.map((sub, i) => (
+                  <li key={`${i}-${sub}`} className="flex items-center gap-2 border-b border-line py-1 text-sm">
+                    <span className="flex-1 break-words">{sub}</span>
+                    <span className={hint}>{t.editor.newBadge}</span>
                     <button
                       type="button"
                       className={iconBtn}
-                      aria-label={`Neue Unteraufgabe ${t} entfernen`}
+                      aria-label={t.editor.removeNewSubtask(sub)}
                       onClick={() => set({ newSubtasks: draft.newSubtasks.filter((_, k) => k !== i) })}
                     >
                       <Icon name="close" size={16} />
@@ -541,18 +550,18 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
             ) : null}
             <div className="mt-2 flex gap-2">
               <label htmlFor={ids.subtask} className="sr-only">
-                Neue Unteraufgabe
+                {t.editor.newSubtask}
               </label>
               <input
                 id={ids.subtask}
                 className={input}
-                placeholder="Neue Unteraufgabe"
+                placeholder={t.editor.newSubtask}
                 value={subtaskText}
                 onChange={(e) => setSubtaskText(e.target.value)}
                 onKeyDown={onSubtaskKey}
               />
               <button type="button" className={btnSecondary} onClick={addSubtask} disabled={subtaskText.trim() === ''}>
-                Hinzufügen
+                {t.editor.add}
               </button>
             </div>
             <FieldError id={`${ids.err}-subtasks`} text={errors.subtasks} />
@@ -567,9 +576,10 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
 function SubtaskList({ subtasks }: { subtasks: readonly Task[] }) {
   const actions = useTaskActions();
   const editor = useEditorNav();
+  const t = useT();
   if (subtasks.length === 0) return null;
   return (
-    <ul className="mt-1 flex flex-col" aria-label="Vorhandene Unteraufgaben">
+    <ul className="mt-1 flex flex-col" aria-label={t.editor.existingSubtasks}>
       {subtasks.map((s) => (
         <SubtaskItem
           key={s.id}
@@ -584,6 +594,7 @@ function SubtaskList({ subtasks }: { subtasks: readonly Task[] }) {
 
 function SubtaskItem({ task, onToggle, onOpen }: { task: Task; onToggle: () => void; onOpen: (id: Id) => void }) {
   const done = task.completedAt !== null;
+  const t = useT();
   return (
     <li className="flex items-center gap-2 border-b border-line py-1 text-sm">
       <input
@@ -591,7 +602,7 @@ function SubtaskItem({ task, onToggle, onOpen }: { task: Task; onToggle: () => v
         className="size-4"
         checked={done}
         onChange={onToggle}
-        aria-label={done ? `Wieder öffnen: ${task.title}` : `Erledigen: ${task.title}`}
+        aria-label={done ? t.task.reopen(task.title) : t.task.complete(task.title)}
       />
       <button type="button" className={`flex-1 break-words text-left ${done ? 'text-muted line-through' : ''}`} onClick={() => onOpen(task.id)}>
         {task.title}

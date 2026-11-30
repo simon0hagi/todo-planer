@@ -8,14 +8,11 @@ import { resolveSettings } from '../../core/settings';
 import { instantToMs } from '../../core/time';
 import { nowInstant, useClock, useRepository } from '../../app/data/context';
 import { useWriter } from '../../app/undo';
+import { currentTexts } from '../../app/i18n';
 import { newId } from '../shared/ids';
 import { useTaskActions } from '../tasks/useTaskActions';
 import { MAX_BLOCK_MIN, movedBlockRange, newBlockMinutes, newBlockRange, resolveEnd, resolveLocalMs, splitBlockChanges } from './logic/planner';
 
-export const UNDO_SCHEDULED = 'Eingeplant';
-export const UNDO_MOVED = 'Zeitblock geändert';
-export const UNDO_REMOVED = 'Zeitblock entfernt';
-export const UNDO_SPLIT = 'Block aufgeteilt';
 
 /** Ende nach Beginn und höchstens 24 h später (DATENMODELL „timeBlock“). */
 export function isValidBlockRange(startAt: Instant, endAt: Instant): boolean {
@@ -45,14 +42,14 @@ export function usePlannerActions() {
       if (!liveTask(taskId) || !isValidBlockRange(startAt, endAt)) return null;
       const now = nowInstant(clock);
       const block: TimeBlock = { type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId, startAt, endAt };
-      return (await writer.write([block], UNDO_SCHEDULED)) ? block.id : null;
+      return (await writer.write([block], currentTexts().planner.scheduled)) ? block.id : null;
     };
 
     const moveBlock = async (blockId: Id, startAt: Instant, endAt: Instant): Promise<boolean> => {
       const block = liveBlock(blockId);
       if (!block || !isValidBlockRange(startAt, endAt)) return false;
       if (block.startAt === startAt && block.endAt === endAt) return false;
-      return writer.write([{ ...block, startAt, endAt }], UNDO_MOVED);
+      return writer.write([{ ...block, startAt, endAt }], currentTexts().planner.moved);
     };
 
     return {
@@ -61,7 +58,7 @@ export function usePlannerActions() {
       removeBlock: async (blockId: Id): Promise<boolean> => {
         const block = liveBlock(blockId);
         if (!block) return false;
-        return writer.write([{ ...block, deleted: true }], UNDO_REMOVED);
+        return writer.write([{ ...block, deleted: true }], currentTexts().planner.removed);
       },
       /** „Aufteilen …“ (AP27, W10): Block auf `firstMin` kürzen, der Rest geht in die Ablage. */
       splitBlock: async (blockId: Id, firstMin: number): Promise<boolean> => {
@@ -70,7 +67,7 @@ export function usePlannerActions() {
         if (!block || !task) return false;
         const changes = splitBlockChanges(repo.getSnapshot(), block, task, firstMin);
         if (changes.length === 0) return false;
-        return writer.write(changes, UNDO_SPLIT);
+        return writer.write(changes, currentTexts().planner.splitDone);
       },
       /** „Einplanen …“ ohne Ziehen. */
       schedule: (taskId: Id, date: LocalDate, startMin: number, durationMin: number) => {
