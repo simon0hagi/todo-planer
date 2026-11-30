@@ -64,9 +64,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.todoplaner.app.AppActivity
 import de.todoplaner.app.AppVersion
 import de.todoplaner.app.R
 import de.todoplaner.app.data.ThemeMode
+import de.todoplaner.app.i18n.LanguageChoice
 import de.todoplaner.app.domain.Limits
 import de.todoplaner.app.notify.NotificationSettingsSection
 import de.todoplaner.app.ui.LocalAppZone
@@ -356,7 +358,39 @@ private fun AppearanceSection(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
         RadioRow(stringResource(R.string.theme_light), mode == ThemeMode.LIGHT) { onSelect(ThemeMode.LIGHT) }
         RadioRow(stringResource(R.string.theme_dark), mode == ThemeMode.DARK) { onSelect(ThemeMode.DARK) }
     }
+    LanguageRow()
     Text(stringResource(R.string.settings_device_only), style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted)
+}
+
+/**
+ * „Sprache“ / "Language" (AP31, W26): System, Deutsch, English; per device, applies at once (the
+ * activity is recreated, open input survives in the saved state).
+ */
+@Composable
+private fun LanguageRow() {
+    val container = de.todoplaner.app.ui.common.LocalAppContainer.current
+    val choice by container.devicePrefs.language.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val groupLabel = stringResource(R.string.settings_language)
+    Text(groupLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+    Column(Modifier.selectableGroup().semantics { contentDescription = groupLabel }) {
+        listOf(
+            LanguageChoice.SYSTEM to stringResource(R.string.language_system),
+            LanguageChoice.GERMAN to stringResource(R.string.language_german),
+            LanguageChoice.ENGLISH to stringResource(R.string.language_english),
+        ).forEach { (value, label) ->
+            RadioRow(label, choice == value) {
+                val activity = context.findAppActivity()
+                if (activity != null) activity.changeLanguage(value) else container.devicePrefs.setLanguage(value)
+            }
+        }
+    }
+}
+
+private tailrec fun android.content.Context.findAppActivity(): AppActivity? = when (this) {
+    is AppActivity -> this
+    is android.content.ContextWrapper -> baseContext.findAppActivity()
+    else -> null
 }
 
 @Composable
@@ -469,7 +503,7 @@ private fun SyncStatusText(state: SettingsUiState) {
         Text(stringResource(R.string.sync_pending, sync.pendingCount), style = MaterialTheme.typography.bodyMedium, color = AppTheme.colors.muted)
         sync.purgedBefore?.let {
             Text(
-                stringResource(R.string.sync_purged_before, formatAbsoluteDate(it.atZone(zone).toLocalDate())),
+                stringResource(R.string.sync_purged_before, formatAbsoluteDate(it.atZone(zone).toLocalDate(), words.locale)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.muted,
             )

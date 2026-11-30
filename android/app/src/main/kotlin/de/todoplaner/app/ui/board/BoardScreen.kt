@@ -415,7 +415,7 @@ private fun DropMarker() {
 
 @Composable
 private fun ColumnHeader(column: BoardColumnUi, name: String, readOnly: Boolean, onAddTask: () -> Unit, sections: BoardSectionCallbacks) {
-    val description = stringResource(R.string.cd_board_column, name, column.cards.size)
+    val description = pluralStringResource(R.plurals.cd_board_column, column.cards.size, name, column.cards.size)
     Row(
         Modifier
             .fillMaxWidth()
@@ -508,7 +508,7 @@ private fun BoardCard(
         add(card.title)
         card.excerpt?.let { add(it.lines.joinToString(" ")) }
         add(stringResource(R.string.cd_priority, card.priority))
-        card.startsOn?.let { add(stringResource(R.string.cd_visible_from, formatLongDate(it, today))) }
+        card.startsOn?.let { add(stringResource(R.string.cd_visible_from, formatLongDate(it, today, words.locale))) }
         card.deadlineDate?.let { date ->
             add(stringResource(R.string.cd_deadline, formatDeadline(date, card.deadlineTime, today, words)))
             if (card.overdue) add(stringResource(R.string.cd_overdue))

@@ -13,6 +13,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ import de.todoplaner.app.ui.format.DateWords
 import de.todoplaner.app.ui.format.RecurrenceWords
 import de.todoplaner.app.ui.nav.EditorRoute
 import de.todoplaner.app.ui.theme.AppTheme
+import java.util.Locale
 
 val LocalAppContainer = staticCompositionLocalOf<AppContainer> { error("AppContainer missing") }
 
@@ -53,12 +55,18 @@ inline fun <reified VM : ViewModel> savedAppViewModel(key: String, crossinline c
     return viewModel(key = key, factory = viewModelFactory { initializer { create(container, createSavedStateHandle()) } })
 }
 
+/** Locale of the UI language (AP31): `de-DE` or `en-GB`, set by `AppActivity`. */
+@Composable
+@ReadOnlyComposable
+fun appLocale(): Locale = LocalConfiguration.current.locales[0]
+
 @Composable
 @ReadOnlyComposable
 fun dateWords() = DateWords(
     today = stringResource(R.string.date_today),
     tomorrow = stringResource(R.string.date_tomorrow),
     yesterday = stringResource(R.string.date_yesterday),
+    locale = appLocale(),
 )
 
 @Composable
@@ -75,6 +83,7 @@ fun recurrenceWords() = RecurrenceWords(
     everyNYears = stringResource(R.string.rec_every_n_years),
     onDay = stringResource(R.string.rec_on_day),
     fromCompletion = stringResource(R.string.rec_from_completion),
+    locale = appLocale(),
 )
 
 /** Fehlermeldung zu einem Eingabefehler; [max] für Längen- bzw. Bereichsangaben. */

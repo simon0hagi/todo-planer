@@ -2,6 +2,7 @@ package de.todoplaner.app.data
 
 import android.content.Context
 import de.todoplaner.app.domain.planner.TraySort
+import de.todoplaner.app.i18n.LanguageChoice
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,11 +29,18 @@ interface DevicePrefs {
     /** Liste/Board je Projekt am Handy (W23): Einträge `<projectId>=list|board`, siehe `PhoneViewMode.kt`. */
     val boardViewModePhone: StateFlow<Set<String>>
     fun setBoardViewModePhone(entries: Set<String>)
+
+    /**
+     * UI language of this device (AP31, W26), not synced. On Android 13+ the per-app locale of the
+     * system is the source and this value mirrors it (see `AppLocales`).
+     */
+    val language: StateFlow<LanguageChoice>
+    fun setLanguage(choice: LanguageChoice)
 }
 
 /** Ablage in SharedPreferences. Enthält bewusst weder Server-Adresse noch Schlüssel. */
 class SharedPrefsDevicePrefs(context: Context) : DevicePrefs {
-    private val prefs = context.getSharedPreferences("device_prefs", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val themeFlow = MutableStateFlow(
         prefs.getString(KEY_THEME, null)?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } }
@@ -83,11 +91,34 @@ class SharedPrefsDevicePrefs(context: Context) : DevicePrefs {
         boardViewModePhoneFlow.value = copy
     }
 
-    private companion object {
-        const val KEY_BOARD_VIEW_MODE_PHONE = "board_view_mode_phone"
-        const val KEY_THEME = "theme_mode"
-        const val KEY_DEMO = "demo_on_start"
-        const val KEY_TRAY_SORT = "planner_tray_sort"
-        const val KEY_TRAY_COLLAPSED = "planner_tray_collapsed"
+    private val languageFlow = MutableStateFlow(readLanguage(prefs))
+    override val language: StateFlow<LanguageChoice> = languageFlow.asStateFlow()
+
+    override fun setLanguage(choice: LanguageChoice) {
+        // commit(), not apply(): the activity is recreated right after and reads the value again.
+        prefs.edit().putString(KEY_LANGUAGE, choice.name).commit()
+        languageFlow.value = choice
+    }
+
+    companion object {
+        private const val PREFS_NAME = "device_prefs"
+        private const val KEY_LANGUAGE = "ui_language"
+
+        private fun readLanguage(prefs: android.content.SharedPreferences): LanguageChoice =
+            prefs.getString(KEY_LANGUAGE, null)?.let { name -> LanguageChoice.entries.firstOrNull { it.name == name } }
+                ?: LanguageChoice.SYSTEM
+
+        /**
+         * Stored language without a container, e.g. in `attachBaseContext` or for notifications
+         * from a receiver.
+         */
+        fun storedLanguage(context: Context): LanguageChoice =
+            readLanguage(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+
+        private const val KEY_BOARD_VIEW_MODE_PHONE = "board_view_mode_phone"
+        private const val KEY_THEME = "theme_mode"
+        private const val KEY_DEMO = "demo_on_start"
+        private const val KEY_TRAY_SORT = "planner_tray_sort"
+        private const val KEY_TRAY_COLLAPSED = "planner_tray_collapsed"
     }
 }

@@ -92,6 +92,7 @@ import de.todoplaner.app.ui.common.LocalEditorOpener
 import de.todoplaner.app.ui.common.NameColorDialog
 import de.todoplaner.app.ui.common.appViewModel
 import de.todoplaner.app.ui.common.dateWords
+import de.todoplaner.app.ui.common.appLocale
 import de.todoplaner.app.ui.format.formatRelativeDate
 import de.todoplaner.app.ui.format.formatShortDate
 import de.todoplaner.app.ui.nav.EditorRoute
@@ -452,7 +453,7 @@ private fun ListTitle(spec: ListSpec, state: ListUiState, onQuery: (String) -> U
         ListSpec.Today -> Column {
             Text(stringResource(R.string.nav_today), maxLines = 1)
             Text(
-                formatShortDate(state.today, state.today),
+                formatShortDate(state.today, state.today, appLocale()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.muted,
             )
@@ -727,12 +728,12 @@ private fun HeaderRow(
     val words = dateWords()
     val title = when (header.kind) {
         HeaderKind.OVERDUE -> stringResource(R.string.header_overdue)
-        HeaderKind.TODAY -> stringResource(R.string.date_today) + " · " + formatShortDate(today, today)
+        HeaderKind.TODAY -> stringResource(R.string.date_today) + " · " + formatShortDate(today, today, words.locale)
         HeaderKind.DAY -> {
             val date = header.date!!
             val days = ChronoUnit.DAYS.between(today, date)
-            if (days in 0..6) formatRelativeDate(date, today, words) + " · " + formatShortDate(date, today)
-            else formatShortDate(date, today)
+            if (days in 0..6) formatRelativeDate(date, today, words) + " · " + formatShortDate(date, today, words.locale)
+            else formatShortDate(date, today, words.locale)
         }
         HeaderKind.SECTION -> header.name.orEmpty()
     }

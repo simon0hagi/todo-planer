@@ -126,7 +126,7 @@ fun PlannerScreen() {
             TopAppBar(
                 title = {
                     Text(
-                        formatDayRange(state.days.first(), state.days.last(), state.today),
+                        formatDayRange(state.days.first(), state.days.last(), state.today, de.todoplaner.app.ui.common.appLocale()),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

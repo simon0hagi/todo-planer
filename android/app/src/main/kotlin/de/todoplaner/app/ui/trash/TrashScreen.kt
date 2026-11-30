@@ -90,7 +90,7 @@ internal fun trashTimeText(at: ZonedDateTime, today: LocalDate, words: DateWords
     return if (date == today || date == today.minusDays(1)) {
         formatRelativeDate(date, today, words) + " " + formatTime(at.toLocalTime())
     } else {
-        formatShortDate(date, today)
+        formatShortDate(date, today, words.locale)
     }
 }
 

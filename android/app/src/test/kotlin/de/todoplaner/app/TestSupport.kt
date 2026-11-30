@@ -59,6 +59,8 @@ class FakeDevicePrefs : DevicePrefs {
     override fun setTrayCollapsed(keys: Set<String>) { trayCollapsed.value = keys }
     override val boardViewModePhone = MutableStateFlow<Set<String>>(emptySet())
     override fun setBoardViewModePhone(entries: Set<String>) { boardViewModePhone.value = entries }
+    override val language = MutableStateFlow(de.todoplaner.app.i18n.LanguageChoice.SYSTEM)
+    override fun setLanguage(choice: de.todoplaner.app.i18n.LanguageChoice) { language.value = choice }
 }
 
 /** Container für Tests: alles im Arbeitsspeicher, ids `id-1`, `id-2`, … */

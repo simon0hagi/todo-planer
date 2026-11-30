@@ -1,6 +1,7 @@
 package de.todoplaner.app
 
 import android.app.Application
+import android.content.res.Configuration
 import de.todoplaner.app.notify.ReminderAlarms
 import de.todoplaner.app.notify.ReminderCoordinator
 import de.todoplaner.app.notify.ReminderNotifier
@@ -24,4 +25,15 @@ class TodoApp : Application() {
     }
 
     private fun createContainer(): AppContainer = DataAppContainer(this)
+
+    /** System language or per-app language changed: rename the channels (ids stay the same). */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        onLanguageChanged()
+    }
+
+    /** Channel group and channel names follow the UI language (AP31). */
+    fun onLanguageChanged() {
+        if (::reminders.isInitialized) reminders.notifier.ensureChannels()
+    }
 }

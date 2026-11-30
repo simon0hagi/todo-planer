@@ -1,593 +1,625 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  English UI texts (base resource, AP31 / W26). German lives in values-de/strings.xml; both files
+  must have the same keys (lint MissingTranslation and ExtraTranslation are errors). Core terms
+  follow docs/UI-GUIDE.md "Requirements for AP31".
+-->
 <resources>
-    <string name="app_name">ToDo-Planer</string>
+    <!-- Product name and language names are never translated. -->
+    <string name="app_name" translatable="false">ToDo-Planer</string>
+    <string name="language_german" translatable="false">Deutsch</string>
+    <string name="language_english" translatable="false">English</string>
 
     <!-- Navigation -->
-    <string name="nav_today">Heute</string>
-    <string name="nav_inbox">Eingang</string>
-    <string name="nav_planner">Planer</string>
-    <string name="nav_more">Mehr</string>
-    <string name="nav_upcoming">Demnächst</string>
-    <string name="nav_search">Suche</string>
-    <string name="nav_settings">Einstellungen</string>
-    <string name="project">Projekt</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_planner">Planner</string>
+    <string name="nav_more">More</string>
+    <string name="nav_upcoming">Upcoming</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+    <string name="project">Project</string>
     <string name="label">Label</string>
 
-    <!-- Datum -->
-    <string name="date_today">Heute</string>
-    <string name="date_tomorrow">Morgen</string>
-    <string name="date_yesterday">Gestern</string>
-    <string name="date_next_week">Nächste Woche</string>
-    <string name="weekday_monday">Montag</string>
-    <string name="weekday_sunday">Sonntag</string>
+    <!-- Dates -->
+    <string name="date_today">Today</string>
+    <string name="date_tomorrow">Tomorrow</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="date_next_week">Next week</string>
+    <string name="weekday_monday">Monday</string>
+    <string name="weekday_sunday">Sunday</string>
 
-    <!-- Aktionen -->
-    <string name="action_add">Hinzufügen</string>
-    <string name="action_add_subtask">Unteraufgabe hinzufügen</string>
-    <string name="action_archive">Archivieren</string>
-    <string name="action_unarchive">Wiederherstellen</string>
-    <string name="action_back">Zurück</string>
-    <string name="action_cancel">Abbrechen</string>
-    <string name="action_clear_search">Suche leeren</string>
-    <string name="action_close">Schließen</string>
-    <string name="action_collapse">Unteraufgaben zuklappen</string>
-    <string name="action_expand">Unteraufgaben aufklappen</string>
-    <string name="action_collapse_section">Abschnitt zuklappen</string>
-    <string name="action_expand_section">Abschnitt aufklappen</string>
-    <string name="action_complete">Erledigen</string>
-    <string name="action_reopen">Wieder öffnen</string>
-    <string name="action_delete">Löschen</string>
-    <string name="action_discard">Verwerfen</string>
-    <string name="action_done">Fertig</string>
-    <string name="action_edit">Bearbeiten</string>
-    <string name="action_manage">Verwalten</string>
-    <string name="action_move_up">Nach oben</string>
-    <string name="action_move_down">Nach unten</string>
-    <string name="action_new_task">Neue Aufgabe</string>
+    <!-- Actions -->
+    <string name="action_add">Add</string>
+    <string name="action_add_subtask">Add subtask</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Unarchive</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_close">Close</string>
+    <string name="action_collapse">Collapse subtasks</string>
+    <string name="action_expand">Expand subtasks</string>
+    <string name="action_collapse_section">Collapse section</string>
+    <string name="action_expand_section">Expand section</string>
+    <string name="action_complete">Complete</string>
+    <string name="action_reopen">Reopen</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_done">Done</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_manage">Manage</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="action_new_task">New task</string>
     <string name="action_ok">OK</string>
-    <string name="action_pick_deadline">Deadline wählen</string>
-    <string name="action_save">Speichern</string>
-    <string name="action_undo">Rückgängig</string>
+    <string name="action_pick_deadline">Choose deadline</string>
+    <string name="action_save">Save</string>
+    <string name="action_undo">Undo</string>
 
-    <!-- Rückgängig-Leiste -->
-    <string name="undo_completed">Erledigt</string>
-    <string name="undo_reopened">Wieder geöffnet</string>
-    <string name="undo_task_deleted">Aufgabe gelöscht</string>
-    <string name="undo_project_deleted">Projekt gelöscht</string>
-    <string name="undo_section_deleted">Abschnitt gelöscht</string>
-    <string name="undo_label_deleted">Label gelöscht</string>
-    <string name="undo_block_scheduled">Eingeplant</string>
-    <string name="undo_block_moved">Zeitblock geändert</string>
-    <string name="undo_block_removed">Zeitblock entfernt</string>
+    <!-- Undo bar -->
+    <string name="undo_completed">Completed</string>
+    <string name="undo_reopened">Reopened</string>
+    <string name="undo_task_deleted">Task deleted</string>
+    <string name="undo_project_deleted">Project deleted</string>
+    <string name="undo_section_deleted">Section deleted</string>
+    <string name="undo_label_deleted">Label deleted</string>
+    <string name="undo_block_scheduled">Scheduled</string>
+    <string name="undo_block_moved">Time block changed</string>
+    <string name="undo_block_removed">Time block removed</string>
 
-    <!-- Leere Ansichten -->
-    <string name="empty_today">Nichts für heute geplant</string>
-    <string name="empty_inbox">Dein Eingang ist leer</string>
-    <string name="empty_upcoming">In den nächsten %1$d Tagen steht nichts an</string>
-    <string name="empty_project">Noch keine Aufgaben in diesem Projekt</string>
-    <string name="empty_project_missing">Dieses Projekt gibt es nicht mehr.</string>
-    <string name="empty_label">Keine offenen Aufgaben mit diesem Label</string>
-    <string name="empty_label_missing">Dieses Label gibt es nicht mehr.</string>
-    <string name="empty_search_start">Suche in Titeln und Beschreibungen</string>
-    <string name="empty_search">Keine Treffer</string>
-    <string name="header_overdue">Überfällig</string>
-    <string name="search_hint">Aufgaben suchen</string>
-    <string name="search_include_done">Erledigte einbeziehen</string>
+    <!-- Empty views -->
+    <string name="empty_today">Nothing planned for today</string>
+    <string name="empty_inbox">Your Inbox is empty</string>
+    <string name="empty_upcoming">Nothing coming up in the next %1$d days</string>
+    <string name="empty_project">No tasks in this project yet</string>
+    <string name="empty_project_missing">This project no longer exists.</string>
+    <string name="empty_label">No open tasks with this label</string>
+    <string name="empty_label_missing">This label no longer exists.</string>
+    <string name="empty_search_start">Search titles and descriptions</string>
+    <string name="empty_search">No results</string>
+    <string name="header_overdue">Overdue</string>
+    <string name="search_hint">Search tasks</string>
+    <string name="search_include_done">Include completed</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_build">Build %1$d</string>
-    <string name="planner_placeholder">Der Planer kommt in einer späteren Version.</string>
+    <string name="planner_placeholder">The planner is coming in a later version.</string>
 
-    <!-- Sortierung -->
-    <string name="sort_title">Sortieren</string>
-    <string name="sort_manual">Eigene Reihenfolge</string>
-    <string name="sort_priority">Nach Priorität</string>
-    <string name="sort_deadline">Nach Deadline</string>
+    <!-- Sorting -->
+    <string name="sort_title">Sort</string>
+    <string name="sort_manual">Custom order</string>
+    <string name="sort_priority">By priority</string>
+    <string name="sort_deadline">By deadline</string>
 
-    <!-- Vorlesetexte -->
-    <string name="cd_complete_task">Erledigen: %1$s</string>
-    <string name="cd_reopen_task">Wieder öffnen: %1$s</string>
-    <string name="cd_open_read_only">Offen, nur lesbar: %1$s</string>
-    <string name="cd_done_read_only">Erledigt, nur lesbar: %1$s</string>
-    <string name="cd_task_menu">Aktionen für %1$s</string>
-    <string name="cd_menu_for">Aktionen für %1$s</string>
-    <string name="cd_section_menu">Aktionen für Abschnitt %1$s</string>
-    <string name="cd_project_menu">Aktionen für dieses Projekt</string>
-    <string name="cd_label_menu">Aktionen für dieses Label</string>
-    <string name="cd_more_actions">Weitere Aktionen</string>
-    <string name="cd_priority">Priorität %1$d</string>
-    <string name="cd_completed">erledigt</string>
+    <!-- Screen reader texts -->
+    <string name="cd_complete_task">Complete: %1$s</string>
+    <string name="cd_reopen_task">Reopen: %1$s</string>
+    <string name="cd_open_read_only">Open, read-only: %1$s</string>
+    <string name="cd_done_read_only">Completed, read-only: %1$s</string>
+    <string name="cd_task_menu">Actions for %1$s</string>
+    <string name="cd_menu_for">Actions for %1$s</string>
+    <string name="cd_section_menu">Actions for section %1$s</string>
+    <string name="cd_project_menu">Actions for this project</string>
+    <string name="cd_label_menu">Actions for this label</string>
+    <string name="cd_more_actions">More actions</string>
+    <string name="cd_priority">Priority %1$d</string>
+    <string name="cd_completed">completed</string>
     <string name="cd_deadline">Deadline %1$s</string>
-    <string name="cd_overdue">überfällig</string>
-    <string name="cd_block">Zeitblock %1$s</string>
-    <string name="cd_recurring">wiederholt sich</string>
+    <string name="cd_overdue">overdue</string>
+    <string name="cd_block">Time block %1$s</string>
+    <string name="cd_recurring">repeats</string>
     <string name="cd_labels">Labels: %1$s</string>
-    <string name="cd_project">Projekt: %1$s</string>
-    <string name="cd_collapsed">Unteraufgaben zugeklappt</string>
-    <string name="cd_remove_reminder">Erinnerung entfernen: %1$s</string>
-    <string name="cd_remove_subtask">Unteraufgabe entfernen: %1$s</string>
+    <string name="cd_project">Project: %1$s</string>
+    <string name="cd_collapsed">Subtasks collapsed</string>
+    <string name="cd_remove_reminder">Remove reminder: %1$s</string>
+    <string name="cd_remove_subtask">Remove subtask: %1$s</string>
     <plurals name="cd_subtasks">
-        <item quantity="one">%1$d von %2$d Unteraufgabe erledigt</item>
-        <item quantity="other">%1$d von %2$d Unteraufgaben erledigt</item>
+        <item quantity="one">%1$d of %2$d subtask completed</item>
+        <item quantity="other">%1$d of %2$d subtasks completed</item>
     </plurals>
 
-    <!-- Farben -->
-    <string name="color_red">Rot</string>
+    <!-- Colors -->
+    <string name="color_red">Red</string>
     <string name="color_orange">Orange</string>
-    <string name="color_yellow">Gelb</string>
-    <string name="color_green">Grün</string>
-    <string name="color_teal">Petrol</string>
-    <string name="color_blue">Blau</string>
-    <string name="color_violet">Violett</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_violet">Violet</string>
     <string name="color_pink">Pink</string>
-    <string name="color_gray">Grau</string>
+    <string name="color_gray">Gray</string>
 
-    <!-- Felder -->
+    <!-- Fields -->
     <string name="field_name">Name</string>
-    <string name="field_color">Farbe</string>
-    <string name="field_title">Titel</string>
-    <string name="field_description">Beschreibung</string>
+    <string name="field_color">Color</string>
+    <string name="field_title">Title</string>
+    <string name="field_description">Description</string>
     <string name="field_deadline">Deadline</string>
     <string name="field_labels">Labels</string>
-    <string name="field_duration">Dauer</string>
-    <string name="field_recurrence">Wiederholung</string>
-    <string name="field_reminders">Erinnerungen</string>
-    <string name="field_subtasks">Unteraufgaben</string>
+    <string name="field_duration">Duration</string>
+    <string name="field_recurrence">Repeat</string>
+    <string name="field_reminders">Reminders</string>
+    <string name="field_subtasks">Subtasks</string>
     <string name="priority_short">P%1$d</string>
-    <string name="priority_long">Priorität %1$d</string>
+    <string name="priority_long">Priority %1$d</string>
 
-    <!-- Fehler -->
-    <string name="error_required">Bitte gib etwas ein.</string>
-    <string name="error_too_long">Höchstens %1$d Zeichen.</string>
-    <string name="error_out_of_range">Erlaubt sind %1$d bis %2$d.</string>
-    <string name="error_not_a_number">Bitte gib eine ganze Zahl ein.</string>
-    <string name="error_invalid">Diese Eingabe passt nicht.</string>
-    <string name="error_record_too_large">Die Aufgabe ist zu groß zum Speichern. Kürze die Beschreibung.</string>
+    <!-- Errors -->
+    <string name="error_required">Please enter something.</string>
+    <string name="error_too_long">At most %1$d characters.</string>
+    <string name="error_out_of_range">Allowed: %1$d to %2$d.</string>
+    <string name="error_not_a_number">Please enter a whole number.</string>
+    <string name="error_invalid">This input isn\'t valid.</string>
+    <string name="error_record_too_large">The task is too large to save. Shorten the description.</string>
     <string name="description_counter">%1$d / %2$d</string>
-    <string name="description_length_warning">Noch %1$d Zeichen frei.</string>
-    <string name="description_size_warning">Fast voll: %1$d von %2$d KiB. Länger darf der Text nicht werden.</string>
-    <string name="description_too_large">Zu groß zum Speichern: %1$d von %2$d KiB. Kürze die Beschreibung.</string>
-    <string name="editor_save_failed">Die Aufgabe konnte nicht gespeichert werden, weil sie zu groß ist. Kürze die Beschreibung und speichere erneut.</string>
-    <string name="start_loading">Aufgaben werden geladen</string>
-    <string name="start_failed">Deine Aufgaben konnten nicht geladen werden. Schließe die App und öffne sie erneut.</string>
-    <string name="error_too_many_labels">Höchstens %1$d Labels pro Aufgabe.</string>
-    <string name="error_recurrence_needs_deadline">Eine Wiederholung braucht eine Deadline. Wähle eine Deadline oder entferne die Wiederholung.</string>
-    <string name="error_invalid_url">Das ist keine gültige Adresse. Sie beginnt mit https://.</string>
-    <string name="error_insecure_url">Die Adresse muss mit https:// beginnen.</string>
-    <string name="error_start_after_deadline">Liegt nach der Deadline</string>
+    <plurals name="description_length_warning">
+        <item quantity="one">%1$d character left.</item>
+        <item quantity="other">%1$d characters left.</item>
+    </plurals>
+    <string name="description_size_warning">Almost full: %1$d of %2$d KiB. The text can\'t get any longer.</string>
+    <string name="description_too_large">Too large to save: %1$d of %2$d KiB. Shorten the description.</string>
+    <string name="editor_save_failed">The task couldn\'t be saved because it\'s too large. Shorten the description and save again.</string>
+    <string name="start_loading">Loading tasks</string>
+    <string name="start_failed">Your tasks couldn\'t be loaded. Close the app and open it again.</string>
+    <string name="error_too_many_labels">At most %1$d labels per task.</string>
+    <string name="error_recurrence_needs_deadline">A repeating task needs a deadline. Choose a deadline or remove the repeat.</string>
+    <string name="error_invalid_url">That isn\'t a valid address. It starts with https://.</string>
+    <string name="error_insecure_url">The address must start with https://.</string>
+    <string name="error_start_after_deadline">Is after the deadline</string>
 
-    <!-- Sichtbar ab (W5, AP25) -->
-    <string name="field_visible_from">Sichtbar ab</string>
-    <string name="visible_from_value">Sichtbar ab %1$s</string>
-    <string name="visible_from_remove">Entfernen</string>
-    <string name="visible_from_recurring_hint">Rückt bei jeder Wiederholung mit</string>
-    <string name="visible_from_row">ab %1$s</string>
-    <string name="cd_visible_from">Sichtbar ab %1$s</string>
+    <!-- Visible from (W5, AP25) -->
+    <string name="field_visible_from">Visible from</string>
+    <string name="visible_from_value">Visible from %1$s</string>
+    <string name="visible_from_remove">Remove</string>
+    <string name="visible_from_recurring_hint">Moves along with each repeat</string>
+    <string name="visible_from_row">from %1$s</string>
+    <string name="cd_visible_from">Visible from %1$s</string>
 
-    <!-- Deadline und Zeit -->
-    <string name="deadline_choose">Deadline wählen</string>
-    <string name="deadline_none">Keine</string>
-    <string name="time_none">Ohne Uhrzeit</string>
-    <string name="time_add">Uhrzeit</string>
-    <string name="time_change">Ändern</string>
-    <string name="time_remove">Entfernen</string>
-    <string name="time_choose">Uhrzeit wählen</string>
-    <string name="duration_placeholder">z. B. 90, 1,5 h, 1:30</string>
-    <string name="duration_unknown">Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30</string>
-    <string name="duration_range">Dauer zwischen 5 min und 24 h</string>
-    <string name="duration_sum">Summe: %1$s</string>
-    <string name="duration_sum_hint">aus den Unteraufgaben, eigener Wert ersetzt die Summe</string>
-    <string name="duration_none">Keine</string>
+    <!-- Deadline and time -->
+    <string name="deadline_choose">Choose deadline</string>
+    <string name="deadline_none">None</string>
+    <string name="time_none">No time</string>
+    <string name="time_add">Time</string>
+    <string name="time_change">Change</string>
+    <string name="time_remove">Remove</string>
+    <string name="time_choose">Choose time</string>
+    <string name="duration_placeholder">e.g. 90, 1.5 h, 1:30</string>
+    <string name="duration_unknown">Duration not recognized, e.g. 90, 1.5 h or 1:30</string>
+    <string name="duration_range">Duration between 5 min and 24 h</string>
+    <string name="duration_sum">Total: %1$s</string>
+    <string name="duration_sum_hint">from the subtasks; your own value replaces the total</string>
+    <string name="duration_none">None</string>
 
     <!-- Editor -->
-    <string name="editor_new">Neue Aufgabe</string>
-    <string name="editor_new_subtask">Neue Unteraufgabe</string>
-    <string name="editor_edit">Aufgabe</string>
-    <string name="editor_missing">Diese Aufgabe gibt es nicht mehr.</string>
-    <string name="editor_subtask_of">Unteraufgabe von „%1$s“</string>
-    <string name="editor_discard_title">Änderungen verwerfen?</string>
-    <string name="editor_discard_text">Deine Änderungen an dieser Aufgabe gehen verloren.</string>
+    <string name="editor_new">New task</string>
+    <string name="editor_new_subtask">New subtask</string>
+    <string name="editor_edit">Task</string>
+    <string name="editor_missing">This task no longer exists.</string>
+    <string name="editor_subtask_of">Subtask of “%1$s”</string>
+    <string name="editor_discard_title">Discard changes?</string>
+    <string name="editor_discard_text">Your changes to this task will be lost.</string>
 
-    <!-- Teilen an (AP18) -->
-    <string name="share_nothing">Nichts zum Übernehmen</string>
-    <string name="share_saved">Aufgabe gespeichert</string>
-    <string name="share_replace_title">Neuen geteilten Text übernehmen?</string>
-    <string name="share_replace_text">Deine Änderungen an der offenen Aufgabe gehen dann verloren.</string>
-    <string name="share_replace_confirm">Übernehmen</string>
-    <string name="subtask_add">Unteraufgabe hinzufügen</string>
-    <string name="labels_none_yet">Du hast noch keine Labels. Lege sie unter Mehr · Labels an.</string>
+    <!-- Share to (AP18) -->
+    <string name="share_nothing">Nothing to add</string>
+    <string name="share_saved">Task saved</string>
+    <string name="share_replace_title">Use the newly shared text?</string>
+    <string name="share_replace_text">Your changes to the open task will be lost.</string>
+    <string name="share_replace_confirm">Replace</string>
+    <string name="subtask_add">Add subtask</string>
+    <string name="labels_none_yet">You don\'t have any labels yet. Create them under More · Labels.</string>
 
-    <!-- Wiederholung -->
-    <string name="rec_none">Keine</string>
-    <string name="rec_custom">Benutzerdefiniert</string>
-    <string name="rec_daily">Täglich</string>
-    <string name="rec_every_n_days">Alle %d Tage</string>
-    <string name="rec_weekdays">Werktags</string>
-    <string name="rec_weekly">Wöchentlich</string>
-    <string name="rec_every_n_weeks">Alle %d Wochen</string>
-    <string name="rec_monthly">Monatlich</string>
-    <string name="rec_every_n_months">Alle %d Monate</string>
-    <string name="rec_yearly">Jährlich</string>
-    <string name="rec_every_n_years">Alle %d Jahre</string>
-    <string name="rec_on_day">am %d.</string>
-    <string name="rec_from_completion">ab Erledigung</string>
-    <string name="rec_from_completion_label">Ab Erledigung zählen</string>
-    <string name="rec_interval">Alle … (Abstand)</string>
-    <string name="rec_unit_days">Tage</string>
-    <string name="rec_unit_weeks">Wochen</string>
-    <string name="rec_unit_months">Monate</string>
-    <string name="rec_unit_years">Jahre</string>
-    <string name="rec_weekdays_label">An diesen Tagen</string>
-    <string name="rec_weekdays_hint">Ohne Auswahl gilt der Wochentag der Deadline.</string>
-    <string name="rec_sets_deadline_today">Ohne Deadline wird heute als Deadline gesetzt.</string>
+    <!-- Repeat -->
+    <string name="rec_none">None</string>
+    <string name="rec_custom">Custom</string>
+    <string name="rec_daily">Every day</string>
+    <string name="rec_every_n_days">Every %d days</string>
+    <string name="rec_weekdays">Every weekday</string>
+    <string name="rec_weekly">Every week</string>
+    <string name="rec_every_n_weeks">Every %d weeks</string>
+    <string name="rec_monthly">Every month</string>
+    <string name="rec_every_n_months">Every %d months</string>
+    <string name="rec_yearly">Every year</string>
+    <string name="rec_every_n_years">Every %d years</string>
+    <string name="rec_on_day">on day %d</string>
+    <string name="rec_from_completion">after completion</string>
+    <string name="rec_from_completion_label">Count from completion</string>
+    <string name="rec_interval">Every … (interval)</string>
+    <string name="rec_unit_days">Days</string>
+    <string name="rec_unit_weeks">Weeks</string>
+    <string name="rec_unit_months">Months</string>
+    <string name="rec_unit_years">Years</string>
+    <string name="rec_weekdays_label">On these days</string>
+    <string name="rec_weekdays_hint">With nothing selected, the weekday of the deadline applies.</string>
+    <string name="rec_sets_deadline_today">Without a deadline, today becomes the deadline.</string>
 
-    <!-- Erinnerungen -->
-    <string name="reminder_add">Erinnerung hinzufügen</string>
-    <string name="reminder_kind_absolute">Zu einem festen Zeitpunkt</string>
-    <string name="reminder_kind_deadline">Vor der Deadline</string>
-    <string name="reminder_kind_block">Vor einem Zeitblock</string>
-    <string name="reminder_at_time">Pünktlich</string>
-    <string name="reminder_offset_minutes">Minuten vorher</string>
-    <!-- Abstände wie auf der Website (formatOffset): „30 min vorher“, „2 Tage vorher“ (AP30). -->
-    <string name="reminder_offset_at_time">Zum Zeitpunkt</string>
-    <string name="reminder_offset_one_day">1 Tag vorher</string>
-    <string name="reminder_offset_days">%1$d Tage vorher</string>
-    <string name="reminder_offset_before">%1$s vorher</string>
-    <string name="reminder_offset_deadline">%1$s (Deadline)</string>
-    <string name="reminder_offset_block">%1$s (Zeitblock)</string>
-    <string name="reminder_needs_deadline">Diese Erinnerung greift erst, wenn die Aufgabe eine Deadline hat.</string>
-    <string name="reminder_block_hint">Gilt für jeden Zeitblock dieser Aufgabe im Planer.</string>
-    <string name="reminder_notifications_off">Benachrichtigungen sind ausgeschaltet. Erinnerungen erscheinen erst, wenn du sie erlaubst.</string>
-    <string name="reminder_notifications_allow">Erlauben</string>
+    <!-- Reminders -->
+    <string name="reminder_add">Add reminder</string>
+    <string name="reminder_kind_absolute">At a specific time</string>
+    <string name="reminder_kind_deadline">Before the deadline</string>
+    <string name="reminder_kind_block">Before a time block</string>
+    <string name="reminder_at_time">On time</string>
+    <string name="reminder_offset_minutes">Minutes before</string>
+    <!-- Offsets as on the website (formatOffset): "30 min before", "2 days before" (AP30). -->
+    <string name="reminder_offset_at_time">At the time</string>
+    <string name="reminder_offset_one_day">1 day before</string>
+    <string name="reminder_offset_days">%1$d days before</string>
+    <string name="reminder_offset_before">%1$s before</string>
+    <string name="reminder_offset_deadline">%1$s (deadline)</string>
+    <string name="reminder_offset_block">%1$s (time block)</string>
+    <string name="reminder_needs_deadline">This reminder only takes effect once the task has a deadline.</string>
+    <string name="reminder_block_hint">Applies to every time block of this task in the planner.</string>
+    <string name="reminder_notifications_off">Notifications are turned off. Reminders only appear once you allow them.</string>
+    <string name="reminder_notifications_allow">Allow</string>
 
-    <!-- Benachrichtigungen (Android) -->
-    <string name="notify_channel_group">Erinnerungen</string>
-    <string name="notify_channel_priority">Priorität %1$d</string>
-    <string name="notify_channel_description">Erinnerungen an Aufgaben, auch bei geschlossener App</string>
-    <string name="settings_channel_sound">Ton</string>
-    <string name="settings_channel_silent">Stumm</string>
-    <string name="settings_channel_off">Aus</string>
-    <string name="settings_channels_hint">Tippen öffnet die Android-Einstellungen dieser Priorität (Ton, Pop-up, Sperrbildschirm).</string>
-    <string name="settings_channel_a11y">%1$s: %2$s. Android-Einstellungen öffnen</string>
-    <string name="notify_action_done">Erledigt</string>
-    <string name="notify_action_snooze">Später (1 h)</string>
+    <!-- Notifications (Android) -->
+    <string name="notify_channel_group">Reminders</string>
+    <string name="notify_channel_priority">Priority %1$d</string>
+    <string name="notify_channel_description">Task reminders, even when the app is closed</string>
+    <string name="settings_channel_sound">Sound</string>
+    <string name="settings_channel_silent">Silent</string>
+    <string name="settings_channel_off">Off</string>
+    <string name="settings_channels_hint">Tap to open the Android settings for this priority (sound, pop-up, lock screen).</string>
+    <string name="settings_channel_a11y">%1$s: %2$s. Open Android settings</string>
+    <string name="notify_action_done">Complete</string>
+    <string name="notify_action_snooze">Snooze (1 h)</string>
     <string name="notify_text_deadline">Deadline: %1$s</string>
-    <string name="notify_text_block">Zeitblock: %1$s–%2$s</string>
-    <string name="settings_notifications">Benachrichtigungen</string>
-    <string name="settings_notify_ok">Erinnerungen erscheinen als Benachrichtigung, auch bei geschlossener App und ohne Netz.</string>
-    <string name="settings_notify_off">Benachrichtigungen sind ausgeschaltet. Erinnerungen erscheinen nicht.</string>
-    <string name="settings_notify_allow">Benachrichtigungen erlauben</string>
-    <string name="settings_exact_off">Genaue Wecker sind nicht erlaubt. Erinnerungen können sich dadurch um einige Minuten verspäten.</string>
-    <string name="settings_exact_allow">Genaue Wecker erlauben</string>
-    <string name="settings_battery_hint">Spart das Gerät stark Akku (z. B. Samsung), kann es Erinnerungen trotzdem verzögern. Nimm die App dann von der Akku-Optimierung aus.</string>
+    <string name="notify_text_block">Time block: %1$s–%2$s</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notify_ok">Reminders appear as notifications, even when the app is closed and without a connection.</string>
+    <string name="settings_notify_off">Notifications are turned off. Reminders won\'t appear.</string>
+    <string name="settings_notify_allow">Allow notifications</string>
+    <string name="settings_exact_off">Exact alarms aren\'t allowed. Reminders may be a few minutes late.</string>
+    <string name="settings_exact_allow">Allow exact alarms</string>
+    <string name="settings_battery_hint">If the device saves battery aggressively (e.g. Samsung), reminders can still be delayed. In that case, exclude the app from battery optimization.</string>
 
-    <!-- Projekte, Abschnitte, Labels -->
-    <string name="projects_title">Projekte</string>
-    <string name="projects_archived">Archiviert</string>
-    <string name="projects_empty">Noch keine Projekte</string>
-    <string name="project_new">Projekt hinzufügen</string>
-    <string name="project_edit">Projekt bearbeiten</string>
-    <string name="project_archived_tag">archiviert</string>
-    <string name="project_archived_banner">Dieses Projekt ist archiviert und nur lesbar.</string>
-    <string name="project_delete_title">Projekt löschen?</string>
-    <string name="project_delete_text">„%1$s“ wird mit allen Abschnitten und Aufgaben gelöscht. Du kannst das direkt danach rückgängig machen.</string>
-    <string name="section_new">Abschnitt hinzufügen</string>
-    <string name="section_rename">Abschnitt umbenennen</string>
-    <string name="section_none">Ohne Abschnitt</string>
+    <!-- Projects, sections, labels -->
+    <string name="projects_title">Projects</string>
+    <string name="projects_archived">Archived</string>
+    <string name="projects_empty">No projects yet</string>
+    <string name="project_new">Add project</string>
+    <string name="project_edit">Edit project</string>
+    <string name="project_archived_tag">archived</string>
+    <string name="project_archived_banner">This project is archived and read-only.</string>
+    <string name="project_delete_title">Delete project?</string>
+    <string name="project_delete_text">“%1$s” will be deleted with all its sections and tasks. You can undo this right afterwards.</string>
+    <string name="section_new">Add section</string>
+    <string name="section_rename">Rename section</string>
+    <string name="section_none">No section</string>
     <string name="labels_title">Labels</string>
-    <string name="labels_empty">Noch keine Labels</string>
-    <string name="label_new">Label hinzufügen</string>
-    <string name="label_edit">Label bearbeiten</string>
-    <string name="label_delete_title">Label löschen?</string>
-    <string name="label_delete_text">„%1$s“ wird von allen Aufgaben entfernt. Die Aufgaben selbst bleiben erhalten.</string>
+    <string name="labels_empty">No labels yet</string>
+    <string name="label_new">Add label</string>
+    <string name="label_edit">Edit label</string>
+    <string name="label_delete_title">Delete label?</string>
+    <string name="label_delete_text">“%1$s” will be removed from all tasks. The tasks themselves are kept.</string>
 
-    <!-- Einstellungen -->
-    <string name="settings_planning">Planung</string>
-    <string name="settings_planning_hint">Gilt auf allen gekoppelten Geräten.</string>
-    <string name="settings_capacity">Tageskapazität</string>
-    <string name="settings_block">Standard-Blocklänge</string>
-    <string name="settings_planner_start">Planer beginnt um</string>
-    <string name="settings_planner_start_suffix">Uhr</string>
-    <string name="settings_planner_start_hint">Erste sichtbare Stunde im Planer (0–23)</string>
-    <string name="settings_week_start">Woche beginnt am</string>
-    <string name="settings_reminder_time">Bezugszeit für Erinnerungen</string>
-    <string name="settings_reminder_time_hint">Für Deadlines ohne Uhrzeit</string>
-    <string name="settings_default_reminder_all_day">Standard-Erinnerung ohne Uhrzeit</string>
-    <string name="settings_default_reminder_timed">Standard-Erinnerung mit Uhrzeit</string>
-    <string name="settings_default_reminder_hint">Bezogen auf die Bezugszeit. Gilt für Deadlines, die du ab jetzt setzt.</string>
-    <string name="reminder_setting_off">Aus</string>
-    <string name="reminder_setting_day_of">Am Tag der Deadline</string>
-    <string name="reminder_setting_at_deadline">Zur Deadline</string>
-    <string name="reminder_setting_one_day">1 Tag vorher</string>
-    <string name="reminder_setting_two_days">2 Tage vorher</string>
-    <string name="reminder_setting_one_week">1 Woche vorher</string>
-    <string name="reminder_setting_before">%1$s vorher</string>
-    <string name="reminder_setting_default">%1$s (Vorgabe)</string>
-    <string name="settings_saved">Gespeichert</string>
-    <string name="settings_purge">Aufräumen</string>
-    <string name="settings_purge_after">Endgültig entfernen nach</string>
+    <!-- Settings -->
+    <string name="settings_planning">Planning</string>
+    <string name="settings_planning_hint">Applies on all paired devices.</string>
+    <string name="settings_capacity">Daily capacity</string>
+    <string name="settings_block">Default block length</string>
+    <string name="settings_planner_start">Planner starts at</string>
+    <string name="settings_planner_start_suffix">o\'clock</string>
+    <string name="settings_planner_start_hint">First visible hour in the planner (0–23)</string>
+    <string name="settings_week_start">Week starts on</string>
+    <string name="settings_reminder_time">Reference time for reminders</string>
+    <string name="settings_reminder_time_hint">For deadlines without a time</string>
+    <string name="settings_default_reminder_all_day">Default reminder without time</string>
+    <string name="settings_default_reminder_timed">Default reminder with time</string>
+    <string name="settings_default_reminder_hint">Relative to the reference time. Applies to deadlines you set from now on.</string>
+    <string name="reminder_setting_off">Off</string>
+    <string name="reminder_setting_day_of">On the day of the deadline</string>
+    <string name="reminder_setting_at_deadline">At the deadline</string>
+    <string name="reminder_setting_one_day">1 day before</string>
+    <string name="reminder_setting_two_days">2 days before</string>
+    <string name="reminder_setting_one_week">1 week before</string>
+    <string name="reminder_setting_before">%1$s before</string>
+    <string name="reminder_setting_default">%1$s (default)</string>
+    <string name="settings_saved">Saved</string>
+    <string name="settings_purge">Clean-up</string>
+    <string name="settings_purge_after">Delete permanently after</string>
     <plurals name="settings_purge_months">
-        <item quantity="one">%1$d Monat</item>
-        <item quantity="other">%1$d Monate</item>
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
     </plurals>
-    <string name="settings_purge_default">%1$s (Vorgabe)</string>
-    <string name="settings_purge_hint">Erledigte Aufgaben, gelöschte Einträge und der Verlauf wiederkehrender Aufgaben werden nach dieser Frist endgültig vom Server entfernt. Der Server räumt einmal täglich auf. Neuere Änderungen bleiben erhalten.</string>
-    <string name="settings_appearance">Darstellung</string>
-    <string name="settings_device_only">Gilt nur für dieses Gerät.</string>
-    <string name="theme_system">Wie das System</string>
-    <string name="theme_light">Hell</string>
-    <string name="theme_dark">Dunkel</string>
-    <string name="demo_title">Beispieldaten</string>
-    <string name="demo_hint">In der Vorschau liegen die Daten nur im Arbeitsspeicher und sind nach einem Neustart der App weg.</string>
-    <string name="demo_on_start">Beim Start Beispieldaten anlegen</string>
-    <string name="demo_insert_now">Beispieldaten jetzt anlegen</string>
+    <string name="settings_purge_default">%1$s (default)</string>
+    <string name="settings_purge_hint">Completed tasks, deleted items and the history of recurring tasks are permanently removed from the server after this period. The server cleans up once a day. More recent changes are kept.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_device_only">Applies to this device only.</string>
+    <string name="theme_system">Same as system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <!-- Language (AP31, W26): "Deutsch" and "English" above are not translated. -->
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="demo_title">Sample data</string>
+    <string name="demo_hint">In the preview, the data is only kept in memory and is gone after the app restarts.</string>
+    <string name="demo_on_start">Create sample data on start</string>
+    <string name="demo_insert_now">Create sample data now</string>
 
-    <!-- Koppeln und Abgleich -->
-    <string name="pair_title">Gerät koppeln</string>
-    <string name="pair_intro">Öffne auf der Website die Einstellungen und scanne den QR-Code. Oder füge Server-Adresse und Sync-Schlüssel ein.</string>
-    <string name="pair_scan">QR-Code scannen</string>
-    <string name="pair_url">Server-Adresse</string>
-    <string name="pair_key">Sync-Schlüssel</string>
-    <string name="pair_show_key">Schlüssel zeigen</string>
-    <string name="pair_hide_key">Schlüssel verbergen</string>
-    <string name="pair_action">Koppeln</string>
-    <string name="pair_unpair">Entkoppeln</string>
-    <string name="pair_paired_with">Gekoppelt mit %1$s</string>
-    <string name="pair_success">Gerät gekoppelt.</string>
-    <string name="pair_unpaired">Kopplung aufgehoben. Deine Daten auf diesem Gerät bleiben erhalten.</string>
-    <string name="pair_invalid_qr">Dieser QR-Code enthält keine Kopplungsdaten. Scanne den Code aus den Einstellungen der Website.</string>
-    <string name="pair_scan_unavailable">Der QR-Scanner ist auf diesem Gerät nicht verfügbar. Füge Adresse und Schlüssel stattdessen ein.</string>
-    <string name="pair_not_implemented">In der Vorschau gibt es keinen Abgleich. Koppeln geht nur in der installierten App.</string>
-    <string name="sync_now">Jetzt abgleichen</string>
+    <!-- Pairing and sync -->
+    <string name="pair_title">Pair device</string>
+    <string name="pair_intro">On the website, open Settings and scan the QR code. Or paste the server address and sync key.</string>
+    <string name="pair_scan">Scan QR code</string>
+    <string name="pair_url">Server address</string>
+    <string name="pair_key">Sync key</string>
+    <string name="pair_show_key">Show key</string>
+    <string name="pair_hide_key">Hide key</string>
+    <string name="pair_action">Pair</string>
+    <string name="pair_unpair">Unpair</string>
+    <string name="pair_paired_with">Paired with %1$s</string>
+    <string name="pair_success">Device paired.</string>
+    <string name="pair_unpaired">Unpaired. Your data on this device is kept.</string>
+    <string name="pair_invalid_qr">This QR code doesn\'t contain pairing data. Scan the code from the website\'s settings.</string>
+    <string name="pair_scan_unavailable">The QR scanner isn\'t available on this device. Paste the address and key instead.</string>
+    <string name="pair_not_implemented">There is no sync in the preview. Pairing only works in the installed app.</string>
+    <string name="sync_now">Sync now</string>
     <string name="sync_status_line">Status: %1$s</string>
-    <!-- Sync-Symbol in der Kopfleiste (AP24, W1) -->
-    <string name="sync_indicator_sync">Jetzt abgleichen. Status: %1$s</string>
-    <string name="sync_indicator_unpaired">Nicht gekoppelt. Einstellungen öffnen</string>
-    <string name="sync_state_unpaired">Nicht gekoppelt</string>
-    <string name="sync_state_idle">Abgeglichen</string>
-    <string name="sync_state_syncing">Gleicht ab …</string>
-    <string name="sync_state_error">Abgleich fehlgeschlagen</string>
-    <string name="sync_unpaired_hint">Nicht gekoppelt. Deine Aufgaben liegen nur auf diesem Gerät.</string>
-    <string name="sync_last">Letzter Abgleich: %1$s</string>
-    <string name="sync_last_never">Noch kein Abgleich</string>
-    <string name="sync_pending">Noch nicht hochgeladen: %1$d</string>
-    <string name="sync_purged_before">Aufgeräumt bis: %1$s</string>
-    <string name="sync_error_network">Der Server ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.</string>
-    <string name="sync_error_auth">Der Sync-Schlüssel passt nicht. Übernimm ihn erneut von der Website.</string>
-    <string name="sync_error_version">Diese App-Version passt nicht zum Server. Aktualisiere die App.</string>
-    <string name="sync_error_bad_request">Der Server hat die Anfrage abgelehnt. Versuche es später noch einmal.</string>
-    <string name="sync_error_busy">Der Server ist gerade ausgelastet. Der Abgleich wird später wiederholt.</string>
-    <string name="sync_error_server">Auf dem Server ist ein Fehler aufgetreten. Versuche es später noch einmal.</string>
-    <!-- Planer -->
-    <string name="planner_previous">Früherer Zeitraum</string>
-    <string name="planner_next">Späterer Zeitraum</string>
-    <string name="planner_show_day">Tagesansicht</string>
-    <string name="planner_show_three_days">3-Tage-Ansicht</string>
-    <string name="planner_tray_title">Einplanen (%1$d)</string>
-    <string name="planner_tray_hint">Lange drücken und ins Raster ziehen, oder antippen</string>
-    <string name="planner_tray_empty">Keine offenen Aufgaben zum Einplanen</string>
-    <string name="planner_tray_expand">Aufgabenliste öffnen</string>
-    <string name="planner_tray_collapse">Aufgabenliste schließen</string>
-    <string name="planner_schedule">Einplanen …</string>
-    <string name="planner_move">Verschieben …</string>
-    <string name="planner_remove_block">Block entfernen</string>
-    <string name="planner_open_task">Aufgabe öffnen</string>
-    <string name="planner_schedule_title">Einplanen</string>
-    <string name="planner_move_title">Zeitblock verschieben</string>
-    <string name="planner_schedule_confirm">Einplanen</string>
-    <string name="planner_field_date">Datum</string>
-    <string name="planner_field_start">Beginn</string>
-    <string name="planner_field_duration">Dauer in Minuten</string>
-    <string name="cd_planner_block_time">Zeitblock %1$s bis %2$s</string>
-    <string name="cd_planner_block_length">Blocklänge %1$s</string>
-    <string name="cd_planner_remaining">Noch %1$s einzuplanen</string>
-    <string name="cd_planner_subtask">Unteraufgabe</string>
-    <string name="cd_planner_tray_sort">Sortierung: %1$s</string>
+    <!-- Sync icon in the top bar (AP24, W1) -->
+    <string name="sync_indicator_sync">Sync now. Status: %1$s</string>
+    <string name="sync_indicator_unpaired">Not paired. Open settings</string>
+    <string name="sync_state_unpaired">Not paired</string>
+    <string name="sync_state_idle">Synced</string>
+    <string name="sync_state_syncing">Syncing …</string>
+    <string name="sync_state_error">Sync failed</string>
+    <string name="sync_unpaired_hint">Not paired. Your tasks are only on this device.</string>
+    <string name="sync_last">Last sync: %1$s</string>
+    <string name="sync_last_never">Not synced yet</string>
+    <string name="sync_pending">Not uploaded yet: %1$d</string>
+    <string name="sync_purged_before">Cleaned up until: %1$s</string>
+    <string name="sync_error_network">The server can\'t be reached. Check the address and your internet connection.</string>
+    <string name="sync_error_auth">The sync key doesn\'t match. Copy it again from the website.</string>
+    <string name="sync_error_version">This app version doesn\'t match the server. Update the app.</string>
+    <string name="sync_error_bad_request">The server rejected the request. Try again later.</string>
+    <string name="sync_error_busy">The server is busy right now. Sync will be retried later.</string>
+    <string name="sync_error_server">An error occurred on the server. Try again later.</string>
+    <!-- Planner -->
+    <string name="planner_previous">Previous period</string>
+    <string name="planner_next">Next period</string>
+    <string name="planner_show_day">Day view</string>
+    <string name="planner_show_three_days">3-day view</string>
+    <string name="planner_tray_title">To schedule (%1$d)</string>
+    <string name="planner_tray_hint">Long-press and drag into the grid, or tap</string>
+    <string name="planner_tray_empty">No open tasks to schedule</string>
+    <string name="planner_tray_expand">Open task list</string>
+    <string name="planner_tray_collapse">Close task list</string>
+    <string name="planner_schedule">Schedule …</string>
+    <string name="planner_move">Move …</string>
+    <string name="planner_remove_block">Remove block</string>
+    <string name="planner_open_task">Open task</string>
+    <string name="planner_schedule_title">Schedule</string>
+    <string name="planner_move_title">Move time block</string>
+    <string name="planner_schedule_confirm">Schedule</string>
+    <string name="planner_field_date">Date</string>
+    <string name="planner_field_start">Start</string>
+    <string name="planner_field_duration">Duration in minutes</string>
+    <string name="cd_planner_block_time">Time block %1$s to %2$s</string>
+    <string name="cd_planner_block_length">Block length %1$s</string>
+    <string name="cd_planner_remaining">%1$s left to schedule</string>
+    <string name="cd_planner_subtask">Subtask</string>
+    <string name="cd_planner_tray_sort">Sort: %1$s</string>
     <string name="planner_sort_deadline">Deadline</string>
-    <string name="planner_sort_priority">Priorität</string>
-    <string name="planner_remaining">noch %1$s</string>
-    <!-- AP28 (W15): Gruppen der Ablage; Bildschirmleser „Arbeit, 12 Aufgaben, ausgeklappt“. -->
+    <string name="planner_sort_priority">Priority</string>
+    <string name="planner_remaining">%1$s left</string>
+    <!-- AP28 (W15): groups of the tray; screen reader "Work, 12 tasks, expanded". -->
     <plurals name="cd_planner_tray_group">
-        <item quantity="one">%1$s, %2$d Aufgabe, %3$s</item>
-        <item quantity="other">%1$s, %2$d Aufgaben, %3$s</item>
+        <item quantity="one">%1$s, %2$d task, %3$s</item>
+        <item quantity="other">%1$s, %2$d tasks, %3$s</item>
     </plurals>
-    <string name="cd_planner_group_expanded">ausgeklappt</string>
-    <string name="cd_planner_group_collapsed">zugeklappt</string>
-    <string name="cd_planner_group_toggle_expand">Aufklappen</string>
-    <string name="cd_planner_group_toggle_collapse">Zuklappen</string>
-    <string name="planner_split">Aufteilen …</string>
-    <string name="planner_split_title">Block aufteilen</string>
-    <string name="planner_split_first">Länge des ersten Teils</string>
-    <string name="planner_split_shorter">Kürzer</string>
-    <string name="planner_split_longer">Länger</string>
-    <string name="planner_split_confirm">Aufteilen</string>
-    <string name="planner_split_hint">Der Block wird auf %1$s gekürzt. Der Rest (%2$s) steht wieder in der Ablage.</string>
+    <string name="cd_planner_group_expanded">expanded</string>
+    <string name="cd_planner_group_collapsed">collapsed</string>
+    <string name="cd_planner_group_toggle_expand">Expand</string>
+    <string name="cd_planner_group_toggle_collapse">Collapse</string>
+    <string name="planner_split">Split …</string>
+    <string name="planner_split_title">Split block</string>
+    <string name="planner_split_first">Length of the first part</string>
+    <string name="planner_split_shorter">Shorter</string>
+    <string name="planner_split_longer">Longer</string>
+    <string name="planner_split_confirm">Split</string>
+    <string name="planner_split_hint">The block is shortened to %1$s. The rest (%2$s) goes back to To schedule.</string>
     <string name="cd_planner_deadline_timed">Deadline %1$s: %2$s</string>
-    <string name="cd_planner_day_load">%1$s von %2$s verplant</string>
-    <string name="cd_planner_day_load_no_capacity">%1$s verplant</string>
-    <string name="cd_planner_day_over">%1$s von %2$s verplant, überbucht um %3$s</string>
+    <string name="cd_planner_day_load">%1$s of %2$s planned</string>
+    <string name="cd_planner_day_load_no_capacity">%1$s planned</string>
+    <string name="cd_planner_day_over">%1$s of %2$s planned, overbooked by %3$s</string>
     <plurals name="cd_planner_day_deadlines">
-        <item quantity="one">%1$d Deadline ohne Uhrzeit</item>
-        <item quantity="other">%1$d Deadlines ohne Uhrzeit</item>
+        <item quantity="one">%1$d deadline without time</item>
+        <item quantity="other">%1$d deadlines without time</item>
     </plurals>
 
     <!-- Board (O5, AP14) -->
-    <string name="board_view_list">Als Liste zeigen</string>
-    <string name="board_view_board">Als Board zeigen</string>
-    <string name="board_unsectioned">Ohne Abschnitt</string>
-    <string name="board_empty_column">Keine Aufgaben</string>
-    <string name="board_add_task">Aufgabe hinzufügen</string>
-    <string name="cd_board_add_task">Aufgabe hinzufügen in %1$s</string>
-    <string name="board_move_to">Verschieben nach …</string>
-    <string name="board_move_to_hint">„%1$s“ kommt ans Ende des gewählten Abschnitts.</string>
-    <string name="board_current">aktuell</string>
-    <string name="board_move_left">Nach links</string>
-    <string name="board_move_right">Nach rechts</string>
-    <string name="cd_board_column">Spalte %1$s, %2$d Aufgaben</string>
-    <string name="cd_board_place">Platz %1$d von %2$d in %3$s</string>
-    <string name="undo_task_moved">Verschoben</string>
-    <string name="board_moved_same">Verschoben, Platz %1$d von %2$d</string>
-    <string name="board_moved_to">Verschoben nach „%1$s“, Platz %2$d von %3$d</string>
-    <!-- Gespeicherte Filter (O6, AP15) -->
-    <string name="filters_title">Filter</string>
-    <string name="filters_empty">Noch keine Filter. Mit Filtern speicherst du Ansichten wie „P1 diese Woche“.</string>
-    <string name="filter">Filter</string>
-    <string name="filter_new">Neuer Filter</string>
-    <string name="filter_edit">Filter bearbeiten</string>
-    <string name="filter_delete">Filter löschen</string>
-    <string name="cd_filter_menu">Aktionen für diesen Filter</string>
-    <string name="empty_filter">Keine offenen Aufgaben passen zu diesem Filter</string>
-    <string name="empty_filter_missing">Diesen Filter gibt es nicht mehr.</string>
-    <string name="undo_filter_deleted">Filter gelöscht</string>
-    <string name="filter_any_hint">Keine Auswahl = alle</string>
-    <string name="filter_priority">Priorität</string>
-    <string name="filter_projects">Projekte</string>
-    <string name="filter_labels">Labels</string>
-    <string name="filter_labels_none">Noch keine Labels.</string>
-    <string name="filter_label_any">Irgendeins davon</string>
-    <string name="filter_label_all">Alle davon</string>
-    <string name="filter_deadline">Deadline</string>
-    <string name="filter_scheduled">Eingeplant</string>
-    <string name="filter_egal">Egal</string>
-    <string name="filter_scheduled_yes">Ja (künftiger Zeitblock)</string>
-    <string name="filter_scheduled_no">Nein</string>
-    <string name="filter_deadline_overdue">Überfällig</string>
-    <string name="filter_deadline_today">Heute</string>
-    <string name="filter_deadline_next7">Nächste 7 Tage</string>
-    <string name="filter_deadline_next30">Nächste 30 Tage</string>
-    <string name="filter_deadline_any">Mit Deadline</string>
-    <string name="filter_deadline_none">Ohne Deadline</string>
-    <string name="filter_archived">(archiviert)</string>
-    <string name="filter_deleted">(gelöscht)</string>
-    <string name="filter_unknown">Unbekannt</string>
-    <string name="filter_name_hint">z. B. P1 diese Woche</string>
-    <plurals name="filter_count">
-        <item quantity="one">%1$d Aufgabe</item>
-        <item quantity="other">%1$d Aufgaben</item>
+    <string name="board_view_list">Show as list</string>
+    <string name="board_view_board">Show as board</string>
+    <string name="board_unsectioned">No section</string>
+    <string name="board_empty_column">No tasks</string>
+    <string name="board_add_task">Add task</string>
+    <string name="cd_board_add_task">Add task in %1$s</string>
+    <string name="board_move_to">Move to …</string>
+    <string name="board_move_to_hint">“%1$s” goes to the end of the chosen section.</string>
+    <string name="board_current">current</string>
+    <string name="board_move_left">Move left</string>
+    <string name="board_move_right">Move right</string>
+    <plurals name="cd_board_column">
+        <item quantity="one">Column %1$s, %2$d task</item>
+        <item quantity="other">Column %1$s, %2$d tasks</item>
     </plurals>
-    <string name="cd_priority_n">Priorität %1$d</string>
-    <!-- Vorlagen (O15, AP16) -->
-    <string name="templates_title">Vorlagen</string>
-    <string name="templates_empty">Noch keine Vorlagen. Im Menü eines Projekts findest du „Als Vorlage speichern“.</string>
-    <string name="template_save">Als Vorlage speichern</string>
-    <string name="template_name">Name der Vorlage</string>
-    <string name="template_contains">Enthält %1$s.</string>
-    <string name="template_hint">Übernommen werden Abschnitte, offene Aufgaben und Unteraufgaben mit Titel, Beschreibung, Priorität, Labels und Dauer. Nicht übernommen werden Deadlines, Wiederholungen, Erinnerungen, Zeitblöcke und Erledigtes.</string>
-    <string name="template_size_warning">Die Vorlage belegt %1$d von %2$d KiB. Wird sie größer, lässt sie sich nicht mehr speichern.</string>
-    <string name="template_too_large">Die Vorlage ist mit %1$d KiB zu groß zum Speichern (höchstens %2$d KiB). Kürz lange Beschreibungen im Projekt.</string>
-    <string name="template_unreadable">Diese Vorlage kann diese Version nicht lesen.</string>
-    <string name="template_from">Aus Vorlage anlegen</string>
-    <string name="template_from_short">Aus Vorlage …</string>
-    <string name="template_choose">Vorlage</string>
-    <string name="template_project_name">Projektname</string>
-    <string name="template_create_project">Projekt daraus anlegen</string>
-    <string name="template_rename">Vorlage umbenennen</string>
-    <string name="template_none">Noch keine Vorlagen. Speichere ein Projekt über sein Menü mit „Als Vorlage speichern“.</string>
-    <string name="template_action_create">Anlegen</string>
-    <string name="template_action_rename">Umbenennen</string>
-    <string name="undo_template_saved">Vorlage gespeichert</string>
-    <string name="undo_template_deleted">Vorlage gelöscht</string>
-    <string name="undo_project_from_template">Projekt aus Vorlage angelegt</string>
-    <!-- Erledigt-Ansicht (AP19) -->
-    <string name="nav_completed">Erledigt</string>
-    <string name="completed_project_label">Projekt</string>
-    <string name="completed_all_projects">Alle Projekte</string>
-    <string name="completed_archived_name">%1$s (archiviert)</string>
-    <string name="cd_completed_project_choice">Projekt: %1$s. Ändern</string>
-    <string name="completed_group_week">Diese Woche</string>
-    <string name="completed_group_older">Älter</string>
-    <string name="completed_empty">Noch nichts erledigt</string>
-    <string name="completed_empty_project">In diesem Projekt ist nichts erledigt</string>
+    <string name="cd_board_place">Position %1$d of %2$d in %3$s</string>
+    <string name="undo_task_moved">Moved</string>
+    <string name="board_moved_same">Moved, position %1$d of %2$d</string>
+    <string name="board_moved_to">Moved to “%1$s”, position %2$d of %3$d</string>
+    <!-- Saved filters (O6, AP15) -->
+    <string name="filters_title">Filters</string>
+    <string name="filters_empty">No filters yet. Filters save views like “P1 this week”.</string>
+    <string name="filter">Filter</string>
+    <string name="filter_new">New filter</string>
+    <string name="filter_edit">Edit filter</string>
+    <string name="filter_delete">Delete filter</string>
+    <string name="cd_filter_menu">Actions for this filter</string>
+    <string name="empty_filter">No open tasks match this filter</string>
+    <string name="empty_filter_missing">This filter no longer exists.</string>
+    <string name="undo_filter_deleted">Filter deleted</string>
+    <string name="filter_any_hint">No selection = all</string>
+    <string name="filter_priority">Priority</string>
+    <string name="filter_projects">Projects</string>
+    <string name="filter_labels">Labels</string>
+    <string name="filter_labels_none">No labels yet.</string>
+    <string name="filter_label_any">Any of them</string>
+    <string name="filter_label_all">All of them</string>
+    <string name="filter_deadline">Deadline</string>
+    <string name="filter_scheduled">Scheduled</string>
+    <string name="filter_egal">Any</string>
+    <string name="filter_scheduled_yes">Yes (future time block)</string>
+    <string name="filter_scheduled_no">No</string>
+    <string name="filter_deadline_overdue">Overdue</string>
+    <string name="filter_deadline_today">Today</string>
+    <string name="filter_deadline_next7">Next 7 days</string>
+    <string name="filter_deadline_next30">Next 30 days</string>
+    <string name="filter_deadline_any">With deadline</string>
+    <string name="filter_deadline_none">No deadline</string>
+    <string name="filter_archived">(archived)</string>
+    <string name="filter_deleted">(deleted)</string>
+    <string name="filter_unknown">Unknown</string>
+    <string name="filter_name_hint">e.g. P1 this week</string>
+    <plurals name="filter_count">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <string name="cd_priority_n">Priority %1$d</string>
+    <!-- Short description of filter criteria (filter header and Manage list, AP31) -->
+    <plurals name="filter_summary_projects">
+        <item quantity="one">%1$d project</item>
+        <item quantity="other">%1$d projects</item>
+    </plurals>
+    <plurals name="filter_summary_labels">
+        <item quantity="one">%1$d label</item>
+        <item quantity="other">%1$d labels</item>
+    </plurals>
+    <string name="filter_summary_labels_mode">%1$s (%2$s)</string>
+    <string name="filter_summary_label_all">all</string>
+    <string name="filter_summary_label_any">any</string>
+    <string name="filter_summary_scheduled">Scheduled</string>
+    <string name="filter_summary_not_scheduled">Not scheduled</string>
+    <string name="filter_summary_all">All open tasks</string>
+    <!-- Templates (O15, AP16) -->
+    <string name="templates_title">Templates</string>
+    <string name="templates_empty">No templates yet. You\'ll find “Save as template” in a project\'s menu.</string>
+    <string name="template_save">Save as template</string>
+    <string name="template_name">Template name</string>
+    <string name="template_contains">Contains %1$s.</string>
+    <string name="template_hint">Copied: sections, open tasks and subtasks with title, description, priority, labels and duration. Not copied: deadlines, repeats, reminders, time blocks and completed tasks.</string>
+    <string name="template_size_warning">The template uses %1$d of %2$d KiB. If it gets larger, it can no longer be saved.</string>
+    <string name="template_too_large">At %1$d KiB, the template is too large to save (at most %2$d KiB). Shorten long descriptions in the project.</string>
+    <string name="template_unreadable">This version can\'t read this template.</string>
+    <string name="template_from">Create from template</string>
+    <string name="template_from_short">From template …</string>
+    <string name="template_choose">Template</string>
+    <string name="template_project_name">Project name</string>
+    <string name="template_create_project">Create project from it</string>
+    <string name="template_rename">Rename template</string>
+    <string name="template_none">No templates yet. Save a project with “Save as template” from its menu.</string>
+    <string name="template_action_create">Create</string>
+    <string name="template_action_rename">Rename</string>
+    <string name="undo_template_saved">Template saved</string>
+    <string name="undo_template_deleted">Template deleted</string>
+    <string name="undo_project_from_template">Project created from template</string>
+    <!-- Completed view (AP19) -->
+    <string name="nav_completed">Completed</string>
+    <string name="completed_project_label">Project</string>
+    <string name="completed_all_projects">All projects</string>
+    <string name="completed_archived_name">%1$s (archived)</string>
+    <string name="cd_completed_project_choice">Project: %1$s. Change</string>
+    <string name="completed_group_week">This week</string>
+    <string name="completed_group_older">Older</string>
+    <string name="completed_empty">Nothing completed yet</string>
+    <string name="completed_empty_project">Nothing completed in this project</string>
     <string name="completed_parent">in: %1$s</string>
-    <string name="completed_due_was">Fällig war %1$s</string>
-    <string name="cd_completed_entry">%1$s, erledigt %2$s</string>
-    <string name="cd_completed_history">%1$s, wiederkehrend, erledigt %2$s</string>
+    <string name="completed_due_was">Was due %1$s</string>
+    <string name="cd_completed_entry">%1$s, completed %2$s</string>
+    <string name="cd_completed_history">%1$s, recurring, completed %2$s</string>
 
-    <!-- AP20 Papierkorb -->
-    <string name="nav_trash">Papierkorb</string>
-    <string name="trash_hint">Gelöschtes bleibt 30 Tage im Papierkorb.</string>
-    <string name="trash_empty">Der Papierkorb ist leer</string>
-    <string name="trash_empty_action">Papierkorb leeren</string>
-    <string name="trash_restore">Wiederherstellen</string>
-    <string name="trash_purge">Endgültig löschen</string>
-    <string name="trash_deleted_at">Gelöscht %1$s</string>
+    <!-- AP20 Trash -->
+    <string name="nav_trash">Trash</string>
+    <string name="trash_hint">Deleted items stay in the trash for 30 days.</string>
+    <string name="trash_empty">The trash is empty</string>
+    <string name="trash_empty_action">Empty trash</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_purge">Delete permanently</string>
+    <string name="trash_deleted_at">Deleted %1$s</string>
     <string name="trash_parent">in: %1$s</string>
-    <string name="trash_with_subtasks">mit %1$s</string>
+    <string name="trash_with_subtasks">with %1$s</string>
     <plurals name="trash_subtasks">
-        <item quantity="one">%d Unteraufgabe</item>
-        <item quantity="other">%d Unteraufgaben</item>
+        <item quantity="one">%d subtask</item>
+        <item quantity="other">%d subtasks</item>
     </plurals>
     <plurals name="trash_tasks">
-        <item quantity="one">%d Aufgabe</item>
-        <item quantity="other">%d Aufgaben</item>
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
     </plurals>
-    <string name="trash_confirm_one">„%1$s“ endgültig löschen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="trash_confirm_one">Delete “%1$s” permanently? This can\'t be undone.</string>
     <plurals name="trash_confirm_all">
-        <item quantity="one">Den einen Eintrag endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
-        <item quantity="other">Alle %d Einträge endgültig löschen? Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="one">Delete the one item permanently? This can\'t be undone.</item>
+        <item quantity="other">Delete all %d items permanently? This can\'t be undone.</item>
     </plurals>
-    <string name="trash_purged">Endgültig gelöscht</string>
-    <string name="trash_emptied">Papierkorb geleert</string>
-    <string name="trash_purge_failed">Endgültig löschen hat nicht geklappt. Versuch es noch einmal.</string>
-    <string name="undo_restored">Wiederhergestellt</string>
-    <string name="undo_restored_with_parent">Wiederhergestellt, mit „%1$s“</string>
-    <string name="cd_trash_task">Aufgabe %1$s, gelöscht</string>
-    <string name="cd_trash_project">Projekt %1$s, gelöscht</string>
-    <string name="cd_trash_restore">Wiederherstellen: %1$s</string>
-    <string name="cd_trash_purge">Endgültig löschen: %1$s</string>
+    <string name="trash_purged">Deleted permanently</string>
+    <string name="trash_emptied">Trash emptied</string>
+    <string name="trash_purge_failed">Deleting permanently didn\'t work. Try again.</string>
+    <string name="undo_restored">Restored</string>
+    <string name="undo_restored_with_parent">Restored, with “%1$s”</string>
+    <string name="cd_trash_task">Task %1$s, deleted</string>
+    <string name="cd_trash_project">Project %1$s, deleted</string>
+    <string name="cd_trash_restore">Restore: %1$s</string>
+    <string name="cd_trash_purge">Delete permanently: %1$s</string>
     <plurals name="template_sections">
-        <item quantity="one">%1$d Abschnitt</item>
-        <item quantity="other">%1$d Abschnitte</item>
+        <item quantity="one">%1$d section</item>
+        <item quantity="other">%1$d sections</item>
     </plurals>
     <plurals name="template_tasks">
-        <item quantity="one">%1$d Aufgabe</item>
-        <item quantity="other">%1$d Aufgaben</item>
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
     </plurals>
 
-    <!-- AP26: Seitenleiste ab 840 dp -->
-    <string name="sidebar_title">Hauptnavigation</string>
+    <!-- AP26: sidebar from 840 dp -->
+    <string name="sidebar_title">Main navigation</string>
     <plurals name="cd_folder_count">
-        <item quantity="one">%1$s, %2$d offene Aufgabe</item>
-        <item quantity="other">%1$s, %2$d offene Aufgaben</item>
+        <item quantity="one">%1$s, %2$d open task</item>
+        <item quantity="other">%1$s, %2$d open tasks</item>
     </plurals>
     <plurals name="cd_sidebar_count">
-        <item quantity="one">%1$s, %2$d Aufgabe</item>
-        <item quantity="other">%1$s, %2$d Aufgaben</item>
+        <item quantity="one">%1$s, %2$d task</item>
+        <item quantity="other">%1$s, %2$d tasks</item>
     </plurals>
-    <string name="sidebar_projects_empty">Noch keine Projekte.</string>
+    <string name="sidebar_projects_empty">No projects yet.</string>
 
-    <!-- AP26: Schnelleingabe -->
-    <string name="quick_add_title">Neue Aufgabe</string>
-    <string name="quick_add_hint">Aufgabe</string>
-    <string name="quick_add_send">Aufgabe hinzufügen</string>
-    <string name="quick_add_added">Aufgabe hinzugefügt</string>
-    <string name="quick_add_more">Weitere Felder</string>
-    <string name="quick_add_project">Projekt</string>
-    <string name="quick_add_date">Datum</string>
-    <string name="quick_add_priority">Priorität</string>
-    <string name="quick_add_reminder">Erinnerung</string>
+    <!-- AP26: quick add -->
+    <string name="quick_add_title">New task</string>
+    <string name="quick_add_hint">Task name</string>
+    <string name="quick_add_send">Add task</string>
+    <string name="quick_add_added">Task added</string>
+    <string name="quick_add_more">More fields</string>
+    <string name="quick_add_project">Project</string>
+    <string name="quick_add_date">Date</string>
+    <string name="quick_add_priority">Priority</string>
+    <string name="quick_add_reminder">Reminder</string>
     <string name="quick_add_chip_value">%1$s: %2$s</string>
-    <string name="quick_add_date_pick">Datum wählen …</string>
-    <string name="quick_add_remove">Entfernen</string>
-    <string name="quick_add_change">Ändern …</string>
+    <string name="quick_add_date_pick">Choose date …</string>
+    <string name="quick_add_remove">Remove</string>
+    <string name="quick_add_change">Change …</string>
     <string name="quick_add_project_section">%1$s / %2$s</string>
-    <string name="quick_add_close">Schnelleingabe schließen</string>
+    <string name="quick_add_close">Close quick add</string>
     <!-- AP27 (W7–W14) -->
-    <string name="settings_archive_title">Erledigt und Papierkorb</string>
-    <string name="settings_completed_hint">Erledigte Aufgaben und Verlauf wiederkehrender Aufgaben</string>
-    <string name="settings_trash_hint">Gelöschtes 30 Tage lang wiederherstellen</string>
-    <string name="folders_archived">Archiviert (%1$d)</string>
-    <string name="cd_folders_archived_expand">Archivierte Projekte zeigen</string>
-    <string name="cd_folders_archived_collapse">Archivierte Projekte ausblenden</string>
-    <string name="action_duplicate">Duplizieren</string>
-    <string name="undo_task_duplicated">Aufgabe dupliziert</string>
-    <string name="undo_block_split">Block aufgeteilt</string>
-    <string name="undo_task_indented">Ebene geändert</string>
-    <string name="undo_made_subtask">Unteraufgabe von „%1$s“</string>
-    <string name="undo_made_main">Zur Hauptaufgabe gemacht</string>
-    <string name="action_make_subtask_of">Unteraufgabe von …</string>
-    <string name="action_make_main_task">Zur Hauptaufgabe machen</string>
-    <string name="pick_parent_title">Unteraufgabe von …</string>
-    <string name="pick_parent_empty">Keine passende Hauptaufgabe in diesem Ordner.</string>
-    <string name="cd_board_subtasks_show">Unteraufgaben anzeigen, %1$d von %2$d erledigt</string>
-    <string name="cd_board_subtasks_hide">Unteraufgaben ausblenden, %1$d von %2$d erledigt</string>
+    <string name="settings_archive_title">Completed and Trash</string>
+    <string name="settings_completed_hint">Completed tasks and history of recurring tasks</string>
+    <string name="settings_trash_hint">Restore deleted items for 30 days</string>
+    <string name="folders_archived">Archived (%1$d)</string>
+    <string name="cd_folders_archived_expand">Show archived projects</string>
+    <string name="cd_folders_archived_collapse">Hide archived projects</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="undo_task_duplicated">Task duplicated</string>
+    <string name="undo_block_split">Block split</string>
+    <string name="undo_task_indented">Level changed</string>
+    <string name="undo_made_subtask">Subtask of “%1$s”</string>
+    <string name="undo_made_main">Made a main task</string>
+    <string name="action_make_subtask_of">Make subtask of …</string>
+    <string name="action_make_main_task">Make main task</string>
+    <string name="pick_parent_title">Make subtask of …</string>
+    <string name="pick_parent_empty">No suitable main task in this folder.</string>
+    <string name="cd_board_subtasks_show">Show subtasks, %1$d of %2$d completed</string>
+    <string name="cd_board_subtasks_hide">Hide subtasks, %1$d of %2$d completed</string>
 </resources>

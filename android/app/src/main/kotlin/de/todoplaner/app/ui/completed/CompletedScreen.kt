@@ -235,7 +235,7 @@ private fun CompletedRow(
         ),
     )
     row.excerpt?.let { parts += it.lines.joinToString(" ") }
-    row.dueWas?.let { parts += stringResource(R.string.completed_due_was, formatShortDate(it, today)) }
+    row.dueWas?.let { parts += stringResource(R.string.completed_due_was, formatShortDate(it, today, words.locale)) }
     parts += stringResource(R.string.cd_project, row.projectName ?: inbox)
     row.parentTitle?.let { parts += stringResource(R.string.completed_parent, it) }
     val description = parts.joinToString(". ")
@@ -282,7 +282,7 @@ private fun CompletedRow(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     val meta = MaterialTheme.typography.bodyMedium
-                    row.dueWas?.let { Text(stringResource(R.string.completed_due_was, formatShortDate(it, today)), style = meta, color = muted) }
+                    row.dueWas?.let { Text(stringResource(R.string.completed_due_was, formatShortDate(it, today, words.locale)), style = meta, color = muted) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (row.projectName == null) {
                             Icon(Icons.Outlined.Inbox, contentDescription = null, tint = muted, modifier = Modifier.size(14.dp))

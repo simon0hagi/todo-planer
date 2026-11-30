@@ -35,8 +35,8 @@ android {
         applicationId = "de.todoplaner.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10600
-        versionName = "1.6.0"
+        versionCode = 10700
+        versionName = "1.7.0"
     }
 
     signingConfigs {
@@ -70,6 +70,11 @@ android {
         compose = true
         // VERSION_NAME/VERSION_CODE für „Version …“ in den Einstellungen (einzige Quelle: defaultConfig).
         buildConfig = true
+    }
+
+    // English base resources and German in values-de must have the same keys (AP31, W26).
+    lint {
+        error += setOf("MissingTranslation", "ExtraTranslation")
     }
 
     testOptions {
