@@ -1,7 +1,7 @@
 # Betrieb und Release-Bau (Vertrag für AP23)
 
 Stand 2026-11-24. Gilt für die fertigen Apps auf den Geräten des Nutzers. Der Sync-Server bleibt
-Apps Script (`server/EINRICHTUNG.md`).
+Apps Script (`server/SETUP.md`).
 
 ## Version
 

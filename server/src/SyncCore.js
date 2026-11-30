@@ -45,7 +45,7 @@ var SYNC_PROTOCOL_VERSION = 1;
 
 var SYNC_LIMITS = Object.freeze({
   // Whole request body, UTF-8 bytes. 200 records of 32 KiB each are 6.25 MiB, so every request
-  // that respects the per-record limits fits (see server/EINRICHTUNG.md, "Grenzen").
+  // that respects the per-record limits fits (see server/SETUP.md, "Grenzen").
   maxBodyBytes: 8 * 1024 * 1024,
   maxChanges: 200,
   // One record, serialized with JSON.stringify, UTF-8 bytes ("32 KB" in docs/SYNC.md).

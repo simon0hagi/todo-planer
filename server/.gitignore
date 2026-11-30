@@ -1,3 +1,3 @@
-# Local data files of the dev server (see EINRICHTUNG.md)
+# Local data files of the dev server (see SETUP.md)
 dev-daten*.json
 *.json.tmp

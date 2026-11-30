@@ -27,7 +27,7 @@ Einmalige Einrichtung, in dieser Reihenfolge, zusammen etwa eine Stunde:
 
 ## 1. Server bereitstellen
 
-Folge **[server/EINRICHTUNG.md](server/EINRICHTUNG.md), Schritte 1 bis 5**. Danach hast du:
+Folge **[server/SETUP.md](server/SETUP.md), Schritte 1 bis 5**. Danach hast du:
 
 - den **Sync-Schlüssel**: gleich in den Passwortmanager, als Eintrag „ToDo-Planer Sync-Schlüssel“.
   Er wird nur einmal angezeigt.
@@ -180,7 +180,7 @@ Monate ein oder exportiert vorher.
   ohne Deinstallieren. Daten und Kopplung bleiben.
 - **Neue Felder** (z. B. „Sichtbar ab“ ab 1.1.0): Website und beide Geräte möglichst zusammen
   aktualisieren. Eine ältere Fassung behält das Feld zwar, zeigt solche Aufgaben aber sofort an.
-- **Server:** nur wenn sich `server/` ändert, nach [server/EINRICHTUNG.md](server/EINRICHTUNG.md)
+- **Server:** nur wenn sich `server/` ändert, nach [server/SETUP.md](server/SETUP.md)
   „Später: Script aktualisieren“ (**Neue Version**, nicht „Neue Bereitstellung“).
 
 ## Sicherheit
@@ -203,4 +203,4 @@ Monate ein oder exportiert vorher.
 | Erinnerung am Tab S8 kommt spät | Akku-Einstellungen aus Schritt 5 prüfen. |
 | App lässt sich nicht über die alte installieren („Konflikt“) | anderer Signaturschlüssel. Richtige `release.jks` verwenden. |
 
-Weitere Server-Meldungen: [server/EINRICHTUNG.md](server/EINRICHTUNG.md), „Fehlersuche“.
+Weitere Server-Meldungen: [server/SETUP.md](server/SETUP.md), „Fehlersuche“.
