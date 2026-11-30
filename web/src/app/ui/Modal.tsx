@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '../i18n';
 import { isSaveShortcut } from '../shortcuts/rules';
 import { Icon } from './Icon';
 import { iconBtn } from './styles';
@@ -26,6 +27,7 @@ interface ModalProps {
 
 export function Modal({ title, onClose, variant = 'dialog', children, footer, initialFocus, onSubmitShortcut }: ModalProps) {
   const titleId = useId();
+  const t = useT();
   const boxRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const onSubmitRef = useRef(onSubmitShortcut);
@@ -92,7 +94,7 @@ export function Modal({ title, onClose, variant = 'dialog', children, footer, in
           <h2 id={titleId} className="flex-1 text-lg font-semibold">
             {title}
           </h2>
-          <button type="button" className={iconBtn} aria-label="Schließen" onClick={() => onCloseRef.current()}>
+          <button type="button" className={iconBtn} aria-label={t.common.close} onClick={() => onCloseRef.current()}>
             <Icon name="close" />
           </button>
         </div>

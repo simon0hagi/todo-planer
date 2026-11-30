@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom';
 import type { AppRecord, DataSnapshot } from '../core';
 import { useRepository } from './data/context';
+import { currentTexts, useT } from './i18n';
 
 export const UNDO_MS = 5000;
 
@@ -78,7 +79,7 @@ export function WriterProvider({ children }: { children: ReactNode }) {
         try {
           await repo.write(changes);
         } catch {
-          show({ message: 'Speichern hat nicht geklappt. Prüf deine Eingaben und versuch es noch einmal.', restore: null, error: true });
+          show({ message: currentTexts().common.saveFailed, restore: null, error: true });
           return false;
         }
         if (undoMessage && restore) show({ message: undoMessage, restore });
@@ -97,7 +98,7 @@ export function WriterProvider({ children }: { children: ReactNode }) {
     try {
       await repo.write(n.restore);
     } catch {
-      show({ message: 'Rückgängig hat nicht geklappt.', restore: null, error: true });
+      show({ message: currentTexts().common.undoFailed, restore: null, error: true });
     }
   };
 
@@ -134,6 +135,7 @@ function NoticeBar({
   onDone: () => void;
 }) {
   const [paused, setPaused] = useState(false);
+  const t = useT();
   useEffect(() => {
     if (paused) return;
     const timer = setTimeout(onDone, notice.error ? UNDO_MS * 2 : UNDO_MS);
@@ -151,7 +153,7 @@ function NoticeBar({
       <span className="flex-1 text-sm">{notice.message}</span>
       {notice.restore ? (
         <button type="button" className="min-h-10 rounded-lg px-3 text-sm font-semibold text-accent hover:bg-bg" onClick={() => onUndo(notice)}>
-          Rückgängig
+          {t.common.undo}
         </button>
       ) : null}
     </div>

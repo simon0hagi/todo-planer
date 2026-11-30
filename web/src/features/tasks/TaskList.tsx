@@ -8,6 +8,7 @@
  */
 import { useState } from 'react';
 import type { Id, Task } from '../../core';
+import { useT } from '../../app/i18n';
 import type { MenuItem } from '../../app/ui/Menu';
 import { Modal } from '../../app/ui/Modal';
 import { btnSecondary } from '../../app/ui/styles';
@@ -64,6 +65,7 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
   const actions = useTaskActions();
   const duplicate = useDuplicateAndOpen();
   const editor = useEditorNav();
+  const t = useT();
   const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
   const [pickParentFor, setPickParentFor] = useState<Task | null>(null);
   const ids = tasks.map((t) => t.id);
@@ -93,12 +95,12 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
           .map((id) => index.tasks.get(id))
           .filter((t): t is Task => t !== undefined);
         const isCollapsed = collapsed.has(task.id);
-        const menu: MenuItem[] = [{ label: 'Bearbeiten', onSelect: () => editor.openTask(task.id) }];
+        const menu: MenuItem[] = [{ label: t.common.edit, onSelect: () => editor.openTask(task.id) }];
         if (reorderable) {
           menu.push(
-            { label: 'Nach oben', icon: 'arrowUp', disabled: i === 0, onSelect: () => void actions.move(tasks, task.id, i - 1) },
+            { label: t.task.moveUp, icon: 'arrowUp', disabled: i === 0, onSelect: () => void actions.move(tasks, task.id, i - 1) },
             {
-              label: 'Nach unten',
+              label: t.task.moveDown,
               icon: 'arrowDown',
               disabled: i === tasks.length - 1,
               onSelect: () => void actions.move(tasks, task.id, i + 1),
@@ -106,14 +108,14 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
           );
         }
         if (reorderable && task.parentId === null && parentCandidates(index.snapshot, task.id).length > 0) {
-          menu.push({ label: 'Unteraufgabe von …', icon: 'subtasks', onSelect: () => setPickParentFor(task) });
+          menu.push({ label: t.task.subtaskOf, icon: 'subtasks', onSelect: () => setPickParentFor(task) });
         }
         if (reorderable && task.parentId !== null) {
-          menu.push({ label: 'Zur Hauptaufgabe machen', onSelect: () => void actions.makeMainTask(task.id) });
+          menu.push({ label: t.task.makeMainTask, onSelect: () => void actions.makeMainTask(task.id) });
         }
         if (!readOnly && task.parentId === null && task.completedAt === null) {
           menu.push({
-            label: 'Unteraufgabe hinzufügen',
+            label: t.task.addSubtask,
             icon: 'plus',
             onSelect: () =>
               editor.openNew({ parentId: task.id, projectId: task.projectId, sectionId: task.sectionId }),
@@ -121,8 +123,8 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
         }
         if (!readOnly) {
           menu.push(
-            { label: 'Duplizieren', icon: 'copy', onSelect: () => void duplicate(task.id) },
-            { label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) },
+            { label: t.task.duplicate, icon: 'copy', onSelect: () => void duplicate(task.id) },
+            { label: t.common.delete, icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) },
           );
         }
 
@@ -143,7 +145,7 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
               <TaskListInner
                 tasks={subs}
                 index={index}
-                label={`Unteraufgaben von ${task.title}`}
+                label={t.task.subtasksOf(task.title)}
                 reorderable={reorderable}
                 readOnly={readOnly}
                 showProject={false}
@@ -184,21 +186,22 @@ function ParentPicker({
   onPick: (parentId: Id) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Modal
-      title="Unteraufgabe von …"
+      title={t.task.subtaskOf}
       onClose={onClose}
       footer={
         <button type="button" className={btnSecondary} onClick={onClose}>
-          Abbrechen
+          {t.common.cancel}
         </button>
       }
     >
-      <p className="mb-3 text-sm text-muted">„{task.title}“ wird Unteraufgabe der gewählten Aufgabe.</p>
+      <p className="mb-3 text-sm text-muted">{t.task.willBecomeSubtask(task.title)}</p>
       {candidates.length === 0 ? (
-        <p className="text-sm text-muted">Keine passende Hauptaufgabe in diesem Ordner.</p>
+        <p className="text-sm text-muted">{t.task.noParentCandidate}</p>
       ) : (
-        <ul aria-label="Mögliche Hauptaufgaben" className="flex flex-col divide-y divide-line">
+        <ul aria-label={t.task.possibleParents} className="flex flex-col divide-y divide-line">
           {candidates.map((c) => {
             const section = c.sectionId !== null ? index.sections.get(c.sectionId) : undefined;
             return (

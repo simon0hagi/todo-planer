@@ -4,6 +4,7 @@
  * Netz wird nie gewartet (UI-LEITFADEN „Laden“).
  */
 import { useEffect, useState, type ReactNode } from 'react';
+import { useT } from './i18n';
 
 const HINT_DELAY_MS = 400;
 
@@ -12,6 +13,7 @@ type BootState = 'loading' | 'ready' | 'failed';
 export function Boot({ ready, children }: { ready: Promise<void>; children: ReactNode }) {
   const [state, setState] = useState<BootState>('loading');
   const [showHint, setShowHint] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     let alive = true;
@@ -36,10 +38,9 @@ export function Boot({ ready, children }: { ready: Promise<void>; children: Reac
   if (state === 'failed') {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 px-4">
-        <h1 className="text-xl font-semibold">Die Daten lassen sich nicht öffnen</h1>
+        <h1 className="text-xl font-semibold">{t.boot.failedTitle}</h1>
         <p role="alert" className="text-sm">
-          Der Browser gibt den lokalen Speicher nicht frei. Das passiert zum Beispiel im privaten Modus oder wenn der
-          Speicher voll ist. Öffne die Seite in einem normalen Fenster und lade sie neu.
+          {t.boot.failedText}
         </p>
         <div>
           <button
@@ -47,7 +48,7 @@ export function Boot({ ready, children }: { ready: Promise<void>; children: Reac
             className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent"
             onClick={() => window.location.reload()}
           >
-            Neu laden
+            {t.common.reload}
           </button>
         </div>
       </main>
@@ -56,7 +57,7 @@ export function Boot({ ready, children }: { ready: Promise<void>; children: Reac
   return (
     <div className="flex min-h-dvh items-center justify-center" aria-busy="true">
       <p role="status" className="text-sm text-muted">
-        {showHint ? 'Lädt …' : ''}
+        {showHint ? t.common.loading : ''}
       </p>
     </div>
   );

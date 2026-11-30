@@ -93,14 +93,4 @@ export function colorVar(key: string): string {
   return (COLOR_KEYS as readonly string[]).includes(key) ? `var(--c-${key})` : 'var(--c-gray)';
 }
 
-export const COLOR_NAMES: Record<(typeof COLOR_KEYS)[number], string> = {
-  red: 'Rot',
-  orange: 'Orange',
-  yellow: 'Gelb',
-  green: 'Grün',
-  teal: 'Petrol',
-  blue: 'Blau',
-  violet: 'Violett',
-  pink: 'Pink',
-  gray: 'Grau',
-};
+// Color names for the picker are in the i18n catalogs (`colors`), keyed like COLOR_KEYS.

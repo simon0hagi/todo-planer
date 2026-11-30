@@ -6,6 +6,8 @@
 import { computeNotifications, localDate, type DataSnapshot, type Id } from '../../core';
 import { instantToMs, msToInstant } from '../../core/time';
 import { formatDeadline, formatInstant, formatTimeOfInstant } from '../shared/format';
+import { currentLanguage, type Language } from '../../app/i18n/language';
+import { texts } from '../../app/i18n';
 
 export const NOTIFY_LIMITS = {
   /** So viel zu früh darf eine Erinnerung erscheinen (Zeitgeber kommt etwas zu früh). */
@@ -75,12 +77,14 @@ export function describeNotification(
   taskId: Id,
   nowMs: number,
   zone: string,
+  lang: Language = currentLanguage(),
 ): NotificationContent | null {
   const task = data.tasks.find((t) => t.id === taskId && !t.deleted);
   if (task === undefined) return null;
+  const tx = texts(lang);
   const today = localDate(msToInstant(nowMs), zone);
   const project = task.projectId === null ? undefined : data.projects.find((p) => p.id === task.projectId && !p.deleted);
-  const projectName = project?.name ?? 'Eingang';
+  const projectName = project?.name ?? tx.nav.inbox;
 
   const colon = key.indexOf(':');
   const blockId = colon === -1 ? '' : key.slice(colon + 1);
@@ -88,9 +92,9 @@ export function describeNotification(
 
   let text: string | null = null;
   if (block) {
-    text = `Zeitblock: ${formatInstant(block.startAt, today, zone)}–${formatTimeOfInstant(block.endAt, zone)}`;
+    text = tx.notify.timeBlock(`${formatInstant(block.startAt, today, zone, lang)}–${formatTimeOfInstant(block.endAt, zone)}`);
   } else if (task.deadlineDate !== null) {
-    text = `Deadline: ${formatDeadline(task.deadlineDate, task.deadlineTime, today)}`;
+    text = tx.notify.deadline(formatDeadline(task.deadlineDate, task.deadlineTime, today, lang));
   }
   return { title: task.title, body: text === null ? projectName : `${text}\n${projectName}` };
 }
