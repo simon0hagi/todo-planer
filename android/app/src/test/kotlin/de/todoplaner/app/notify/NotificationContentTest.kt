@@ -15,7 +15,7 @@ import java.time.ZonedDateTime
 class NotificationContentTest {
     private val today = LocalDate.of(2026, 11, 23)
     private val words = NotificationWords(
-        dates = DateWords("Heute", "Morgen", "Gestern"),
+        dates = DateWords("Heute", "Morgen", "Gestern", java.util.Locale.GERMANY),
         deadline = "Deadline: %1\$s",
         block = "Zeitblock: %1\$s–%2\$s",
         inbox = "Eingang",

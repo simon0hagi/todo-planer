@@ -57,7 +57,8 @@ private class RecordingSync : SyncControl {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
+// German system language with the default choice "System" → German texts (AP31).
+@Config(application = Application::class, qualifiers = "de-rDE")
 class ReminderCoordinatorTest {
     @get:Rule val main = MainDispatcherRule()
 

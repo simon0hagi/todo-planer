@@ -60,7 +60,7 @@ class CompletedViewModelTest {
         return events
     }
 
-    private val words = DateWords("Heute", "Morgen", "Gestern")
+    private val words = DateWords("Heute", "Morgen", "Gestern", java.util.Locale.GERMANY)
 
     @Test
     fun `groups newest first with headings, empty groups are left out`() {
