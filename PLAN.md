@@ -1,612 +1,619 @@
-# ToDo-Planer – Projektplan
+# ToDo-Planer – Project plan
 
-Stand: 2026-11-15 (3. Fassung) · Arbeitstitel „ToDo-Planer“ (Name frei änderbar) ·
-Status: **Phasen 0–3 abgeschlossen; Phase 4 (Inbetriebnahme) läuft, Stand 2026-11-24**
+As of: 2026-11-15 (3rd version) · Working title „ToDo-Planer“ (name can be changed freely) ·
+Status: **Phases 0–3 completed; Phase 4 (rollout) in progress, as of 2026-11-24**
 
-Aufgabenverwaltung nach dem Vorbild von Todoist mit Kalender-Planer, synchronisiert zwischen
-mehreren Android-Geräten und dem Browser. Dieses Dokument ist zugleich die Grundlage für die
-Beauftragung von Subagents. Der Orchestrator (Hauptsession) pflegt es fort.
+Task management modeled on Todoist with a calendar planner, synchronized between
+several Android devices and the browser. This document is also the basis for
+commissioning subagents. The orchestrator (main session) keeps it up to date.
 
 ---
 
-## 1. Architektur-Entscheidungen
+## 1. Architecture decisions
 
-| Thema | Entscheidung | Begründung / Folge |
+| Topic | Decision | Reason / consequence |
 |---|---|---|
-| Android | **Native App in Kotlin** (Jetpack Compose, Room, WorkManager, AlarmManager) | Vom Nutzer gewählt: schlechte Erfahrung mit Web-Apps am Handy. Echte App-Oberfläche, offline mit lokaler SQLite-Datenbank. Verteilung als APK. |
-| Browser | **Eigene Website** (React + TypeScript + Vite, Tailwind, FullCalendar, als PWA offline-fähig) | Vom Nutzer gewählt. Klassische Website, im Browser automatisiert prüfbar. Keine Firefox-Erweiterung. |
-| Folge: zwei Codebasen | Logik (Wiederholungen, Erinnerungszeiten, Ansichten, Filter, Sync) entsteht doppelt in Kotlin und TypeScript | Gleichstand wird über **gemeinsame Testfälle** erzwungen (`spec/vectors/`, sprachneutrales JSON): beide Umsetzungen müssen dieselben Fälle bestehen. Etwa doppelter Aufwand bei Oberfläche und Logik. |
-| Server | **Google Apps Script** als Web-App, Daten in einer Google-Tabelle | Vom Nutzer gewählt: kein neues Konto, dauerhaft kostenlos, vom Zeitkonto bekannt. |
-| Server bleibt „dumm“ | Der Server speichert Datensätze als JSON mit laufender Nummer und kennt das Datenmodell nicht | Neue Felder/Funktionen brauchen keine neue Server-Bereitstellung. Das Modell lebt nur in `spec/` und den beiden Apps. |
-| Zugang | **Sync-Schlüssel** statt Login: Server-Adresse + langer Zufallsschlüssel, am Handy per QR-Code von der Website übernommen | Apps Script hat keine eigene Anmeldung für fremde Clients. Schlüssel liegt nur in den Script-Eigenschaften und lokal auf den Geräten, nie im Code, nie in einer Adresse. |
-| Abgleich | Abfrage statt Live-Meldung: sofort nach eigener Änderung, im Vordergrund alle 30 s, Android im Hintergrund etwa alle 15 min | Apps Script kann nicht von sich aus melden. Änderungen erscheinen auf anderen Geräten mit bis zu ~30 s Verzögerung. |
-| Benachrichtigungen Android | Lokal geplante exakte Alarme aus der lokalen Datenbank | Funktioniert ohne Netz. |
-| Benachrichtigungen Browser | Nur solange die Website in einem Tab/Fenster offen ist | Ohne Push-Dienst nicht anders möglich; vom Nutzer akzeptiert. |
+| Android | **Native app in Kotlin** (Jetpack Compose, Room, WorkManager, AlarmManager) | Chosen by the user: bad experience with web apps on the phone. Real app UI, offline with a local SQLite database. Distributed as an APK. |
+| Browser | **Own website** (React + TypeScript + Vite, Tailwind, FullCalendar, offline-capable as a PWA) | Chosen by the user. Classic website, can be tested automatically in the browser. No Firefox extension. |
+| Consequence: two codebases | Logic (recurrences, reminder times, views, filters, sync) is built twice, in Kotlin and TypeScript | Parity is enforced through **shared test cases** (`spec/vectors/`, language-neutral JSON): both implementations must pass the same cases. Roughly double the effort for UI and logic. |
+| Server | **Google Apps Script** as a web app, data in a Google Sheet | Chosen by the user: no new account, free permanently, known from the Zeitkonto project. |
+| Server stays “dumb” | The server stores records as JSON with a sequence number and does not know the data model | New fields/features need no new server deployment. The model lives only in `spec/` and the two apps. |
+| Access | **Sync key** instead of login: server address + long random key, transferred to the phone from the website via QR code | Apps Script has no login of its own for third-party clients. The key lives only in the script properties and locally on the devices, never in code, never in an address. |
+| Sync | Polling instead of live push: immediately after an own change, every 30 s in the foreground, Android in the background roughly every 15 min | Apps Script cannot notify on its own. Changes appear on other devices with up to ~30 s delay. |
+| Notifications Android | Locally scheduled exact alarms from the local database | Works without network. |
+| Notifications browser | Only while the website is open in a tab/window | Not possible otherwise without a push service; accepted by the user. |
 
-Geprüft und verworfen: Supabase (neues Konto), Flutter und Capacitor (eine Codebasis, aber nicht
-gewünscht), Kotlin Multiplatform für geteilte Logik (Werkzeugrisiko höher als der Nutzen).
+Evaluated and rejected: Supabase (new account), Flutter and Capacitor (one codebase, but not
+wanted), Kotlin Multiplatform for shared logic (tooling risk higher than the benefit).
 
-### Offene Entscheidungen
+### Open decisions
 
-- ~~E2 Web-Hosting~~ – am 2026-11-24 entschieden: Die Website läuft **lokal** auf dem Firefox-Laptop
-  (feste Adresse `http://localhost:<Port>`, Service Worker für den Start ohne laufenden Server).
-  Später änderbar (z. B. Cloudflare Pages). Der Sync-Server bleibt Apps Script.
-- **E4 GitHub:** am 2026-11-24 freigegeben: `main` liegt in einem **privaten** GitHub-Repo. Gepusht
-  wird weiterhin nur auf ausdrücklichen Auftrag.
-- ~~E3 Git~~ – am 2026-11-15 freigegeben: lokales Repo, ein Commit pro abgenommenem Arbeitspaket
-  (Subagents committen auf ihrem eigenen Zweig, der Orchestrator führt nach Abnahme in `main` zusammen). Kein Push ohne ausdrücklichen Auftrag.
+- ~~E2 Web hosting~~ – decided on 2026-11-24: The website runs **locally** on the Firefox laptop
+  (fixed address `http://localhost:<Port>`, service worker for starting without a running server).
+  Can be changed later (e.g. Cloudflare Pages). The sync server stays Apps Script.
+- **E4 GitHub:** approved on 2026-11-24: `main` lives in a **private** GitHub repo. Pushing
+  still happens only on explicit request.
+- ~~E3 Git~~ – approved on 2026-11-15: local repo, one commit per accepted work package
+  (subagents commit on their own branch, the orchestrator merges into `main` after acceptance). No push without explicit request.
 
 ---
 
-## 2. Funktionsumfang
+## 2. Feature scope
 
-Legende: **K** = Kern (fest) · **S** = Standard (drin, solange du nicht widersprichst) ·
-**O** = optional. Alles gilt für Android **und** Website, sofern nicht anders vermerkt.
+Legend: **K** = core (fixed) · **S** = standard (included unless you object) ·
+**O** = optional. Everything applies to Android **and** the website, unless noted otherwise.
 
-### Kern
+### Core
 
-| ID | Funktion |
+| ID | Feature |
 |---|---|
-| K1 | Aufgaben mit Titel, Beschreibung, Priorität P1–P4 (farbig) |
-| K2 | Kategorien: Projekte (mit Farbe, eine Aufgabe gehört zu genau einem) + Labels (beliebig viele, quer über Projekte) |
-| K3 | Deadline: Datum, optional Uhrzeit; überfällige Aufgaben hervorgehoben |
-| K4 | Erinnerungen: mehrere pro Aufgabe, fester Zeitpunkt oder relativ („30 min vor Deadline“ / „10 min vor geplantem Block“) |
-| K5 | Planer: Tages- und Wochenkalender; Aufgaben per Drag & Drop als Zeitblock einplanen, verschieben, Dauer ziehen; eine Aufgabe kann mehrere Blöcke haben |
-| K6 | Sync zwischen mehreren Android-Geräten und Website, offline benutzbar |
-| K7 | Gerät koppeln über Sync-Schlüssel (QR-Code oder Einfügen) |
+| K1 | Tasks with title, description, priority P1–P4 (colored) |
+| K2 | Categories: projects (with color, a task belongs to exactly one) + labels (any number, across projects) |
+| K3 | Deadline: date, optional time; overdue tasks highlighted |
+| K4 | Reminders: several per task, fixed point in time or relative („30 min vor Deadline“ / „10 min vor geplantem Block“) |
+| K5 | Planner: day and week calendar; schedule tasks as a time block via drag & drop, move them, drag the duration; a task can have several blocks |
+| K6 | Sync between several Android devices and the website, usable offline |
+| K7 | Pair a device via sync key (QR code or paste) |
 
-Wichtig fürs Modell: **Deadline** (bis wann muss es fertig sein) und **geplanter Zeitblock**
-(wann mache ich es) sind getrennt. „Heute“ zeigt beides: heute fällig/überfällig oder heute eingeplant.
+Important for the model: **deadline** (by when must it be done) and **scheduled time block**
+(when do I do it) are separate. „Heute“ shows both: due/overdue today or scheduled today.
 
 ### Standard
 
-| ID | Funktion |
+| ID | Feature |
 |---|---|
-| S1 | Ansichten Eingang / Heute / Demnächst / Projekt / Label |
-| S2 | Unteraufgaben und Abschnitte innerhalb von Projekten |
-| S3 | Wiederkehrende Aufgaben (täglich, werktags, jeden Mo, alle 2 Wochen, monatlich …) |
-| S4 | Benachrichtigungs-Aktionen „Erledigt“ und „Später (1 h)“ direkt in der Android-Benachrichtigung |
-| S5 | Suche über alle Aufgaben |
-| S6 | Heller und dunkler Modus |
-| S7 | Rückgängig nach Erledigen/Löschen |
-| S8 | Export/Backup als JSON-Datei (zusätzlich liegen die Daten ohnehin in deiner Google-Tabelle) |
-| S9 | Reihenfolge per Drag & Drop, Sortierung nach Priorität/Deadline |
+| S1 | Views Inbox / Today / Upcoming / Project / Label |
+| S2 | Subtasks and sections within projects |
+| S3 | Recurring tasks (daily, weekdays, every Mon, every 2 weeks, monthly …) |
+| S4 | Notification actions „Erledigt“ and „Später (1 h)“ directly in the Android notification |
+| S5 | Search across all tasks |
+| S6 | Light and dark mode |
+| S7 | Undo after completing/deleting |
+| S8 | Export/backup as a JSON file (in addition, the data is in your Google Sheet anyway) |
+| S9 | Ordering via drag & drop, sorting by priority/deadline |
 
-### Optional (Auswahl vom 2026-11-15)
+### Optional (selection from 2026-11-15)
 
-| ID | Funktion | Status |
+| ID | Feature | Status |
 |---|---|---|
-| O2 | Dauer-Schätzung pro Aufgabe + Tageskapazität im Planer (Warnung bei Überbuchung) | **bestätigt** |
-| O4 | Externe Kalender (Proton Calendar) im Planer einblenden, nur lesend | zurückgestellt (siehe unten) |
-| O5 | Kanban-Board als alternative Projektansicht | **bestätigt** |
-| O6 | Gespeicherte Filter („P1 diese Woche“, „ohne Deadline“) | **bestätigt** |
-| O10 | Android „Teilen an“: Text/Link aus anderen Apps als Aufgabe anlegen | **bestätigt** |
-| O15 | Vorlagen für wiederkehrende Projekte/Checklisten | **bestätigt** |
-| O16 | Tastaturkürzel + Befehlspalette (nur Website) | **bestätigt** |
-| O17 | Ansicht „Erledigt“: zuletzt erledigte Aufgaben, wieder öffnen; Verlauf wiederkehrender Aufgaben | **bestätigt** (2026-11-23) |
-| O18 | Papierkorb: gelöschte Aufgaben und Projekte ansehen und wiederherstellen | **bestätigt** (2026-11-23) |
-| O1 | Natürliche Schnelleingabe | abgelehnt |
-| O3 | Automatisch einplanen | abgelehnt |
-| O7 | Tägliche Zusammenfassung | abgelehnt |
-| O8 | Firefox-Erweiterung | abgelehnt |
-| O9 | Startbildschirm-Widget | abgelehnt |
-| O11 | Statistik | abgelehnt |
-| O12 | Import aus Todoist | abgelehnt |
-| O13 | Projekte mit anderen teilen | abgelehnt |
-| O14 | Fokus-Timer | abgelehnt |
+| O2 | Duration estimate per task + daily capacity in the planner (warning on overbooking) | **confirmed** |
+| O4 | Show external calendars (Proton Calendar) in the planner, read-only | deferred (see below) |
+| O5 | Kanban board as an alternative project view | **confirmed** |
+| O6 | Saved filters („P1 diese Woche“, „ohne Deadline“) | **confirmed** |
+| O10 | Android “Share to”: create a task from text/link from other apps | **confirmed** |
+| O15 | Templates for recurring projects/checklists | **confirmed** |
+| O16 | Keyboard shortcuts + command palette (website only) | **confirmed** |
+| O17 | View „Erledigt“: recently completed tasks, reopen; history of recurring tasks | **confirmed** (2026-11-23) |
+| O18 | Trash: view and restore deleted tasks and projects | **confirmed** (2026-11-23) |
+| O1 | Natural-language quick add | rejected |
+| O3 | Automatic scheduling | rejected |
+| O7 | Daily summary | rejected |
+| O8 | Firefox extension | rejected |
+| O9 | Home screen widget | rejected |
+| O11 | Statistics | rejected |
+| O12 | Import from Todoist | rejected |
+| O13 | Share projects with others | rejected |
+| O14 | Focus timer | rejected |
 
-Zu O4: Der Nutzer verwendet Proton Calendar, nicht Google, und stuft die Funktion als wenig
-wichtig ein. Sie wird deshalb erst nach Phase 3 entschieden. Möglicher Weg dann: Proton gibt den
-Kalender als ICS-Link frei (Verfügbarkeit im Tarif prüfen), der Server ruft ihn ab und wandelt ihn
-einmalig in Termine um, sodass die Apps keinen eigenen ICS-Parser brauchen.
+On O4: The user uses Proton Calendar, not Google, and rates the feature as of low
+importance. It will therefore only be decided after Phase 3. Possible approach then: Proton shares the
+calendar as an ICS link (check availability in the plan), the server fetches it and converts it
+once into events, so that the apps need no ICS parser of their own.
 
-Nicht vorgesehen: iOS, Play-Store-Veröffentlichung, Ende-zu-Ende-Verschlüsselung, Standort-Erinnerungen.
+Not planned: iOS, Play Store release, end-to-end encryption, location-based reminders.
 
 ---
 
-## 3. Projektstruktur (Zuständigkeiten = Ordner)
+## 3. Project structure (responsibilities = folders)
 
 ```
 todo-planer/
-  PLAN.md               dieses Dokument (Orchestrator)
-  docs/                 DATA-MODEL.md, LOGIC.md, SYNC.md, UI-GUIDE.md (Orchestrator)
+  PLAN.md               this document (orchestrator)
+  docs/                 DATA-MODEL.md, LOGIC.md, SYNC.md, UI-GUIDE.md (orchestrator)
   spec/
-    schema/             Datenmodell als JSON Schema (Orchestrator)
-    vectors/            gemeinsame Testfälle: Eingabe → erwartete Ausgabe (Orchestrator)
+    schema/             data model as JSON Schema (orchestrator)
+    vectors/            shared test cases: input → expected output (orchestrator)
   server/
-    src/                Apps-Script-Quellen (reine Logik getrennt von Google-Diensten)
-    dev/                lokaler Testserver (Node) mit derselben Logik
+    src/                Apps Script sources (pure logic separated from Google services)
+    dev/                local test server (Node) with the same logic
     tests/
   web/
-    src/core/           Logik in TypeScript, ohne UI und ohne Netz
-    src/sync/           lokale Datenbank (Dexie), Outbox, Abgleich
-    src/features/…      Oberfläche je Bereich
+    src/core/           logic in TypeScript, without UI and without network
+    src/sync/           local database (Dexie), outbox, sync
+    src/features/…      UI per area
   android/
-    core/               reine Kotlin-Logik (JVM-Modul ohne Android-Abhängigkeit)
-    data/               Room, Outbox, Abgleich, Schlüsselablage
-    app/                Compose-Oberfläche, Alarme, Teilen
+    core/               pure Kotlin logic (JVM module without Android dependency)
+    data/               Room, outbox, sync, key storage
+    app/                Compose UI, alarms, sharing
 ```
 
-Regel: Zwei Subagents schreiben nie gleichzeitig in denselben Ordner. `docs/` und `spec/` ändert
-nur der Orchestrator; wer dort etwas braucht, meldet es.
+Rule: Two subagents never write to the same folder at the same time. Only the orchestrator changes
+`docs/` and `spec/`; whoever needs something there reports it.
 
 ---
 
-## 4. Verträge (werden in Phase 0 ausformuliert)
+## 4. Contracts (spelled out in Phase 0)
 
-### Datenmodell (Kurzfassung)
+### Data model (short version)
 
-Jeder Datensatz: `id` (UUID, vom Client erzeugt), `updatedAt`, `deleted` (Löschen = markieren).
-Beide Apps müssen Felder, die sie nicht kennen, beim Zurückschreiben unverändert erhalten.
+Every record: `id` (UUID, generated by the client), `updatedAt`, `deleted` (delete = mark).
+Both apps must preserve fields they do not know unchanged when writing back.
 
-- `project` – name, color, sortOrder, archived, viewMode (Liste/Board)
+- `project` – name, color, sortOrder, archived, viewMode (list/board)
 - `section` – projectId, name, sortOrder
 - `task` – projectId, sectionId, parentId, title, description, priority (1–4), deadlineDate,
   deadlineTime (optional), durationMin, recurrence, completedAt, sortOrder, labelIds
 - `label` – name, color
 - `reminder` – taskId, kind (`absolute` | `beforeDeadline` | `beforeBlock`), at / offsetMin
-- `timeBlock` – taskId, startAt, endAt (die Zuordnung im Planer)
-- `completion` – taskId, completedAt (Verlauf, auch für wiederkehrende Aufgaben)
-- `filter` – name, Kriterien (O6) · `template` – name, Inhalt (O15) · `settings` – Tageskapazität,
-  Standard-Blocklänge, Wochenbeginn (O2)
+- `timeBlock` – taskId, startAt, endAt (the assignment in the planner)
+- `completion` – taskId, completedAt (history, also for recurring tasks)
+- `filter` – name, criteria (O6) · `template` – name, content (O15) · `settings` – daily capacity,
+  default block length, week start (O2)
 
-Zeit: Zeitpunkte als UTC (ISO 8601); Deadlines als Datum + optionale lokale Uhrzeit.
+Time: points in time as UTC (ISO 8601); deadlines as date + optional local time.
 
-Wiederholung: eigenes kleines Format statt RRULE (`freq`, `interval`, `weekdays`, `monthDay`,
-Bezug Deadline oder Erledigung) – so hängen die beiden Umsetzungen nicht an zwei verschiedenen
-Bibliotheken, sondern nur an den gemeinsamen Testfällen.
+Recurrence: own small format instead of RRULE (`freq`, `interval`, `weekdays`, `monthDay`,
+relative to deadline or completion) – this way the two implementations do not depend on two different
+libraries, only on the shared test cases.
 
-### Server-Schnittstelle
+### Server interface
 
-Ein einziger Aufruf per POST (Schlüssel im Rumpf, nie in der Adresse):
+A single call via POST (key in the body, never in the address):
 
-- `sync` – sendet Stand-Nummer + eigene Änderungen, erhält alle Änderungen seit dieser Nummer + neue Nummer
-- `ping` – Verbindung und Schlüssel prüfen
+- `sync` – sends the cursor number + own changes, receives all changes since that number + new number
+- `ping` – check connection and key
 
-Speicher: eine Tabelle mit Spalten `id`, `type`, `nummer`, `updatedAt`, `deleted`, `json` (maßgeblich ist `json`). Der Server vergibt
-bei jeder Änderung eine fortlaufende Nummer (unter Sperre). Falscher Schlüssel → Ablehnung. Eine
-Sperre nach Fehlversuchen gibt es bewusst nicht (256-Bit-Schlüssel; eine Sperre würde nur
-ermöglichen, den Besitzer auszusperren). Verbindlich: `docs/SYNC.md`.
+Storage: one sheet with columns `id`, `type`, `nummer`, `updatedAt`, `deleted`, `json` (`json` is authoritative). The server assigns
+a sequential number on every change (under a lock). Wrong key → rejection. There is deliberately
+no lockout after failed attempts (256-bit key; a lockout would only make it
+possible to lock out the owner). Binding: `docs/SYNC.md`.
 
-### Sync (in beiden Apps gleich)
+### Sync (the same in both apps)
 
-1. Jede Änderung geht zuerst in die lokale Datenbank; der Datensatz wird als „noch nicht
-   hochgeladen“ markiert (in Phase 0 so festgelegt statt einer getrennten Outbox-Liste).
-2. Ein Abgleich = ein Aufruf: markierte Datensätze hochladen, Änderungen seit der gemerkten Nummer abholen.
-3. Abgeholte Datensätze werden übernommen, außer die lokale Fassung ist noch markiert und neuer.
-4. Konflikt: Die Fassung mit der jüngeren Änderungszeit (Uhr des Geräts) gewinnt, pro Datensatz.
-   Lehnt der Server einen Upload als älter ab, schickt er die Gewinner-Fassung gleich mit zurück.
-5. Auslöser: 2 s nach eigener Änderung, App/Tab kommt in den Vordergrund, alle 30 s im
-   Vordergrund, Android im Hintergrund etwa alle 15 min.
+1. Every change goes into the local database first; the record is marked as “not yet
+   uploaded” (decided this way in Phase 0 instead of a separate outbox list).
+2. One sync = one call: upload marked records, fetch changes since the remembered number.
+3. Fetched records are applied, unless the local version is still marked and newer.
+4. Conflict: The version with the more recent change time (device clock) wins, per record.
+   If the server rejects an upload as older, it sends the winning version back right away.
+5. Triggers: 2 s after an own change, app/tab comes to the foreground, every 30 s in the
+   foreground, Android in the background roughly every 15 min.
 
-### Benachrichtigungen
+### Notifications
 
-Eine Funktion `computeNotifications(daten, jetzt, horizont)` je Sprache, abgesichert über die
-gemeinsamen Testfälle. Android plant daraus die nächsten ~60 Alarme (30 Tage) neu, sobald sich
-Daten ändern, auch nach Neustart. Die Website zeigt Benachrichtigungen, solange sie offen ist.
+One function `computeNotifications(daten, jetzt, horizont)` per language, backed by the
+shared test cases. From it, Android reschedules the next ~60 alarms (30 days) as soon as
+data changes, also after a reboot. The website shows notifications while it is open.
 
-Bekannte Grenze: Eine am Laptop angelegte Erinnerung kennt das Handy erst nach dem nächsten
-Abgleich (App-Start oder Hintergrund-Abgleich etwa alle 15 min).
+Known limitation: A reminder created on the laptop is only known to the phone after the next
+sync (app start or background sync roughly every 15 min).
 
 ---
 
-## 5. Phasen und Arbeitspakete
+## 5. Phases and work packages
 
-Modell je Paket (am 2026-11-15 auf Wunsch eine Stufe angehoben): **opus** für klar umrissene
-Umsetzung, **fable** für heikle Logik, **sonnet** für Fleißarbeit. Haiku wird nicht eingesetzt.
-**Seit 2026-11-24 (Wunsch des Nutzers): alle Subagents arbeiten mit opus**, auch wo die Tabellen
-unten noch „sonnet“ nennen.
+Model per package (raised by one level on request on 2026-11-15): **opus** for clearly defined
+implementation, **fable** for tricky logic, **sonnet** for routine work. Haiku is not used.
+**Since 2026-11-24 (user's wish): all subagents work with opus**, even where the tables
+below still say “sonnet”.
 
-### Phase 0 – Fundament (Orchestrator selbst)
+### Phase 0 – Foundation (orchestrator itself)
 
-- Ordnerstruktur, `docs/DATA-MODEL.md`, `docs/SYNC.md`, `docs/UI-GUIDE.md` (gemeinsame Farben,
-  Prioritätsfarben, Begriffe – damit sich beide Apps gleich anfühlen)
-- `spec/schema/` und erste `spec/vectors/` (Wiederholungen, Erinnerungszeiten, Ansichten, Sync-Zusammenführung)
-- Leeres Web-Projekt und leeres Android-Projekt, die beide bauen und je einen Test ausführen
-  (Android-Werkzeuge wie beim Zeitkonto: JBR von Android Studio, SDK, Gradle-Wrapper)
+- Folder structure, `docs/DATA-MODEL.md`, `docs/SYNC.md`, `docs/UI-GUIDE.md` (shared colors,
+  priority colors, terms – so that both apps feel the same)
+- `spec/schema/` and first `spec/vectors/` (recurrences, reminder times, views, sync merge)
+- Empty web project and empty Android project, both of which build and run one test each
+  (Android tooling as with Zeitkonto: JBR from Android Studio, SDK, Gradle wrapper)
 
-Fertig, wenn: Verträge liegen vor; `npm test` und `gradlew test` laufen grün durch.
+Done when: contracts are in place; `npm test` and `gradlew test` run green.
 
-**Erledigt am 2026-11-15.** Geprüft: Web – Typprüfung, 8 Tests, Lint, Build, Anzeige im Browser.
-Android – `gradlew test :app:assembleDebug` erfolgreich (Tests in allen drei Modulen, Room über
-KSP, Debug-APK). Nicht geprüft: Start der APK im Emulator oder auf einem Gerät.
-Festgelegte Versionen: AGP 9.5.1, Gradle 9.6.0, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.09.00,
-Room 2.8.5, `compileSdk` 37 (von den Bibliotheken verlangt), `targetSdk` 36, `minSdk` 26;
-Web: React 19, Vite 8, TypeScript 6, Vitest 5, Tailwind 4.
+**Completed on 2026-11-15.** Checked: web – type check, 8 tests, lint, build, display in the browser.
+Android – `gradlew test :app:assembleDebug` successful (tests in all three modules, Room via
+KSP, debug APK). Not checked: starting the APK in the emulator or on a device.
+Pinned versions: AGP 9.5.1, Gradle 9.6.0, Kotlin 2.4.21, KSP 2.3.14, Compose BOM 2026.09.00,
+Room 2.8.5, `compileSdk` 37 (required by the libraries), `targetSdk` 36, `minSdk` 26;
+web: React 19, Vite 8, TypeScript 6, Vitest 5, Tailwind 4.
 
-### Phase 1 – Grundgerüst (parallel)
+### Phase 1 – Skeleton (parallel)
 
-| AP | Inhalt | Ordner | Modell | Fertig, wenn |
+| AP | Content | Folder | Model | Done when |
 |---|---|---|---|---|
-| AP1 Server | `sync`/`ping`, Tabellen-Speicher hinter einer Schnittstelle, Nummernvergabe unter Sperre, Schlüsselprüfung, Einrichtung mit Schlüssel-Dialog, lokaler Testserver mit derselben Logik | `server/` | opus | besteht `spec/vectors/sync-server.json`; weitere Node-Tests grün (Seitenweise Abholen, Wiederholung desselben Uploads, Größenlimits); Testserver läuft |
-| AP2 Web-Logik | Wiederholungen, `computeNotifications`, Ansichts-Abfragen, Sortierung | `web/src/core/` | opus | besteht alle `spec/vectors` |
-| AP3 Web-Sync | Dexie-Schema, Outbox, Abgleich, Schnittstelle `Repository` für die Oberfläche | `web/src/sync/` | fable | Test mit zwei simulierten Geräten gegen den Testserver: Offline-Änderung, gleichzeitige Änderung, Löschen |
-| AP4 Web-Oberfläche | Rahmen, Navigation, Kopplung (Adresse + Schlüssel, QR anzeigen), Listenansichten, Aufgaben-Editor, Projekte/Labels, S2/S5/S6/S7/S9 | `web/src/features/`, `web/src/app/` | opus | läuft gegen In-Memory-`Repository`; im Browser schmal und breit geprüft |
-| AP5 Android-Logik | dasselbe wie AP2 in Kotlin | `android/core/` | opus | besteht alle `spec/vectors` |
-| AP6 Android-Daten | Room-Schema, Outbox, Abgleich, Hintergrund-Abgleich (WorkManager), Schlüssel im Android-Keystore | `android/data/` | fable | dieselben Sync-Szenarien wie AP3 gegen den Testserver |
-| AP7 Android-Oberfläche | Compose: Navigation, Kopplung per QR-Scan/Einfügen, Listenansichten, Editor, Projekte/Labels, S2/S5/S6/S7/S9 | `android/app/` | opus | im Emulator geprüft (Handy- und Tablet-Format) |
+| AP1 Server | `sync`/`ping`, sheet storage behind an interface, number assignment under a lock, key check, setup with key dialog, local test server with the same logic | `server/` | opus | passes `spec/vectors/sync-server.json`; further Node tests green (paged fetching, repetition of the same upload, size limits); test server runs |
+| AP2 Web logic | Recurrences, `computeNotifications`, view queries, sorting | `web/src/core/` | opus | passes all `spec/vectors` |
+| AP3 Web sync | Dexie schema, outbox, sync, `Repository` interface for the UI | `web/src/sync/` | fable | test with two simulated devices against the test server: offline change, concurrent change, delete |
+| AP4 Web UI | Shell, navigation, pairing (address + key, show QR), list views, task editor, projects/labels, S2/S5/S6/S7/S9 | `web/src/features/`, `web/src/app/` | opus | runs against in-memory `Repository`; checked in the browser narrow and wide |
+| AP5 Android logic | the same as AP2 in Kotlin | `android/core/` | opus | passes all `spec/vectors` |
+| AP6 Android data | Room schema, outbox, sync, background sync (WorkManager), key in the Android Keystore | `android/data/` | fable | the same sync scenarios as AP3 against the test server |
+| AP7 Android UI | Compose: navigation, pairing via QR scan/paste, list views, editor, projects/labels, S2/S5/S6/S7/S9 | `android/app/` | opus | checked in the emulator (phone and tablet format) |
 
-Reihenfolge (am 2026-11-15 angepasst; Nutzer: erst alles ohne Fable):
+Order (adjusted on 2026-11-15; user: everything without Fable first):
 
-1. **Welle 1:** AP1, AP2, AP5 gleichzeitig (Server und beide Logik-Module).
-2. **Welle 2:** AP4, AP7 gleichzeitig (beide Oberflächen). Sie bauen auf der fertigen Logik auf,
-   statt Ansichten und Regeln vorläufig selbst nachzubauen.
-3. **Welle 3:** AP3, AP6 (Sync, Fable) – brauchen den Testserver aus AP1.
+1. **Wave 1:** AP1, AP2, AP5 at the same time (server and both logic modules).
+2. **Wave 2:** AP4, AP7 at the same time (both UIs). They build on the finished logic,
+   instead of provisionally rebuilding views and rules themselves.
+3. **Wave 3:** AP3, AP6 (sync, Fable) – need the test server from AP1.
 
-Stand 2026-11-15 abends: Welle 1 und der Abgleich Web/Android (296 gemeinsame Testfälle) sind in
-`main`. AP4 und AP7 (Opus) sind auf Wunsch des Nutzers **pausiert** (Zwischenstand committet auf
-ihren Worktree-Zweigen `worktree-agent-a99b99fc993c68916` bzw. `worktree-agent-a2f6d51d6e794bd0a`,
-dort per SendMessage fortsetzen). AP3 und AP6 laufen mit Fable vorgezogen.
+As of 2026-11-15 evening: Wave 1 and the web/Android parity check (296 shared test cases) are in
+`main`. AP4 and AP7 (Opus) are **paused** at the user's request (intermediate state committed on
+their worktree branches `worktree-agent-a99b99fc993c68916` and `worktree-agent-a2f6d51d6e794bd0a`,
+continue there via SendMessage). AP3 and AP6 run with Fable, moved ahead.
 
-Stand 2026-11-16: AP3 (Web-Sync, 437 Web-Tests) und AP6 (Android-Daten/Sync, 397 Android-Tests)
-sind abgenommen und in `main`. Offen in Phase 1: AP4 und AP7 fortsetzen, danach Verdrahtung
-(Oberflächen an `createSyncedStore` bzw. `DataModule`) und Durchstich Browser ↔ Emulator.
+As of 2026-11-16: AP3 (web sync, 437 web tests) and AP6 (Android data/sync, 397 Android tests)
+are accepted and in `main`. Open in Phase 1: continue AP4 and AP7, then wiring
+(UIs to `createSyncedStore` and `DataModule`) and end-to-end test browser ↔ emulator.
 
-Stand 2026-11-16 nachmittags: AP4 (Website-Oberfläche, mit Sync verdrahtet, 484 Web-Tests) ist
-abgenommen (im Browser schmal/breit, hell/dunkel geprüft) und in `main`. AP7 (Android-Oberfläche,
-472 Android-Tests) ist abgenommen und in `main`. Durchstich gelungen: Aufgaben aus dem Browser
-erscheinen im Emulator und umgekehrt (lokaler Testserver). **Phase 1 ist damit fertig.**
-Echt-Test am selben Tag: Der Nutzer hat den Apps-Script-Server eingerichtet und Firefox (Website
-über `localhost`) sowie das Pixel 8 (Debug-APK, selbst installiert) erfolgreich gekoppelt.
+As of 2026-11-16 afternoon: AP4 (website UI, wired to sync, 484 web tests) is
+accepted (checked in the browser narrow/wide, light/dark) and in `main`. AP7 (Android UI,
+472 Android tests) is accepted and in `main`. End-to-end test succeeded: tasks from the browser
+appear in the emulator and vice versa (local test server). **Phase 1 is thus done.**
+Real test on the same day: The user set up the Apps Script server and successfully paired Firefox (website
+via `localhost`) and the Pixel 8 (debug APK, installed by the user).
 
-Stand 2026-11-16 abends: AP9 (Android-Planer, Fable begonnen, Opus beendet; 550 Android-Tests)
-ist abgenommen und in `main`. AP12 übernimmt zusätzlich das Feld `plannerStartHour` in den
-Android-Einstellungen.
+As of 2026-11-16 evening: AP9 (Android planner, started by Fable, finished by Opus; 550 Android tests)
+is accepted and in `main`. AP12 additionally takes over the field `plannerStartHour` in the
+Android settings.
 
-Stand 2026-11-23: AP8 (Web-Planer, Opus; 579 Web-Tests, Planer-Logik mit den Kotlin-Testfällen
-gleich) ist abgenommen und in `main`. Bewusste Unterschiede zu Android: breit sind Tag/3 Tage/Woche
-wählbar, die Maus zieht ohne langes Drücken.
+As of 2026-11-23: AP8 (web planner, Opus; 579 web tests, planner logic identical to the Kotlin test
+cases) is accepted and in `main`. Deliberate differences from Android: in wide layout, day/3 days/week
+can be selected, the mouse drags without a long press.
 
-Stand 2026-11-23 nachmittags: AP10 (Android-Erinnerungen, Opus; 597 Android-Tests) ist
-abgenommen und in `main`. Im Emulator pünktlich (≤ 3 s) bei weggewischter App, im Doze-Modus und
-nach Neustart; „Erledigt“ aus der Benachrichtigung kommt beim Server an. Regeln in UI-LEITFADEN
-„Festlegungen nach AP10“.
+As of 2026-11-23 afternoon: AP10 (Android reminders, Opus; 597 Android tests) is
+accepted and in `main`. On time in the emulator (≤ 3 s) with the app swiped away, in Doze mode and
+after a reboot; „Erledigt“ from the notification reaches the server. Rules in UI-GUIDE
+“Decisions after AP10”.
 
-Stand 2026-11-23 abends: AP11 (Web-Benachrichtigungen, Opus; 630 Web-Tests) ist abgenommen und in
-`main`. Im eingebauten Browser mit nachgebildeter Notification-API geprüft (zwei Tabs, Klick,
-Schließen bei Erledigt/Gelöscht); Drosselung und Ruhezustand nur in Unit-Tests. Echter Test in
-Firefox durch den Nutzer bestanden (Benachrichtigung pünktlich). Phase 2 ist fertig.
+As of 2026-11-23 evening: AP11 (web notifications, Opus; 630 web tests) is accepted and in
+`main`. Checked in the built-in browser with a mocked Notification API (two tabs, click,
+closing on completed/deleted); throttling and sleep state only in unit tests. Real test in
+Firefox passed by the user (notification on time). Phase 2 is done.
 
-Stand 2026-11-23 (Phase 3): Vertrag für AP12 festgelegt – `dayLoad` in LOGIC.md 10 mit
-`spec/vectors/dayLoad.json` (10 Fälle). AP12 (Sonnet; 645 Web-, 608 Android-Tests) ist abgenommen und
-in `main`: Tagesauslastung und Überbuchungs-Warnung in beiden Planern, `plannerStartHour` in den
-Android-Einstellungen. Dauer im Editor, Standard-Blocklänge und Kapazität gab es schon.
+As of 2026-11-23 (Phase 3): Contract for AP12 defined – `dayLoad` in LOGIC §10 with
+`spec/vectors/dayLoad.json` (10 cases). AP12 (Sonnet; 645 web, 608 Android tests) is accepted and
+in `main`: day load and overbooking warning in both planners, `plannerStartHour` in the
+Android settings. Duration in the editor, default block length and capacity already existed.
 
-Stand 2026-11-23 abends: AP14 (Kanban, Opus; 665 Web-, 621 Android-Tests) ist abgenommen und in
-`main`. Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEITFADEN
-„Festlegungen nach AP14“.
+As of 2026-11-23 evening: AP14 (Kanban, Opus; 665 web, 621 Android tests) is accepted and in
+`main`. Sync probe website ↔ emulator passed in both directions. Rules in UI-GUIDE
+“Decisions after AP14”.
 
-Vertrag für AP15 festgelegt: `filterView` in LOGIC.md 11 mit `spec/vectors/filterView.json`
-(18 Fälle). AP15 (Filter, Opus; 699 Web-, 645 Android-Tests) ist abgenommen und in `main`;
-Sync-Probe Website ↔ Emulator in beide Richtungen bestanden. Regeln in UI-LEITFADEN
-„Festlegungen nach AP15“.
+Contract for AP15 defined: `filterView` in LOGIC §11 with `spec/vectors/filterView.json`
+(18 cases). AP15 (filters, Opus; 699 web, 645 Android tests) is accepted and in `main`;
+sync probe website ↔ emulator passed in both directions. Rules in UI-GUIDE
+“Decisions after AP15”.
 
-Vertrag für AP16 festgelegt (Nutzer wünscht Opus statt Sonnet): Vorlagen-Aufbau Version 1,
-`templateFromProject` und `instantiateTemplate` in LOGIC.md 12 mit gemeinsamen Testfällen. Bis
-AP16 zusammengeführt ist, melden beide Testläufer „kein Läufer“ für diese beiden.
-AP16 (Vorlagen, Opus; 726 Web-, 663 Android-Tests) ist abgenommen und in `main`. Sync-Probe
-Website → Emulator bestanden: Vorlage auf der Website gespeichert, daraus in Android ein Projekt
-angelegt, gleiche Struktur auf beiden Seiten. Nachgetragen in LOGIC.md 12: Regeln für tolerantes
-Lesen und Vorwärtsverweise bei `parentKey`, mit einem vierten Testfall. Regeln in UI-LEITFADEN
-„Festlegungen nach AP16“.
+Contract for AP16 defined (user wants Opus instead of Sonnet): template structure version 1,
+`templateFromProject` and `instantiateTemplate` in LOGIC §12 with shared test cases. Until
+AP16 is merged, both test runners report „kein Läufer“ for these two.
+AP16 (templates, Opus; 726 web, 663 Android tests) is accepted and in `main`. Sync probe
+website → emulator passed: template saved on the website, a project created from it in Android,
+same structure on both sides. Added to LOGIC §12: rules for tolerant
+reading and forward references in `parentKey`, with a fourth test case. Rules in UI-GUIDE
+“Decisions after AP16”.
 
-Vorgaben für AP17 (Kürzel, Befehlspalette, Übersicht, Abschalten nach WCAG 2.1.4) in
-UI-LEITFADEN. AP17 (Tastatur, Sonnet, nur Website; 795 Web-Tests) ist abgenommen und in `main`.
-Auf `main` im Browser geprüft: `g d` und `Strg+K` → „pla“ → Enter. Regeln in UI-LEITFADEN
-„Festlegungen nach AP17“.
+Requirements for AP17 (shortcuts, command palette, overview, disabling per WCAG 2.1.4) in
+UI-GUIDE. AP17 (keyboard, Sonnet, website only; 795 web tests) is accepted and in `main`.
+Checked on `main` in the browser: `g d` and `Strg+K` → „pla“ → Enter. Rules in UI-GUIDE
+“Decisions after AP17”.
 
-AP18 (Teilen an, Opus, nur Android; 694 Android-Tests) ist abgenommen und in `main`. Bidi-Steuerzeichen
-werden zusätzlich entfernt. Probe im Emulator mit dem Teilen-Intent, wie Chrome ihn sendet, über die
-System-Auswahl. Teilen direkt aus Chrome blieb ungeprüft, weil die Zeitkonto-App im AVD den Browser sperrt
-→ auf echtem Gerät nachholen. Regeln in UI-LEITFADEN „Festlegungen nach AP18“.
+AP18 (Share to, Opus, Android only; 694 Android tests) is accepted and in `main`. Bidi control characters
+are additionally removed. Probe in the emulator with the share intent as Chrome sends it, via the
+system chooser. Sharing directly from Chrome remained unchecked, because the Zeitkonto app blocks the browser in the AVD
+→ catch up on a real device. Rules in UI-GUIDE “Decisions after AP18”.
 
-AP19 (Erledigt-Ansicht, Opus; 822 Web-, 713 Android-Tests) ist abgenommen und in `main`. Vertrag vorab
-in LOGIC.md 13 (`completedView`, 7 Fälle). Sync-Probe bestanden: auf der Website erledigt, in Android unter
-„Erledigt“ wieder geöffnet, danach in beiden Apps offen in „Uni“. Regeln in UI-LEITFADEN „Festlegungen nach AP19“.
+AP19 (Completed view, Opus; 822 web, 713 Android tests) is accepted and in `main`. Contract in advance
+in LOGIC §13 (`completedView`, 7 cases). Sync probe passed: completed on the website, reopened in Android under
+„Erledigt“, afterwards open in both apps in „Uni“. Rules in UI-GUIDE “Decisions after AP19”.
 
-AP20 (Papierkorb, Opus; 871 Web-, 750 Android-Tests) ist abgenommen und in `main`. Vertrag vorab: `deletedWith`,
-Grabstein (DATENMODELL), LOGIC.md 14 (`deletionGroup`, `restoreCascade`, `trashView`, 20 neue Fälle). Sync-Probe bestanden:
-Projekt mit Abschnitt, Unteraufgabe und Erinnerung auf der Website gelöscht, in Android wiederhergestellt → auf dem Server
-alle Datensätze bis auf `updatedAt` wie vorher; vorher allein gelöschte Aufgabe blieb im Papierkorb; endgültig gelöscht →
-nur noch der Umschlag, auf beiden Seiten weg. Regeln in UI-LEITFADEN „Festlegungen nach AP20“. Phase 3 ist damit fertig.
+AP20 (Trash, Opus; 871 web, 750 Android tests) is accepted and in `main`. Contract in advance: `deletedWith`,
+tombstone (DATA-MODEL), LOGIC §14 (`deletionGroup`, `restoreCascade`, `trashView`, 20 new cases). Sync probe passed:
+project with section, subtask and reminder deleted on the website, restored in Android → on the server
+all records except `updatedAt` as before; a task deleted on its own beforehand stayed in the Trash; permanently deleted →
+only the envelope left, gone on both sides. Rules in UI-GUIDE “Decisions after AP20”. Phase 3 is thus done.
 
-AP21 (Aufräumen, Opus; Server 88, Web 896, Android 770 Tests) ist abgenommen und in `main`. Vertrag vorab:
-SYNC.md „Aufräumen“ (Grenze, Aufräumstand, Fehler `purge`, Nachziehen der Geräte), LOGIC.md 15 (`purgeSet`),
-Einstellung `purgeMonths`; 16 neue Fälle. Sync-Probe bestanden: Datendatei 96 → 77 Zeilen; Android war offline,
-sein offline geänderter Datensatz kam an, Entferntes kam nicht zurück. Nachgebessert: `cursor` = Höchststand, wenn
-nichts mehr folgt. Vorfall: Der Agent hat einmal `npx tsc` ohne installierte Abhängigkeiten aufgerufen und so das
-fremde Paket `tsc@2.0.4` geladen und ausgeführt – geprüft: offizieller Platzhalter des TypeScript-Teams, nur ein
-Hinweistext, keine Installationsskripte. Echtes Apps Script (Auslöser, Blatt) wird bei der Inbetriebnahme geprüft.
+AP21 (purge, Opus; server 88, web 896, Android 770 tests) is accepted and in `main`. Contract in advance:
+SYNC.md “Purge” (boundary, purge state, error `purge`, devices catching up), LOGIC §15 (`purgeSet`),
+setting `purgeMonths`; 16 new cases. Sync probe passed: data file 96 → 77 rows; Android was offline,
+its record changed while offline arrived, removed data did not come back. Fixed afterwards: `cursor` = high-water mark when
+nothing more follows. Incident: The agent once called `npx tsc` without installed dependencies and thereby downloaded and ran the
+third-party package `tsc@2.0.4` – checked: official placeholder of the TypeScript team, only a
+notice text, no install scripts. Real Apps Script (trigger, sheet) will be checked during rollout.
 
-AP22 (Feinschliff, Opus; Server 88, Web 906, Android 778 Tests) ist abgenommen und in `main`. Vorgaben vorab in
-UI-LEITFADEN „Vorgaben für AP22“. Suche in beiden Apps gleich (Schalter „Erledigte einbeziehen“, offene zuerst),
-Rückgängig-Leiste im Planer im Seitenfluss statt über der Einplan-Liste, dunkles Design nachgerechnet und
-korrigiert, „Version 0.1.0“ in den Einstellungen. Belegt mit Screenshots (Emulator, Browser schmal und breit, hell
-und dunkel). Gemeldete Kontrastmängel im hellen Design stehen in UI-LEITFADEN „Festlegungen nach AP22“. Das Paket
-lief nach einem Nutzungslimit-Abbruch im selben Agenten weiter.
+AP22 (polish, Opus; server 88, web 906, Android 778 tests) is accepted and in `main`. Requirements in advance in
+UI-GUIDE “Requirements for AP22”. Search the same in both apps (switch „Erledigte einbeziehen“, open ones first),
+Undo bar in the planner in the page flow instead of over the scheduling list, dark theme recalculated and
+corrected, „Version 0.1.0“ in the settings. Documented with screenshots (emulator, browser narrow and wide, light
+and dark). Reported contrast deficiencies in the light theme are in UI-GUIDE “Decisions after AP22”. The package
+continued in the same agent after an abort due to a usage limit.
 
-AP22b (Kontraste im hellen Design, Opus; Server 88, Web 939, Android 782 Tests) ist abgenommen und in `main`. Vorab
-neue Tabellenrollen Feldrand und Abdunklung, Orange hell #C76A0A, Regel „Farben nie als Schrift“. Beide Apps
-prüfen ihre Farben jetzt per Test gegen die Tabelle im UI-LEITFADEN. Selbst gezeichnete Kontrollkästchen der Website
-nur in Chromium angesehen → Firefox im Echttest. Regeln in UI-LEITFADEN „Festlegungen nach AP22b“.
+AP22b (contrasts in the light theme, Opus; server 88, web 939, Android 782 tests) is accepted and in `main`. In advance:
+new table roles Field border and Scrim, orange light #C76A0A, rule “never use colors as text”. Both apps
+now check their colors by test against the table in the UI-GUIDE. The website's custom-drawn checkboxes
+only viewed in Chromium → Firefox in the real test. Rules in UI-GUIDE “Decisions after AP22b”.
 
-AP23 (Release-Bau, Opus; Server 88, Web 984, Android 783 Tests) ist abgenommen und in `main`. Vertrag vorab in
-`docs/OPERATIONS.md`. Website: `http://localhost:4280`, lokaler Server `web/scripts/serve.mjs` (nur Loopback, CSP),
-Service Worker mit Update-Leiste, `Website-starten.cmd`. Android: Version 1.0.0 (Build 10000), Signatur nur aus
-Umgebungsvariablen, `android/release.ps1`. Probe in Firefox 160 headless: Start ohne Server und Update-Leiste
-bestanden; signierte APK im Emulator geprüft. Die CSP gegen echtes Apps Script prüfen wir bei der Inbetriebnahme.
-Regeln in OPERATIONS.md „Festlegungen nach AP23“.
+AP23 (release build, Opus; server 88, web 984, Android 783 tests) is accepted and in `main`. Contract in advance in
+`docs/OPERATIONS.md`. Website: `http://localhost:4280`, local server `web/scripts/serve.mjs` (loopback only, CSP),
+service worker with update bar, `Website-starten.cmd`. Android: version 1.0.0 (build 10000), signing only from
+environment variables, `android/release.ps1`. Probe in Firefox 160 headless: start without server and update bar
+passed; signed APK checked in the emulator. We check the CSP against real Apps Script during rollout.
+Rules in OPERATIONS.md “Decisions after AP23”.
 
-`SETUP.md` (Einrichtung in sechs Schritten, Bedienung, Aktualisieren, Fehlerbehebung) und `CHECKLIST.md`
-(Server, Website, App, Abgleich; 29 Punkte) stehen im Repo-Wurzelordner. Offener Gedanke für die Nachbesserung:
-Die Website fordert keinen dauerhaften Speicher an (`navigator.storage.persist()`); bei Speichermangel könnte
-Firefox ihre Daten verwerfen. Die Daten liegen dann noch auf dem Server, nur Ungesendetes und die Kopplung fehlen.
+`SETUP.md` (setup in six steps, usage, updating, troubleshooting) and `CHECKLIST.md`
+(server, website, app, sync; 29 items) are in the repo root folder. Open thought for the follow-up fix:
+The website does not request persistent storage (`navigator.storage.persist()`); when storage is low,
+Firefox could discard its data. The data is then still on the server, only unsent changes and the pairing are missing.
 
-Jeder Subagent arbeitet in einem eigenen Git-Worktree auf einem eigenen Zweig und committet
-dort. In `main` führt nur der Orchestrator nach der Abnahme zusammen. So kommen sich parallele
-Pakete bei `package.json`, Lock-Dateien und Gradle-Builds nicht in die Quere.
+Each subagent works in its own Git worktree on its own branch and commits
+there. Only the orchestrator merges into `main`, after acceptance. This way parallel
+packages do not get in each other's way with `package.json`, lock files and Gradle builds.
 
-Gemeinsame Typen und die Schnittstelle zur Datenhaltung hat der Orchestrator vorab festgelegt:
+The orchestrator defined shared types and the interface to data storage in advance:
 `web/src/core/model.ts`, `web/src/core/repository.ts`,
 `android/core/…/model/Records.kt`, `android/core/…/repo/Repository.kt`.
 
-Danach verbindet der Orchestrator alles und prüft den Durchstich: Aufgabe im Browser anlegen →
-erscheint im Emulator und umgekehrt.
+Afterwards the orchestrator connects everything and checks the end-to-end path: create a task in the browser →
+appears in the emulator and vice versa.
 
-**Früher Echt-Test:** Sobald AP1 steht, stellst du das Script einmal in deinem Google-Konto
-bereit (Anleitung kommt mit). So zeigt sich früh, ob der Aufruf aus dem Browser und die
-Antwortzeiten in der Praxis passen.
+**Early real test:** As soon as AP1 is done, you deploy the script once in your Google account
+(instructions included). This shows early on whether the call from the browser and the
+response times work in practice.
 
-### Phase 2 – Planer und Benachrichtigungen
+### Phase 2 – Planner and notifications
 
-| AP | Inhalt | Ordner | Modell | Fertig, wenn |
+| AP | Content | Folder | Model | Done when |
 |---|---|---|---|---|
-| AP8 Web-Planer | Tages-/Wochenansicht, Aufgabenliste zum Hineinziehen, Block verschieben/Dauer ziehen/entfernen, Deadlines als Markierung | `web/src/features/planner/` | opus | per Maus im Browser geprüft; Blöcke erscheinen im Emulator |
-| AP9 Android-Planer | Eigene Zeitleiste in Compose (Handy: Tag/3 Tage, Tablet: Woche), Aufgabe hineinziehen, verschieben, Dauer ziehen | `android/app/…/planner/` | fable | per Touch im Emulator geprüft; Blöcke erscheinen im Browser |
-| AP10 Android-Benachrichtigungen | Exakte Alarme inkl. Berechtigungen, Aktionen S4, Neuplanen nach Neustart und Datenänderung | `android/app/…/notify/` | opus | im Emulator: Erinnerung feuert bei geschlossener App pünktlich; „Erledigt“ wirkt und synchronisiert |
-| AP11 Web-Benachrichtigungen | Berechtigung, Auslösen bei offener Seite, Einstellungen | `web/src/features/notify/` | sonnet | Erinnerung erscheint in Firefox bei offenem Tab im Hintergrund |
+| AP8 Web planner | Day/week view, task list to drag in from, move block/drag duration/remove, deadlines as markers | `web/src/features/planner/` | opus | checked with the mouse in the browser; blocks appear in the emulator |
+| AP9 Android planner | Custom timeline in Compose (phone: day/3 days, tablet: week), drag a task in, move, drag duration | `android/app/…/planner/` | fable | checked by touch in the emulator; blocks appear in the browser |
+| AP10 Android notifications | Exact alarms incl. permissions, actions S4, rescheduling after reboot and data change | `android/app/…/notify/` | opus | in the emulator: reminder fires on time with the app closed; „Erledigt“ works and syncs |
+| AP11 Web notifications | Permission, firing while the page is open, settings | `web/src/features/notify/` | sonnet | reminder appears in Firefox with the tab open in the background |
 
-### Phase 3 – bestätigte optionale Funktionen
+### Phase 3 – confirmed optional features
 
-Jedes Paket hat einen Web- und einen Android-Teil, die parallel an zwei Subagents gehen.
-(AP13 war der externe Kalender, O4 – zurückgestellt, Nummer bleibt frei.)
+Each package has a web part and an Android part, which go to two subagents in parallel.
+(AP13 was the external calendar, O4 – deferred, the number stays unused.)
 
-| AP | Inhalt | Modell | Fertig, wenn |
+| AP | Content | Model | Done when |
 |---|---|---|---|
-| AP12 Dauer + Kapazität (O2) | Dauer im Editor, Standard-Blocklänge, Tageskapazität, Summe und Warnung je Tag im Planer | sonnet | Summen in gemeinsamen Testfällen; Warnung in beiden Apps sichtbar |
-| AP14 Kanban (O5) | Board je Projekt, Spalten = Abschnitte, Karten ziehen | opus | Ziehen ändert Abschnitt und Reihenfolge und synchronisiert |
-| AP15 Filter (O6) | Auswertung in beiden Logik-Modulen, Filter-Editor | opus | gemeinsame Testfälle für alle Kriterien grün |
-| AP16 Vorlagen (O15) | Projekt als Vorlage speichern und daraus neu anlegen | sonnet | Rundlauf ergibt gleiche Struktur, auch geräteübergreifend |
-| AP17 Tastatur (O16, nur Web) | Kürzel, Befehlspalette, Kürzel-Übersicht | sonnet | Kürzel greifen nicht in Textfeldern |
-| AP18 Teilen an (O10, nur Android) | Text/Link empfangen, Schnelleingabe vorbefüllt | opus | Link aus dem Emulator-Browser legt eine Aufgabe an |
-| AP19 Erledigt-Ansicht (O17) | Erledigte Aufgaben nach `completedAt` absteigend, gruppiert (Heute/Gestern/Diese Woche/Älter), Filter nach Projekt, Nachladen beim Scrollen; Haken = `reopenTask`. Wiederkehrende Aufgaben: `completion`-Einträge nur als Verlauf, ohne Wiederherstellen (nach AP21 nur noch innerhalb der Aufräum-Frist) | sonnet | wieder geöffnete Aufgabe erscheint in ihrer Liste und auf dem anderen Gerät |
-| AP20 Papierkorb (O18) | Gelöschte Aufgaben und Projekte der letzten 30 Tage; „Wiederherstellen“ holt alles zurück, was mit demselben Löschen mitgelöscht wurde (Unteraufgaben, Erinnerungen, Blöcke, Abschnitte). „Endgültig löschen“ leert nur den Inhalt, die Löschmarkierung bleibt für den Abgleich. **Vorher legt der Orchestrator `restoreCascade` in LOGIC.md mit gemeinsamen Testfällen fest.** | opus | Wiederherstellen ergibt in beiden Apps denselben Stand wie vor dem Löschen, auch nach Abgleich |
+| AP12 Duration + capacity (O2) | Duration in the editor, default block length, daily capacity, sum and warning per day in the planner | sonnet | sums in shared test cases; warning visible in both apps |
+| AP14 Kanban (O5) | Board per project, columns = sections, drag cards | opus | dragging changes section and order and syncs |
+| AP15 Filters (O6) | Evaluation in both logic modules, filter editor | opus | shared test cases for all criteria green |
+| AP16 Templates (O15) | Save a project as a template and create a new one from it | sonnet | round trip yields the same structure, also across devices |
+| AP17 Keyboard (O16, web only) | Shortcuts, command palette, shortcut overview | sonnet | shortcuts do not fire in text fields |
+| AP18 Share to (O10, Android only) | Receive text/link, quick add prefilled | opus | a link from the emulator browser creates a task |
+| AP19 Completed view (O17) | Completed tasks by `completedAt` descending, grouped (Today/Yesterday/This week/Older), filter by project, load more on scroll; checkmark = `reopenTask`. Recurring tasks: `completion` entries only as history, without restoring (after AP21 only within the purge retention period) | sonnet | reopened task appears in its list and on the other device |
+| AP20 Trash (O18) | Deleted tasks and projects of the last 30 days; „Wiederherstellen“ brings back everything that was deleted along with the same deletion (subtasks, reminders, blocks, sections). „Endgültig löschen“ only empties the content, the deletion mark stays for sync. **Beforehand, the orchestrator defines `restoreCascade` in LOGIC.md with shared test cases.** | opus | restoring yields the same state in both apps as before the deletion, also after sync |
 
-### Phase 4 – Inbetriebnahme
+### Phase 4 – Rollout
 
-Reihenfolge (vom Nutzer am 2026-11-24 bestätigt):
+Order (confirmed by the user on 2026-11-24):
 
-1. **AP21 Aufräumen** – zuerst, weil es Server und Abgleich ändert; so wird das Script nur einmal
-   bereitgestellt. Vorher legt der Orchestrator die Regeln fest (siehe Tabelle).
-2. **AP22 Feinschliff** – Reste aus Phase 1–3: Android-Suche blendet Erledigte aus wie die Website;
-   Rückgängig-Leiste verdeckt am Handy nicht die Planer-Ablage; dunkles Design in beiden Apps
-   durchsehen; Versionsnummer in den Einstellungen.
-3. **AP23 Release-Bau** – Website: Service Worker und Manifest (Start ohne laufenden Server), feste
-   Adresse, Startskript. Android: Signatur aus Umgebungsvariablen (Schlüsseldatei außerhalb des
-   Repos), Version 1.0.0, Release-Build prüfen.
-4. **`SETUP.md`** für Einrichtung und Bedienung, dazu eine Prüfliste für echte Geräte
-   (`CHECKLIST.md`). *Erledigt 2026-11-24.*
-5. **Inbetriebnahme durch den Nutzer** (Orchestrator leitet an): Script in seinem Google-Konto
-   bereitstellen, Sync-Schlüssel in den Passwortmanager; Signaturschlüssel mit `keytool` erzeugen
-   (Passwort nur vom Nutzer); APK auf Pixel 8 und Tab S8 bringen (kein USB-Zugriff durch Claude);
-   Website starten, Geräte koppeln. *Erledigt 2026-11-24:* Server bereitgestellt (ein Auslöser
-   `runDailyPurge`, „Jetzt aufräumen“ ok), Website auf `localhost:4280` gekoppelt (CSP mit echtem
-   Apps Script ok), APK 1.0.0 auf Pixel 8 und Tab S8 installiert und gekoppelt. Nachgebessert:
-   `release.ps1` bekam im Terminal der Claude-App ein leeres verdecktes Passwort → jetzt
-   Windows-Dialog als Ersatz und sofortiger Abbruch ohne Passwort.
-6. **Echttest nach Prüfliste** (Pixel 8, Tab S8, Firefox-Laptop): Samsung-Akkusparen, „Teilen an“
-   direkt aus Chrome, TalkBack, dunkles Design, Abgleich über alle Geräte. Fehler → Nachbesserung.
-   *Erledigt 2026-11-24:* alle Punkte in B, C und D ok, keine Fehler. A3 (nächtlicher Aufräumlauf)
-   am 2026-11-25 nachsehen.
-7. **Danach O4 Kalender:** ICS-Freigabe bei Proton prüfen, dann entscheiden.
+1. **AP21 Purge** – first, because it changes the server and sync; this way the script is deployed
+   only once. Beforehand, the orchestrator defines the rules (see table).
+2. **AP22 Polish** – leftovers from Phases 1–3: Android search hides completed tasks like the website;
+   Undo bar does not cover the planner tray on the phone; review the dark theme in both apps;
+   version number in the settings.
+3. **AP23 Release build** – website: service worker and manifest (start without a running server), fixed
+   address, start script. Android: signing from environment variables (key file outside the
+   repo), version 1.0.0, check the release build.
+4. **`SETUP.md`** for setup and usage, plus a checklist for real devices
+   (`CHECKLIST.md`). *Completed 2026-11-24.*
+5. **Rollout by the user** (orchestrator guides): deploy the script in their Google account,
+   sync key into the password manager; generate the signing key with `keytool`
+   (password only from the user); get the APK onto Pixel 8 and Tab S8 (no USB access by Claude);
+   start the website, pair the devices. *Completed 2026-11-24:* server deployed (one trigger
+   `runDailyPurge`, „Jetzt aufräumen“ ok), website on `localhost:4280` paired (CSP with real
+   Apps Script ok), APK 1.0.0 installed and paired on Pixel 8 and Tab S8. Fixed afterwards:
+   `release.ps1` received an empty hidden password in the terminal of the Claude app → now
+   a Windows dialog as a fallback and immediate abort without a password.
+6. **Real test per checklist** (Pixel 8, Tab S8, Firefox laptop): Samsung battery saving, „Teilen an“
+   directly from Chrome, TalkBack, dark theme, sync across all devices. Errors → follow-up fix.
+   *Completed 2026-11-24:* all items in B, C and D ok, no errors. Check A3 (nightly purge run)
+   on 2026-11-25.
+7. **Afterwards O4 calendar:** check ICS sharing at Proton, then decide.
 
-**Nach dem Echttest – Wünsche des Nutzers (2026-11-24), noch nicht beauftragt:**
+**After the real test – the user's wishes (2026-11-24), not yet commissioned:**
 
-- **W1 Website, Sync-Symbol:** Klick auf das Sync-Symbol unten in der Seitenleiste
-  (`SyncIndicator` in `web/src/app/Shell.tsx`) führt in die Einstellungen. Gewünscht: Der Klick
-  gleicht sofort ab („aktualisieren“). Der Weg zu den Einstellungen bleibt über „Einstellungen“.
-- **W2 Android, Wechsel zwischen Tabs:** Am Pixel 8 wirkt die App etwas langsam, weil jeder
-  Wechsel der unteren Tabs animiert ist (Standard-Übergang von `NavHost` in
-  `android/app/.../ui/AppRoot.kt`). Gewünscht: Tabs ohne oder mit sehr kurzem Übergang.
-- ~~**W3 Website, dauerhafter Speicher:**~~ `navigator.storage.persist()` – vom Nutzer am
-  2026-11-24 zurückgestellt (Nutzen gering, die Daten liegen auf dem Server).
-- **W4 Android, App-Symbol:** Die App hat kein eigenes Symbol (kein `android:icon`, keine
-  `mipmap`-Ressourcen), der Launcher zeigt das Android-Standardsymbol. Gewünscht: eigenes Symbol,
-  als adaptives Symbol mit Vordergrund, Hintergrund und einfarbiger Fassung (Android 13
-  „Designsymbole“). Motiv vom Nutzer am 2026-11-24 bestätigt: wie die Website
-  (`web/public/icon.svg`, weißes Häkchen auf Petrol `#0F766E`).
+- **W1 Website, sync icon:** Clicking the sync icon at the bottom of the sidebar
+  (`SyncIndicator` in `web/src/app/Shell.tsx`) leads to the settings. Wanted: the click
+  syncs immediately (“refresh”). The way to the settings remains via „Einstellungen“.
+- **W2 Android, switching between tabs:** On the Pixel 8 the app feels somewhat slow, because every
+  switch of the bottom tabs is animated (default transition of `NavHost` in
+  `android/app/.../ui/AppRoot.kt`). Wanted: tabs without or with a very short transition.
+- ~~**W3 Website, persistent storage:**~~ `navigator.storage.persist()` – deferred by the user on
+  2026-11-24 (little benefit, the data is on the server).
+- **W4 Android, app icon:** The app has no icon of its own (no `android:icon`, no
+  `mipmap` resources), the launcher shows the Android default icon. Wanted: own icon,
+  as an adaptive icon with foreground, background and monochrome version (Android 13
+  “themed icons”). Motif confirmed by the user on 2026-11-24: like the website
+  (`web/public/icon.svg`, white checkmark on petrol `#0F766E`).
 
-W1, W2, W4 laufen als AP24 (Vorgaben in UI-LEITFADEN „Vorgaben für AP24“, Version 1.0.1).
-**AP24 abgenommen (2026-11-25):** Merge b806518; Web 991 Tests (+7), Android 799 (+16), Server 88.
-Sync-Symbol gleicht per Klick ab, Android-Tabs ohne Übergang, adaptives App-Symbol, Version 1.0.1.
-Festlegungen in UI-LEITFADEN. Offen: am Pixel 8 mit dem Release-Bau prüfen, ob der Tab-Wechsel nun
-flüssig wirkt (im Emulator dauert der Listenaufbau Heute/Eingang einen Frame von etwa 350–400 ms).
+W1, W2, W4 run as AP24 (requirements in UI-GUIDE “Requirements for AP24”, version 1.0.1).
+**AP24 accepted (2026-11-25):** merge b806518; web 991 tests (+7), Android 799 (+16), server 88.
+Sync icon syncs on click, Android tabs without transition, adaptive app icon, version 1.0.1.
+Decisions in UI-GUIDE. Open: check on the Pixel 8 with the release build whether tab switching now
+feels smooth (in the emulator, building the Today/Inbox list takes one frame of about 350–400 ms).
 
-**Neue Wünsche (2026-11-25), noch nicht beauftragt:**
+**New wishes (2026-11-25), not yet commissioned:**
 
-- **W5 Sichtbar ab:** Aufgaben erscheinen erst ab einem Startdatum, vor allem wiederkehrende.
-  Beispiel: wöchentliche Aufgabe, taucht montags auf, Deadline donnerstags. Braucht ein neues Feld
-  (Arbeitsname `startDate`) in DATENMODELL, Schema, LOGIK (Ansichten, Wiederholung verschiebt den
-  Start um denselben Abstand wie die Deadline), gemeinsame Testfälle und Sync. Vor dem Start (vom
-  Nutzer am 2026-11-25 entschieden): ausgeblendet in Heute, Eingang, Demnächst, Planer-Ablage und
-  Filtern; in der Projektliste und der Suche blass mit „ab <Tag>“.
-  **Vertrag steht (2026-11-25):** DATENMODELL `task.startDate`, LOGIK Abschnitt 16, Schema,
-  Testfälle; UI-LEITFADEN „Vorgaben für AP25“. Läuft als **AP25** nach AP24, Version 1.1.0.
-  **AP25 abgenommen (2026-11-25):** Merge fe74e04; Web 1016 Tests, Android 821, Server 88.
-  Abgleich von `startDate` in beide Richtungen im Emulator belegt. Festlegungen in UI-LEITFADEN.
-- **W6 Tablet-Oberfläche:** Die Android-App soll den Platz am Tab S8 besser nutzen. Vorlage vom
-  Nutzer (2026-11-25): zwei Screenshots von Todoist am Tab S8 quer, dunkel. Was sie zeigen:
-  - **Feste Seitenleiste links** (etwa ein Viertel der Breite) statt unterer Tab-Leiste: oben
-    Einstellungen; Suche, Eingang, Heute, Demnächst, Filter & Labels; darunter „Meine Projekte“ mit
-    `+`, Einklappen und Anzahl offener Aufgaben je Eintrag; ausgewählter Eintrag hervorgehoben.
-    Rechts der Inhalt mit eigener Kopfzeile, Plus-Knopf unten rechts.
-  - **Schnelleingabe** als Leiste unten im Inhaltsbereich (nicht über die Seitenleiste), Titel und
-    darunter eine Reihe Chips: Projekt, Datum, Anhang, Priorität, Erinnerungen; Senden rechts.
-  - Vorschlag des Orchestrators: Aufbau wie die Website im breiten Fenster (dort gibt es die
-    Seitenleiste schon). Ab 840 dp Breite (Tab S8 quer) feste Seitenleiste; 600–840 dp (Tab S8
-    hochkant) Navigationsleiste am Rand (Navigation Rail) mit denselben Zielen; darunter wie bisher.
-    Nach W2 (AP24), weil beides `ui/AppRoot.kt` betrifft. **Vom Nutzer am 2026-11-25 bestätigt.**
-  - **Schnelleingabe auch am Handy als Leiste** (Nutzer, 2026-11-25, mit Screenshot von Todoist am
-    Pixel 8): abgerundete Leiste direkt über der Tastatur, Titelfeld oben, darunter Chips (`+` für
-    weitere Felder, Projekt, Datum; bei Platz Priorität, Erinnerung), Senden-Knopf rechts in der
-    Akzentfarbe. Der Rest der Ansicht bleibt sichtbar und abgedunkelt.
-  - **Vorgaben stehen (2026-11-25):** UI-LEITFADEN „Vorgaben für AP26“; nur Android, Version 1.2.0.
-    Läuft als **AP26** nach AP25.
-  **AP26 abgenommen (2026-11-25):** Merge 6d73b41; Android 843 Tests (+22), Server 88; Web unverändert.
-  Festlegungen in UI-LEITFADEN. Auf echten Geräten und im Release-Bau noch ungeprüft.
+- **W5 Start date:** Tasks appear only from a start date on, especially recurring ones.
+  Example: weekly task, shows up on Mondays, deadline on Thursdays. Needs a new field
+  (working name `startDate`) in DATA-MODEL, schema, LOGIC (views, recurrence shifts the
+  start by the same interval as the deadline), shared test cases and sync. Before the start (decided by the
+  user on 2026-11-25): hidden in Today, Inbox, Upcoming, planner tray and
+  filters; in the project list and search faded with „ab <Tag>“.
+  **Contract in place (2026-11-25):** DATA-MODEL `task.startDate`, LOGIC §16, schema,
+  test cases; UI-GUIDE “Requirements for AP25”. Runs as **AP25** after AP24, version 1.1.0.
+  **AP25 accepted (2026-11-25):** merge fe74e04; web 1016 tests, Android 821, server 88.
+  Sync of `startDate` in both directions verified in the emulator. Decisions in UI-GUIDE.
+- **W6 Tablet UI:** The Android app should make better use of the space on the Tab S8. Reference from the
+  user (2026-11-25): two screenshots of Todoist on the Tab S8 in landscape, dark. What they show:
+  - **Fixed sidebar on the left** (about a quarter of the width) instead of a bottom tab bar: at the top
+    settings; search, Inbox, Today, Upcoming, Filters & Labels; below that „Meine Projekte“ with
+    `+`, collapse and number of open tasks per entry; selected entry highlighted.
+    On the right the content with its own header, plus button at the bottom right.
+  - **Quick add** as a bar at the bottom of the content area (not over the sidebar), title and
+    below it a row of chips: project, date, attachment, priority, reminders; send on the right.
+  - Orchestrator's proposal: layout like the website in a wide window (the
+    sidebar already exists there). From 840 dp width (Tab S8 landscape) fixed sidebar; 600–840 dp (Tab S8
+    portrait) a navigation bar at the edge (Navigation Rail) with the same destinations; below that as before.
+    After W2 (AP24), because both affect `ui/AppRoot.kt`. **Confirmed by the user on 2026-11-25.**
+  - **Quick add as a bar on the phone too** (user, 2026-11-25, with a screenshot of Todoist on the
+    Pixel 8): rounded bar directly above the keyboard, title field at the top, chips below (`+` for
+    more fields, project, date; if there is room priority, reminder), send button on the right in the
+    accent color. The rest of the view stays visible and dimmed.
+  - **Requirements in place (2026-11-25):** UI-GUIDE “Requirements for AP26”; Android only, version 1.2.0.
+    Runs as **AP26** after AP25.
+  **AP26 accepted (2026-11-25):** merge 6d73b41; Android 843 tests (+22), server 88; web unchanged.
+  Decisions in UI-GUIDE. Not yet checked on real devices and in the release build.
 
-**Weitere Wünsche (2026-11-25), Entscheidungen des Nutzers, geplant als AP27 nach AP26:**
+**More wishes (2026-11-25), the user's decisions, planned as AP27 after AP26:**
 
-- **W7 Planer-Ablage mit allen Aufgaben, Eingang als Ordner.** Der Nutzer sieht Projekte als Ordner;
-  der Eingang ist der Ordner für Allgemeines.
-  - Ablage: eine Liste untereinander wie bisher, aber mit allen offenen, gestarteten Aufgaben ohne
-    Block im sichtbaren Zeitraum, auch aus Projekten und ohne Deadline. Sortierung wählbar: **Deadline**
-    (Vorgabe) oder **Priorität**.
-  - Eingang „nur Darstellung“: erster, fester Ordner oben in der Projektliste; Seite im Aussehen einer
-    Projektseite, ohne Abschnitte und Board. Keine Datenänderung.
-  - Handy-Leiste unten: **Heute · Projekte · Planer · Mehr**; „Projekte“ ist die Ordnerliste mit dem
-    Eingang zuerst.
-- **W8 Erledigt und Papierkorb nach hinten.** Vorschlag des Orchestrators (Nutzer: „überlege, wo es
-  passt“): Website und Tablet-Seitenleiste ohne diese beiden Einträge; sie stehen in den
-  **Einstellungen** (Abschnitt „Erledigt und Papierkorb“) und bleiben über Befehlspalette und Kürzel
-  erreichbar. Handy: unter **Mehr** im unteren Teil über den Einstellungen.
-- **W9 Kopie:** „Duplizieren“ im Aufgabenmenü, öffnet den Editor der Kopie (Nutzer). Neue
-  LOGIK-Funktion `duplicateTask` (Abschnitt 17) mit Testfällen.
-- **W10 Aufteilen im Planer:** Restzeit (Dauer minus geplante Blöcke) bleibt in der Ablage (Nutzer);
-  „Aufteilen …“ am Block; Unteraufgaben einzeln einplanbar. Ablage zeigt alle Aufgaben, nicht nur die
-  der Deadline-Woche.
-- **W11 Fehler:** Unteraufgaben im Board abhaken (aufklappbar über den Zähler „2/5“).
-- **W12 Fehler:** Im Editor speichert `Strg+Enter` auch aus der Beschreibung heraus.
-- **W13 Beschreibung unter dem Titel:** Auszug klein und gedämpft wie bei Todoist (Liste eine Zeile,
-  Board zwei Zeilen); Aufzählungen behalten ihre Zeilen (bis drei bzw. vier).
-- **W14 Einrücken per Ziehen:** Beim Umsortieren nach rechts ziehen macht eine Aufgabe zur Unteraufgabe
-  der darüber, nach links wieder zur Hauptaufgabe (wie Todoist).
-- Vorgaben: UI-LEITFADEN „Vorgaben für AP27“ (W7–W14). Beide Apps; Website 1.2.0, Android 1.3.0.
-- **AP27 abgenommen (2026-11-25):** Merge 795c007; Web 1070 Tests, Android 881, Server 88.
-  Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau, Einrücken per Ziehen im Android-Emulator.
-- **W15 Ablage nach Ordnern (2026-11-25):** Planer-Ablage in aufklappbaren Gruppen nach Ordner und
-  Abschnitt (Nutzer). Vorgaben: UI-LEITFADEN „Vorgaben für AP28“.
-  **AP28 abgenommen (2026-11-25):** Merge 8c315d4; Web 1078, Android 889, Server 88; Website 1.3.0,
-  Android 1.4.0. Festlegungen in UI-LEITFADEN.
+- **W7 Planner tray with all tasks, Inbox as a folder.** The user sees projects as folders;
+  the Inbox is the folder for general items.
+  - Tray: a list stacked vertically as before, but with all open, started tasks without a
+    block in the visible period, also from projects and without a deadline. Sorting selectable: **deadline**
+    (default) or **priority**.
+  - Inbox “display only”: first, fixed folder at the top of the project list; page looks like a
+    project page, without sections and board. No data change.
+  - Bottom bar on the phone: **Heute · Projekte · Planer · Mehr**; „Projekte“ is the folder list with the
+    Inbox first.
+- **W8 Completed and Trash moved to the back.** Orchestrator's proposal (user: “consider where it
+  fits”): website and tablet sidebar without these two entries; they are in the
+  **settings** (section „Erledigt und Papierkorb“) and remain reachable via the command palette and shortcuts.
+  Phone: under **Mehr** in the lower part above the settings.
+- **W9 Copy:** „Duplizieren“ in the task menu, opens the editor of the copy (user). New
+  LOGIC function `duplicateTask` (§17) with test cases.
+- **W10 Splitting in the planner:** Remaining time (duration minus scheduled blocks) stays in the tray (user);
+  „Aufteilen …“ on the block; subtasks can be scheduled individually. The tray shows all tasks, not only those
+  of the deadline week.
+- **W11 Bug:** Check off subtasks in the board (expandable via the counter „2/5“).
+- **W12 Bug:** In the editor, `Strg+Enter` also saves from within the description.
+- **W13 Description below the title:** Excerpt small and muted like in Todoist (list one line,
+  board two lines); bulleted lists keep their lines (up to three and four, respectively).
+- **W14 Indenting by dragging:** When reordering, dragging to the right makes a task a subtask
+  of the one above, dragging to the left makes it a parent task again (like Todoist).
+- Requirements: UI-GUIDE “Requirements for AP27” (W7–W14). Both apps; website 1.2.0, Android 1.3.0.
+- **AP27 accepted (2026-11-25):** merge 795c007; web 1070 tests, Android 881, server 88.
+  Decisions in UI-GUIDE. Unchecked: real devices, release build, indenting by dragging in the Android emulator.
+- **W15 Tray by folders (2026-11-25):** Planner tray in expandable groups by folder and
+  section (user). Requirements: UI-GUIDE “Requirements for AP28”.
+  **AP28 accepted (2026-11-25):** merge 8c315d4; web 1078, Android 889, server 88; website 1.3.0,
+  Android 1.4.0. Decisions in UI-GUIDE.
 
-**Weitere Wünsche (2026-11-26), geplant, noch nicht beauftragt:**
+**More wishes (2026-11-26), planned, not yet commissioned:**
 
-- **W16 Dauer in Stunden und als Summe:** Eingabe auch in Stunden („2h“, „1,5 h“, „1h30“, „1:30“,
-  „90“ = Minuten). Hat eine Aufgabe kein eigenes `durationMin`, gilt die Summe der Dauern ihrer
-  **offenen** Unteraufgaben (Nutzer). Ein eigener Wert überschreibt die Summe; Leeren stellt sie
-  wieder her. Kein neues Feld. Neue LOGIK-Funktionen `parseDuration`, `formatDuration`,
-  `effectiveDuration` mit Testfällen. Die Restzeit im Planer (W10) nutzt die wirksame Dauer und zieht
-  auch die Blöcke der Unteraufgaben ab; die genaue Regel legt der Orchestrator in LOGIK fest.
-- **W17 Standard-Erinnerung:** Deadline ohne Uhrzeit → 1 Tag vorher (also um `defaultReminderTime`
-  am Vortag), mit Uhrzeit → 1 h vorher. Ohne Deadline keine. Zwei neue Felder in `settings`
-  (Vorgabe 1440 bzw. 60 Minuten, „aus“ möglich), einstellbar in den Einstellungen. Gilt nur ab jetzt
-  (Nutzer): Eine Aufgabe bekommt die Erinnerung, wenn sie eine Deadline bekommt und noch keine
-  Erinnerung hat. Im Editor ist sie vorab sichtbar und lässt sich entfernen. Solange sie unverändert
-  ist, folgt ihr Abstand dem Hinzufügen oder Entfernen der Uhrzeit. Kein Nachtrag für bestehende
-  Aufgaben. Neue Funktion `defaultReminderOffset` mit Testfällen; Schema und `parseRecord` erweitert.
-- **W18 Android, Töne je Priorität:** Vier Benachrichtigungskanäle P1–P4 statt einem. Am Anfang
-  klingeln P1 und P2 mit Pop-up, P3 und P4 kommen stumm in die Leiste (Nutzer). Feiner einstellen
-  lässt sich das in den Android-Einstellungen; die App verlinkt aus ihren Einstellungen auf jeden
-  Kanal. Der alte Kanal wird entfernt, und der Berechtigungshinweis prüft alle vier.
-- **W19 Zähler bei Projekten:** Jedes Projekt zeigt wie der Eingang die Zahl offener, schon
-  gestarteter Hauptaufgaben. Das gilt für die Seitenleiste der Website, die Tablet-Seitenleiste und
-  den Tab „Projekte“ am Handy. Eine 0 wird nicht angezeigt. Zählregel in LOGIK §4 mit Testfällen.
-- **W20 Website, Anlegen im Planer:** Mit der Maus auf freier Fläche einen Zeitraum ziehen, mit
-  Raster von 15 min und Vorschau. Beim Loslassen öffnet sich der Editor einer neuen Aufgabe im Eingang
-  mit diesem Zeitblock. Speichern legt Aufgabe und Block an, `Esc` bricht ab. Ein einfacher Klick
-  nimmt `defaultBlockMin`. Nur Website (Nutzer); bestehendes Ziehen von Blöcken und aus der Ablage
-  bleibt unverändert.
-- **W21 Ordner klar von Aufgaben unterscheiden (2026-11-27):** Projekt- und Prioritätsfarben sind
-  dieselben Töne, daher verwechselbar. Projekte bekommen **überall** ein Ordner-Symbol in ihrer
-  Farbe statt des Farbpunkts (Nutzer): Planer-Ablage, Seitenleisten, Tab „Projekte“, Projektangabe in
-  Aufgabenzeilen, Projektauswahl; beide Apps. Labels und Filter behalten ihre Punkte, der Eingang sein
-  Symbol. In der Planer-Ablage zeigen Aufgaben die Priorität als Ring wie der Erledigt-Kreis (Rand in
-  Prioritätsfarbe, leichte Füllung) statt als gefüllten Punkt. Der Ring ist wie in den Listen ein
-  Erledigt-Knopf (Nutzer). Erledigen läuft über denselben Weg wie in den Listen, mit Rückgängig, und
-  bei wiederkehrenden Aufgaben über die nächste Fälligkeit. Ein Klick auf den Ring startet kein
-  Ziehen. Außerdem treten die Ordner dort zu
-  wenig hervor (Nutzer): Aufgabenzeilen in kleinerer Schrift als die Ordner-Kopfzeile, Ordnername
-  halbfett. Den Zieh-Griff zeigt die Website nur beim Überfahren oder bei Fokus, Android zeigt ihn
-  gedämpft. Abschnitte bleiben ohne Symbol.
-- **W22 Planer, 3-Tage-Ansicht:** Weiterblättern (Pfeile, Kürzel, Wischen) springt nur einen Tag statt
-  drei (Nutzer). Tag- und Wochenansicht bleiben. Beide Apps, in AP29.
-- **W23 Board wie Google Keep (2026-11-28):** Waagerechtes Scrollen im Board ist lästig (Nutzer).
-  Website und Android-Tablet (ab 600 dp) zeigen die Abschnitte als Kacheln in mehreren Spalten über
-  die ganze Breite, ohne waagerechtes Scrollen. Kachelbreite wie bisher (Web `sm:basis-72`, Android
-  300 dp). Die Spaltenzahl ergibt sich aus der Breite. Jede Kachel kommt der Reihe nach in die gerade
-  kürzeste Spalte, bei Gleichstand die linke. Kacheln zeigen alle Karten in voller Höhe, die Seite
-  scrollt senkrecht (Nutzer). Ziehen, Mitscrollen am Rand (jetzt senkrecht), „Ohne Abschnitt“ und
-  `j`/`k` in Abschnittsreihenfolge bleiben. Auch am Handy (Website unter `sm`, Android unter 600 dp)
-  scrollt das Board senkrecht statt waagerecht (Nutzer, 2026-11-28): Die Kacheln stehen dort in einer
-  Spalte in voller Breite untereinander; das Wischen pro Spalte entfällt.
-  **Ansicht am Handy getrennt (Nutzer):** Das Handy merkt sich Liste/Board je Projekt lokal und
-  synchronisiert das nicht. Solange am Handy nie umgeschaltet wurde, gilt `project.viewMode`. So kann
-  das Projekt am Handy in der Liste bleiben, während es auf Website und Tablet als Board erscheint.
-  Website und Tablet schreiben weiter `project.viewMode`. In AP30.
-- **W24 Verpasste Aufgaben zurück in die Ablage (2026-11-29):** Ist eine Aufgabe noch offen, obwohl
-  alle ihre Blöcke vorbei sind, erscheint sie wieder in der Planer-Ablage, damit man sie neu
-  einplanen kann (Nutzer). Sie steht in ihrem Ordner mit Hinweis „verpasst: Mo., 14:00“ (Nutzer).
-  Der verpasste Block bleibt beim Neu-Einplanen stehen (Nutzer). Beide Apps.
-  Vorgaben: UI-LEITFADEN „Vorgaben für AP31“. Dazu kommen die zwei kleinen Nachbesserungen aus
-  AP30 („1 Woche“ und „Nach vorne/hinten“).
-- **W25 Einzelnen Block abhaken (2026-11-29):** Ein Zeitblock lässt sich abhaken, ohne dass die
-  Aufgabe erledigt wird (Nutzer). Kreis im Block (Nutzer), abgehakt blass mit Häkchen und
-  durchgestrichen (Nutzer). Ein abgehakter Block gilt nicht als verpasst (W24). Neues Feld
-  `timeBlock.doneAt` (Vertrag in DATENMODELL, Schema, LOGIK 21, Testfällen). Beide Apps, in AP31
-  (Nutzer). Vorgaben: UI-LEITFADEN „Vorgaben für AP31“.
-- Vorschlag Pakete, nacheinander:
-  - **AP29** umfasst W16, W17, W19 und W22 in beiden Apps, mit Vertrag (LOGIK, DATENMODELL, Schema,
-    Testfälle) und Vorgaben im UI-LEITFADEN vorab; Website 1.4.0, Android 1.5.0.
-  - **AP30** umfasst W18 (nur Android), W20 (nur Website), W21 und W23 (beide Apps), ohne
-    Vertragsänderung; Website 1.5.0, Android 1.6.0. Dazu auf Android der
-    Erinnerungstext in Tagen („2 Tage vorher“ statt „48 h vor der Deadline“), siehe Festlegungen nach AP29.
-  - **AP29 abgenommen (2026-11-27):** Merge f7fb526; Web 1203, Android 994, Server 88; Website 1.4.0,
-    Android 1.5.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
-  - **AP30 abgenommen (2026-11-28):** Merge 6a2fa61; Web 1234, Android 1016, Server 88; Website 1.5.0,
-    Android 1.6.0. Festlegungen in UI-LEITFADEN. Ungeprüft: echte Geräte, Release-Bau.
-  - **AP31** umfasst W24, W25 und die Nachbesserungen aus AP30, beide Apps, mit Vertrag für W25
-    (`timeBlock.doneAt`); Website 1.6.0, Android 1.7.0.
+- **W16 Duration in hours and as a sum:** Input also in hours („2h“, „1,5 h“, „1h30“, „1:30“,
+  „90“ = minutes). If a task has no `durationMin` of its own, the sum of the durations of its
+  **open** subtasks applies (user). An own value overrides the sum; clearing it restores
+  the sum. No new field. New LOGIC functions `parseDuration`, `formatDuration`,
+  `effectiveDuration` with test cases. The remaining time in the planner (W10) uses the effective duration and
+  also subtracts the blocks of the subtasks; the orchestrator defines the exact rule in LOGIC.
+- **W17 Default reminder:** Deadline without time → 1 day before (i.e. at `defaultReminderTime`
+  on the previous day), with time → 1 h before. Without a deadline none. Two new fields in `settings`
+  (default 1440 and 60 minutes respectively, „aus“ possible), adjustable in the settings. Applies only from now on
+  (user): A task gets the reminder when it gets a deadline and has no
+  reminder yet. In the editor it is visible in advance and can be removed. As long as it is unchanged,
+  its offset follows adding or removing the time. No backfill for existing
+  tasks. New function `defaultReminderOffset` with test cases; schema and `parseRecord` extended.
+- **W18 Android, sounds per priority:** Four notification channels P1–P4 instead of one. Initially
+  P1 and P2 ring with a pop-up, P3 and P4 arrive silently in the status bar (user). Finer adjustment
+  is possible in the Android settings; the app links from its settings to each
+  channel. The old channel is removed, and the permission notice checks all four.
+- **W19 Counters on projects:** Like the Inbox, every project shows the number of open, already
+  started parent tasks. This applies to the website sidebar, the tablet sidebar and
+  the „Projekte“ tab on the phone. A 0 is not shown. Counting rule in LOGIC §4 with test cases.
+- **W20 Website, creating in the planner:** Drag a time range with the mouse on free space, with a
+  15 min grid and preview. On release, the editor of a new task in the Inbox opens
+  with this time block. Saving creates the task and block, `Esc` cancels. A single click
+  uses `defaultBlockMin`. Website only (user); existing dragging of blocks and from the tray
+  stays unchanged.
+- **W21 Clearly distinguish folders from tasks (2026-11-27):** Project and priority colors are
+  the same hues, hence easy to confuse. Projects get a folder icon in their color **everywhere**
+  instead of the color dot (user): planner tray, sidebars, „Projekte“ tab, project indication in
+  task rows, project picker; both apps. Labels and filters keep their dots, the Inbox its
+  icon. In the planner tray, tasks show the priority as a ring like the completion circle (border in
+  priority color, light fill) instead of a filled dot. As in the lists, the ring is a
+  completion button (user). Completing goes through the same path as in the lists, with Undo, and
+  for recurring tasks via the next due date. A click on the ring does not start a
+  drag. In addition, the folders there stand out too
+  little (user): task rows in a smaller font than the folder header, folder name
+  semibold. The website shows the drag handle only on hover or focus, Android shows it
+  muted. Sections remain without an icon.
+- **W22 Planner, 3-day view:** Paging forward (arrows, shortcuts, swiping) jumps only one day instead of
+  three (user). Day and week view stay. Both apps, in AP29.
+- **W23 Board like Google Keep (2026-11-28):** Horizontal scrolling in the board is annoying (user).
+  Website and Android tablet (from 600 dp) show the sections as tiles in several columns across
+  the full width, without horizontal scrolling. Tile width as before (web `sm:basis-72`, Android
+  300 dp). The number of columns follows from the width. Each tile goes, in order, into the currently
+  shortest column, on a tie the left one. Tiles show all cards at full height, the page
+  scrolls vertically (user). Dragging, auto-scroll at the edge (now vertical), „Ohne Abschnitt“ and
+  `j`/`k` in section order stay. On the phone too (website below `sm`, Android below 600 dp)
+  the board scrolls vertically instead of horizontally (user, 2026-11-28): there the tiles are stacked in one
+  column at full width; swiping per column is dropped.
+  **View on the phone separate (user):** The phone remembers list/board per project locally and
+  does not sync it. As long as it was never switched on the phone, `project.viewMode` applies. This way
+  the project can stay in the list on the phone while it appears as a board on the website and tablet.
+  Website and tablet continue to write `project.viewMode`. In AP30.
+- **W24 Missed tasks back into the tray (2026-11-29):** If a task is still open although
+  all its blocks are over, it appears in the planner tray again, so that it can be
+  rescheduled (user). It is in its folder with the note „verpasst: Mo., 14:00“ (user).
+  The missed block stays in place when rescheduling (user). Both apps.
+  Requirements: UI-GUIDE “Requirements for AP32”. In addition, the two small follow-up fixes from
+  AP30 („1 Woche“ and „Nach vorne/hinten“).
+- **W25 Check off a single block (2026-11-29):** A time block can be checked off without the
+  task being completed (user). Circle in the block (user), checked off faded with a checkmark and
+  struck through (user). A checked-off block does not count as missed (W24). New field
+  `timeBlock.doneAt` (contract in DATA-MODEL, schema, LOGIC §21, test cases). Both apps, in AP32
+  (user). Requirements: UI-GUIDE “Requirements for AP32”.
+- **W26 English (2026-11-30):** The repository becomes public under the MIT license (user). Project
+  language English: docs translated, new code comments in English, existing comments stay (user).
+  The apps get an English UI next to German: follows the system language, can be overridden per
+  device in the settings (user). No contract change. In AP31, before W24/W25 (user).
+  Requirements: UI-GUIDE “Requirements for AP31”.
+- Proposed packages, one after another:
+  - **AP29** covers W16, W17, W19 and W22 in both apps, with contract (LOGIC, DATA-MODEL, schema,
+    test cases) and requirements in the UI-GUIDE in advance; website 1.4.0, Android 1.5.0.
+  - **AP30** covers W18 (Android only), W20 (website only), W21 and W23 (both apps), without
+    contract change; website 1.5.0, Android 1.6.0. Plus, on Android, the
+    reminder text in days („2 Tage vorher“ instead of „48 h vor der Deadline“), see Decisions after AP29.
+  - **AP29 accepted (2026-11-27):** merge f7fb526; web 1203, Android 994, server 88; website 1.4.0,
+    Android 1.5.0. Decisions in UI-GUIDE. Unchecked: real devices, release build.
+  - **AP30 accepted (2026-11-28):** merge 6a2fa61; web 1234, Android 1016, server 88; website 1.5.0,
+    Android 1.6.0. Decisions in UI-GUIDE. Unchecked: real devices, release build.
+  - **AP31** covers W26 (English UI) in both apps, without contract change; website 1.6.0,
+    Android 1.7.0.
+  - **AP32** covers W24, W25 and the follow-up fixes from AP30, both apps, with contract for W25
+    (`timeBlock.doneAt`); website 1.7.0, Android 1.8.0. Starts after AP31 is accepted.
 
-| AP | Inhalt | Modell | Fertig, wenn |
+| AP | Content | Model | Done when |
 |---|---|---|---|
-| AP21 Aufräumen (2026-11-23) | Endgültiges Entfernen aus der Tabelle nach einer Frist (Vorgabe 6 Monate, in den Einstellungen änderbar): gelöschte Datensätze, erledigte einmalige Aufgaben samt ihren Erinnerungen, Blöcken und Unteraufgaben, `completion`-Einträge. Server räumt per Zeitauslöser auf und meldet im Abgleich eine Grenze `purgedBefore`; Geräte entfernen dieselben Datensätze lokal und laden ältere nie wieder hoch. **Vorher legt der Orchestrator die Regeln in SYNC.md und LOGIC.md mit gemeinsamen Testfällen fest.** Nach AP20. | opus | Tabelle schrumpft; ein Gerät, das länger als die Frist offline war, bringt Entferntes nicht zurück; seine eigenen neuen Änderungen gehen nicht verloren |
+| AP21 Purge (2026-11-23) | Permanent removal from the sheet after a retention period (default 6 months, changeable in the settings): deleted records, completed one-time tasks together with their reminders, blocks and subtasks, `completion` entries. The server purges via a time trigger and reports a boundary `purgedBefore` in the sync; devices remove the same records locally and never upload older ones again. **Beforehand, the orchestrator defines the rules in SYNC.md and LOGIC.md with shared test cases.** After AP20. | opus | the sheet shrinks; a device that was offline longer than the retention period does not bring back removed data; its own new changes are not lost |
 
 ---
 
-## 6. Regeln für jeden Subagent-Auftrag
+## 6. Rules for every subagent assignment
 
-Jeder Auftrag enthält: Ziel, eigener Ordner, zu lesende Verträge (`docs/…`, `spec/…`),
-Abnahmekriterium, verlangte Tests – und diese festen Regeln:
+Every assignment contains: goal, own folder, contracts to read (`docs/…`, `spec/…`),
+acceptance criterion, required tests – and these fixed rules:
 
-- Nur im eigenen Ordner schreiben; Vertragsänderungen nicht selbst vornehmen, sondern melden.
-- Keine Geheimnisse in Dateien oder Ausgaben. Der Sync-Schlüssel wird nur zur Laufzeit eingegeben, nie protokolliert und nie in eine Adresse geschrieben.
-- Eingaben prüfen (Web: Zod, Android: beim Einlesen, Server: jede Anfrage); Datenbankzugriff nur parametrisiert (Room/Dexie); Nutzertext nie als HTML einsetzen.
-- Kein `rm -rf`, kein `sudo`, kein `--no-verify`, keine neuen MCP-Server oder Hooks.
-- Oberflächentexte auf Deutsch, Code und Bezeichner auf Englisch.
-- Keine Abhängigkeit hinzufügen, ohne sie im Bericht zu nennen (Name, Zweck, Lizenz).
-- Abschlussbericht: geänderte Dateien, ausgeführte Tests mit Ergebnis, **was nicht getestet wurde**, offene Fragen.
+- Write only in your own folder; do not make contract changes yourself, report them instead.
+- No secrets in files or output. The sync key is only entered at runtime, never logged and never written into an address.
+- Validate input (web: Zod, Android: when reading in, server: every request); database access only parameterized (Room/Dexie); never insert user text as HTML.
+- No `rm -rf`, no `sudo`, no `--no-verify`, no new MCP servers or hooks.
+- UI texts in German, code and identifiers in English.
+- Do not add a dependency without naming it in the report (name, purpose, license).
+- Final report: changed files, tests run with results, **what was not tested**, open questions.
 
-Der Orchestrator nimmt jedes Paket selbst ab: Tests, Blick in den Browser bzw. Emulator,
-Durchsicht auf Sicherheit. Erst danach gilt es als fertig.
+The orchestrator accepts every package itself: tests, a look in the browser or emulator,
+security review. Only then does it count as done.
 
 ---
 
-## 7. Risiken
+## 7. Risks
 
-- **Zwei Apps laufen auseinander:** Gegenmittel sind `spec/vectors`, der UI-Leitfaden und die Regel, dass jede Funktion in beiden Apps im selben Paket entsteht.
-- **Apps Script aus dem Browser:** Aufruf über Weiterleitung und ohne Vorab-Anfrage muss in echtem Firefox funktionieren → früher Echt-Test nach AP1. *Erledigt 2026-11-16: Kopplung aus Firefox funktioniert.*
-- **Antwortzeit und Kontingente von Apps Script:** Abfragen nur im Vordergrund und sparsam; „nichts Neues“ wird beantwortet, ohne die Tabelle zu öffnen.
-- **Planer in Compose (AP9):** kein fertiger Baustein, Eigenbau – größtes Einzelpaket.
-- **Exakte Alarme auf Android:** Hersteller-Akkusparen (v. a. Samsung) kann Alarme verzögern → auf dem Tab S8 testen.
-- **Sync-Schlüssel im Browser:** liegt im Browser-Speicher des jeweiligen Rechners; nur auf eigenen Geräten koppeln. Schlüssel lässt sich am Server neu erzeugen.
-- **Tabelle wächst:** Gelöschtes bleibt als Markierung liegen, Erledigtes bleibt stehen. Hartes Limit (10 Mio. Zellen ≈ 1,6 Mio. Zeilen) ist weit weg; spürbar langsamer wird ein Abgleich mit Änderungen erst ab etwa 30.000 Zeilen → AP21 Aufräumen.
+- **The two apps drift apart:** Countermeasures are `spec/vectors`, the UI guide and the rule that every feature is built in both apps in the same package.
+- **Apps Script from the browser:** The call via redirect and without a preflight request must work in real Firefox → early real test after AP1. *Completed 2026-11-16: pairing from Firefox works.*
+- **Response time and quotas of Apps Script:** Polling only in the foreground and sparingly; “nothing new” is answered without opening the sheet.
+- **Planner in Compose (AP9):** no ready-made component, custom build – largest single package.
+- **Exact alarms on Android:** Manufacturer battery saving (especially Samsung) can delay alarms → test on the Tab S8.
+- **Sync key in the browser:** lives in the browser storage of the respective computer; pair only on your own devices. The key can be regenerated on the server.
+- **The sheet grows:** Deleted items stay as a mark, completed items remain. The hard limit (10 million cells ≈ 1.6 million rows) is far away; a sync with changes only becomes noticeably slower from about 30,000 rows → AP21 Purge.

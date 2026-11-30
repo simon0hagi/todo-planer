@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * Farbwerte der App gegen die Tabelle „Farben“ in docs/UI-GUIDE.md (AP22b): Rollen, nur
+ * Farbwerte der App gegen die Tabelle “Colors” in docs/UI-GUIDE.md (AP22b): Rollen, nur
  * Tabellenfarben im Material-Farbschema, Abdunklung und nachgerechnete Kontraste (WCAG 2.1).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -30,9 +30,9 @@ class ThemeColorsTest {
 
     private fun hex(s: String) = Color(("FF" + s.removePrefix("#")).toLong(16))
 
-    /** Zeilen `| Name | `#hex` | `#hex` |` aus dem Abschnitt „Farben“. */
+    /** Zeilen `| Name | `#hex` | `#hex` |` aus dem Abschnitt “Colors”. */
     private val table: Map<String, Pair> by lazy {
-        val start = guide.indexOf("\n## Farben")
+        val start = guide.indexOf("\n## Colors")
         val end = guide.indexOf("\n## ", start + 1)
         val row = Regex("""^\|\s*(.+?)\s*\|\s*`(#[0-9A-Fa-f]{6})`\s*\|\s*`(#[0-9A-Fa-f]{6})`\s*\|$""")
         guide.substring(start, end).lines().mapNotNull { row.find(it.trim()) }
@@ -48,27 +48,27 @@ class ThemeColorsTest {
 
     @Test
     fun `roles match the table`() {
-        check("Akzent", LightScheme.primary, DarkScheme.primary)
-        check("Text auf Akzent", LightScheme.onPrimary, DarkScheme.onPrimary)
-        check("Akzent", LightScheme.primaryContainer, DarkScheme.primaryContainer)
-        check("Text auf Akzent", LightScheme.onPrimaryContainer, DarkScheme.onPrimaryContainer)
-        check("Akzent", LightScheme.secondaryContainer, DarkScheme.secondaryContainer)
-        check("Text auf Akzent", LightScheme.onSecondaryContainer, DarkScheme.onSecondaryContainer)
-        check("Hintergrund", LightScheme.background, DarkScheme.background)
-        check("Fläche (Karten, Leisten)", LightScheme.surface, DarkScheme.surface)
-        check("Fläche (Karten, Leisten)", LightScheme.surfaceContainer, DarkScheme.surfaceContainer)
-        check("Fläche erhöht (Dialoge)", LightScheme.surfaceContainerHigh, DarkScheme.surfaceContainerHigh)
-        check("Fläche erhöht (Dialoge)", LightScheme.surfaceVariant, DarkScheme.surfaceVariant)
-        check("Trennlinie", LightScheme.outlineVariant, DarkScheme.outlineVariant)
-        check("Trennlinie", LightAppColors.divider, DarkAppColors.divider)
-        check("Feldrand (Eingabefelder, Auswahl, Kontrollkästchen)", LightScheme.outline, DarkScheme.outline)
-        check("Feldrand (Eingabefelder, Auswahl, Kontrollkästchen)", LightAppColors.fieldBorder, DarkAppColors.fieldBorder)
+        check("Accent", LightScheme.primary, DarkScheme.primary)
+        check("Text on accent", LightScheme.onPrimary, DarkScheme.onPrimary)
+        check("Accent", LightScheme.primaryContainer, DarkScheme.primaryContainer)
+        check("Text on accent", LightScheme.onPrimaryContainer, DarkScheme.onPrimaryContainer)
+        check("Accent", LightScheme.secondaryContainer, DarkScheme.secondaryContainer)
+        check("Text on accent", LightScheme.onSecondaryContainer, DarkScheme.onSecondaryContainer)
+        check("Background", LightScheme.background, DarkScheme.background)
+        check("Surface (cards, bars)", LightScheme.surface, DarkScheme.surface)
+        check("Surface (cards, bars)", LightScheme.surfaceContainer, DarkScheme.surfaceContainer)
+        check("Raised surface (dialogs)", LightScheme.surfaceContainerHigh, DarkScheme.surfaceContainerHigh)
+        check("Raised surface (dialogs)", LightScheme.surfaceVariant, DarkScheme.surfaceVariant)
+        check("Divider", LightScheme.outlineVariant, DarkScheme.outlineVariant)
+        check("Divider", LightAppColors.divider, DarkAppColors.divider)
+        check("Field border (inputs, selects, checkboxes)", LightScheme.outline, DarkScheme.outline)
+        check("Field border (inputs, selects, checkboxes)", LightAppColors.fieldBorder, DarkAppColors.fieldBorder)
         check("Text", LightScheme.onSurface, DarkScheme.onSurface)
         check("Text", LightScheme.onBackground, DarkScheme.onBackground)
-        check("Text gedämpft", LightScheme.onSurfaceVariant, DarkScheme.onSurfaceVariant)
-        check("Text gedämpft", LightAppColors.muted, DarkAppColors.muted)
-        check("Fehler / überfällig", LightScheme.error, DarkScheme.error)
-        check("Fehler / überfällig", LightAppColors.overdue, DarkAppColors.overdue)
+        check("Muted text", LightScheme.onSurfaceVariant, DarkScheme.onSurfaceVariant)
+        check("Muted text", LightAppColors.muted, DarkAppColors.muted)
+        check("Error / overdue", LightScheme.error, DarkScheme.error)
+        check("Error / overdue", LightAppColors.overdue, DarkAppColors.overdue)
         for (p in 1..4) check("$p", LightAppColors.priority(p), DarkAppColors.priority(p))
         for (key in listOf("red", "orange", "yellow", "green", "teal", "blue", "violet", "pink", "gray")) {
             check("`$key`", LightAppColors.key(key), DarkAppColors.key(key))
@@ -124,7 +124,7 @@ class ThemeColorsTest {
                 assertTrue("$name gedämpft", contrast(scheme.onSurfaceVariant, s) >= 4.5)
                 assertTrue("$name Fehler", contrast(scheme.error, s) >= 4.5)
             }
-            assertTrue("$name Text auf Akzent", contrast(scheme.onPrimary, scheme.primary) >= 4.5)
+            assertTrue("$name Text on accent", contrast(scheme.onPrimary, scheme.primary) >= 4.5)
             for (p in 1..3) assertTrue("$name P$p als Symbol", contrast(app.priority(p), scheme.background) >= 3.0)
         }
     }

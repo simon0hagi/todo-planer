@@ -1,20 +1,20 @@
 # ToDo-Planer
 
-Aufgabenverwaltung mit Kalender-Planer: native Android-App (Kotlin), Website (React) und
-Google Apps Script als Server. Stand, Umfang und Arbeitspakete stehen in [PLAN.md](PLAN.md).
+Task management with a calendar planner: native Android app (Kotlin), website (React) and
+Google Apps Script as the server. Status, scope and work packages are in [PLAN.md](PLAN.md).
 
-## Wo steht was
+## What is where
 
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| `docs/` | Verträge: Datenmodell, Logik, Sync, UI-Leitfaden |
-| `spec/schema/` | Datenmodell als JSON Schema |
-| `spec/vectors/` | gemeinsame Testfälle, die Website **und** App bestehen müssen |
+| `docs/` | Contracts: data model, logic, sync, UI guide |
+| `spec/schema/` | Data model as JSON Schema |
+| `spec/vectors/` | shared test cases that the website **and** the app must pass |
 | `web/` | Website |
-| `android/` | Android-App (`core` reine Logik, `data` Datenbank + Sync, `app` Oberfläche) |
-| `server/` | Apps-Script-Server und lokaler Testserver (ab AP1) |
+| `android/` | Android app (`core` pure logic, `data` database + sync, `app` UI) |
+| `server/` | Apps Script server and local test server (from AP1 on) |
 
-## Website bauen und testen
+## Build and test the website
 
 ```bash
 cd web
@@ -26,37 +26,41 @@ npm run build
 npm run dev        # http://localhost:5173
 ```
 
-## Android bauen und testen
+## Build and test Android
 
-Voraussetzungen auf diesem Rechner: JDK aus Android Studio, Android-SDK unter
-`%LOCALAPPDATA%\Android\Sdk`. `android/local.properties` (nicht im Repo) enthält `sdk.dir=…`.
+Prerequisites on this machine: JDK from Android Studio, Android SDK under
+`%LOCALAPPDATA%\Android\Sdk`. `android/local.properties` (not in the repo) contains `sdk.dir=…`.
 
 In Git Bash:
 
 ```bash
 cd android
 export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
-./gradlew test                 # alle Unit-Tests (core liest ../spec/vectors)
-./gradlew :app:assembleDebug   # APK unter app/build/outputs/apk/debug/
+./gradlew test                 # all unit tests (core reads ../spec/vectors)
+./gradlew :app:assembleDebug   # APK under app/build/outputs/apk/debug/
 ```
 
-Versionen stehen nur in `android/gradle/libs.versions.toml`.
+Versions are only in `android/gradle/libs.versions.toml`.
 
-## Release bauen
+## Build a release
 
-Regeln in [docs/OPERATIONS.md](docs/OPERATIONS.md). App-Version: Website `version` in `web/package.json`,
+Rules in [docs/OPERATIONS.md](docs/OPERATIONS.md). App version: website `version` in `web/package.json`,
 Android `versionName`/`versionCode` in `android/app/build.gradle.kts` (1.0.0 → 10000).
 
-- **Website:** `Website-starten.cmd` doppelklicken. Es baut, startet den lokalen Server
-  (`npm run serve`, nur `http://localhost:4280`) und öffnet Firefox. Fenster schließen beendet den
-  Server; dank Service Worker startet die Website danach auch ohne laufenden Server.
-- **Android:** `powershell -NoProfile -File android\release.ps1`. Die Signatur kommt nur aus
-  `TODO_KEYSTORE_PATH`, `TODO_KEYSTORE_PASSWORD`, `TODO_KEY_ALIAS`, `TODO_KEY_PASSWORD`; fehlende
-  Werte fragt das Skript ab, Passwörter verdeckt. Die Schlüsseldatei liegt außerhalb des Repos.
-  Ergebnis: `android/app/build/outputs/apk/release/app-release.apk`, mit `apksigner` geprüft.
-  Ohne die Variablen bricht `assembleRelease` ab; `test` und `assembleDebug` brauchen sie nicht.
+- **Website:** double-click `Website-starten.cmd`. It builds, starts the local server
+  (`npm run serve`, only `http://localhost:4280`) and opens Firefox. Closing the window stops the
+  server; thanks to the service worker, the website starts afterwards even without a running server.
+- **Android:** `powershell -NoProfile -File android\release.ps1`. The signing comes only from
+  `TODO_KEYSTORE_PATH`, `TODO_KEYSTORE_PASSWORD`, `TODO_KEY_ALIAS`, `TODO_KEY_PASSWORD`; the script
+  prompts for missing values, passwords hidden. The keystore file is outside the repo.
+  Result: `android/app/build/outputs/apk/release/app-release.apk`, verified with `apksigner`.
+  Without the variables, `assembleRelease` aborts; `test` and `assembleDebug` do not need them.
 
-## Regeln
+## Rules
 
-- `docs/` und `spec/` sind die Verträge. Wer dort einen Fehler findet, meldet ihn, statt ihn zu ändern.
-- Keine Geheimnisse im Repo. Der Sync-Schlüssel wird nur zur Laufzeit eingegeben.
+- `docs/` and `spec/` are the contracts. Anyone who finds an error there reports it instead of changing it.
+- No secrets in the repo. The sync key is only entered at runtime.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

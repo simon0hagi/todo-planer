@@ -1,80 +1,80 @@
-# ToDo-Planer – Einrichtung und Bedienung
+# ToDo-Planer – Setup and usage
 
-Stand: Version 1.0.0, 2026-11-24. Für Entwickler: [README.md](README.md), Regeln für den Betrieb in
+Status: version 1.0.0, 2026-11-24. For developers: [README.md](README.md), rules for operations in
 [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-## Überblick
+## Overview
 
-| Teil | Wo | Wozu |
+| Part | Where | What for |
 |---|---|---|
-| **Server** | Google-Tabelle mit Apps Script in deinem Google-Konto | hält alle Daten und verteilt Änderungen |
-| **Website** | dieser Laptop, Firefox, `http://localhost:4280` | Aufgaben am Rechner, Tastatur, Kopplung per QR-Code |
-| **Android-App** | Pixel 8 und Galaxy Tab S8 | Aufgaben unterwegs, Erinnerungen, „Teilen an“ |
+| **Server** | Google spreadsheet with Apps Script in your Google account | holds all data and distributes changes |
+| **Website** | this laptop, Firefox, `http://localhost:4280` | tasks at the computer, keyboard, pairing via QR code |
+| **Android app** | Pixel 8 and Galaxy Tab S8 | tasks on the go, reminders, „Teilen an“ |
 
-Jedes Gerät hat alle Daten auch selbst und funktioniert offline. Sobald es online ist, gleicht es
-mit dem Server ab. Zugang zum Server gibt nur der **Sync-Schlüssel**.
+Every device also has all data itself and works offline. As soon as it is online, it syncs
+with the server. Only the **sync key** gives access to the server.
 
-Einmalige Einrichtung, in dieser Reihenfolge, zusammen etwa eine Stunde:
+One-time setup, in this order, about one hour in total:
 
-1. Server bereitstellen
-2. Website starten und koppeln
-3. Signaturschlüssel für Android erzeugen
-4. Android-App bauen
-5. App auf Pixel 8 und Tab S8 installieren und koppeln
-6. Prüfliste durchgehen ([CHECKLIST.md](CHECKLIST.md))
+1. Deploy the server
+2. Start the website and pair it
+3. Create the signing key for Android
+4. Build the Android app
+5. Install the app on the Pixel 8 and Tab S8 and pair it
+6. Go through the checklist ([CHECKLIST.md](CHECKLIST.md))
 
 ---
 
-## 1. Server bereitstellen
+## 1. Deploy the server
 
-Folge **[server/SETUP.md](server/SETUP.md), Schritte 1 bis 5**. Danach hast du:
+Follow **[server/SETUP.md](server/SETUP.md), steps 1 to 5**. Afterwards you have:
 
-- den **Sync-Schlüssel**: gleich in den Passwortmanager, als Eintrag „ToDo-Planer Sync-Schlüssel“.
-  Er wird nur einmal angezeigt.
-- die **Server-Adresse** (endet auf `/exec`): mit in denselben Eintrag.
+- the **sync key**: straight into the password manager, as entry „ToDo-Planer Sync-Schlüssel“.
+  It is shown only once.
+- the **server address** (ends in `/exec`): into the same entry.
 
-Zum Schluss einmal **ToDo-Planer → Jetzt aufräumen** in der Tabelle wählen. Es erscheint eine Meldung wie
-„0 Zeilen entfernt. Aufgeräumt bis …“. Im Script-Editor unter **Trigger** steht dann genau ein
-Eintrag `runDailyPurge`.
+Finally, choose **ToDo-Planer → Jetzt aufräumen** once in the spreadsheet. A message appears like
+„0 Zeilen entfernt. Aufgeräumt bis …“. In the script editor under **Triggers** there is then exactly one
+entry `runDailyPurge`.
 
-## 2. Website starten und koppeln
+## 2. Start the website and pair it
 
-### Starten
+### Start
 
-1. Im Ordner `C:\ClaudeTesting\todo-planer` die Datei **`Website-starten.cmd`** doppelklicken.
-2. Ein schwarzes Fenster baut die Website (beim ersten Mal etwas länger) und öffnet Firefox mit
+1. In the folder `C:\ClaudeTesting\todo-planer`, double-click the file **`Website-starten.cmd`**.
+2. A black window builds the website (a bit longer the first time) and opens Firefox with
    `http://localhost:4280`.
-3. In Firefox ein **Lesezeichen** auf genau diese Adresse anlegen (oder den Tab anheften).
+3. In Firefox, create a **bookmark** for exactly this address (or pin the tab).
 
-Das Fenster kannst du danach schließen. Die Website startet auch ohne laufenden Server aus dem
-Lesezeichen. Das Startskript brauchst du nur noch für Updates.
+You can close the window afterwards. The website also starts from the bookmark without a running
+server. You only need the start script for updates.
 
-> **Immer genau `http://localhost:4280`** verwenden, nicht `127.0.0.1` und keinen anderen Port.
-> Unter einer anderen Adresse ist die App leer und nicht gekoppelt.
+> **Always use exactly `http://localhost:4280`**, not `127.0.0.1` and no other port.
+> Under a different address the app is empty and not paired.
 
-### Firefox einstellen
+### Configure Firefox
 
-- **Daten nicht löschen lassen:** Löscht Firefox beim Beenden Cookies und Website-Daten
-  (Einstellungen → Datenschutz & Sicherheit → „Cookies und Website-Daten beim Beenden von Firefox
-  löschen“), dann unter **Ausnahmen verwalten** `http://localhost:4280` mit „Erlauben“ eintragen.
-  Sonst ist die Website nach jedem Neustart entkoppelt.
-- **Benachrichtigungen:** Beim ersten Anlegen einer Erinnerung fragt die Website. Auf „Erlauben“
-  klicken. Erinnerungen kommen am Laptop nur, solange der Tab offen ist (angeheftet ist praktisch).
+- **Do not let it delete data:** If Firefox deletes cookies and site data on exit
+  (Settings → Privacy & Security → „Cookies und Website-Daten beim Beenden von Firefox
+  löschen“), then under **Manage Exceptions** add `http://localhost:4280` with „Erlauben“.
+  Otherwise the website is unpaired after every restart.
+- **Notifications:** When you create a reminder for the first time, the website asks. Click
+  „Erlauben“. On the laptop, reminders only arrive while the tab is open (pinned is handy).
 
-### Koppeln
+### Pair
 
-1. Links unten **Einstellungen**.
-2. Unter „Gerät koppeln“ **Server-Adresse** und **Sync-Schlüssel** aus dem Passwortmanager
-   einfügen, **Koppeln**.
-3. Der Status wechselt auf „Gekoppelt“, „Letzter Abgleich“ zeigt eine Uhrzeit.
+1. Bottom left: **Settings**.
+2. Under „Gerät koppeln“, paste the **server address** and **sync key** from the password manager,
+   **Pair**.
+3. The status changes to „Gekoppelt“, „Letzter Abgleich“ shows a time.
 
-**Nicht** auf „Demo-Daten einfügen“ klicken. Das legt Beispielaufgaben an, die auf alle Geräte
-synchronisiert werden.
+Do **not** click „Demo-Daten einfügen“. It creates sample tasks that are synced to all
+devices.
 
-## 3. Signaturschlüssel für Android erzeugen
+## 3. Create the signing key for Android
 
-Android installiert Updates nur, wenn sie mit **demselben Schlüssel** signiert sind. Der Schlüssel
-liegt außerhalb des Projekts und nur bei dir.
+Android only installs updates if they are signed with the **same key**. The key
+is outside the project and only with you.
 
 In PowerShell:
 
@@ -86,121 +86,121 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.todo-planer"
 & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -keystore "$env:USERPROFILE\.todo-planer\release.jks" -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 10000 -alias todo-planer -dname "CN=ToDo-Planer"
 ```
 
-- keytool fragt zweimal nach einem **Passwort** (Eingabe unsichtbar). Wähle ein langes Passwort
-  und speichere es im Passwortmanager als „ToDo-Planer Signaturschlüssel“.
-- **Sichern:** die Datei `%USERPROFILE%\.todo-planer\release.jks` als Anhang in denselben
-  Passwortmanager-Eintrag legen oder auf einen USB-Stick kopieren. Geht sie verloren, lässt sich
-  die App nur noch durch Deinstallieren und Neu-Koppeln aktualisieren. Die Daten sind dann nicht
-  verloren, sie liegen auf dem Server.
-- Die Datei nie in den Projektordner legen, nie verschicken.
+- keytool asks twice for a **password** (input invisible). Choose a long password
+  and save it in the password manager as „ToDo-Planer Signaturschlüssel“.
+- **Back up:** attach the file `%USERPROFILE%\.todo-planer\release.jks` to the same
+  password manager entry or copy it to a USB stick. If it is lost, the app can only be
+  updated by uninstalling and pairing again. The data is not lost then; it is on the
+  server.
+- Never put the file in the project folder, never send it.
 
-## 4. Android-App bauen
+## 4. Build the Android app
 
-In PowerShell im Projektordner:
+In PowerShell in the project folder:
 
 ```powershell
 powershell -NoProfile -File C:\ClaudeTesting\todo-planer\android\release.ps1
 ```
 
-- Schlüsseldatei und Alias: einfach **Enter** (Vorgaben passen zu Schritt 3).
-- Passwort der Schlüsseldatei eingeben. Beim Passwort des Schlüssels **Enter** (gleich).
-- Der Bau dauert ein paar Minuten. Am Ende stehen Pfad, Version `1.0.0 (Build 10000)` und der
-  **SHA-256 des Zertifikats**. Den Fingerabdruck in den Passwortmanager-Eintrag kopieren: Daran
-  erkennst du später, dass eine APK von dir stammt.
+- Keystore file and alias: just **Enter** (the defaults match step 3).
+- Enter the keystore file password. For the key password, **Enter** (the same).
+- The build takes a few minutes. At the end it shows the path, version `1.0.0 (Build 10000)` and the
+  **SHA-256 of the certificate**. Copy the fingerprint into the password manager entry: it lets
+  you recognize later that an APK comes from you.
 
-Die APK liegt unter `C:\ClaudeTesting\todo-planer\android\app\build\outputs\apk\release\app-release.apk`.
+The APK is at `C:\ClaudeTesting\todo-planer\android\app\build\outputs\apk\release\app-release.apk`.
 
-## 5. App auf Pixel 8 und Tab S8
+## 5. App on the Pixel 8 and Tab S8
 
-### APK aufs Gerät bringen
+### Get the APK onto the device
 
-Ein Weg genügt:
+One way is enough:
 
-- **Quick Share** (Windows → Android): Rechtsklick auf `app-release.apk` → Teilen → Quick Share → Gerät.
-- **USB-Kabel:** Gerät verbinden, „Dateiübertragung“ wählen, APK in den Ordner `Download` kopieren.
-- **Google Drive:** hochladen, am Gerät in der Drive-App öffnen.
+- **Quick Share** (Windows → Android): right-click `app-release.apk` → Share → Quick Share → device.
+- **USB cable:** connect the device, choose „Dateiübertragung“, copy the APK into the `Download` folder.
+- **Google Drive:** upload, open it on the device in the Drive app.
 
-### Installieren
+### Install
 
-1. Am Gerät die APK antippen (aus „Dateien“/„Eigene Dateien“, Drive oder der Quick-Share-Meldung).
-2. Android fragt, ob diese Quelle **Apps installieren** darf → Einstellungen → erlauben → zurück.
-3. **Installieren**. Warnt Play Protect vor einer unbekannten App: Sie ist von dir selbst gebaut.
-   „Details“ → **Trotzdem installieren**. Lehne das Hochladen zur Prüfung ab, wenn gefragt.
-4. Danach kannst du die Erlaubnis aus Schritt 2 wieder entziehen.
+1. On the device, tap the APK (from „Dateien“/„Eigene Dateien“, Drive or the Quick Share notification).
+2. Android asks whether this source may **install apps** → Settings → allow → back.
+3. **Install**. If Play Protect warns about an unknown app: you built it yourself.
+   „Details“ → **Install anyway**. Decline uploading it for scanning, if asked.
+4. Afterwards you can revoke the permission from step 2 again.
 
-### Koppeln
+### Pair
 
-1. Am Laptop in der Website: Einstellungen → **QR-Code zeigen**.
-2. In der App: **Mehr → Einstellungen → QR-Code scannen**, QR-Code scannen.
-3. Am Laptop **QR-Code ausblenden**. Er enthält den Schlüssel.
+1. On the laptop in the website: Settings → **Show QR code**.
+2. In the app: **More → Settings → Scan QR code**, scan the QR code.
+3. On the laptop, **Hide QR code**. It contains the key.
 
-### Benachrichtigungen und Akku
+### Notifications and battery
 
-- **Benachrichtigungen:** Beim ersten Anlegen einer Erinnerung fragt die App. **Zulassen**.
-  Später: Einstellungen in der App → Benachrichtigungen → „Benachrichtigungen erlauben“.
-- **Pixel 8:** Systemeinstellungen → Apps → ToDo-Planer → **App-Akkunutzung → Nicht eingeschränkt**.
-- **Tab S8 (Samsung):** Einstellungen → **Akku → Hintergrundnutzungslimits → Nie im Standby
-  befindliche Apps** → ToDo-Planer hinzufügen. Steht die App unter „Apps im Standby“ oder „Apps im
-  Tiefschlaf“, dort entfernen. Ohne das kann Samsung Erinnerungen verzögern.
+- **Notifications:** When you create a reminder for the first time, the app asks. **Allow**.
+  Later: settings in the app → Notifications → „Benachrichtigungen erlauben“.
+- **Pixel 8:** System settings → Apps → ToDo-Planer → **App battery usage → Unrestricted**.
+- **Tab S8 (Samsung):** Settings → **Battery → Background usage limits → Never sleeping
+  apps** → add ToDo-Planer. If the app is listed under „Apps im Standby“ or „Apps im
+  Tiefschlaf“, remove it there. Without this, Samsung can delay reminders.
 
-## 6. Prüfliste
+## 6. Checklist
 
-Geh danach **[CHECKLIST.md](CHECKLIST.md)** durch und schreib zu jedem Punkt „ok“ oder was
-passiert ist. Fehler beheben wir dann gesammelt.
+Afterwards, go through **[CHECKLIST.md](CHECKLIST.md)** and write „ok“ for each item or what
+happened. We will then fix errors together.
 
 ---
 
-## Bedienung kurz
+## Usage in brief
 
-| Was | Website | App |
+| What | Website | App |
 |---|---|---|
-| Aufgabe anlegen | „Aufgabe hinzufügen“ oder Taste `q` | Plus-Knopf |
-| Ansichten | Seitenleiste: Eingang, Heute, Demnächst, Planer, Suche, Erledigt, Papierkorb | unten: Heute, Eingang, Planer, Mehr |
-| Projekte, Labels, Filter | Seitenleiste, jeweils `+` | Mehr |
-| Board statt Liste | Projekt → Umschalter „Liste / Board“ oben | Projekt → Symbol „Als Board zeigen“ oben |
-| Einplanen | Planer: Aufgabe aus „Einplanen“ ins Raster ziehen oder „Einplanen …“ | Planer: lange drücken und ziehen oder antippen |
-| Erinnerung | im Editor unter Erinnerungen | im Editor; Benachrichtigung mit „Erledigt“ und „Später (1 h)“ |
-| Link aus dem Browser | – | in Chrome **Teilen → ToDo-Planer** |
-| Befehle und Kürzel | `Strg+K` Befehlspalette, `?` Kürzel-Übersicht | – |
-| Rückgängig | Leiste unten nach jeder Änderung | Leiste unten |
-| Gelöschtes zurückholen | Papierkorb (30 Tage) | Mehr → Papierkorb |
-| Erledigtes ansehen | Erledigt | Mehr → Erledigt |
-| Daten sichern | Einstellungen → **Daten exportieren** (JSON, ohne Schlüssel) | – |
+| Create a task | „Aufgabe hinzufügen“ or key `q` | plus button |
+| Views | sidebar: Inbox, Today, Upcoming, Planner, Search, Completed, Trash | bottom: Today, Inbox, Planner, More |
+| Projects, labels, filters | sidebar, `+` for each | More |
+| Board instead of list | project → toggle „Liste / Board“ at the top | project → icon „Als Board zeigen“ at the top |
+| Schedule | planner: drag a task from „Einplanen“ into the grid or „Einplanen …“ | planner: long-press and drag, or tap |
+| Reminder | in the editor under reminders | in the editor; notification with „Erledigt“ and „Später (1 h)“ |
+| Link from the browser | – | in Chrome **Share → ToDo-Planer** |
+| Commands and shortcuts | `Strg+K` command palette, `?` shortcut overview | – |
+| Undo | bar at the bottom after every change | bar at the bottom |
+| Restore deleted items | Trash (30 days) | More → Trash |
+| View completed items | Completed | More → Completed |
+| Back up data | Settings → **Export data** (JSON, without key) | – |
 
-**Aufräumen:** Der Server entfernt Erledigtes und Gelöschtes nach einer Frist endgültig
-(Einstellungen → Aufräumen, Vorgabe 6 Monate). Wer ältere Erledigte behalten will, stellt 24
-Monate ein oder exportiert vorher.
+**Purge:** The server permanently removes completed and deleted items after a retention period
+(Settings → Purge, default 6 months). Anyone who wants to keep older completed items sets 24
+months or exports beforehand.
 
-## Aktualisieren
+## Updating
 
-- **Website:** `Website-starten.cmd` doppelklicken. In offenen Tabs erscheint „Neue Version
-  verfügbar“ → **Neu laden**. Ohne Klick gilt die neue Version beim nächsten Öffnen.
-- **App:** Neue Versionen bauen wir zusammen (Version und Build-Nummer werden erhöht). Dann
-  `release.ps1` wie in Schritt 4 und die APK wie in Schritt 5 installieren, **über** die alte App,
-  ohne Deinstallieren. Daten und Kopplung bleiben.
-- **Neue Felder** (z. B. „Sichtbar ab“ ab 1.1.0): Website und beide Geräte möglichst zusammen
-  aktualisieren. Eine ältere Fassung behält das Feld zwar, zeigt solche Aufgaben aber sofort an.
-- **Server:** nur wenn sich `server/` ändert, nach [server/SETUP.md](server/SETUP.md)
-  „Später: Script aktualisieren“ (**Neue Version**, nicht „Neue Bereitstellung“).
+- **Website:** double-click `Website-starten.cmd`. In open tabs, „Neue Version
+  verfügbar“ appears → **Reload**. Without a click, the new version applies the next time it is opened.
+- **App:** We build new versions together (version and build number are increased). Then
+  run `release.ps1` as in step 4 and install the APK as in step 5, **over** the old app,
+  without uninstalling. Data and pairing remain.
+- **New fields** (e.g. „Sichtbar ab“ from 1.1.0 on): update the website and both devices
+  together if possible. An older version keeps the field, but shows such tasks right away.
+- **Server:** only if `server/` changes, following [server/SETUP.md](server/SETUP.md)
+  “Later: Update the script” (**New version**, not „Neue Bereitstellung“).
 
-## Sicherheit
+## Security
 
-- Server-Adresse und Sync-Schlüssel geben vollen Zugriff auf alle Aufgaben. Nur auf eigenen
-  Geräten eingeben, nie per Chat oder Mail verschicken.
-- Gerät verloren oder Verdacht: in der Tabelle **ToDo-Planer → Schlüssel neu erzeugen**, neuen
-  Schlüssel in den Passwortmanager, alle Geräte neu koppeln. Die Daten bleiben.
-- Der lokale Website-Server ist nur von diesem Laptop aus erreichbar.
+- The server address and sync key give full access to all tasks. Enter them only on your own
+  devices, never send them via chat or email.
+- Device lost or suspicion: in the spreadsheet **ToDo-Planer → Schlüssel neu erzeugen**, put the new
+  key into the password manager, pair all devices again. The data remains.
+- The local website server is only reachable from this laptop.
 
-## Wenn etwas nicht geht
+## If something does not work
 
-| Problem | Lösung |
+| Problem | Solution |
 |---|---|
-| `Website-starten.cmd`: „Port 4280 ist belegt“ | Läuft das Fenster schon? Sonst Laptop neu starten. Kein anderer Port. |
-| „Port 4280 ist gesperrt“ | Windows hat den Port reserviert. Melden, dann suchen wir gemeinsam eine Lösung. |
-| Website leer oder „Nicht gekoppelt“ | Adresse prüfen (genau `http://localhost:4280`); Firefox-Daten gelöscht → neu koppeln, die Daten kommen vom Server. |
-| „Schlüssel falsch“ | Schlüssel aus dem Passwortmanager neu einfügen; wurde er neu erzeugt, alle Geräte neu koppeln. |
-| „Server beschäftigt“ | wartet von selbst und versucht es erneut. |
-| Erinnerung am Tab S8 kommt spät | Akku-Einstellungen aus Schritt 5 prüfen. |
-| App lässt sich nicht über die alte installieren („Konflikt“) | anderer Signaturschlüssel. Richtige `release.jks` verwenden. |
+| `Website-starten.cmd`: „Port 4280 ist belegt“ | Is the window already running? Otherwise restart the laptop. No other port. |
+| „Port 4280 ist gesperrt“ | Windows has reserved the port. Report it, then we look for a solution together. |
+| Website empty or „Nicht gekoppelt“ | Check the address (exactly `http://localhost:4280`); Firefox data deleted → pair again, the data comes from the server. |
+| „Schlüssel falsch“ | Paste the key from the password manager again; if it was regenerated, pair all devices again. |
+| „Server beschäftigt“ | waits by itself and tries again. |
+| Reminder on the Tab S8 arrives late | Check the battery settings from step 5. |
+| App cannot be installed over the old one („Konflikt“) | different signing key. Use the correct `release.jks`. |
 
-Weitere Server-Meldungen: [server/SETUP.md](server/SETUP.md), „Fehlersuche“.
+More server messages: [server/SETUP.md](server/SETUP.md), “Troubleshooting”.

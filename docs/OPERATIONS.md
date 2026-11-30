@@ -1,121 +1,120 @@
-# Betrieb und Release-Bau (Vertrag für AP23)
+# Operations and release build (contract for AP23)
 
-Stand 2026-11-24. Gilt für die fertigen Apps auf den Geräten des Nutzers. Der Sync-Server bleibt
+As of 2026-11-24. Applies to the finished apps on the user's devices. The sync server remains
 Apps Script (`server/SETUP.md`).
 
 ## Version
 
-- Erste Release-Version: **1.0.0**.
-- Einzige Quelle je App, wie seit AP22: Website `version` in `web/package.json`, Android
+- First release version: **1.0.0**.
+- Single source per app, as since AP22: website `version` in `web/package.json`, Android
   `versionName` in `android/app/build.gradle.kts`.
-- Android `versionCode` = Major × 10000 + Minor × 100 + Patch, also **10000** für 1.0.0. Jede
-  ausgelieferte APK hat einen größeren `versionCode` als die vorige.
+- Android `versionCode` = Major × 10000 + Minor × 100 + Patch, so **10000** for 1.0.0. Every
+  shipped APK has a larger `versionCode` than the previous one.
 
-## Website auf dem Laptop
+## Website on the laptop
 
-Die Website läuft auf dem Laptop des Nutzers (Windows 11, Firefox, Node 24 vorhanden). Kein Hosting.
+The website runs on the user's laptop (Windows 11, Firefox, Node 24 available). No hosting.
 
-### Feste Adresse
+### Fixed address
 
-- **`http://localhost:4280`**, immer genau so (nicht `127.0.0.1`). Daten, Kopplung und Service
-  Worker hängen am Ursprung; ein anderer Port oder Host wäre eine leere App.
-- Ist der Port belegt, bricht der Server mit einer klaren Meldung ab. Kein Ausweichen auf einen
-  anderen Port.
+- **`http://localhost:4280`**, always exactly this (not `127.0.0.1`). Data, pairing and service
+  worker are bound to the origin; a different port or host would be an empty app.
+- If the port is in use, the server aborts with a clear message. No falling back to another
+  port.
 
-### Lokaler Server `web/scripts/serve.mjs`
+### Local server `web/scripts/serve.mjs`
 
-- Nur `node:`-Module, keine Abhängigkeit. Aufruf `npm run serve` (Standardport 4280, `--port` nur für
-  Tests).
-- Lauscht nur auf der Loopback-Schnittstelle: `127.0.0.1` und, falls vorhanden, `::1` (Firefox kann
-  `localhost` auf beide auflösen). Nie auf `0.0.0.0`.
-- Liefert nur `web/dist` aus. Nur `GET` und `HEAD`, sonst 405. Pfade werden normalisiert; was
-  außerhalb von `dist` landet, Punktdateien und Verzeichnisse ergeben 404. Kein Verzeichnislisting.
-- Pfade ohne Dateiendung → `index.html` (App-Routen). Fehlt `dist`, Meldung „Erst `npm run build`
+- Only `node:` modules, no dependency. Invoked with `npm run serve` (default port 4280, `--port` only
+  for tests).
+- Listens only on the loopback interface: `127.0.0.1` and, if available, `::1` (Firefox can resolve
+  `localhost` to either). Never on `0.0.0.0`.
+- Serves only `web/dist`. Only `GET` and `HEAD`, otherwise 405. Paths are normalized; anything that
+  ends up outside `dist`, dotfiles and directories result in 404. No directory listing.
+- Paths without a file extension → `index.html` (app routes). If `dist` is missing, message „Erst `npm run build`
   ausführen“.
-- Kopfzeilen:
-  - `Cache-Control: no-cache` für `index.html`, `sw.js` und das Manifest; `public, max-age=31536000,
-    immutable` für Dateien mit Hash im Namen.
+- Headers:
+  - `Cache-Control: no-cache` for `index.html`, `sw.js` and the manifest; `public, max-age=31536000,
+    immutable` for files with a hash in their name.
   - `Content-Security-Policy`: `default-src 'self'`; `connect-src 'self' https://script.google.com
-    https://script.googleusercontent.com`; kein `unsafe-eval`; `unsafe-inline` höchstens für
-    `style-src`, wenn die App es braucht (begründen). `frame-ancestors 'none'`, `base-uri 'self'`,
+    https://script.googleusercontent.com`; no `unsafe-eval`; `unsafe-inline` at most for
+    `style-src`, if the app needs it (justify). `frame-ancestors 'none'`, `base-uri 'self'`,
     `object-src 'none'`.
-  - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. Keine CORS-Kopfzeilen.
-- Protokolliert nur Methode, Pfad und Status, nie Anfrageinhalte.
+  - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. No CORS headers.
+- Logs only method, path and status, never request contents.
 
-### Service Worker und Manifest
+### Service worker and manifest
 
-- Ziel: Nach dem ersten Aufruf startet die Website auch, wenn der lokale Server **nicht** läuft. Der
-  Server ist nur zum Einrichten und Aktualisieren nötig.
-- `sw.js` entsteht beim Bauen (eigenes kleines Vite-Plugin in `vite.config.ts`, keine neue
-  Abhängigkeit) mit der Liste aller Dateien des Builds und einer Build-Kennung im Cache-Namen.
-- Registriert nur im Produktionsbau (`import.meta.env.PROD`), nie im Vite-Entwicklungsserver und nie
-  in Tests.
-- `install`: alle Dateien des Builds vorab laden. `activate`: Caches anderer Build-Kennungen löschen.
-- `fetch`: **nur gleicher Ursprung und nur `GET`.** Anfragen an Apps Script und alle anderen Ursprünge
-  und Methoden fasst der Service Worker nicht an.
-  - Seitenaufrufe: Netz zuerst mit 3 s Zeitlimit, sonst die gespeicherte `index.html`.
-  - Dateien des Builds: aus dem Cache.
-- **Aktualisieren:** Ein neuer Service Worker wartet. Die App zeigt dann eine Leiste „Neue Version
-  verfügbar“ mit „Neu laden“ (`skipWaiting`, danach einmal neu laden). Ohne Klick bleibt die alte
-  Version bis zum nächsten Start aktiv. Kein automatisches Neuladen mitten in der Arbeit.
-- `manifest.webmanifest`: Name „ToDo-Planer“, `start_url` und `scope` `/`, `display: standalone`,
-  Farben aus der Tabelle (UI-LEITFADEN „Farben“, Akzent und Hintergrund hell). Symbol als SVG
-  (Akzentfarbe, schlichtes Häkchen) plus Favicon.
+- Goal: After the first visit, the website also starts when the local server is **not** running. The
+  server is only needed for setup and updates.
+- `sw.js` is generated at build time (own small Vite plugin in `vite.config.ts`, no new
+  dependency) with the list of all files of the build and a build ID in the cache name.
+- Registered only in the production build (`import.meta.env.PROD`), never in the Vite dev server and
+  never in tests.
+- `install`: precache all files of the build. `activate`: delete caches of other build IDs.
+- `fetch`: **same origin only and `GET` only.** The service worker does not touch requests to Apps
+  Script or any other origins and methods.
+  - Page loads: network first with a 3 s timeout, otherwise the stored `index.html`.
+  - Files of the build: from the cache.
+- **Updating:** A new service worker waits. The app then shows a bar „Neue Version
+  verfügbar“ with „Neu laden“ (`skipWaiting`, then reload once). Without a click, the old
+  version stays active until the next start. No automatic reload in the middle of work.
+- `manifest.webmanifest`: name „ToDo-Planer“, `start_url` and `scope` `/`, `display: standalone`,
+  colors from the table (UI-GUIDE “Colors”, Accent and Background light). Icon as SVG
+  (accent color, plain check mark) plus favicon.
 
 ### Start
 
-- `Website-starten.cmd` im Repo-Wurzelordner, zum Doppelklicken:
-  1. prüft, dass Node vorhanden ist;
-  2. führt in `web/` `npm ci` aus, wenn `node_modules` fehlt, sonst nicht;
-  3. baut (`npm run build`);
-  4. startet den Server in diesem Fenster und öffnet `http://localhost:4280` in Firefox (falls
-     Firefox fehlt, im Standardbrowser);
-  5. das Fenster schließen beendet den Server.
-- Läuft auf 4280 schon der eigene Server, öffnet das Skript nur den Browser.
-- Keine Autostart-Einrichtung durch Skripte. Die Anleitung kann sie als freiwilligen Schritt
-  beschreiben.
+- `Website-starten.cmd` in the repo root folder, for double-clicking:
+  1. checks that Node is available;
+  2. runs `npm ci` in `web/` if `node_modules` is missing, otherwise not;
+  3. builds (`npm run build`);
+  4. starts the server in this window and opens `http://localhost:4280` in Firefox (if
+     Firefox is missing, in the default browser);
+  5. closing the window stops the server.
+- If our own server is already running on 4280, the script only opens the browser.
+- No autostart setup by scripts. The setup guide may describe it as an optional step.
 
-## Android-Release
+## Android release
 
-- Release-Build `./gradlew :app:assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`.
-- Keine Verkleinerung (`isMinifyEnabled = false`, kein R8): Die App ist privat, so gibt es keine
-  Fehler durch entfernte Klassen bei Serialisierung und Room.
-- **Signatur nur aus Umgebungsvariablen**, nie aus Dateien im Repo:
-  - `TODO_KEYSTORE_PATH` (Schlüsseldatei außerhalb des Repos, Vorschlag
+- Release build `./gradlew :app:assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`.
+- No shrinking (`isMinifyEnabled = false`, no R8): The app is private, so there are no
+  errors from removed classes in serialization and Room.
+- **Signing only from environment variables**, never from files in the repo:
+  - `TODO_KEYSTORE_PATH` (keystore file outside the repo, suggestion
     `%USERPROFILE%\.todo-planer\release.jks`)
   - `TODO_KEYSTORE_PASSWORD`, `TODO_KEY_ALIAS`, `TODO_KEY_PASSWORD`
-- Fehlt eine Variable oder die Datei, bricht **nur** ein Release-Build mit einer klaren Meldung ab.
-  `test`, `assembleDebug` und die IDE-Synchronisierung laufen ohne die Variablen.
-- `android/release.ps1`: fragt beide Passwörter verdeckt ab (`Read-Host -AsSecureString`), falls die
-  Variablen nicht schon gesetzt sind; setzt sie nur für den Gradle-Aufruf, baut, prüft die Signatur
-  mit `apksigner verify` und gibt Pfad, Version und SHA-256 des Zertifikats aus. Danach entfernt es
-  die Variablen wieder. Passwörter erscheinen nie in der Ausgabe, in Dateien oder im Verlauf.
-- Den Schlüssel erzeugt der Nutzer selbst mit `keytool` (Befehl kommt in die Anleitung). Geht die
-  Schlüsseldatei verloren, lassen sich Updates nicht mehr über die alte App installieren.
+- If a variable or the file is missing, **only** a release build aborts with a clear message.
+  `test`, `assembleDebug` and the IDE sync run without the variables.
+- `android/release.ps1`: prompts for both passwords hidden (`Read-Host -AsSecureString`) if the
+  variables are not already set; sets them only for the Gradle call, builds, verifies the signature
+  with `apksigner verify` and prints path, version and SHA-256 of the certificate. Afterwards it
+  removes the variables again. Passwords never appear in the output, in files or in the history.
+- The user creates the key themselves with `keytool` (the command goes into the setup guide). If the
+  keystore file is lost, updates can no longer be installed over the old app.
 
-## Festlegungen nach AP23 (2026-11-24)
+## Decisions after AP23 (2026-11-24)
 
-- **CSP endgültig** (`web/scripts/serve.mjs`): `default-src 'self'; connect-src 'self'
+- **CSP final** (`web/scripts/serve.mjs`): `default-src 'self'; connect-src 'self'
   https://script.google.com https://script.googleusercontent.com; frame-ancestors 'none'; base-uri
-  'self'; object-src 'none'; form-action 'self'`. Kein `unsafe-inline`: React setzt Stile über das
-  DOM. Zod läuft ohne `new Function` (`z.config({ jitless: true })` in `web/src/app/csp.ts`, als
-  erstes Modul geladen). Gegen echtes Apps Script noch ungeprüft → bei der Inbetriebnahme.
-- **Server:** lauscht getrennt auf `127.0.0.1` und `::1`; ohne IPv6 reicht `127.0.0.1`. Rückstriche
-  gelten als Pfadtrenner; Pfadteile mit führendem Punkt oder `:`, Ziele außerhalb von `dist` (auch über
-  Verknüpfungen) und vorhandene Verzeichnisse ohne Endung ergeben 404. Dateien ohne Hash: `no-cache`.
-  Zusatzoptionen `--probe`, `--open`, `--open-only` für das Startskript; der Browser wird ohne Shell
-  gestartet.
-- **Service Worker:** Vorlage `web/sw/serviceWorker.js`, Plugin `web/sw/plugin.ts`. Build-Kennung =
-  Version + Hash über Namen und Inhalt aller Dateien; ein unveränderter Neubau ergibt keine
-  Update-Leiste. Beim Zurückkehren in den Tab prüft die Seite auf eine neue Version. Die Leiste „Neue
-  Version verfügbar“ sitzt über der Rückgängig-Leiste.
-- **Startskript:** baut bei jedem Start neu (einige Sekunden). `.gitattributes` hält `*.cmd` und
-  `*.ps1` auf CRLF.
-- **Android:** Task `checkReleaseSigning` hängt nur vor `packageRelease`, `packageReleaseBundle` und
-  `signReleaseBundle`. `release.ps1` entfernt nur Variablen, die es selbst gesetzt hat, lehnt eine
-  Schlüsseldatei im Repo ab, baut ohne Daemon (kein Prozess behält die Passwörter) und gibt Pfad,
-  Version und SHA-256 des Zertifikats aus. Signiert wird mit APK-Signatur v2 (minSdk 26).
-- **Geprüft:** Start ohne Server und Update-Leiste in Firefox 160 (headless, Wegwerf-Profil); signierte
-  APK im Emulator mit „Version 1.0.0 / Build 10000“. **Ungeprüft:** `Website-starten.cmd` auf 4280 mit
-  Browseröffnung, Firefox mit dem echten Profil, die verdeckte Passwortabfrage von `release.ps1`,
-  echte Geräte.
+  'self'; object-src 'none'; form-action 'self'`. No `unsafe-inline`: React sets styles via the
+  DOM. Zod runs without `new Function` (`z.config({ jitless: true })` in `web/src/app/csp.ts`, loaded
+  as the first module). Not yet verified against real Apps Script → at commissioning.
+- **Server:** listens separately on `127.0.0.1` and `::1`; without IPv6, `127.0.0.1` is enough. Backslashes
+  count as path separators; path segments with a leading dot or `:`, targets outside `dist` (also via
+  links) and existing directories without an extension result in 404. Files without a hash: `no-cache`.
+  Additional options `--probe`, `--open`, `--open-only` for the start script; the browser is started
+  without a shell.
+- **Service worker:** template `web/sw/serviceWorker.js`, plugin `web/sw/plugin.ts`. Build ID =
+  version + hash over the names and contents of all files; an unchanged rebuild produces no
+  update bar. When returning to the tab, the page checks for a new version. The bar „Neue
+  Version verfügbar“ sits above the Undo bar.
+- **Start script:** rebuilds on every start (a few seconds). `.gitattributes` keeps `*.cmd` and
+  `*.ps1` at CRLF.
+- **Android:** task `checkReleaseSigning` hooks only before `packageRelease`, `packageReleaseBundle` and
+  `signReleaseBundle`. `release.ps1` removes only variables it set itself, rejects a
+  keystore file inside the repo, builds without a daemon (no process keeps the passwords) and prints path,
+  version and SHA-256 of the certificate. Signing uses APK signature scheme v2 (minSdk 26).
+- **Verified:** start without server and update bar in Firefox 160 (headless, throwaway profile); signed
+  APK in the emulator with „Version 1.0.0 / Build 10000“. **Not verified:** `Website-starten.cmd` on 4280 with
+  browser opening, Firefox with the real profile, the hidden password prompt of `release.ps1`,
+  real devices.

@@ -1,62 +1,62 @@
-# UI-Leitfaden
+# UI Guide
 
-Gilt für Website und Android-App, damit sich beide wie dasselbe Programm anfühlen. Die Website
-setzt die Werte als CSS-Variablen um, die App als Compose-Theme (Material 3). Eigenes
-Erscheinungsbild: Todoist ist Vorbild für die Bedienung, nicht für Aussehen, Namen oder Logo.
+Applies to the website and the Android app, so that both feel like the same program. The website
+implements the values as CSS variables, the app as a Compose theme (Material 3). Own look and feel:
+Todoist is the model for the interaction, not for the look, names, or logo.
 
-## Begriffe (Oberflächentexte, Deutsch)
+## Terms (UI texts, German)
 
-| Begriff | Bedeutung |
+| Term | Meaning |
 |---|---|
-| Eingang | Aufgaben ohne Projekt |
-| Heute | überfällig + heute fällig oder eingeplant |
-| Demnächst | die kommenden Tage |
-| Planer | Kalender mit Zeitblöcken |
-| Projekt, Abschnitt | Kategorie und ihre Unterteilung |
-| Label | Schlagwort quer über Projekte |
-| Filter | gespeicherte Ansicht |
+| Eingang | tasks without a project |
+| Heute | overdue + due today or scheduled |
+| Demnächst | the coming days |
+| Planer | calendar with time blocks |
+| Projekt, Abschnitt | category and its subdivision |
+| Label | tag across projects |
+| Filter | saved view |
 | Aufgabe, Unteraufgabe | |
-| Priorität 1–4 | 1 = höchste |
-| Deadline | bis wann fertig |
-| Zeitblock | wann erledigen (Planer) |
-| Erinnerung | Benachrichtigung |
-| Wiederholung | wiederkehrende Aufgabe |
+| Priorität 1–4 | 1 = highest |
+| Deadline | when it must be done |
+| Zeitblock | when to do it (planner) |
+| Erinnerung | notification |
+| Wiederholung | recurring task |
 | Erledigt, Rückgängig | |
-| Gerät koppeln, Sync-Schlüssel | Verbindung zum Server |
+| Gerät koppeln, Sync-Schlüssel | connection to the server |
 
-Anrede: du. Kurze Sätze, keine Ausrufezeichen. Fehlermeldungen sagen, was passiert ist und was
-man tun kann.
+Form of address: informal du. Short sentences, no exclamation marks. Error messages say what
+happened and what you can do.
 
-## Farben
+## Colors
 
-Akzentfarbe (Schaltflächen, Auswahl, „Heute“-Markierung): Petrol.
+Accent color (buttons, selection, „Heute“ marker): teal.
 
-| Rolle | Hell | Dunkel |
+| Role | Light | Dark |
 |---|---|---|
-| Akzent | `#0F766E` | `#2DD4BF` |
-| Text auf Akzent | `#FFFFFF` | `#042F2E` |
-| Hintergrund | `#FAFAF9` | `#161615` |
-| Fläche (Karten, Leisten) | `#FFFFFF` | `#1F1F1E` |
-| Fläche erhöht (Dialoge) | `#FFFFFF` | `#292928` |
-| Trennlinie | `#E7E5E4` | `#3A3A38` |
-| Feldrand (Eingabefelder, Auswahl, Kontrollkästchen) | `#8A8580` | `#8A8580` |
-| Abdunklung hinter Dialogen | `#000000` mit 40 % | `#000000` mit 60 % |
+| Accent | `#0F766E` | `#2DD4BF` |
+| Text on accent | `#FFFFFF` | `#042F2E` |
+| Background | `#FAFAF9` | `#161615` |
+| Surface (cards, bars) | `#FFFFFF` | `#1F1F1E` |
+| Raised surface (dialogs) | `#FFFFFF` | `#292928` |
+| Divider | `#E7E5E4` | `#3A3A38` |
+| Field border (inputs, selects, checkboxes) | `#8A8580` | `#8A8580` |
+| Scrim behind dialogs | `#000000` at 40 % | `#000000` at 60 % |
 | Text | `#1C1917` | `#F5F5F4` |
-| Text gedämpft | `#6B6661` | `#A8A29E` |
-| Fehler / überfällig | `#C62828` | `#EF9A9A` |
+| Muted text | `#6B6661` | `#A8A29E` |
+| Error / overdue | `#C62828` | `#EF9A9A` |
 
-Prioritäten (Rand und Füllung des Erledigt-Kreises, Fähnchen):
+Priorities (border and fill of the completion circle, flag):
 
-| Priorität | Hell | Dunkel |
+| Priority | Light | Dark |
 |---|---|---|
 | 1 | `#D93025` | `#F28B82` |
 | 2 | `#C76A0A` | `#FBBC6A` |
 | 3 | `#2F6FDE` | `#8AB4F8` |
 | 4 | `#8A8F98` | `#9AA0A6` |
 
-Farbschlüssel für Projekte, Labels, Filter (`color`-Feld):
+Color keys for projects, labels, filters (`color` field):
 
-| Schlüssel | Hell | Dunkel |
+| Key | Light | Dark |
 |---|---|---|
 | `red` | `#D93025` | `#F28B82` |
 | `orange` | `#C76A0A` | `#FBBC6A` |
@@ -68,1214 +68,1346 @@ Farbschlüssel für Projekte, Labels, Filter (`color`-Feld):
 | `pink` | `#D6336C` | `#F4A6C0` |
 | `gray` | `#6B6661` | `#A8A29E` |
 
-Unbekannter Farbschlüssel → `gray`. Farbe trägt nie allein die Bedeutung: Priorität zusätzlich als
-Text („P1“) für Screenreader, überfällig zusätzlich als Wort oder Symbol.
+Unknown color key → `gray`. Color never carries the meaning alone: priority also as
+text („P1“) for screen readers, overdue also as a word or icon.
 
-## Maße und Schrift
+## Sizes and type
 
-- Raster 4: Abstände 4, 8, 12, 16, 24, 32.
-- Eckenradius: 8 (Felder, Karten), 16 (Dialoge, untere Blätter), rund für Erledigt-Kreis und Chips.
-- Tippfläche mindestens 48 × 48 (Android) bzw. 40 × 40 (Website mit Maus).
-- Schrift: Systemschrift. Größen 12 (Hinweis), 14 (Nebentext), 16 (Aufgabentitel, Fließtext),
-  20 (Seitentitel), 24 (große Überschrift).
-- Aufgabenzeile: Erledigt-Kreis links, Titel, darunter eine Zeile Nebenangaben (Deadline, Zeitblock,
-  Projekt, Labels, Wiederholungs-Symbol, Unteraufgaben-Zähler „2/5“).
+- Grid of 4: spacing 4, 8, 12, 16, 24, 32.
+- Corner radius: 8 (fields, cards), 16 (dialogs, bottom sheets), round for the completion circle
+  and chips.
+- Touch target at least 48 × 48 (Android) or 40 × 40 (website with mouse).
+- Font: system font. Sizes 12 (hint), 14 (secondary text), 16 (task title, body text),
+  20 (page title), 24 (large heading).
+- Task row: completion circle on the left, title, below it one line of secondary info (deadline,
+  time block, project, labels, recurrence icon, subtask counter „2/5“).
 
-## Aufbau
+## Layout
 
-**Website breit (ab 900 px):** linke Seitenleiste (Eingang, Heute, Demnächst, Planer, Filter,
-Projekte, Labels, unten Einstellungen + Sync-Status), rechts der Inhalt, Aufgaben-Editor als
-Seitenfenster rechts.
+**Website wide (from 900 px):** left sidebar (Inbox, Today, Upcoming, Planner, Filters,
+Projects, Labels, at the bottom Settings + sync status), content on the right, task editor as a
+side panel on the right.
 
-**Website schmal und Android-Handy:** untere Leiste mit **Heute · Eingang · Planer · Mehr**
-(„Mehr“ = Demnächst, Projekte, Labels, Filter, Suche, Einstellungen). Schwebende Schaltfläche „+“
-für neue Aufgabe. Editor als Blatt von unten bzw. ganze Seite.
+**Website narrow and Android phone:** bottom bar with **Today · Inbox · Planner · More**
+(„Mehr“ = Upcoming, Projects, Labels, Filters, Search, Settings). Floating button „+“
+for a new task. Editor as a bottom sheet or full page.
 
-**Android-Tablet:** Navigationsleiste links statt unten, Liste und Editor nebeneinander.
+**Android tablet:** navigation rail on the left instead of at the bottom, list and editor side by
+side.
 
-## Verhalten
+## Behavior
 
-- **Neue Aufgabe:** Titel-Feld sofort im Fokus; darunter Chips für Deadline, Priorität, Projekt,
-  Labels, Erinnerung, Dauer. Vorbelegung aus der aktuellen Ansicht (im Projekt → dieses Projekt;
-  in „Heute“ → Deadline heute).
-- **Erledigen:** Kreis antippen. Danach 5 s lang Leiste „Erledigt · Rückgängig“.
-- **Löschen:** nie ohne Rückgängig-Möglichkeit; Projekte mit Inhalt zusätzlich mit Rückfrage.
-- **Android-Wischgesten:** nach rechts = erledigen, nach links = Deadline wählen.
-- **Deadline-Auswahl:** Schnellwahl Heute / Morgen / Nächste Woche / Keine, darunter Kalender,
-  Uhrzeit optional.
-- **Wiederholung anlegen:** bei monatlich/jährlich `monthDay` immer setzen (Tag der Deadline).
-- **Leere Ansichten** zeigen einen kurzen Hinweis statt nichts („Nichts für heute geplant“).
-- **Sync-Status:** unauffällig (Symbol); nur Fehler und „nicht gekoppelt“ werden als Text gezeigt.
-- **Laden:** Die Oberfläche liest nur aus der lokalen Datenbank, es gibt keine Ladebildschirme für
-  Netzaufrufe.
+- **New task:** title field focused immediately; below it chips for deadline, priority, project,
+  labels, reminder, duration. Prefilled from the current view (in a project → that project;
+  in „Heute“ → deadline today).
+- **Complete:** tap the circle. Then a bar „Erledigt · Rückgängig“ for 5 s.
+- **Delete:** never without a way to undo; projects with content also ask for confirmation.
+- **Android swipe gestures:** right = complete, left = pick deadline.
+- **Deadline picker:** quick picks Today / Tomorrow / Next week / None, below them a calendar,
+  time optional.
+- **Creating a recurrence:** for monthly/yearly always set `monthDay` (day of the deadline).
+- **Empty views** show a short hint instead of nothing („Nichts für heute geplant“).
+- **Sync status:** unobtrusive (icon); only errors and „nicht gekoppelt“ are shown as text.
+- **Loading:** The UI reads only from the local database; there are no loading screens for
+  network calls.
 
-## Datum und Zeit
+## Date and time
 
-- 24-Stunden-Zeit: `14:30`.
-- Relativ, wo möglich: „Heute“, „Morgen“, „Gestern“; innerhalb der nächsten 6 Tage der Wochentag
-  („Mittwoch“); sonst `Mi., 18. Nov.`; anderes Jahr `18. Nov. 2027`.
-- Mit Uhrzeit: `Morgen 14:30`.
-- Woche beginnt am Montag (einstellbar).
-- Dauer: `45 min`, `1 h 30 min`.
+- 24-hour time: `14:30`.
+- Relative where possible: „Heute“, „Morgen“, „Gestern“; within the next 6 days the weekday
+  („Mittwoch“); otherwise `Mi., 18. Nov.`; another year `18. Nov. 2027`.
+- With time: `Morgen 14:30`.
+- Week starts on Monday (configurable).
+- Duration: `45 min`, `1 h 30 min`.
 
-## Planer
+## Planner
 
-- Raster 15 min; Ziehen rastet auf 15 min.
-- Neuer Block aus einer Aufgabe: Länge = `durationMin` der Aufgabe, sonst `defaultBlockMin`.
-- Block zeigt Titel und Prioritätsfarbe als linken Rand; erledigte Aufgaben blasser.
-- Deadlines erscheinen als Markierung im Tageskopf (ohne Uhrzeit) bzw. als Linie zur Uhrzeit.
-- „Jetzt“-Linie am heutigen Tag; beim Öffnen wird zur aktuellen Uhrzeit gescrollt.
-- Android: langes Drücken hebt eine Aufgabe/einen Block an, dann ziehen.
+- Grid 15 min; dragging snaps to 15 min.
+- New block from a task: length = the task's `durationMin`, otherwise `defaultBlockMin`.
+- A block shows the title and the priority color as its left border; completed tasks paler.
+- Deadlines appear as a marker in the day header (without time) or as a line at the time.
+- „Jetzt“ line on today; on opening, the view scrolls to the current time.
+- Android: a long press lifts a task/a block, then drag.
 
-## Zugänglichkeit
+## Accessibility
 
-- Kontrast Text/Hintergrund mindestens 4,5 : 1.
-- Alles per Tastatur (Website) bzw. TalkBack (Android) bedienbar; jede Schaltfläche hat eine
-  Beschriftung.
-- Ziehen hat immer eine Alternative ohne Ziehen (z. B. „Einplanen …“ im Menü der Aufgabe).
+- Text/background contrast at least 4.5 : 1.
+- Everything operable by keyboard (website) or TalkBack (Android); every button has a
+  label.
+- Dragging always has an alternative without dragging (e.g. „Einplanen …“ in the task's menu).
 
-## Festlegungen nach AP4 (2026-11-16)
+## Decisions after AP4 (2026-11-16)
 
-- **Größengrenze im Editor:** Gezählt wird die JSON-Fassung in UTF-8. Warnung ab 80 % von 32 KiB
-  (26 214 Byte); Speichern gesperrt über 32 KiB − 512 Byte (32 256 Byte). Die Reserve deckt Felder
-  ab, die der Editor nicht kennt (neuere Versionen). Lehnt `write` trotzdem ab, bleibt der Editor
-  offen und zeigt eine Meldung.
-- **Importe (Website):** Oberflächencode darf Logikmodule direkt einbinden
-  (`core/time`, `core/views` …), nicht nur über `core/index.ts`.
+- **Size limit in the editor:** What counts is the JSON form in UTF-8. Warning from 80 % of 32 KiB
+  (26 214 bytes); saving blocked above 32 KiB − 512 bytes (32 256 bytes). The reserve covers fields
+  that the editor does not know (newer versions). If `write` still rejects, the editor stays
+  open and shows a message.
+- **Imports (website):** UI code may import logic modules directly
+  (`core/time`, `core/views` …), not only via `core/index.ts`.
 
-## Festlegungen nach AP7 (2026-11-16)
+## Decisions after AP7 (2026-11-16)
 
-- **Sprache:** Die Android-App läuft fest mit deutscher Sprachregion, damit Datums- und
-  Uhrzeitwahl zu den Texten passen.
-- **Wochenbeginn:** wirkt auf „Nächste Woche“ und den Planer; das Raster der Material-Datumsauswahl
-  bleibt bei Montag (bekannte Einschränkung).
-- **Label-Ansicht und Suche:** ohne gewählte Sortierung nach `sortOrder`, dann `id`, quer über
-  Projekte. Mit AP15 in beiden Apps angeglichen; Vorgabe ist dort „Eigene Reihenfolge“.
-- **Erinnerungs-Dialog:** Der Hinweis „Benachrichtigungen werden in dieser Version noch nicht
-  ausgelöst“ ist mit AP10/AP11 entfallen.
+- **Language:** The Android app runs with a fixed German locale, so that the date and
+  time pickers match the texts.
+- **Week start:** affects „Nächste Woche“ and the planner; the grid of the Material date picker
+  stays on Monday (known limitation).
+- **Label view and search:** without a chosen sort, by `sortOrder`, then `id`, across
+  projects. Aligned in both apps with AP15; the default there is „Eigene Reihenfolge“.
+- **Reminder dialog:** The hint „Benachrichtigungen werden in dieser Version noch nicht
+  ausgelöst“ was dropped with AP10/AP11.
 
-## Festlegungen nach AP9 (2026-11-16) – gelten für beide Planer
+## Decisions after AP9 (2026-11-16) – apply to both planners
 
-- **Erste Stunde:** Das Raster beginnt bei `plannerStartHour`, aber früher, wenn am angezeigten
-  Zeitraum ein Block früher liegt (auch der Teil nach Mitternacht eines Blocks vom Vortag). Ändert
-  sich die erste Stunde, bleibt dieselbe Uhrzeit im Blick (kein Springen).
-- **Sommerzeit:** Raster in lokaler Wanduhrzeit; die Regel steht im Kopf von
-  `android/app/.../domain/planner/PlannerLogic.kt` und gilt für die Website genauso.
-- **Über Mitternacht:** Ein Block erscheint am Starttag bis 24:00 und am Folgetag ab 0:00. Ob eine
-  Aufgabe „an diesem Tag schon eingeplant“ ist (Einplan-Liste), entscheidet nur der Starttag.
-- **Einrasten:** Der Beginn rastet immer auf 15 min. Die Länge ist `durationMin` bzw.
-  `defaultBlockMin` und muss kein Vielfaches von 15 sein; das Ende liegt dann zwischen den Linien.
-  Dauer ziehen rastet das Ende auf 15 min, Mindestlänge 15 min.
-- **Ohne Ziehen:** „Einplanen …“ (Datum, Start, Dauer) an jeder Aufgabe, „Verschieben …“ und
-  „Block entfernen“ am Block, jeweils mit Rückgängig.
-- ~~**Offen:** Auf dem Handy verdeckt die Rückgängig-Leiste die unteren Zeilen der Einplan-Liste.~~
-  Erledigt mit AP22 (siehe Festlegungen nach AP22).
+- **First hour:** The grid starts at `plannerStartHour`, but earlier if a block in the displayed
+  period lies earlier (including the after-midnight part of a block from the previous day). If
+  the first hour changes, the same time stays in view (no jumping).
+- **Daylight saving time:** grid in local wall-clock time; the rule is in the header of
+  `android/app/.../domain/planner/PlannerLogic.kt` and applies to the website in the same way.
+- **Across midnight:** A block appears on its start day until 24:00 and on the next day from 0:00.
+  Whether a task is “already scheduled on this day” (scheduling list) is decided by the start day
+  only.
+- **Snapping:** The start always snaps to 15 min. The length is `durationMin` or
+  `defaultBlockMin` and need not be a multiple of 15; the end then lies between the lines.
+  Dragging the duration snaps the end to 15 min, minimum length 15 min.
+- **Without dragging:** „Einplanen …“ (date, start, duration) on every task, „Verschieben …“ and
+  „Block entfernen“ on the block, each with Undo.
+- ~~**Open:** On the phone, the undo bar covers the bottom rows of the scheduling list.~~
+  Done with AP22 (see Decisions after AP22).
 
-## Festlegungen nach AP10 (2026-11-23) – gelten sinngemäß auch für AP11
+## Decisions after AP10 (2026-11-23) – apply accordingly to AP11 as well
 
-- **Prüfung beim Auslösen:** Eine fällige Erinnerung wird aus den aktuellen Daten neu berechnet
-  (LOGIC.md 3). Angezeigt wird sie nur, wenn sie noch gilt, höchstens 1 min zu früh und höchstens
-  12 h zu spät (z. B. Gerät war aus). Älteres wird still verworfen.
-- **„Später (1 h)“:** nur lokal auf dem Gerät gespeichert, übersteht einen Neustart. Ein neues
-  „Später“ ersetzt ein älteres derselben Erinnerung (`key`). Es verfällt, wenn die Aufgabe erledigt
-  oder gelöscht ist (bei Wiederholungen: erledigt seit dem „Später“), wenn die Erinnerung gelöscht
-  ist oder ihr Zeitpunkt mehr als 12 h zurückliegt.
-- **„Erledigt“:** wie Abhaken (LOGIC.md 2, also auch Wiederholungen), ohne Rückgängig-Leiste;
-  stößt sofort einen Abgleich an.
-- **Aufräumen:** Benachrichtigungen erledigter oder gelöschter Aufgaben verschwinden nach jeder
-  Datenänderung, auch nach einem Abgleich. Je Erinnerung (`key`) höchstens eine Benachrichtigung.
-- **Erlaubnis:** einmal beim ersten Anlegen einer Erinnerung erfragen, danach nur über „Erlauben“
-  im Editor bzw. in den Einstellungen.
-- **Nur Android:** Alarme mit `setExactAndAllowWhileIdle` (nicht `setAlarmClock`, das den echten
-  Wecker auf dem Sperrbildschirm verdrängt). Berechtigung `USE_EXACT_ALARM` ab Android 13,
-  `SCHEDULE_EXACT_ALARM` nur bis Android 12; ohne sie ungenaue Alarme. Neu geplant wird bei
-  Datenänderung, App-Start, Neustart, Uhrzeit-/Zeitzonenwechsel, App-Update und täglich.
-- **Ungeprüft:** echte Geräte (Samsung-Akkusparen, Tab S8), Android ≤ 12, Uhrzeit-/Zeitzonenwechsel
-  im Gerät → Phase 4.
-- **Nur Website (AP11):** Benachrichtigungen nur bei offenem Tab, ohne Aktionsknöpfe und ohne
-  Service Worker. Was beim Öffnen der Seite schon vorbei war, wird nicht nachgeholt; verpasste
-  Erinnerungen bei offenem Tab (Ruhezustand, Drosselung) bis 12 h. Geprüft wird per Zeitgeber, alle
-  30 s und bei Sichtbarkeit/Fokus. Mehrere Tabs: Anzeige unter `navigator.locks` mit geräte-lokaler
-  Merkliste (`key` + Zeitpunkt, 24 h), dazu `tag = key`. Klick öffnet die Aufgabe im Editor.
-- **Chrome auf Android** kann `new Notification()` nicht (nur mit Service Worker); die Seite fängt
-  das ab. Auf dem Handy ist die App zuständig, nicht die Website.
+- **Check on firing:** A due reminder is recomputed from the current data
+  (LOGIC §3). It is shown only if it still applies, at most 1 min early and at most
+  12 h late (e.g. the device was off). Anything older is silently discarded.
+- **„Später (1 h)“:** stored only locally on the device, survives a restart. A new
+  „Später“ replaces an older one of the same reminder (`key`). It expires when the task is
+  completed or deleted (for recurrences: completed since the „Später“), when the reminder is
+  deleted, or when its time is more than 12 h in the past.
+- **„Erledigt“:** like checking off (LOGIC §2, so recurrences too), without the undo bar;
+  triggers a sync immediately.
+- **Cleanup:** Notifications of completed or deleted tasks disappear after every
+  data change, including after a sync. At most one notification per reminder (`key`).
+- **Permission:** ask once when the first reminder is created, after that only via „Erlauben“
+  in the editor or in the settings.
+- **Android only:** alarms with `setExactAndAllowWhileIdle` (not `setAlarmClock`, which displaces
+  the real alarm clock on the lock screen). Permission `USE_EXACT_ALARM` from Android 13,
+  `SCHEDULE_EXACT_ALARM` only up to Android 12; without it, inexact alarms. Rescheduling happens on
+  data change, app start, reboot, time/time zone change, app update, and daily.
+- **Unverified:** real devices (Samsung battery saving, Tab S8), Android ≤ 12, time/time zone
+  change on the device → phase 4.
+- **Website only (AP11):** notifications only while the tab is open, without action buttons and
+  without a service worker. What had already passed when the page was opened is not caught up;
+  reminders missed while the tab is open (sleep, throttling) up to 12 h. Checked by timer, every
+  30 s and on visibility/focus. Multiple tabs: display under `navigator.locks` with a device-local
+  list of shown reminders (`key` + time, 24 h), plus `tag = key`. A click opens the task in the
+  editor.
+- **Chrome on Android** cannot do `new Notification()` (only with a service worker); the page
+  catches this. On the phone, the app is responsible, not the website.
 
-## Festlegungen nach AP12 (2026-11-23) – gelten für beide Planer
+## Decisions after AP12 (2026-11-23) – apply to both planners
 
-- **Tagesauslastung** (`dayLoad`, LOGIC.md 10) im Kopf jedes angezeigten Tages, auch bei 0:
-  „2 h 30 / 8 h“. Dauer-Format: „45 min“, „2 h“, „2 h 30“ (Minuten zweistellig, „1 h 05“).
-  Bildschirmleser: „2 h 30 min von 8 h verplant“. Umbruch nur an „ / “, nie in einer Dauer.
-- **Überbucht:** Warnfarbe, Warndreieck und Zusatz „+1 h 30“; Ansage „…, überbucht um 1 h 30 min“.
-- **Kapazität 0:** nur die Summe, keine Warnung.
-- Die Anzeige folgt Ziehen, Einplanen, Entfernen und Rückgängig sofort.
-- Android-Einstellungen haben jetzt „Planer beginnt um“ (`plannerStartHour`, 0–23).
+- **Day load** (`dayLoad`, LOGIC §10) in the header of every displayed day, even at 0:
+  „2 h 30 / 8 h“. Duration format: „45 min“, „2 h“, „2 h 30“ (minutes two-digit, „1 h 05“).
+  Screen reader: „2 h 30 min von 8 h verplant“. Line break only at „ / “, never inside a duration.
+- **Overbooked:** warning color, warning triangle, and suffix „+1 h 30“; announcement „…, überbucht
+  um 1 h 30 min“.
+- **Capacity 0:** only the sum, no warning.
+- The display follows dragging, scheduling, removing, and Undo immediately.
+- Android settings now have „Planer beginnt um“ (`plannerStartHour`, 0–23).
 
-## Festlegungen nach AP14 (2026-11-23) – Board, gelten für beide Apps
+## Decisions after AP14 (2026-11-23) – board, apply to both apps
 
-- **Umschalter** Liste/Board im Projektkopf, gespeichert in `project.viewMode` (synchronisiert).
-- **Spalte „Ohne Abschnitt“** steht vorne und erscheint, wenn sie Aufgaben hat, wenn das Projekt
-  keine Abschnitte hat oder während des Ziehens als Ablageziel.
-- **Karten:** offene Aufgaben ohne Elternaufgabe wie `projectView`; Unteraufgaben als „erledigt/alle“.
-- **Verschieben ohne Zielposition** („Verschieben nach …“): ans Ende der offenen Karten der
-  Zielspalte. Beim Spaltenwechsel wandern alle Unteraufgaben mit, auch erledigte; innerhalb der
-  Spalte ändert sich nur `sortOrder`.
-- **Ansage** beim Verschieben ist die Rückgängig-Meldung: „Verschoben nach „X“, Platz n von m“.
-- **Ziehen:** Web Maus ab 4 px, Touch nach 350 ms langem Drücken, Esc bricht ab; Android langes
-  Drücken; beide scrollen am Rand mit. Ohne Ziehen: Kartenmenü „Verschieben nach …“,
-  „Nach oben/unten“ (keine Pfeiltasten auf Karten).
-- **Layout:** Handy eine Spalte mit 85 % Breite und Einrasten; ab Web `sm` bzw. Android 600 dp
-  mehrere Spalten (Android 300 dp), freies Scrollen.
-- **Archivierte Projekte** (vom Nutzer am 2026-11-23 so entschieden): Projektseite in Liste und
-  Board nur lesbar – kein Abhaken, Ziehen, Wischen, Hinzufügen, keine Abschnitts- oder
-  ändernden Zeilenaktionen. Antippen öffnet den Editor; Ein-/Ausklappen und Anzeige-Sortierung
-  bleiben. Projektmenü: Bearbeiten, Als Vorlage speichern (seit AP16), Wiederherstellen, Löschen; Hinweisbalken mit
-  „Wiederherstellen“. Der Abhak-Kreis bleibt als Statusanzeige („Offen, nur lesbar“). Andere
-  Ansichten (Heute, Suche, Planer …) bleiben bearbeitbar.
+- **Toggle** list/board in the project header, stored in `project.viewMode` (synced).
+- **Column „Ohne Abschnitt“** comes first and appears when it has tasks, when the project
+  has no sections, or as a drop target while dragging.
+- **Cards:** open tasks without a parent task, like `projectView`; subtasks as „erledigt/alle“.
+- **Moving without a target position** („Verschieben nach …“): to the end of the open cards of the
+  target column. When changing columns, all subtasks move along, including completed ones; within
+  the column only `sortOrder` changes.
+- **Announcement** when moving is the undo snackbar message: „Verschoben nach „X“, Platz n von m“.
+- **Dragging:** web mouse from 4 px, touch after a 350 ms long press, Esc cancels; Android long
+  press; both auto-scroll at the edge. Without dragging: card menu „Verschieben nach …“,
+  „Nach oben/unten“ (no arrow keys on cards).
+- **Layout:** phone one column at 85 % width with snapping; from web `sm` or Android 600 dp
+  several columns (Android 300 dp), free scrolling.
+- **Archived projects** (decided this way by the user on 2026-11-23): project page in list and
+  board read-only – no checking off, dragging, swiping, adding, no section actions or
+  modifying row actions. Tapping opens the editor; expand/collapse and display sorting
+  remain. Project menu: Edit, Save as template (since AP16), Restore, Delete; notice banner with
+  „Wiederherstellen“. The check circle remains as a status display („Offen, nur lesbar“). Other
+  views (Today, Search, Planner …) remain editable.
 
-## Festlegungen nach AP15 (2026-11-23) – Filter, gelten für beide Apps
+## Decisions after AP15 (2026-11-23) – filters, apply to both apps
 
-- **Filter-Ansicht** wie die Label-Ansicht: Sortierwahl mit Vorgabe „Eigene Reihenfolge“
-  (`sortOrder`, `id`), Menü Bearbeiten/Löschen; Löschen ohne Rückfrage, mit Rückgängig.
-- **Editor:** Name (1–60 Codepunkte), Farbe, Prioritäten, Projekte inkl. „Eingang“ (archivierte mit
-  „(archiviert)“), Labels mit „irgendeins/alle“ (erst ab zwei Labels), Deadline, Eingeplant;
-  „Keine Auswahl = alle“. Gelöschte Einträge erscheinen als „(gelöscht)“ und lassen sich abwählen.
-  Live-Vorschau „n Aufgaben“.
-- **Neue Aufgabe aus einem Filter:** Projekt nur, wenn genau eines gewählt, vorhanden und nicht
-  archiviert ist (`inbox` → Eingang); Label nur, wenn genau eines vorhanden ist; Priorität nur, wenn
-  genau eine gewählt ist.
-- **Navigation:** Website-Seitenleiste „Filter“, Android unter „Mehr“; Reihenfolge per
-  Nach oben/unten.
-- ~~**Offen:** Die Suche auf Android zeigt erledigte Aufgaben immer mit an.~~ Erledigt mit AP22
-  (siehe Festlegungen nach AP22).
+- **Filter view** like the label view: sort choice with default „Eigene Reihenfolge“
+  (`sortOrder`, `id`), menu Edit/Delete; delete without confirmation, with Undo.
+- **Editor:** name (1–60 code points), color, priorities, projects incl. „Eingang“ (archived ones
+  with „(archiviert)“), labels with „irgendeins/alle“ (only from two labels on), deadline,
+  scheduled; „Keine Auswahl = alle“. Deleted entries appear as „(gelöscht)“ and can be
+  deselected. Live preview „n Aufgaben“.
+- **New task from a filter:** project only if exactly one is selected, exists, and is not
+  archived (`inbox` → Inbox); label only if exactly one exists; priority only if
+  exactly one is selected.
+- **Navigation:** website sidebar „Filter“, Android under „Mehr“; order via
+  Move up/down.
+- ~~**Open:** Search on Android always shows completed tasks as well.~~ Done with AP22
+  (see Decisions after AP22).
 
-## Festlegungen nach AP16 (2026-11-23) – Vorlagen, gelten für beide Apps
+## Decisions after AP16 (2026-11-23) – templates, apply to both apps
 
-- **Als Vorlage speichern** im Projektmenü, auch bei archivierten Projekten (es ändert das
-  Projekt nicht). Der Dialog nennt Name (vorbelegt mit dem Projektnamen), „Enthält n
-  Abschnitte · m Aufgaben“ und was nicht übernommen wird. Der Inhalt wird beim Öffnen des Dialogs
-  festgehalten. Größe: Warnung ab 80 %, über 32 KiB − 512 Byte wird nicht gespeichert (wie im
-  Editor). Danach Meldung „Vorlage gespeichert“ mit Rückgängig.
-- **Aus Vorlage anlegen:** Website über den Knopf „Aus Vorlage“ auf der Projekte-Seite, „Aus
-  Vorlage …“ im Dialog „Neues Projekt“ und im Vorlagen-Menü; Android über den Kopf des Abschnitts
-  „Vorlagen“ in der Projekt-Verwaltung, „Aus Vorlage …“ im Dialog „Projekt hinzufügen“ und im
-  Vorlagen-Menü. Auswahl der Vorlage plus Projektname; das neue Projekt kommt ans Ende der Liste und
-  öffnet sich. Rückgängig entfernt alles in einem Schritt. Vorlage einer anderen Version: „Diese
+- **Save as template** in the project menu, also for archived projects (it does not change the
+  project). The dialog shows the name (prefilled with the project name), „Enthält n
+  Abschnitte · m Aufgaben“, and what is not carried over. The content is captured when the dialog
+  opens. Size: warning from 80 %, above 32 KiB − 512 bytes it is not saved (as in the
+  editor). Then the snackbar message „Vorlage gespeichert“ with Undo.
+- **Create from template:** website via the button „Aus Vorlage“ on the Projects page, „Aus
+  Vorlage …“ in the dialog „Neues Projekt“ and in the template menu; Android via the header of the
+  section „Vorlagen“ in project management, „Aus Vorlage …“ in the dialog „Projekt hinzufügen“ and
+  in the template menu. Choice of the template plus project name; the new project goes to the end
+  of the list and opens. Undo removes everything in one step. Template from another version: „Diese
   Vorlage kann diese Version nicht lesen.“
-- **Vorlagen-Verwaltung** unter den Projekten (Website: Projekte-Seite, Android:
-  Projekt-Verwaltung), nach Name sortiert, je Zeile „n Abschnitte · m Aufgaben“; Menü „Projekt
-  daraus anlegen“, Umbenennen, Löschen (ohne Rückfrage, mit Rückgängig). Den Inhalt einer Vorlage
-  bearbeitet man nicht direkt, sondern speichert das Projekt neu als Vorlage.
+- **Template management** below the projects (website: Projects page, Android:
+  project management), sorted by name, each row „n Abschnitte · m Aufgaben“; menu „Projekt
+  daraus anlegen“, Rename, Delete (without confirmation, with Undo). You do not edit the content
+  of a template directly; instead you save the project as a template again.
 
 
-## Vorgaben für AP17 (2026-11-23) – Tastatur, nur Website
+## Requirements for AP17 (2026-11-23) – keyboard, website only
 
-**Kürzel**
+**Shortcuts**
 
-| Taste | Wirkung |
+| Key | Effect |
 |---|---|
-| `q` oder `n` | Neue Aufgabe – mit denselben Vorgaben wie „Aufgabe hinzufügen“ der aktuellen Ansicht (Projekt, Label, Filter, Heute …); in archivierten Projekten ohne Projekt-Vorgabe |
-| `/` | Zur Suche springen und das Suchfeld fokussieren |
-| `Strg+K` (Mac `⌘K`) | Befehlspalette öffnen/schließen |
-| `?` | Kürzel-Übersicht |
-| `g` dann `h` / `e` / `d` / `p` / `s` / `f` / `l` / `o` | Heute / Eingang / Demnächst / Planer / Suche / Filter / Labels / Projekte (zweite Taste innerhalb 1,5 s) |
-| `j` / `k` | Fokus auf nächste / vorige Aufgabenzeile der Ansicht (auch über Abschnitte und Board-Spalten hinweg, in Lesereihenfolge) |
-| `e` | Fokussierte Aufgabe erledigen bzw. wieder öffnen, mit Rückgängig; nicht in nur lesbaren Ansichten |
-| `Enter` | Fokussierte Aufgabe öffnen (wie Klick) |
+| `q` or `n` | New task – with the same defaults as „Aufgabe hinzufügen“ of the current view (project, label, filter, Today …); in archived projects without a project default |
+| `/` | Jump to search and focus the search field |
+| `Strg+K` (Mac `⌘K`) | Open/close the command palette |
+| `?` | Shortcut overview |
+| `g` then `h` / `e` / `d` / `p` / `s` / `f` / `l` / `o` | Today / Inbox / Upcoming / Planner / Search / Filters / Labels / Projects (second key within 1.5 s) |
+| `j` / `k` | Focus the next / previous task row of the view (also across sections and board columns, in reading order) |
+| `e` | Complete or reopen the focused task, with Undo; not in read-only views |
+| `Enter` | Open the focused task (like a click) |
 
-**Wann Kürzel nicht greifen**
-- Fokus in Eingabefeld, Textbereich, Auswahlliste oder `contenteditable`, auch bei offenem Menü.
-- Ein Dialog oder die Befehlspalette ist offen (dort gelten nur deren eigene Tasten; `Esc` schließt).
-- Mit gedrückter `Strg`-, `Alt`- oder `Meta`-Taste (außer `Strg/⌘+K`), bei `isComposing` und bei
-  gehaltener Taste (`repeat`).
-- `Strg/⌘+K` greift auch in Textfeldern, nicht aber in einem offenen Dialog; das
-  Browser-Verhalten (Firefox: Suchleiste) wird dabei unterdrückt.
-- Gelesen wird `event.key`, nicht `code`. So passt `?` auch auf deutscher Tastatur (`Umschalt+ß`).
+**When shortcuts do not apply**
+- Focus in an input field, text area, select list, or `contenteditable`, also with an open menu.
+- A dialog or the command palette is open (only their own keys apply there; `Esc` closes).
+- With the `Strg`, `Alt`, or `Meta` key held down (except `Strg/⌘+K`), with `isComposing`, and
+  with a key held down (`repeat`).
+- `Strg/⌘+K` also works in text fields, but not in an open dialog; the
+  browser behavior (Firefox: search bar) is suppressed.
+- `event.key` is read, not `code`. That way `?` also matches on a German keyboard (`Umschalt+ß`).
 
-**Abschalten (WCAG 2.1.4):** Einstellungen → „Tastatur“ → „Einzeltasten-Kürzel“ (Vorgabe an). Die
-Einstellung gilt nur für diesen Browser (`localStorage`, wird nicht abgeglichen). Aus heißt: Alle
-Kürzel ohne `Strg`/`⌘` sind aus. `Strg/⌘+K` bleibt.
+**Turning off (WCAG 2.1.4):** Settings → „Tastatur“ → „Einzeltasten-Kürzel“ (default on). The
+setting applies only to this browser (`localStorage`, not synced). Off means: all
+shortcuts without `Strg`/`⌘` are off. `Strg/⌘+K` stays.
 
-**Befehlspalette:** Dialog mit Suchfeld oben, darunter eine Ergebnisliste (Muster Combobox mit Listbox).
-- Ohne Eingabe:
-  - **Aktionen:** Neue Aufgabe, Neues Projekt, Neues Label, Neuer Filter, Einstellungen,
-    Tastenkürzel anzeigen
-  - **Ansichten:** Heute, Eingang, Demnächst, Planer, Suche, Projekte, Labels, Filter
-- Mit Eingabe kommen Projekte (nicht archiviert, nicht gelöscht), Labels und Filter hinzu.
-- Treffer: Teiltext ohne Groß-/Kleinschreibung. Reihenfolge: erst Treffer am Wortanfang, dann die
-  übrigen, je Gruppe in der Reihenfolge oben. Höchstens 50 Einträge.
-- Bedienung: Pfeil hoch/runter bewegt die Auswahl, `Enter` führt aus, `Esc` schließt. Danach geht
-  der Fokus zurück an seinen alten Platz.
-- Kein Treffer: „Nichts gefunden“.
-- Jede Zeile zeigt das Kürzel, falls es eines gibt.
+**Command palette:** dialog with a search field at the top, below it a result list (combobox with
+listbox pattern).
+- Without input:
+  - **Actions:** New task, New project, New label, New filter, Settings,
+    Show keyboard shortcuts
+  - **Views:** Today, Inbox, Upcoming, Planner, Search, Projects, Labels, Filters
+- With input, projects (not archived, not deleted), labels, and filters are added.
+- Matches: substring, case-insensitive. Order: first matches at a word start, then the
+  rest, each group in the order above. At most 50 entries.
+- Operation: arrow up/down moves the selection, `Enter` executes, `Esc` closes. Afterwards
+  focus returns to its previous place.
+- No match: „Nichts gefunden“.
+- Each row shows the shortcut, if there is one.
 
-**Kürzel-Übersicht:** Dialog „Tastenkürzel“ mit der Tabelle oben und dem Hinweis auf die
-Einstellung. Erreichbar über `?`, die Befehlspalette und einen Link in den Einstellungen.
+**Shortcut overview:** dialog „Tastenkürzel“ with the table above and the note about the
+setting. Reachable via `?`, the command palette, and a link in the settings.
 
-## Festlegungen nach AP17 (2026-11-24) – ergänzen die Vorgaben oben
+## Decisions after AP17 (2026-11-24) – supplement the requirements above
 
-- **„Auch bei offenem Menü“:** Kein Kürzel greift, solange der Fokus in einem Element mit der Rolle
-  `menu`, `listbox`, `textbox` oder `combobox` liegt. Bei Kontrollkästchen, Optionsfeldern und
-  Knöpfen greifen Kürzel.
-- **Dialog offen** heißt: Es gibt ein `[role=dialog][aria-modal=true]` oder ein `alertdialog`. Das
-  gilt auch für den Aufgaben-Editor. In der offenen Palette schließt `Strg/⌘+K` sie wieder.
-- **`q`/`n`** nutzen dieselben Vorgaben wie das schwebende „+“ der Shell (`prefillFor`). Im Planer
-  gibt es keine Vorgaben.
-- **`j`/`k`** laufen über alle Zeilen mit `data-task-id` im Hauptbereich (auch Unteraufgaben und
-  Board-Karten) und bleiben an den Enden stehen. Ohne Fokus springt `j` zur ersten, `k` zur letzten
-  Zeile. Verschwindet eine Zeile nach `e`, geht der Fokus an die Nachbarzeile.
-- **`Enter`** wird nicht abgefangen: Der fokussierte Titelknopf öffnet die Aufgabe. Das geht auch
-  bei ausgeschalteten Einzeltasten.
-- **Palette:** Alle Treffer stehen in einer Liste. Rechts zeigt jede Zeile die Art (Aktion,
-  Ansicht, Projekt, Label, Filter) und das Kürzel. Die Pfeile laufen im Kreis.
-- **Neue Dialoge (Projekt, Aus Vorlage, Label, Filter)** öffnet die Shell zentral, damit die
-  Palette sie nutzen kann.
+- **“Also with an open menu”:** No shortcut applies while focus is in an element with the role
+  `menu`, `listbox`, `textbox`, or `combobox`. On checkboxes, radio buttons, and
+  buttons, shortcuts apply.
+- **Dialog open** means: there is a `[role=dialog][aria-modal=true]` or an `alertdialog`. This
+  also applies to the task editor. In the open palette, `Strg/⌘+K` closes it again.
+- **`q`/`n`** use the same defaults as the shell's floating „+“ (`prefillFor`). In the planner
+  there are no defaults.
+- **`j`/`k`** go over all rows with `data-task-id` in the main area (including subtasks and
+  board cards) and stop at the ends. Without focus, `j` jumps to the first, `k` to the last
+  row. If a row disappears after `e`, focus goes to the neighboring row.
+- **`Enter`** is not intercepted: the focused title button opens the task. This also works
+  with single-key shortcuts turned off.
+- **Palette:** All matches are in one list. On the right, each row shows the kind (action,
+  view, project, label, filter) and the shortcut. The arrows wrap around.
+- **New dialogs (project, from template, label, filter)** are opened centrally by the shell, so
+  that the palette can use them.
 
-## Festlegungen nach AP18 (2026-11-24) – „Teilen an“, nur Android
+## Decisions after AP18 (2026-11-24) – „Teilen an“, Android only
 
-- **Empfang:** nur `ACTION_SEND` mit `text/plain`; gelesen werden nur `EXTRA_TEXT` und
-  `EXTRA_SUBJECT`. Eingaben gelten als fremd:
-  - Zeilenumbrüche werden vereinheitlicht.
-  - Entfernt werden Steuerzeichen (außer Zeilenumbruch und Tab), Bidi-Steuerzeichen
-    (U+202A–202E, U+2066–2069) und einzelne Surrogate.
-  - Gekürzt wird nach Codepunkten.
-- **Vorbefüllung:**
-  - Titel ist der Betreff, sonst die erste nicht-leere Zeile, immer einzeilig.
-  - Links (`http(s)`) und der übrige Text kommen in die Beschreibung, ohne Dopplungen.
-  - Wird der Titel gekürzt, steht die volle Zeile vorne in der Beschreibung.
-  - Ein Betreff allein reicht. Sind Betreff und Text leer: „Nichts zum Übernehmen“.
-- **Ablauf:**
-  - Eigene Schnelleingabe in einer eigenen Task. Ziel ist der Eingang, ohne Deadline.
-  - „Speichern“ zeigt „Aufgabe gespeichert“ und führt zurück in die teilende App.
-  - Ein zweites Teilen bei geändertem Entwurf fragt „Neuen geteilten Text übernehmen?“.
-  - Ein offener Editor in der App selbst bleibt unberührt.
-  - Entwürfe des Editors überstehen Drehen und Prozess-Neustart (gilt für alle Editoren).
+- **Receiving:** only `ACTION_SEND` with `text/plain`; only `EXTRA_TEXT` and
+  `EXTRA_SUBJECT` are read. Input is treated as untrusted:
+  - Line breaks are normalized.
+  - Removed: control characters (except line break and tab), bidi control characters
+    (U+202A–202E, U+2066–2069), and lone surrogates.
+  - Truncation is by code points.
+- **Prefill:**
+  - The title is the subject, otherwise the first non-empty line, always single-line.
+  - Links (`http(s)`) and the remaining text go into the description, without duplicates.
+  - If the title is truncated, the full line comes first in the description.
+  - A subject alone is enough. If subject and text are empty: „Nichts zum Übernehmen“.
+- **Flow:**
+  - Its own quick entry in its own Android task. The target is the Inbox, without a deadline.
+  - „Speichern“ shows „Aufgabe gespeichert“ and returns to the sharing app.
+  - A second share while the draft has changed asks „Neuen geteilten Text übernehmen?“.
+  - An open editor in the app itself stays untouched.
+  - Editor drafts survive rotation and process restart (applies to all editors).
 
-## Vorgaben für AP19 (2026-11-24) – Erledigt-Ansicht, beide Apps
+## Requirements for AP19 (2026-11-24) – Completed view, both apps
 
-- **Inhalt:** `completedView` (LOGIC.md 13). `weekStart` kommt aus den Einstellungen, `heute` und
-  die Zone wie in den übrigen Ansichten. Die Liste aktualisiert sich bei Datenänderungen, auch
-  nach dem Abgleich.
+- **Content:** `completedView` (LOGIC §13). `weekStart` comes from the settings, `heute` and
+  the zone as in the other views. The list updates on data changes, including
+  after a sync.
 - **Navigation:**
-  - Website: Seitenleiste „Erledigt“ nach „Suche“ (siehe Festlegungen nach AP19), Befehlspalette (Ansichten) und Kürzel `g` dann
-    `c`. Die Kürzel-Übersicht wird ergänzt.
-  - Android und schmale Website: unter „Mehr“.
-- **Kopf:** Titel „Erledigt“ und die Auswahl „Projekt“ mit diesen Einträgen:
-  - „Alle Projekte“ (Vorgabe)
+  - Website: sidebar „Erledigt“ after „Suche“ (see Decisions after AP19), command palette (views),
+    and shortcut `g` then `c`. The shortcut overview is extended.
+  - Android and narrow website: under „Mehr“.
+- **Header:** title „Erledigt“ and the selector „Projekt“ with these entries:
+  - „Alle Projekte“ (default)
   - „Eingang“
-  - die Projekte nach Reihenfolge, archivierte am Ende mit „(archiviert)“; gelöschte fehlen
+  - the projects in their order, archived ones at the end with „(archiviert)“; deleted ones are
+    missing
   
-  Die Wahl gilt nur für die laufende Sitzung. Sie wird nicht gespeichert und nicht abgeglichen.
-- **Gruppen:** Überschriften „Heute“, „Gestern“, „Diese Woche“ und „Älter“. Leere Gruppen fehlen.
-- **Seiten:**
-  - Anfangs werden 50 Einträge gezeigt. Kurz vor dem Ende kommen die nächsten 50 dazu.
-  - Website zusätzlich: Knopf „Mehr laden“ am Ende, auch für Tastatur und Screenreader.
-  - Die Gruppenüberschriften passen auch über Seitengrenzen.
-- **Zeile „Aufgabe“:**
-  - Abgehakter Erledigt-Kreis, dann der Titel im Stil erledigter Aufgaben.
-  - Nebenangaben: Projekt (bzw. „Eingang“), bei Unteraufgaben „in: <Titel der Elternaufgabe>“, und
-    die Erledigungszeit. Bei „Heute“ und „Gestern“ nur die Uhrzeit, sonst Datum und Uhrzeit nach
-    „Datum und Zeit“.
-- **Haken antippen** heißt Wiederöffnen mit `reopenTask`:
-  - Ist die Elternaufgabe ebenfalls erledigt, wird auch sie wieder geöffnet, sonst stünde die
-    Unteraufgabe unsichtbar unter einer erledigten.
-  - Rückgängig ist ein Schritt für alles: Leiste „Wieder geöffnet · Rückgängig“.
-  - Der Eintrag verschwindet aus der Liste.
-  - Das gilt auch in archivierten Projekten, denn andere Ansichten bleiben bearbeitbar (nach AP14).
-- **Zeile „Verlauf“** (wiederkehrende Aufgabe):
-  - Statt des Kreises steht das Wiederholungs-Symbol, ohne Knopf und ohne Wiederherstellen.
-  - Titel der Aufgabe.
-  - Nebenangaben: „Fällig war <Datum>“ (falls `deadlineDate` gesetzt), dann Projekt und
-    Erledigungszeit.
-  - Zugänglicher Name, z. B. „<Titel>, wiederkehrend, erledigt <Zeit>“.
-- **Antippen des Titels** öffnet den Editor der Aufgabe, bei beiden Arten.
-- **Leer:**
+  The choice applies only to the current session. It is not stored and not synced.
+- **Groups:** headings „Heute“, „Gestern“, „Diese Woche“, and „Älter“. Empty groups are omitted.
+- **Pages:**
+  - Initially 50 entries are shown. Shortly before the end, the next 50 are added.
+  - Website additionally: button „Mehr laden“ at the end, also for keyboard and screen reader.
+  - The group headings also fit across page boundaries.
+- **Row “Task”:**
+  - Checked completion circle, then the title in the style of completed tasks.
+  - Secondary info: project (or „Eingang“), for subtasks „in: <Titel der Elternaufgabe>“, and
+    the completion time. For „Heute“ and „Gestern“ only the time, otherwise date and time as in
+    “Date and time”.
+- **Tapping the check** means reopening with `reopenTask`:
+  - If the parent task is also completed, it is reopened too; otherwise the
+    subtask would sit invisibly under a completed one.
+  - Undo is one step for everything: bar „Wieder geöffnet · Rückgängig“.
+  - The entry disappears from the list.
+  - This also applies in archived projects, because other views remain editable (after AP14).
+- **Row “History”** (recurring task):
+  - Instead of the circle there is the recurrence icon, without a button and without restoring.
+  - Title of the task.
+  - Secondary info: „Fällig war <Datum>“ (if `deadlineDate` is set), then project and
+    completion time.
+  - Accessible name, e.g. „<Titel>, wiederkehrend, erledigt <Zeit>“.
+- **Tapping the title** opens the task's editor, for both kinds.
+- **Empty:**
   - „Noch nichts erledigt“
-  - mit Projektwahl: „In diesem Projekt ist nichts erledigt“
-- **Tastatur (Website):**
-  - `j`/`k` laufen über alle Zeilen.
-  - `e` öffnet Aufgabenzeilen wieder und wirkt auf Verlaufszeilen nicht.
-  - `Enter` öffnet den Editor.
+  - with a project selected: „In diesem Projekt ist nichts erledigt“
+- **Keyboard (website):**
+  - `j`/`k` go over all rows.
+  - `e` reopens task rows and has no effect on history rows.
+  - `Enter` opens the editor.
 
-## Festlegungen nach AP19 (2026-11-24) – ergänzen die Vorgaben oben
+## Decisions after AP19 (2026-11-24) – supplement the requirements above
 
-- **Wiederöffnen mit Elternaufgabe** gilt überall, wo eine Aufgabe wieder geöffnet wird (Haken,
-  `e`, Suche), nicht nur in der Erledigt-Ansicht. Eine erledigte, nicht gelöschte Elternaufgabe
-  wird mit geöffnet, und Rückgängig ist ein Schritt.
-- **Seitenleiste:** „Erledigt“ steht bei den Ansichten nach „Suche“, nicht unter „Filter“. Dort sah
-  es wie ein gespeicherter Filter aus.
-- **Projektwahl:** Ist das gewählte Projekt gelöscht, fällt die Wahl auf „Alle Projekte“ zurück.
-- **Nachladen:**
-  - Website: `IntersectionObserver` mit 600 px Vorlauf, dazu der Knopf „Mehr laden“ mit dem Zusatz
-    „x von y angezeigt“ für Screenreader.
-  - Android: Nachladen, wenn noch 10 Einträge fehlen.
-- **Verlaufszeilen** tragen auf der Website `data-task-readonly`. `e` wirkt dort nicht.
-- **Ungeprüft:**
-  - echte Geräte, TalkBack und Screenreader
-  - schmale Website im echten Browser
-  - Nachladen mit vielen echten Einträgen (nur jsdom bzw. ViewModel)
-  - die Sync-Gegenrichtung Android → Website
+- **Reopening with the parent task** applies everywhere a task is reopened (check,
+  `e`, search), not only in the Completed view. A completed, non-deleted parent task
+  is reopened along with it, and Undo is one step.
+- **Sidebar:** „Erledigt“ is among the views after „Suche“, not under „Filter“. There it
+  looked like a saved filter.
+- **Project selection:** If the selected project is deleted, the selection falls back to „Alle
+  Projekte“.
+- **Loading more:**
+  - Website: `IntersectionObserver` with 600 px lead, plus the button „Mehr laden“ with the
+    addition „x von y angezeigt“ for screen readers.
+  - Android: load more when 10 entries are left.
+- **History rows** carry `data-task-readonly` on the website. `e` has no effect there.
+- **Unverified:**
+  - real devices, TalkBack, and screen readers
+  - narrow website in a real browser
+  - loading more with many real entries (only jsdom or ViewModel)
+  - the reverse sync direction Android → website
 
-## Vorgaben für AP20 (2026-11-24) – Papierkorb, beide Apps
+## Requirements for AP20 (2026-11-24) – Trash, both apps
 
-- **Inhalt:** `trashView` (LOGIC.md 14), die neuesten zuerst. Darüber steht der Hinweis
-  „Gelöschtes bleibt 30 Tage im Papierkorb.“ Die Liste aktualisiert sich bei Datenänderungen.
+- **Content:** `trashView` (LOGIC §14), newest first. Above it is the hint
+  „Gelöschtes bleibt 30 Tage im Papierkorb.“ The list updates on data changes.
 - **Navigation:**
-  - Website: Seitenleiste „Papierkorb“ nach „Erledigt“ und in der Befehlspalette (Ansichten).
-    Ein Kürzel gibt es nicht.
-  - Android und schmale Website: unter „Mehr“.
-- **Zeile:**
-  - Symbol für die Art: Aufgabe (Kreis) oder Projekt (Farbpunkt).
-  - Titel bzw. Name, durchgestrichen.
-  - Nebenangaben bei einer Aufgabe: Projekt bzw. „Eingang“, bei einer Unteraufgabe
-    „in: <Elternaufgabe>“, und „mit n Unteraufgaben“, wenn die Gruppe welche enthält.
-  - Nebenangaben bei einem Projekt: „n Aufgaben“ (Aufgaben der Gruppe).
-  - Dazu „Gelöscht <Zeit>“: heute und gestern mit Uhrzeit, sonst mit Datum.
-  - Die Zeile öffnet keinen Editor, Gelöschtes ist nur lesbar.
+  - Website: sidebar „Papierkorb“ after „Erledigt“ and in the command palette (views).
+    There is no shortcut.
+  - Android and narrow website: under „Mehr“.
+- **Row:**
+  - Icon for the kind: task (circle) or project (color dot).
+  - Title or name, struck through.
+  - Secondary info for a task: project or „Eingang“, for a subtask
+    „in: <Elternaufgabe>“, and „mit n Unteraufgaben“ if the group contains any.
+  - Secondary info for a project: „n Aufgaben“ (tasks of the group).
+  - Plus „Gelöscht <Zeit>“: today and yesterday with the time, otherwise with the date.
+  - The row opens no editor; deleted items are read-only.
 - **„Wiederherstellen“:**
-  - Knopf in der Zeile, wirkt mit `restoreCascade` als ein Schritt.
-  - Es erscheint die Leiste „Wiederhergestellt · Rückgängig“. Rückgängig schreibt die vorherigen
-    Fassungen zurück, also wieder gelöscht mit `deletedWith`.
-  - Kommt die Elternaufgabe mit zurück, lautet die Meldung „Wiederhergestellt, mit „<Elternaufgabe>““.
+  - Button in the row, acts with `restoreCascade` as one step.
+  - The bar „Wiederhergestellt · Rückgängig“ appears. Undo writes back the previous
+    versions, i.e. deleted again with `deletedWith`.
+  - If the parent task comes back too, the snackbar message is „Wiederhergestellt, mit
+    „<Elternaufgabe>““.
 - **„Endgültig löschen“:**
-  - Im Zeilenmenü bzw. als zweiter Knopf.
-  - Vorher fragt ein Dialog: „„<Titel>“ endgültig löschen? Das lässt sich nicht rückgängig
-    machen.“ Die Knöpfe heißen „Endgültig löschen“ (Gefahr) und „Abbrechen“ (Vorgabe-Fokus).
-  - Danach werden alle Datensätze aus `deletionGroup` zu Grabsteinen. Ein Rückgängig gibt es nicht.
+  - In the row menu or as a second button.
+  - Before that, a dialog asks: „„<Titel>“ endgültig löschen? Das lässt sich nicht rückgängig
+    machen.“ The buttons are „Endgültig löschen“ (danger) and „Abbrechen“ (default focus).
+  - Afterwards all records from `deletionGroup` become tombstones. There is no Undo.
 - **„Papierkorb leeren“:**
-  - Im Kopf, nur wenn Einträge da sind.
-  - Bestätigung: „Alle n Einträge endgültig löschen? Das lässt sich nicht rückgängig machen.“
-  - Betroffen sind alle Einträge aus `trashView`. Ältere Löschungen außerhalb der 30 Tage bleiben
-    für AP21.
-- **Seiten:** wie in der Erledigt-Ansicht, je 50 Einträge mit Nachladen und auf der Website mit
-  „Mehr laden“.
-- **Leer:** „Der Papierkorb ist leer“.
-- **Löschen anderswo:** Die Meldung nach dem Löschen bleibt wie bisher. Gelöschtes ist jetzt aber
-  auch nach Ablauf der Rückgängig-Leiste noch 30 Tage wiederherstellbar.
+  - In the header, only when there are entries.
+  - Confirmation: „Alle n Einträge endgültig löschen? Das lässt sich nicht rückgängig machen.“
+  - Affected are all entries from `trashView`. Older deletions outside the 30 days are left
+    for AP21.
+- **Pages:** as in the Completed view, 50 entries each with loading more and, on the website,
+  with „Mehr laden“.
+- **Empty:** „Der Papierkorb ist leer“.
+- **Deleting elsewhere:** The snackbar message after deleting stays as before. But deleted items
+  can now still be restored for 30 days after the undo bar has expired.
 
-## Festlegungen nach AP20 (2026-11-24) – ergänzen die Vorgaben oben
+## Decisions after AP20 (2026-11-24) – supplement the requirements above
 
-- **Grabsteine schreiben:** Beide Repository-Schnittstellen haben `writeTombstones`.
-  - Alle Grabsteine gehen in einem Schreibvorgang. Die Rohfassung wird ersetzt, nicht über
-    `mergeRecord` zusammengeführt.
-  - `updatedAt` ist jetzt, mindestens aber der alte Wert + 1 ms. Der Datensatz wird als
-    ungesendet markiert.
-  - Ein nicht gelöschter Datensatz wird abgelehnt.
-- **„Endgültig löschen“:** Website als zweiter Knopf in der Zeile, Android im Zeilenmenü (⋮).
-  Danach kommt „Endgültig gelöscht“ bzw. „Papierkorb geleert“, ohne Rückgängig.
-- **Bestätigung bei genau einem Eintrag:** „Den einen Eintrag endgültig löschen? …“.
-- **Gelöschtes Projekt:** Liegt eine Aufgabe in einem gelöschten Projekt, zeigt ihre Zeile
-  „Eingang“. So steht sie nach dem Wiederherstellen auch da.
-- **Fokus im Dialog:**
-  - Android: „Abbrechen“ bekommt den Fokus nur bei Tastaturbedienung. Im Touch-Modus vergibt
-    Compose keinen Fokus.
-  - Android-Liste: Tab überspringt die Zeilen, die Pfeiltasten erreichen sie.
-- **Ungeprüft:**
+- **Writing tombstones:** Both repository interfaces have `writeTombstones`.
+  - All tombstones go in one write. The raw version is replaced, not merged via
+    `mergeRecord`.
+  - `updatedAt` is now, but at least the old value + 1 ms. The record is marked as
+    unsent.
+  - A non-deleted record is rejected.
+- **„Endgültig löschen“:** website as a second button in the row, Android in the row menu (⋮).
+  Afterwards comes „Endgültig gelöscht“ or „Papierkorb geleert“, without Undo.
+- **Confirmation for exactly one entry:** „Den einen Eintrag endgültig löschen? …“.
+- **Deleted project:** If a task is in a deleted project, its row shows
+  „Eingang“. That is also where it ends up after restoring.
+- **Focus in the dialog:**
+  - Android: „Abbrechen“ gets focus only with keyboard operation. In touch mode,
+    Compose assigns no focus.
+  - Android list: Tab skips the rows, the arrow keys reach them.
+- **Unverified:**
   - TalkBack
-  - echte Geräte
+  - real devices
   - Firefox
 
-## Vorgaben für AP21 (2026-11-24) – Aufräumen, beide Apps
+## Requirements for AP21 (2026-11-24) – purge, both apps
 
-- **Einstellungen**, Karte „Aufräumen“, im synchronisierten Teil:
-  - Auswahl „Endgültig entfernen nach“ mit 1, 3, 6 (Vorgabe), 12 und 24 Monaten.
-  - Speichert `purgeMonths`. Ein anderer gültiger Wert, etwa von einem anderen Gerät, erscheint
-    als zusätzlicher Eintrag „n Monate“.
-  - Hinweis darunter: „Erledigte Aufgaben, gelöschte Einträge und der Verlauf wiederkehrender
+- **Settings**, card „Aufräumen“, in the synced part:
+  - Selector „Endgültig entfernen nach“ with 1, 3, 6 (default), 12, and 24 months.
+  - Stores `purgeMonths`. Another valid value, e.g. from another device, appears
+    as an additional entry „n Monate“.
+  - Hint below it: „Erledigte Aufgaben, gelöschte Einträge und der Verlauf wiederkehrender
     Aufgaben werden nach dieser Frist endgültig vom Server entfernt. Der Server räumt einmal
     täglich auf. Neuere Änderungen bleiben erhalten.“
-- **Diagnose** (Sync-Bereich der Einstellungen): „Aufgeräumt bis: <Datum>“, sobald ein
-  `purgedBefore` gemerkt ist.
-- **Erledigt-Ansicht und Papierkorb:** keine Änderung. Was entfernt ist, verschwindet einfach.
-  Der Hinweis „Gelöschtes bleibt 30 Tage im Papierkorb.“ bleibt.
-- **Neuabgleich nach `purge`:** keine eigene Meldung. Die Ansichten aktualisieren sich wie nach
-  jedem Abgleich.
+- **Diagnostics** (sync area of the settings): „Aufgeräumt bis: <Datum>“, as soon as a
+  `purgedBefore` is remembered.
+- **Completed view and Trash:** no change. What is removed simply disappears.
+  The hint „Gelöschtes bleibt 30 Tage im Papierkorb.“ stays.
+- **Resync after `purge`:** no snackbar message of its own. The views update as after
+  any sync.
 
-## Vorgaben für AP22 (2026-11-24) – Feinschliff, beide Apps
+## Requirements for AP22 (2026-11-24) – polish, both apps
 
-- **Suche (Android wie Website):** Schalter „Erledigte einbeziehen“ unter dem Suchfeld, Vorgabe aus.
-  Aus: nur offene Aufgaben. An: offene zuerst, dann erledigte, wie auf der Website. Der Zustand
-  gilt nur für die laufende Suche und wird nicht gespeichert. Damit entfällt der offene Punkt in
-  „Festlegungen nach AP15“.
-- **Rückgängig-Leiste im Planer (Handy):** Solange die Leiste sichtbar ist, bleiben alle Zeilen der
-  Einplan-Liste erreichbar. Die Liste bekommt unten so viel zusätzlichen Platz wie die Leiste hoch
-  ist, oder die Leiste sitzt über der Ablage. Die Leiste verdeckt keine Schaltfläche. Gilt sinngemäß
-  für die Website bei schmalem Fenster. Damit entfällt der offene Punkt in „Festlegungen nach AP9“.
-- **Dunkles Design:** Beide Apps in allen Ansichten dunkel durchsehen: Liste, Heute, Demnächst,
-  Planer, Board, Filter, Suche, Erledigt, Papierkorb, Einstellungen, Editor, Dialoge, Befehlspalette
-  (Website), Benachrichtigung (Android). Nur Farben aus der Tabelle „Farben“. Fest verdrahtete helle
-  Farben, Text unter 4,5:1 (große Schrift und Bedienelemente unter 3:1) und unsichtbare Fokusrahmen
-  werden behoben. Die Tabelle selbst bleibt; passt ein Wert dort nicht, wird es gemeldet.
-- **Version:** In den Einstellungen ganz unten, nicht synchronisiert: „Version 0.1.0“. Die Zahl kommt
-  aus genau einer Quelle je App: Website `web/package.json`, Android `versionName` in
-  `android/app/build.gradle.kts`. AP23 ändert dann nur diese Stelle auf 1.0.0. Auf Android darunter
-  in gedämpfter Schrift der `versionCode`: „Build 1“.
+- **Search (Android like website):** switch „Erledigte einbeziehen“ below the search field,
+  default off. Off: only open tasks. On: open ones first, then completed ones, as on the website.
+  The state applies only to the current search and is not stored. This resolves the open point in
+  “Decisions after AP15”.
+- **Undo bar in the planner (phone):** As long as the bar is visible, all rows of the
+  scheduling list stay reachable. The list gets as much extra space at the bottom as the bar is
+  tall, or the bar sits above the tray. The bar covers no button. Applies accordingly
+  to the website with a narrow window. This resolves the open point in “Decisions after AP9”.
+- **Dark theme:** Review both apps in dark mode in all views: list, Today, Upcoming,
+  Planner, board, filters, search, Completed, Trash, settings, editor, dialogs, command palette
+  (website), notification (Android). Only colors from the table “Colors”. Hard-coded light
+  colors, text below 4.5:1 (large text and controls below 3:1), and invisible focus rings
+  are fixed. The table itself stays; if a value there does not fit, this is reported.
+- **Version:** At the very bottom of the settings, not synced: „Version 0.1.0“. The number comes
+  from exactly one source per app: website `web/package.json`, Android `versionName` in
+  `android/app/build.gradle.kts`. AP23 then changes only this place to 1.0.0. On Android below
+  it, in muted text, the `versionCode`: „Build 1“.
 
-## Festlegungen nach AP22 (2026-11-24) – ergänzen die Vorgaben oben
+## Decisions after AP22 (2026-11-24) – supplement the requirements above
 
-- **Suche, beide Apps gleich** (`searchTasks`, je 5 gleiche Testfälle):
-  - Ohne „Erledigte einbeziehen“ nur sichtbare Aufgaben (offen, Elternaufgabe vorhanden und offen).
-  - Mit dem Schalter folgen danach die übrigen nicht gelöschten Treffer, deren Elternaufgabe (falls
-    vorhanden) da und nicht gelöscht ist. Jeder Teil nach der gewählten Sortierung.
-  - Die Website mischte vorher erledigte und offene Treffer; sie ist angeglichen.
-- **Rückgängig-Leiste im Planer:** steht im Seitenfluss unter dem Raster. Schmal sitzt sie zwischen
-  Raster und Einplan-Liste, breit unter dem Raster neben der Liste. Website: `NoticeSlot` in
-  `web/src/app/undo.tsx`; Seiten ohne Slot behalten die schwebende Leiste. Android: eigener
-  `SnackbarHost` in der Planer-Spalte. Wechselt man die Seite, solange sie steht, beginnt ihre Zeit neu.
-- **Dunkles Design:**
-  - Website: Feldränder über das Token `--field-border`, dunkel = „Text gedämpft“ (#A8A29E, 6,5:1),
-    hell weiter die Trennlinie. Kontrollkästchen und Optionsfelder in der Akzentfarbe
+- **Search, the same in both apps** (`searchTasks`, 5 identical test cases each):
+  - Without „Erledigte einbeziehen“ only visible tasks (open, parent task present and open).
+  - With the switch, the remaining non-deleted matches follow, whose parent task (if
+    any) is present and not deleted. Each part by the chosen sort.
+  - The website previously mixed completed and open matches; it has been aligned.
+- **Undo bar in the planner:** sits in the page flow below the grid. Narrow, it sits between
+  grid and scheduling list; wide, below the grid next to the list. Website: `NoticeSlot` in
+  `web/src/app/undo.tsx`; pages without a slot keep the floating bar. Android: its own
+  `SnackbarHost` in the planner column. If you change the page while it is showing, its timer
+  restarts.
+- **Dark theme:**
+  - Website: field borders via the token `--field-border`, dark = “Muted text” (#A8A29E, 6.5:1),
+    light still the divider. Checkboxes and radio buttons in the accent color
     (`accent-color`).
-  - Uhrzeit im Planer-Block in beiden Apps in Textfarbe statt gedämpft (vorher unter 4,5:1 bei P2).
-  - Android dunkel nutzt nur Farben aus der Tabelle: Container = Akzent mit „Text auf Akzent“,
-    Rand = gedämpft. FAB und Navigationsanzeige damit im Akzent wie auf der Website.
-    Benachrichtigungsakzent dunkel #2DD4BF. Systemleisten-Hintergrund = Hintergrund der Tabelle.
-  - Die Android-Rückgängig-Leiste bleibt im Material-Standard (dunkel als helle Fläche).
-- **Version:** Website `__APP_VERSION__` per Vite `define` aus `web/package.json` (Form 1.2.3 wird
-  beim Bauen geprüft). Android `BuildConfig.VERSION_NAME`/`VERSION_CODE` (`buildConfig = true`).
-- **Offen (helles Design, gemeldet von AP22) – behoben mit AP22b**, siehe Festlegungen nach AP22b:
-  - Feldränder nutzen die Trennlinie, nur 1,26:1 (Bedienelemente brauchen 3:1).
-  - Orange (P2, `orange`) als Symbolfarbe 2,73:1.
-  - Prioritätstext im Board-Chip unter 4,5:1 (P1 3,87, P2 2,40, P3 3,93, P4 2,83).
-  - Android hell nutzt noch Farben außerhalb der Tabelle (#CCFBF1, #F0EFEE, Rand #8A8580).
-  - Abdunklung hinter Dialogen (Scrim) fehlt in der Tabelle; dunkel kaum sichtbar.
+  - Time in the planner block in both apps in text color instead of muted (previously below 4.5:1
+    at P2).
+  - Android dark uses only colors from the table: container = accent with “Text on accent”,
+    border = muted. FAB and navigation indicator thus in the accent, as on the website.
+    Notification accent dark #2DD4BF. System bar background = Background from the table.
+  - The Android undo bar stays Material default (in dark as a light surface).
+- **Version:** website `__APP_VERSION__` via Vite `define` from `web/package.json` (form 1.2.3 is
+  checked at build time). Android `BuildConfig.VERSION_NAME`/`VERSION_CODE` (`buildConfig = true`).
+- **Open (light theme, reported by AP22) – fixed with AP22b**, see Decisions after AP22b:
+  - Field borders use the divider, only 1.26:1 (controls need 3:1).
+  - Orange (P2, `orange`) as an icon color 2.73:1.
+  - Priority text in the board chip below 4.5:1 (P1 3.87, P2 2.40, P3 3.93, P4 2.83).
+  - Android light still uses colors outside the table (#CCFBF1, #F0EFEE, border #8A8580).
+  - Scrim behind dialogs is missing from the table; barely visible in dark.
 
-## Vorgaben für AP22b (2026-11-24) – Kontraste im hellen Design, beide Apps
+## Requirements for AP22b (2026-11-24) – contrast in the light theme, both apps
 
-Die Tabelle „Farben“ ist dafür geändert: neue Rollen **Feldrand** und **Abdunklung**, Orange (P2 und
-`orange`) hell jetzt `#C76A0A` (3,66:1 auf Hintergrund). Nachgerechnet nach WCAG 2.1.
+The table “Colors” has been changed for this: new roles **Field border** and **Scrim**, orange (P2
+and `orange`) light now `#C76A0A` (3.66:1 on background). Recomputed per WCAG 2.1.
 
-- **Feldrand** `#8A8580` in beiden Modi für Rahmen von Eingabefeldern, Auswahlfeldern,
-  Kontrollkästchen und Optionsfeldern (hell ≥ 3,5:1, dunkel ≥ 3,9:1 auf allen Flächen). Ersetzt auf
-  der Website das Token `--field-border` aus AP22 (dunkel bisher „Text gedämpft“). Trennlinien
-  zwischen Zeilen bleiben „Trennlinie“.
-- **Prioritäts- und Projektfarben sind nie Schriftfarbe.** Text in Chips, Etiketten und Badges
-  (z. B. Prioritäts-Chip im Board) steht in „Text“ oder „Text gedämpft“; die Farbe erscheint als
-  Rand, Punkt, Fähnchen oder Füllung des Erledigt-Kreises. Ausnahme bleibt die Akzentfarbe.
-- **Abdunklung** hinter Dialogen, Menüs als Blatt und der Befehlspalette: hell Schwarz mit 40 %,
-  dunkel Schwarz mit 60 %.
-- **Android hell** nutzt wie dunkel nur Tabellenfarben: Container = Akzent mit „Text auf Akzent“,
-  `surfaceVariant`/`surfaceContainer*` = Fläche bzw. Fläche erhöht, `outline` = Feldrand,
-  `outlineVariant` = Trennlinie.
-- Danach in beiden Modi alle Ansichten wie in den Vorgaben für AP22 auf Kontrast prüfen.
+- **Field border** `#8A8580` in both modes for borders of input fields, select fields,
+  checkboxes, and radio buttons (light ≥ 3.5:1, dark ≥ 3.9:1 on all surfaces). Replaces on
+  the website the token `--field-border` from AP22 (dark previously “Muted text”). Dividers
+  between rows remain “Divider”.
+- **Priority and project colors are never text colors.** Text in chips, tags, and badges
+  (e.g. priority chip in the board) is in “Text” or “Muted text”; the color appears as
+  border, dot, flag, or fill of the completion circle. The accent color remains the exception.
+- **Scrim** behind dialogs, menus as sheets, and the command palette: light black at 40 %,
+  dark black at 60 %.
+- **Android light**, like dark, uses only table colors: container = accent with “Text on accent”,
+  `surfaceVariant`/`surfaceContainer*` = Surface or Raised surface, `outline` = Field border,
+  `outlineVariant` = Divider.
+- Then check all views in both modes for contrast as in the requirements for AP22.
 
-## Festlegungen nach AP22b (2026-11-24) – ergänzen die Vorgaben oben
+## Decisions after AP22b (2026-11-24) – supplement the requirements above
 
-- **Farbtabelle ist geprüft:** `web/src/app/theme.test.ts` liest die Tabelle „Farben“ aus dieser Datei
-  und vergleicht sie mit `theme.css`; `ThemeColorsTest.kt` prüft die Android-Rollen und dass die
-  Material-Schemas nur Tabellenfarben enthalten. Wer die Tabelle ändert, ändert beide Apps mit.
-- **Kontrollkästchen und Optionsfelder auf der Website** sind selbst gezeichnet (`appearance: none`
-  in `theme.css`): Rand Feldrand, gewählt Akzent mit „Text auf Akzent“. Im Windows-Kontrastmodus
-  (`forced-colors`) bleibt die Systemdarstellung. Nur in Chromium angesehen → Firefox im Echttest.
-- **Android:** Checkbox und RadioButton über `ui/theme/FieldColors.kt` mit Feldrand. Labelnamen in
-  Aufgabenzeile und Board gedämpft, nur das Symbol farbig. Abdunklung über
-  `android:backgroundDimAmount`; `AppActivity` legt die Überlagerung nach dem App-Design an, nicht nur
-  nach dem System.
-- **Bekannt, kein Mangel:**
-  - Hell sind „Fläche“ und „Fläche erhöht“ gleich (#FFFFFF). Das Android-Banner „Projekt archiviert“
-    hebt sich hell kaum ab; Text und Schaltfläche bleiben lesbar.
-  - Auswahl-Chips (Filter-Editor, Wochentage, Priorität im Editor) haben ungewählt den Rand
-    „Trennlinie“; der Zustand ist über Füllung, Haken oder Text erkennbar.
-  - P4 und `yellow` liegen hell knapp über 3:1 – nur als Symbolfarbe verwenden.
-  - „Text gedämpft“ auf der getönten Planer-Fläche läge unter 4,5:1; dort steht deshalb „Text“.
-- **Unzuverlässiger Test:** `Shortcuts.test.tsx` „arbeiten im Board über die Spalten hinweg“ schlägt
-  etwa jeden fünften Lauf fehl, auch schon vor AP22b. Noch nicht behoben.
+- **Color table is tested:** `web/src/app/theme.test.ts` reads the table “Colors” from this file
+  and compares it with `theme.css`; `ThemeColorsTest.kt` checks the Android roles and that the
+  Material schemes contain only table colors. Whoever changes the table changes both apps too.
+- **Checkboxes and radio buttons on the website** are custom-drawn (`appearance: none`
+  in `theme.css`): border Field border, selected accent with “Text on accent”. In Windows contrast
+  mode (`forced-colors`) the system rendering remains. Only viewed in Chromium → Firefox in the
+  real-world test.
+- **Android:** Checkbox and RadioButton via `ui/theme/FieldColors.kt` with Field border. Label
+  names in task row and board muted, only the icon in color. Scrim via
+  `android:backgroundDimAmount`; `AppActivity` sets the overlay according to the app theme, not
+  only according to the system.
+- **Known, not a defect:**
+  - In light, “Surface” and “Raised surface” are the same (#FFFFFF). The Android banner „Projekt
+    archiviert“ barely stands out in light; text and button remain readable.
+  - Choice chips (filter editor, weekdays, priority in the editor) have the border
+    “Divider” when unselected; the state is recognizable by fill, check mark, or text.
+  - P4 and `yellow` are just above 3:1 in light – use only as an icon color.
+  - “Muted text” on the tinted planner surface would be below 4.5:1; therefore “Text” is used
+    there.
+- **Flaky test:** `Shortcuts.test.tsx` „arbeiten im Board über die Spalten hinweg“ fails
+  about every fifth run, already before AP22b too. Not fixed yet.
 
-## Vorgaben für AP24 (2026-11-24) – Nachbesserung nach dem Echttest, beide Apps
+## Requirements for AP24 (2026-11-24) – rework after the real-world test, both apps
 
-- **Sync-Symbol (W1, beide Apps gleich):** `SyncIndicator` (Website `web/src/app/Shell.tsx`,
-  Android `ui/AppRoot.kt`) ist eine Schaltfläche statt eines Links.
-  - Gekoppelt (abgeglichen oder Fehler): Klick bzw. Tippen startet sofort einen Abgleich über denselben
-    Weg wie der automatische Abgleich (nie zwei gleichzeitig; läuft schon einer, passiert nichts
-    weiter). Das Symbol dreht sich wie bisher, solange er läuft.
-  - Nicht gekoppelt: führt wie bisher in die Einstellungen.
-  - Zugänglicher Name: „Jetzt abgleichen. Status: <Status>“ bzw. „Nicht gekoppelt. Einstellungen
-    öffnen“; dazu ein Tooltip (Website `title`) „Jetzt abgleichen“.
-  - Der Weg in die Einstellungen bleibt über den Eintrag „Einstellungen“.
-- **Tab-Wechsel (W2, nur Android):** Wechsel zwischen den unteren Tabs (Heute, Eingang, Planer, Mehr)
-  ohne Übergangsanimation. Andere Wechsel (in Unterseiten und zurück) höchstens 150 ms
-  Überblendung. Die Systemeinstellung „Animationen entfernen“ wirkt weiter.
-- **App-Symbol (W4, nur Android):** adaptives Symbol nach `web/public/icon.svg`:
-  - Hintergrund Petrol `#0F766E`, Vordergrund das weiße Häkchen als Vektor, vollständig in der
-    sicheren Zone (mittlere 66 dp von 108 dp).
-  - Einfarbige Fassung (`<monochrome>`, Android 13 „Designsymbole“) = Häkchen.
-  - `android:icon` und `android:roundIcon` im Manifest; minSdk 26, daher keine PNG-Fassungen.
-  - Das Benachrichtigungssymbol bleibt.
-- **Version 1.0.1:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.0.1,
-  `versionCode` 10001 (Formel in OPERATIONS.md).
+- **Sync icon (W1, same in both apps):** `SyncIndicator` (website `web/src/app/Shell.tsx`,
+  Android `ui/AppRoot.kt`) is a button instead of a link.
+  - Paired (synced or error): click or tap starts a sync immediately via the same
+    path as the automatic sync (never two at once; if one is already running, nothing else
+    happens). The icon spins as before while it runs.
+  - Not paired: leads to the settings, as before.
+  - Accessible name: „Jetzt abgleichen. Status: <Status>“ or „Nicht gekoppelt. Einstellungen
+    öffnen“; plus a tooltip (website `title`) „Jetzt abgleichen“.
+  - The way into the settings remains via the entry „Einstellungen“.
+- **Tab switching (W2, Android only):** switching between the bottom tabs (Today, Inbox, Planner,
+  More) without a transition animation. Other transitions (into subpages and back) at most a
+  150 ms crossfade. The system setting „Animationen entfernen“ still applies.
+- **App icon (W4, Android only):** adaptive icon based on `web/public/icon.svg`:
+  - Background teal `#0F766E`, foreground the white check mark as a vector, entirely within the
+    safe zone (middle 66 dp of 108 dp).
+  - Monochrome version (`<monochrome>`, Android 13 „Designsymbole“) = check mark.
+  - `android:icon` and `android:roundIcon` in the manifest; minSdk 26, therefore no PNG versions.
+  - The notification icon stays.
+- **Version 1.0.1:** website `web/package.json` (and lock file), Android `versionName` 1.0.1,
+  `versionCode` 10001 (formula in OPERATIONS.md).
 
-## Festlegungen nach AP24 (2026-11-25) – ergänzen die Vorgaben oben
+## Decisions after AP24 (2026-11-25) – supplement the requirements above
 
-- **Sync-Symbol:** Läuft schon ein Abgleich, bewirkt ein Klick nichts (Prüfung in der Oberfläche, weil
-  `requestSync` sonst genau einen Abgleich nachholt). Android liest den Zustand erst beim Tippen, damit
-  ein Doppeltippen keinen zweiten Abgleich auslöst. Website: `title` „Jetzt abgleichen“ nur gekoppelt.
-  Android: Hinweis „Jetzt abgleichen“ beim langen Drücken, nur gekoppelt. Das Android-Symbol dreht
-  sich nicht (hat es nie getan).
-- **Übergänge Android:** Ziel ist ein Haupt-Tab oder eine wiederhergestellte Unterseite → kein
-  Übergang; Öffnen einer Unterseite und Zurück dorthin → Überblendung 150 ms (`NAV_FADE_MS`); Zurück
-  auf einen Haupt-Tab ohne Übergang. Logik in `navTransition()` (getestet).
-- **App-Symbol:** Häkchen aus dem 512er-Raster der Website mit Faktor 9/64 umgerechnet, ein Test
-  prüft die 66-dp-Zone. Ordner `mipmap-anydpi`.
-- **Beobachtung (offen):** Im Emulator mit Debug-Bau braucht der Wechsel auf Heute/Eingang einen
-  einzelnen Frame von etwa 350–400 ms (Listenaufbau), Planer/Mehr 65–81 ms. Am Pixel 8 mit dem
-  Release-Bau ungeprüft; wirkt die App dort weiter träge, eigenes Paket zur Listenleistung.
+- **Sync icon:** If a sync is already running, a click does nothing (check in the UI, because
+  `requestSync` would otherwise queue exactly one more sync). Android reads the state only on tap,
+  so that a double tap does not trigger a second sync. Website: `title` „Jetzt abgleichen“ only
+  when paired. Android: hint „Jetzt abgleichen“ on long press, only when paired. The Android icon
+  does not spin (it never did).
+- **Android transitions:** target is a main tab or a restored subpage → no
+  transition; opening a subpage and going back to it → 150 ms crossfade (`NAV_FADE_MS`); back
+  to a main tab without a transition. Logic in `navTransition()` (tested).
+- **App icon:** check mark converted from the website's 512 grid by a factor of 9/64; a test
+  checks the 66 dp zone. Folder `mipmap-anydpi`.
+- **Observation (open):** In the emulator with a debug build, switching to Today/Inbox takes a
+  single frame of about 350–400 ms (list build), Planner/More 65–81 ms. Unverified on the Pixel 8
+  with the release build; if the app still feels sluggish there, a separate work package for list
+  performance.
 
-## Vorgaben für AP25 (2026-11-25) – Sichtbar ab (W5), beide Apps
+## Requirements for AP25 (2026-11-25) – Start date (W5), both apps
 
-Regeln: DATENMODELL `task.startDate`, LOGIK Abschnitt 16. Vom Nutzer entschieden: vor dem Start
-fehlt die Aufgabe in Heute, Eingang, Demnächst, Filtern, Labels und in der Einplanen-Ablage des
-Planers; im Projekt (Liste und Board) und in der Suche erscheint sie blass mit „ab <Tag>“.
+Rules: DATA-MODEL `task.startDate`, LOGIC §16. Decided by the user: before the start date, the
+task is missing from Today, Inbox, Upcoming, filters, labels and the planner's scheduling tray; in
+the project (list and board) and in search it appears faded with „ab <Tag>“.
 
-- **Editor:** neues Feld **„Sichtbar ab“** direkt unter der Deadline, mit derselben Datumsauswahl
-  (Kurzwahl Heute, Morgen, Nächste Woche, Datum wählen) und „Entfernen“. Nur bei Aufgaben ohne
-  Elternaufgabe; eine Unteraufgabe richtet sich nach ihrer Elternaufgabe. Leer = sofort sichtbar.
-- **Prüfung beim Speichern:** Liegt „Sichtbar ab“ nach der Deadline, zeigt das Feld „Liegt nach der
-  Deadline“ in Fehlerfarbe, und Speichern ist gesperrt. Wird die Deadline entfernt, bleibt der Start.
-- **Wiederholung:** Hinweis unter dem Feld bei wiederkehrenden Aufgaben: „Rückt bei jeder Wiederholung
-  mit“. Die Verschiebung macht `completeTask`.
-- **Anzeige vor dem Start** (Projektliste, Board, Suche, Detail): Zeile mit derselben Blässe wie
-  erledigte Aufgaben, aber ohne Durchstreichen, und ein Hinweis „ab Mo., 30.11.“ (Datumsformat wie
-  die Deadline in der Zeile, Uhrsymbol nicht nötig). Abhaken bleibt möglich. Bildschirmleser:
+- **Editor:** new field **„Sichtbar ab“** directly below the deadline, with the same date picker
+  (quick picks Today, Tomorrow, Next week, Pick date) and „Entfernen“. Only for tasks without a
+  parent task; a subtask follows its parent task. Empty = visible immediately.
+- **Check on save:** If „Sichtbar ab“ is after the deadline, the field shows „Liegt nach der
+  Deadline“ in the error color, and saving is blocked. If the deadline is removed, the start date
+  stays.
+- **Recurrence:** Hint below the field for recurring tasks: „Rückt bei jeder Wiederholung
+  mit“. `completeTask` does the shift.
+- **Display before the start date** (project list, board, search, detail): row with the same fading
+  as completed tasks, but without strikethrough, and a hint „ab Mo., 30.11.“ (date format like the
+  deadline in the row, clock icon not needed). Checking off stays possible. Screen reader:
   „Sichtbar ab Montag, 30. November“.
-- **Einplanen-Ablage des Planers** (`PlannerTray` bzw. Android-Gegenstück): nur am heutigen Tag
-  gestartete Aufgaben. Schon vorhandene Zeitblöcke bleiben im Raster sichtbar.
-- **Zähler** (Seitenleiste, Badges, Tabs) zählen wie die zugehörige Ansicht.
-- **Tageswechsel:** Die Ansichten rechnen mit dem aktuellen `heute`; wer die App über Mitternacht offen
-  hat, sieht neu gestartete Aufgaben spätestens beim nächsten Neuzeichnen der Ansicht (wie Überfälliges).
-- **Daten:** Ausnahme von LOGIK Abschnitt 7: AP25 ergänzt `startDate` in `web/src/core/model.ts`
-  (`string | null`) und `android/core/…/model/Records.kt` (`LocalDate?`) neben `deadlineTime`.
-  Beide Apps speichern Datensätze als JSON (Android `RecordEntity.json`), daher keine Datenbank-
-  Migration: gespeicherte Aufgaben ohne Feld gelten beim Lesen als `null` (`parseRecord`).
-  Sync und Server bleiben unverändert (der Server prüft nur den Umschlag).
-- **Version 1.1.0:** Website `web/package.json` (und Lock-Datei), Android `versionName` 1.1.0,
+- **Planner's scheduling tray** (`PlannerTray` or its Android counterpart): only tasks started as of
+  today. Existing time blocks stay visible in the grid.
+- **Counters** (sidebar, badges, tabs) count like the corresponding view.
+- **Day change:** The views compute with the current `heute`; anyone who has the app open over
+  midnight sees newly started tasks at the latest on the next redraw of the view (like overdue items).
+- **Data:** Exception to LOGIC §7: AP25 adds `startDate` in `web/src/core/model.ts`
+  (`string | null`) and `android/core/…/model/Records.kt` (`LocalDate?`) next to `deadlineTime`.
+  Both apps store records as JSON (Android `RecordEntity.json`), so no database
+  migration: stored tasks without the field count as `null` when read (`parseRecord`).
+  Sync and server stay unchanged (the server only checks the envelope).
+- **Version 1.1.0:** website `web/package.json` (and lock file), Android `versionName` 1.1.0,
   `versionCode` 10100.
-- **Ältere App-Fassungen** behalten das Feld als unbekanntes Feld und zeigen die Aufgabe sofort. Darum
-  beide Geräte und die Website zusammen aktualisieren.
+- **Older app versions** keep the field as an unknown field and show the task immediately. So
+  update both devices and the website together.
 
-## Festlegungen nach AP25 (2026-11-25) – ergänzen die Vorgaben oben
+## Decisions after AP25 (2026-11-25) – supplement the requirements above
 
-- **Speichern:** Beide Apps schreiben `startDate` immer mit, auch als `null`. Liegt der Start nach der
-  Deadline, steht der Fehler sofort am Feld, und Speichern/Anlegen ist gesperrt.
-- **Hinweis in der Zeile:** Datumsformat wie die Deadline in der Zeile („ab Montag“, „ab Morgen“,
-  „ab Do., 3. Dez.“); das Beispiel „ab Mo., 30.11.“ in den Vorgaben gilt nicht. Bei einer Unteraufgabe
-  zählt der spätere Start von Aufgabe und Elternaufgabe. Website blass mit `opacity-60`, Android mit
-  gedämpftem Titel.
-- **Android-Editor:** „Sichtbar ab“ ist ein Chip (Augensymbol) direkt hinter dem Deadline-Chip.
-  Unteraufgaben haben kein Feld; ein vorhandener Wert bleibt beim Speichern erhalten.
-- **Zähler:** Eingang, Heute und Labels zählen nur gestartete Aufgaben; Projektzähler zählen alle
-  offenen, weil das Projekt sie blass zeigt.
-- **Planer-Ablage:** Auch die Suche in der Ablage lässt nicht gestartete Aufgaben weg.
+- **Saving:** Both apps always write `startDate`, also as `null`. If the start date is after the
+  deadline, the error appears at the field immediately, and save/create is blocked.
+- **Hint in the row:** Date format like the deadline in the row („ab Montag“, „ab Morgen“,
+  „ab Do., 3. Dez.“); the example „ab Mo., 30.11.“ in the requirements does not apply. For a subtask,
+  the later start date of task and parent task counts. Website faded with `opacity-60`, Android with
+  a muted title.
+- **Android editor:** „Sichtbar ab“ is a chip (eye icon) directly after the deadline chip.
+  Subtasks have no field; an existing value is kept on save.
+- **Counters:** Inbox, Today and labels count only started tasks; project counters count all
+  open ones, because the project shows them faded.
+- **Planner tray:** The search in the tray also omits tasks that have not started.
 
-## Vorgaben für AP26 (2026-11-25) – Tablet-Aufbau und Schnelleingabe (W6), nur Android
+## Requirements for AP26 (2026-11-25) – Tablet layout and quick add (W6), Android only
 
-Vom Nutzer bestätigt (PLAN.md, W6), Vorlage: Todoist am Tab S8 und am Pixel 8. Die Website bleibt
-unverändert. Ersetzt für Android den Absatz „Android-Tablet“ unter „Aufbau“.
+Confirmed by the user (PLAN.md, W6), model: Todoist on the Tab S8 and on the Pixel 8. The website
+stays unchanged. Replaces, for Android, the paragraph “Android tablet” under “Layout”.
 
-**Aufbau nach Fensterbreite** (`screenWidthDp`, Grenzen wie bisher in `AppRoot.kt`):
+**Layout by window width** (`screenWidthDp`, breakpoints as before in `AppRoot.kt`):
 
-| Breite | Navigation | Editor |
+| Width | Navigation | Editor |
 |---|---|---|
-| unter 600 dp (Handy) | untere Leiste wie bisher | ganze Seite |
-| 600–839 dp (Tab S8 hochkant) | Navigationsleiste am Rand (Rail) wie bisher | ganze Seite |
-| ab 840 dp (Tab S8 quer) | **feste Seitenleiste** links | Seitenfenster rechts wie bisher |
+| below 600 dp (phone) | bottom bar as before | full page |
+| 600–839 dp (Tab S8 portrait) | navigation bar at the edge (rail) as before | full page |
+| from 840 dp (Tab S8 landscape) | **fixed sidebar** on the left | side panel on the right as before |
 
-- **Seitenleiste** (ab 840 dp), Breite 280 dp, Hintergrund wie die Seitenleiste der Website im
-  jeweiligen Design. Inhalt und Reihenfolge wie die Website (Abschnitt „Aufbau“ und Festlegungen
-  nach AP19/AP20): App-Name oben; Eingang, Heute, Demnächst, Planer, Suche, Erledigt, Papierkorb;
-  dann Abschnitte **Filter**, **Projekte**, **Labels**, je mit Überschrift und „+“ (legt an wie die
-  bisherigen Wege unter „Mehr“); unten, abgetrennt, Einstellungen und das Sync-Symbol (Verhalten
-  nach AP24). Zähler bei Eingang und Heute wie auf der Website (Anzahl wie die Ansicht, also ohne
-  nicht gestartete Aufgaben). Projekte und Labels mit Farbpunkt; archivierte Projekte fehlen.
-  Der gewählte Eintrag ist hervorgehoben (Akzentfarbe für Symbol und Text, Fläche wie auf der
-  Website). Die Leiste scrollt für sich, wenn sie nicht passt. „Mehr“ gibt es in diesem Aufbau
-  nicht; jede Seite ist direkt erreichbar.
-- Wechsel zwischen Seitenleisten-Einträgen ohne Übergang (wie Tabs nach AP24). Beim Drehen des
-  Tablets bleiben die geöffnete Seite und ein offener Editor erhalten.
-- Bildschirmleser: Seitenleiste als Navigation, Einträge mit Zähler „Heute, 4 Aufgaben“.
+- **Sidebar** (from 840 dp), width 280 dp, background like the website's sidebar in the
+  respective theme. Content and order like the website (“Layout” and decisions
+  after AP19/AP20): app name at the top; Inbox, Today, Upcoming, Planner, Search, Completed, Trash;
+  then sections **Filters**, **Projects**, **Labels**, each with a heading and „+“ (creates like the
+  previous paths under „Mehr“); at the bottom, separated, Settings and the sync icon (behavior
+  per AP24). Counters at Inbox and Today like on the website (count like the view, so without
+  tasks that have not started). Projects and labels with a color dot; archived projects are missing.
+  The selected entry is highlighted (Accent color for icon and text, surface like on the
+  website). The bar scrolls on its own if it does not fit. „Mehr“ does not exist in this layout;
+  every page is directly reachable.
+- Switching between sidebar entries without a transition (like tabs per AP24). When rotating the
+  tablet, the open page and an open editor are kept.
+- Screen reader: sidebar as navigation, entries with counter „Heute, 4 Aufgaben“.
 
-**Schnelleingabe als Leiste** (alle Breiten):
+**Quick add as a bar** (all widths):
 
-- Jedes „+“, das bisher den Editor für eine neue Aufgabe öffnet (schwebende Schaltfläche in Listen,
-  Projekt, Board), öffnet stattdessen die Schnelleingabe. Vorbelegung aus der Ansicht wie bisher (im
-  Projekt dieses Projekt und ggf. Abschnitt, in Heute Deadline heute). Der Planer und „Teilen an“
-  bleiben unverändert.
-- **Form:** Leiste mit oben abgerundeten Ecken (16 dp), direkt über der Tastatur (`imePadding`),
-  Hintergrund wie Dialoge. Handy und Rail: volle Breite. Mit Seitenleiste: nur über dem Inhaltsbereich,
-  nicht über der Seitenleiste. Dahinter die Abdunklung aus der Farbtabelle; Tippen darauf oder Zurück
-  schließt (ein schon getippter Titel geht dann verloren, wie bei Todoist; kein Nachfragen).
-- **Animation** (Wunsch des Nutzers, 2026-11-25, wie Todoist): Die Leiste wächst aus dem „+“ heraus.
-  Das „+“ verwandelt sich in die Leiste (Container-Transform: Form, Größe und Position gehen fließend vom
-  runden Knopf in die Leiste über, der Inhalt blendet ein), die Abdunklung blendet gleichzeitig ein.
-  Schließen läuft umgekehrt zurück ins „+“. Dauer 200 ms, Kurve „emphasized“ aus Material 3. Ausnahme
-  von der 150-ms-Grenze aus AP24, nur für diese Leiste. Die Tastatur geht parallel auf, ohne dass die
-  Leiste springt. Bei „Animationen entfernen“ erscheint sie sofort. Nach dem Senden bleibt die Leiste
-  stehen (keine Animation). Wird die Leiste ohne sichtbares „+“ geöffnet, blendet sie nur ein.
-- **Inhalt:** Titelfeld oben mit Fokus und Tastatur sofort offen, Hinweistext „Aufgabe“. Darunter eine
-  waagrecht scrollbare Reihe Chips: **„+“** (weitere Felder), **Projekt**, **Datum**, **Priorität**,
-  **Erinnerung**. Rechts der **Senden-Knopf**: runder Knopf in der Akzentfarbe mit Pfeil, gesperrt
-  (blass), solange der Titel leer ist. Kein Sprach- und kein Anhang-Knopf.
-- **Chips:** zeigen den gewählten Wert („Eingang“, „Heute“, „P1“ …) bzw. ihren Namen, gewählt in
-  Akzentfarbe. Projekt: Auswahl wie im Editor (Eingang, Projekte, Abschnitte). Datum: Kurzwahl wie im
-  Editor (Heute, Morgen, Nächste Woche, Datum wählen, Entfernen), setzt die Deadline. Priorität: P1–P4.
-  Erinnerung: Auswahl wie im Editor; ohne Datum ist nur die absolute Erinnerung möglich. Die Auswahlen
-  öffnen sich als Menü oder Dialog über der Leiste; die Tastatur darf dafür schließen und kommt danach
-  zurück.
-- **„+“** öffnet den vollen Editor für eine neue, noch nicht gespeicherte Aufgabe mit Titel und
-  gewählten Werten; die Leiste schließt.
-- **Senden** (Knopf oder Eingabetaste): legt die Aufgabe an (gleicher Weg wie der Editor, also Sync und
-  Benachrichtigungen wie bisher). Die Leiste bleibt offen, das Titelfeld leert sich, die Chips gehen auf
-  die Vorbelegung der Ansicht zurück, damit mehrere Aufgaben hintereinander gehen. Kurze Ansage für den
-  Bildschirmleser „Aufgabe hinzugefügt“.
-- Der Titel wird nicht ausgewertet (keine natürliche Spracheingabe, vom Nutzer abgelehnt).
-- Bildschirmleser: Leiste als Dialog „Neue Aufgabe“; Chips mit Namen und Wert („Datum: Heute“);
-  Senden-Knopf „Aufgabe hinzufügen“.
+- Every „+“ that so far opens the editor for a new task (floating button in lists,
+  project, board) opens quick add instead. Prefill from the view as before (in the
+  project this project and, if applicable, section; in Today deadline today). The planner and
+  „Teilen an“ stay unchanged.
+- **Shape:** bar with top corners rounded (16 dp), directly above the keyboard (`imePadding`),
+  background like dialogs. Phone and rail: full width. With sidebar: only over the content area,
+  not over the sidebar. Behind it the scrim from the color table; tapping it or Back
+  closes (an already typed title is then lost, as in Todoist; no confirmation).
+- **Animation** (user's wish, 2026-11-25, like Todoist): The bar grows out of the „+“.
+  The „+“ morphs into the bar (container transform: shape, size and position flow smoothly from the
+  round button into the bar, the content fades in), the scrim fades in at the same time.
+  Closing runs in reverse back into the „+“. Duration 200 ms, easing „emphasized“ from Material 3.
+  Exception to the 150 ms limit from AP24, only for this bar. The keyboard opens in parallel without
+  the bar jumping. With „Animationen entfernen“ it appears immediately. After sending, the bar
+  stays in place (no animation). If the bar is opened without a visible „+“, it only fades in.
+- **Content:** title field at the top with focus and keyboard open immediately, hint text „Aufgabe“.
+  Below it a horizontally scrollable row of chips: **„+“** (more fields), **Project**, **Date**,
+  **Priority**, **Reminder**. On the right the **send button**: round button in the Accent color with
+  an arrow, disabled (faded) as long as the title is empty. No voice button and no attachment button.
+- **Chips:** show the selected value („Eingang“, „Heute“, „P1“ …) or their name, when selected in
+  the Accent color. Project: picker like in the editor (Inbox, projects, sections). Date: quick picks
+  like in the editor (Today, Tomorrow, Next week, Pick date, Remove), sets the deadline. Priority:
+  P1–P4. Reminder: picker like in the editor; without a date only the absolute reminder is possible.
+  The pickers open as a menu or dialog above the bar; the keyboard may close for this and comes back
+  afterwards.
+- **„+“** opens the full editor for a new, not yet saved task with the title and the
+  selected values; the bar closes.
+- **Send** (button or Enter key): creates the task (same path as the editor, so sync and
+  notifications as before). The bar stays open, the title field clears, the chips go back to
+  the view's prefill, so several tasks can be added in a row. Short announcement for the
+  screen reader „Aufgabe hinzugefügt“.
+- The title is not parsed (no natural language input, rejected by the user).
+- Screen reader: bar as dialog „Neue Aufgabe“; chips with name and value („Datum: Heute“);
+  send button „Aufgabe hinzufügen“.
 
-**Sonstiges:**
-- Version Android **1.2.0**, `versionCode` 10200. Die Website bleibt bei ihrer Version.
-- Tests: Aufbau je Breite (reine Logik wie `navTransition`), Inhalt der Seitenleiste, Vorbelegung und
-  Zurücksetzen der Schnelleingabe, Senden gesperrt bei leerem Titel, „+“ übergibt die Werte an den Editor.
+**Other:**
+- Version Android **1.2.0**, `versionCode` 10200. The website keeps its version.
+- Tests: layout per width (pure logic like `navTransition`), sidebar content, prefill and
+  reset of quick add, send disabled with an empty title, „+“ passes the values to the editor.
 
-## Festlegungen nach AP26 (2026-11-25) – ergänzen die Vorgaben oben
+## Decisions after AP26 (2026-11-25) – supplement the requirements above
 
-- **Anlegen:** Editor und Schnelleingabe nutzen denselben Weg (`buildTaskRecords` in
-  `ui/editor/TaskDraftLogic.kt`); „+“ übergibt Titel und Werte per `EditorRoute.quickDraft`.
-- **Weitere „+“:** Auch „Neue Aufgabe“ im Abschnittsmenü und das „+“ einer Board-Spalte öffnen die
-  Schnelleingabe (mit Abschnitt vorbelegt), ohne Container-Transform. „Unteraufgabe hinzufügen“ bleibt
-  im Editor.
-- **Mit Seitenleiste:** keine Zurück-Pfeile in den Kopfzeilen, kein Sync-Symbol oben in Heute/Eingang
-  (es steht unten in der Seitenleiste). Die Überschriften Filter, Projekte, Labels öffnen die
-  Verwaltungsseiten. Editor-Fenster 45 % des Platzes neben der Seitenleiste, 320–560 dp.
-- **Schnelleingabe:** genau eine Erinnerung; wird das Datum entfernt, entfällt eine relative
-  Erinnerung. Der Chip „Eingang“ ist nicht in Akzentfarbe (kein gewählter Wert). Mit offener Tastatur
-  scrollt die Seitenleiste im verbleibenden Platz.
+- **Creating:** Editor and quick add use the same path (`buildTaskRecords` in
+  `ui/editor/TaskDraftLogic.kt`); „+“ passes title and values via `EditorRoute.quickDraft`.
+- **Other „+“:** „Neue Aufgabe“ in the section menu and the „+“ of a board column also open
+  quick add (with the section prefilled), without container transform. „Unteraufgabe hinzufügen“
+  stays in the editor.
+- **With sidebar:** no back arrows in the headers, no sync icon at the top in Today/Inbox
+  (it is at the bottom of the sidebar). The headings Filters, Projects, Labels open the
+  management pages. Editor panel 45 % of the space next to the sidebar, 320–560 dp.
+- **Quick add:** exactly one reminder; if the date is removed, a relative reminder is
+  dropped. The chip „Eingang“ is not in the Accent color (no selected value). With the keyboard open,
+  the sidebar scrolls in the remaining space.
 
-## Vorgaben für AP27 (2026-11-25) – Ordner, Planer-Ablage, Aufteilen, Kopie, Board, Tastatur, Beschreibung, Einrücken, Erledigt/Papierkorb (W7–W14), beide Apps
+## Requirements for AP27 (2026-11-25) – Folders, planner tray, splitting, copy, board, keyboard, description, indenting, Completed/Trash (W7–W14), both apps
 
-Vom Nutzer entschieden (PLAN.md, W7–W11). Keine Änderung an Datenmodell und Sync; neu in LOGIK nur
-`duplicateTask` (Abschnitt 17, Testfälle `spec/vectors/duplicateTask.json`).
+Decided by the user (PLAN.md, W7–W11). No change to the data model and sync; the only addition to
+LOGIC is `duplicateTask` (§17, test cases `spec/vectors/duplicateTask.json`).
 
-**Eingang als Ordner („nur Darstellung“):**
-- Navigation (Website-Seitenleiste, Android-Seitenleiste ab 840 dp, Ordnerliste): Der Eingang steht
-  nicht mehr oben bei den Ansichten, sondern als **erster Eintrag im Abschnitt „Projekte“**, mit
-  Eingangssymbol statt Farbpunkt und Zähler wie bisher. Er lässt sich nicht umbenennen, löschen,
-  archivieren, umfärben oder verschieben; sein Menü fehlt bzw. enthält nur, was für ihn Sinn ergibt.
-- Die Eingang-Seite übernimmt Kopf und Aussehen der Projektseite (Titel mit Symbol, Sortierwahl wie im
-  Projekt, „Aufgabe hinzufügen“), ohne Abschnitte, ohne Board-Umschalter und ohne Projektmenü.
-- Auswahlen „Projekt“ (Editor, Schnelleingabe, Verschieben, Filter) zeigen den Eingang wie bisher
-  als ersten Eintrag; Bezeichnung bleibt „Eingang“.
-- Oberste Ansichten danach: **Heute, Demnächst, Planer, Suche** (Website und Android-Seitenleiste).
+**Inbox as a folder (“display only”):**
+- Navigation (website sidebar, Android sidebar from 840 dp, folder list): The Inbox is no longer at
+  the top with the views, but the **first entry in the „Projekte“ section**, with the
+  Inbox icon instead of a color dot and the counter as before. It cannot be renamed, deleted,
+  archived, recolored or moved; its menu is missing or contains only what makes sense for it.
+- The Inbox page takes over the header and look of the project page (title with icon, sort picker as
+  in the project, „Aufgabe hinzufügen“), without sections, without the board toggle and without the
+  project menu.
+- „Projekt“ pickers (editor, quick add, move, filter) show the Inbox as before
+  as the first entry; the label stays „Eingang“.
+- Top-level views afterwards: **Today, Upcoming, Planner, Search** (website and Android sidebar).
 
-**Android-Handy und Rail:** untere Leiste bzw. Rail **Heute · Projekte · Planer · Mehr**. „Projekte“
-öffnet die Ordnerliste (Eingang zuerst, dann die Projekte in ihrer Reihenfolge, archivierte wie bisher
-eingeklappt). „Mehr“ enthält Demnächst, Labels, Filter, Suche und, abgetrennt im unteren Teil,
-Erledigt, Papierkorb, Einstellungen. Projekte stehen nicht mehr unter „Mehr“. Teilen-an und
-Benachrichtigungen, die bisher den Eingang öffnen, öffnen ihn weiter (unter dem Tab „Projekte“).
+**Android phone and rail:** bottom bar or rail **Today · Projects · Planner · More**. „Projekte“
+opens the folder list (Inbox first, then the projects in their order, archived ones collapsed as
+before). „Mehr“ contains Upcoming, labels, filters, Search and, separated in the lower part,
+Completed, Trash, Settings. Projects are no longer under „Mehr“. Share-to and
+notifications that so far open the Inbox keep opening it (under the „Projekte“ tab).
 
-**Planer-Ablage („Einplanen“):**
-- Kandidaten ohne Suchtext (Nutzer: „immer angezeigt, nicht nur in der Woche der Deadline“): alle
-  sichtbaren, am Tag `heute` gestarteten offenen Aufgaben **und Unteraufgaben** aus allen Ordnern
-  (Eingang und nicht archivierte Projekte), mit oder ohne Deadline, egal wann fällig. Ausgenommen:
-  - Aufgaben **mit** `durationMin`, deren nicht gelöschte Blöcke (alle, auch vergangene) zusammen
-    mindestens `durationMin` lang sind (siehe „Aufteilen“ unten);
-  - Aufgaben **ohne** `durationMin`, die im angezeigten Zeitraum schon einen Block haben (wie bisher).
-  Die Suche bleibt wie bisher.
-- Unteraufgaben stehen direkt unter ihrer Elternaufgabe, eingerückt; fehlt die Elternaufgabe in der
-  Liste, steht die Unteraufgabe mit dem Titel der Elternaufgabe als Vorsatz („Umzug › Kartons“) an ihrem
-  Sortierplatz. So lassen sich einzelne Unteraufgaben an verschiedenen Tagen einplanen.
-- Eine Liste untereinander, ohne Gruppenüberschriften nach Herkunft. **Sortierung wählbar** über ein
-  kleines Auswahlfeld im Kopf der Ablage: **„Deadline“** (Vorgabe): Überfälliges zuerst, dann nach
-  `deadlineDate`, Aufgaben ohne Deadline am Ende; bei Gleichstand `priority`, Ordner (Eingang, dann
-  Projektreihenfolge), `sortOrder`, `id`. **„Priorität“**: `priority`, dann wie „Deadline“. Die Wahl
-  merkt sich das Gerät (wie die anderen Sortierwahlen).
-- Jede Zeile zeigt wie bisher Deadline (überfällig rot) und zusätzlich den Ordner (Farbpunkt und
-  Name, beim Eingang „Eingang“). Der Zähler „Einplanen (n)“ zählt die ganze Liste.
-- Die Logik bleibt eine reine Funktion je App (`planningCandidates` bzw. Android-Gegenstück) mit Tests
-  für beide Sortierungen, ausgeschlossene archivierte Projekte, nicht gestartete Aufgaben und schon
-  eingeplante Aufgaben.
+**Planner tray („Einplanen“):**
+- Candidates without search text (user: “always shown, not only in the week of the deadline”): all
+  visible open tasks **and subtasks** started as of the day `heute` from all folders
+  (Inbox and non-archived projects), with or without a deadline, no matter when due. Excluded:
+  - tasks **with** `durationMin` whose non-deleted blocks (all, including past ones) together are
+    at least `durationMin` long (see “Splitting” below);
+  - tasks **without** `durationMin` that already have a block in the displayed range (as before).
+  Search stays as before.
+- Subtasks are directly below their parent task, indented; if the parent task is missing from the
+  list, the subtask appears with the parent task's title as a prefix („Umzug › Kartons“) at its
+  sort position. This way individual subtasks can be scheduled on different days.
+- One list, one below the other, without group headings by origin. **Sort order selectable** via a
+  small picker in the tray header: **„Deadline“** (default): overdue first, then by
+  `deadlineDate`, tasks without a deadline at the end; on a tie `priority`, folder (Inbox, then
+  project order), `sortOrder`, `id`. **„Priorität“**: `priority`, then like „Deadline“. The device
+  remembers the choice (like the other sort pickers).
+- Each row shows the deadline as before (overdue in red) and additionally the folder (color dot and
+  name, for the Inbox „Eingang“). The counter „Einplanen (n)“ counts the whole list.
+- The logic stays a pure function per app (`planningCandidates` or its Android counterpart) with tests
+  for both sort orders, excluded archived projects, tasks that have not started and tasks that are
+  already scheduled.
 
-**Aufteilen im Planer (W10, Nutzer: „Restzeit bleibt in der Ablage“):**
-- **Restzeit** einer Aufgabe mit `durationMin` = `durationMin` minus Summe der Längen ihrer nicht
-  gelöschten Blöcke (alle, auch vergangene), nicht unter 0. Solange sie größer als 0 ist, bleibt die
-  Aufgabe in der Ablage, mit „noch 3 h“ bzw. „noch 1 h 30 min“ in der Zeile (statt der Dauer).
-- Ein neuer Block aus der Ablage bekommt die **Restzeit** als Länge (statt `durationMin`), höchstens
-  wie bisher. Die Länge lässt sich wie bisher am Block ziehen; was fehlt, steht wieder in der Ablage.
-- Am Block neu **„Aufteilen …“** (Menü des Blocks, Website und Android; Tastatur/TalkBack ohne Ziehen):
-  Dialog mit der Länge des ersten Teils (15-min-Schritte, 15 min bis Blocklänge − 15 min, Vorgabe die
-  Hälfte auf 15 min gerundet). Der Block wird auf diese Länge gekürzt; der Rest geht in die Ablage
-  (bei Aufgaben mit `durationMin` über die Restzeit). Hat die Aufgabe kein `durationMin`, setzt
-  „Aufteilen“ `durationMin` auf die bisherige Blocklänge, damit der Rest als Restzeit erscheint.
-  Mit Rückgängig.
-- Die Restzeit ist reine Anzeige- und Planerlogik je App (Tests in beiden Apps), keine LOGIK-Funktion.
+**Splitting in the planner (W10, user: “remaining time stays in the tray”):**
+- **Remaining time** of a task with `durationMin` = `durationMin` minus the sum of the lengths of its
+  non-deleted blocks (all, including past ones), not below 0. As long as it is greater than 0, the
+  task stays in the tray, with „noch 3 h“ or „noch 1 h 30 min“ in the row (instead of the duration).
+- A new block from the tray gets the **remaining time** as its length (instead of `durationMin`), at
+  most as before. The length can be dragged on the block as before; whatever is missing is back in
+  the tray.
+- New on the block: **„Aufteilen …“** (block menu, website and Android; keyboard/TalkBack without
+  dragging): dialog with the length of the first part (15 min steps, 15 min to block length − 15 min,
+  default half, rounded to 15 min). The block is shortened to this length; the rest goes into the tray
+  (for tasks with `durationMin` via the remaining time). If the task has no `durationMin`,
+  „Aufteilen“ sets `durationMin` to the previous block length so that the rest appears as remaining
+  time. With Undo.
+- The remaining time is pure display and planner logic per app (tests in both apps), not a LOGIC
+  function.
 
-**Kopie einer Aufgabe (W9, Nutzer: „Editor der Kopie öffnen“):**
-- Neuer Menüpunkt **„Duplizieren“** im Menü jeder Aufgabe (Listen, Board, Suche, Editor-Menü), Website
-  auch Kürzel `c` (fokussierte Aufgabe, wie `e`; nicht `Strg+D`, das legt in Firefox ein Lesezeichen an)
-  und in die Kürzel-Übersicht aufnehmen.
-- Legt die Kopie nach LOGIK Abschnitt 17 (`duplicateTask`, gemeinsame Testfälle) in einem Schreibvorgang
-  an und öffnet sofort den Editor der Kopie; der Titel ist markiert, damit man ihn überschreiben kann.
-- Rückgängig (Leiste wie beim Löschen) löscht die Kopie samt mitkopierten Unteraufgaben und
-  Erinnerungen wieder.
+**Copy of a task (W9, user: “open the editor of the copy”):**
+- New menu item **„Duplizieren“** in the menu of every task (lists, board, search, editor menu),
+  website also shortcut `c` (focused task, like `e`; not `Strg+D`, which creates a bookmark in
+  Firefox), and add it to the shortcut overview.
+- Creates the copy per LOGIC §17 (`duplicateTask`, shared test cases) in one write
+  and immediately opens the editor of the copy; the title is selected so it can be overwritten.
+- Undo (snackbar as when deleting) deletes the copy again, together with the copied subtasks and
+  reminders.
 
-**Unteraufgaben im Board abhaken (W11, Fehler):**
-- Board-Karten zeigen bisher nur „2/5“. Neu: Tippen/Klicken auf diesen Zähler klappt die
-  Unteraufgaben unter der Karte auf (eingerückt, mit Erledigt-Kreis wie in der Liste, Titel tippen
-  öffnet den Editor); erneut tippen klappt zu. Abhaken wirkt wie in der Liste (mit Rückgängig).
-  Erledigte Unteraufgaben bleiben durchgestrichen sichtbar, solange die Karte aufgeklappt ist.
-- Aufgeklappt bleibt eine Karte, bis man sie zuklappt oder die Seite verlässt. Bildschirmleser: Zähler als
-  Schaltfläche „Unteraufgaben anzeigen, 2 von 5 erledigt“.
+**Checking off subtasks in the board (W11, bug):**
+- Board cards so far only show „2/5“. New: tapping/clicking this counter expands the
+  subtasks below the card (indented, with a completion circle like in the list, tapping the title
+  opens the editor); tapping again collapses. Checking off works like in the list (with Undo).
+  Completed subtasks stay visible with strikethrough as long as the card is expanded.
+- A card stays expanded until it is collapsed or the page is left. Screen reader: counter as
+  button „Unteraufgaben anzeigen, 2 von 5 erledigt“.
 
-**Speichern per Tastatur im Editor (W12, Fehler):**
-- Website: `Strg+Enter` (Mac `⌘+Enter`) speichert bzw. legt an, egal welches Feld den Fokus hat,
-  auch in der Beschreibung und im Unteraufgaben-Feld (ein dort getippter Unteraufgaben-Text wird
-  vorher übernommen). Ist Speichern gesperrt (Fehler, Start nach der Deadline), passiert nichts außer
-  der Fehleranzeige. `Enter` in der Beschreibung bleibt ein Zeilenumbruch. In Kürzel-Übersicht und
-  als Hinweis (`title`) am Speichern-Knopf aufnehmen.
-- Gilt genauso im Dialog „Neue Aufgabe“ und in anderen Dialogen mit mehrzeiligem Feld (z. B. Projekt
-  mit Beschreibung, falls vorhanden).
-- Android mit Hardware-Tastatur (Tablet): `Strg+Enter` im Editor speichert ebenso.
+**Saving via keyboard in the editor (W12, bug):**
+- Website: `Strg+Enter` (Mac `⌘+Enter`) saves or creates, no matter which field has focus,
+  also in the description and in the subtask field (subtask text typed there is
+  taken over first). If saving is blocked (error, start date after the deadline), nothing happens
+  except the error display. `Enter` in the description stays a line break. Add to the shortcut
+  overview and as a hint (`title`) on the save button.
+- Applies the same way in the dialog „Neue Aufgabe“ and in other dialogs with a multi-line field
+  (e.g. project with description, if present).
+- Android with a hardware keyboard (tablet): `Strg+Enter` in the editor saves as well.
 
-**Beschreibung in der Aufgabenzeile (W13, Vorlage Todoist):**
-- Hat eine Aufgabe eine Beschreibung, steht ein Auszug klein und gedämpft (Farbe `muted`, eine Stufe
-  kleiner als der Titel) direkt unter dem Titel und über der Zeile mit den Nebenangaben.
-- Auszug: höchstens die ersten 200 Zeichen. Gewöhnlicher Text: Zeilenumbrüche und mehrfache
-  Leerzeichen werden zu einem Leerzeichen. **Aufzählungen behalten ihre Zeilen** (Nutzer): Eine Zeile,
-  die (nach Leerraum) mit `- `, `* `, `• ` oder einer Zahl mit Punkt (`1. `) beginnt, steht im Auszug
-  auf einer eigenen Zeile, so wie getippt; Text davor bildet eine Zeile für sich. Leere Zeilen fallen weg.
-- Höhe: Listen und Suche zeigen **bis zu drei Zeilen**, Board-Karten **bis zu vier**; jede Zeile wird
-  einzeln mit „…“ abgeschnitten. Gibt es mehr Zeilen, endet die letzte gezeigte Zeile mit „…“. Ohne
-  Aufzählung ist der Auszug in Listen eine Zeile, im Board bis zu zwei (Website `truncate`/`line-clamp`,
-  Android `maxLines` + `Ellipsis`). Die Aufteilung in Zeilen ist eine reine Funktion je App mit Tests.
-- Gilt für alle Aufgabenlisten (Heute, Eingang, Demnächst, Projekt, Labels, Filter, Suche, Erledigt)
-  und das Board, auch für Unteraufgaben. Nicht in der Planer-Ablage und nicht in Planer-Blöcken.
-- Erledigte und nicht gestartete Aufgaben: Auszug in derselben Blässe wie die Zeile, nicht
-  durchgestrichen. Bildschirmleser liest den Auszug nach dem Titel.
+**Description in the task row (W13, model: Todoist):**
+- If a task has a description, an excerpt appears small and muted (color `muted`, one step
+  smaller than the title) directly below the title and above the secondary line.
+- Excerpt: at most the first 200 characters. Ordinary text: line breaks and multiple
+  spaces become one space. **Lists keep their lines** (user): A line
+  that starts (after whitespace) with `- `, `* `, `• ` or a number with a period (`1. `) appears in
+  the excerpt on its own line, as typed; text before it forms a line of its own. Empty lines are
+  dropped.
+- Height: lists and search show **up to three lines**, board cards **up to four**; each line is
+  truncated separately with „…“. If there are more lines, the last shown line ends with „…“. Without
+  a list, the excerpt is one line in lists and up to two in the board (website `truncate`/`line-clamp`,
+  Android `maxLines` + `Ellipsis`). Splitting into lines is a pure function per app with tests.
+- Applies to all task lists (Today, Inbox, Upcoming, project, labels, filters, search, Completed)
+  and the board, also for subtasks. Not in the planner tray and not in planner blocks.
+- Completed tasks and tasks that have not started: excerpt in the same fading as the row, not
+  struck through. The screen reader reads the excerpt after the title.
 
-**Per Ziehen zur Unteraufgabe machen (W14, Vorlage Todoist):**
-- Gilt beim Umsortieren per Ziehen in Listen mit eigener Reihenfolge (Projektliste, Eingang; Sortierung
-  „Eigene Reihenfolge“), Website und Android. Nicht im Board und nicht in Heute/Filtern.
-- Beim Ziehen zeigt die Einfügelinie die Ebene: **nach rechts** gezogen (mindestens eine Einrückung,
-  etwa 32 px bzw. 32 dp, über die Startposition hinaus) rückt die Linie ein, und die Aufgabe wird
-  **Unteraufgabe** der Aufgabe direkt darüber (bzw. von deren Elternaufgabe, wenn darüber eine
-  Unteraufgabe steht), an der Stelle der Linie. **Nach links** gezogen wird eine Unteraufgabe wieder
-  eine Hauptaufgabe an der Stelle der Linie. Die Linie springt sichtbar zwischen den beiden Ebenen.
-- Nur eine Ebene (DATENMODELL): Eine Aufgabe, die selbst Unteraufgaben hat, lässt sich nicht einrücken
-  (die Linie bleibt auf Hauptebene). Über einer Hauptaufgabe ganz oben gibt es keine Einrückung.
-- Beim Einrücken übernimmt die Aufgabe `projectId` und `sectionId` der neuen Elternaufgabe;
-  `sortOrder` nach Abschnitt 6 zwischen den neuen Nachbarn. Alle übrigen Felder (Deadline,
-  Wiederholung, Erinnerungen, Blöcke, Sichtbar ab) bleiben. Beim Ausrücken bleiben Projekt und
-  Abschnitt der bisherigen Elternaufgabe. Mit Rückgängig.
-- **Ohne Ziehen** (Zugänglichkeit): Menü der Aufgabe „Unteraufgabe von …“ (Auswahl einer Hauptaufgabe
-  desselben Projekts bzw. des Eingangs, ohne solche mit eigenen Unteraufgaben-Sperre wie oben) und bei
-  Unteraufgaben „Zur Hauptaufgabe machen“. Website zusätzlich Kürzel `Tab`/`Umschalt+Tab` auf der
-  fokussierten Zeile in Listen mit eigener Reihenfolge, falls das mit der Fokusführung vereinbar ist;
-  sonst weglassen und melden.
-- Logik (Ziel-Ebene aus Zeigerposition, erlaubte Elternaufgabe, neue Felder) als reine Funktion je App
-  mit Tests.
+**Making a subtask by dragging (W14, model: Todoist):**
+- Applies when reordering by dragging in lists with a custom order (project list, Inbox; sort order
+  „Eigene Reihenfolge“), website and Android. Not in the board and not in Today/filters.
+- While dragging, the insertion line shows the level: dragged **to the right** (at least one indent,
+  about 32 px or 32 dp, beyond the start position), the line indents, and the task becomes a
+  **subtask** of the task directly above it (or of that task's parent task if a subtask is
+  above), at the position of the line. Dragged **to the left**, a subtask becomes a parent task again
+  at the position of the line. The line visibly jumps between the two levels.
+- Only one level (DATA-MODEL): A task that itself has subtasks cannot be indented
+  (the line stays at the top level). Above a parent task at the very top there is no indenting.
+- When indenting, the task takes over `projectId` and `sectionId` of the new parent task;
+  `sortOrder` per §6 between the new neighbors. All other fields (deadline,
+  recurrence, reminders, blocks, start date) stay. When outdenting, project and section of the
+  previous parent task stay. With Undo.
+- **Without dragging** (accessibility): task menu „Unteraufgabe von …“ (picker of a parent task
+  of the same project or of the Inbox, excluding those blocked by having their own subtasks as
+  above) and for subtasks „Zur Hauptaufgabe machen“. Website additionally shortcuts `Tab`/`Umschalt+Tab`
+  on the focused row in lists with a custom order, if that is compatible with focus management;
+  otherwise leave it out and report it.
+- Logic (target level from pointer position, allowed parent task, new fields) as a pure function per
+  app with tests.
 
-**Erledigt und Papierkorb (W8):**
-- Website und Android-Seitenleiste (ab 840 dp): Einträge „Erledigt“ und „Papierkorb“ entfallen.
-- **Einstellungen** bekommen oben einen Abschnitt „Erledigt und Papierkorb“ mit zwei Zeilen, die die
-  Seiten öffnen (Website und Android, alle Breiten). Zurück aus diesen Seiten führt in die
-  Einstellungen bzw. dorthin, woher man kam.
-- Website: Befehlspalette (Ansichten) und Kürzel bleiben. Android-Handy: zusätzlich unter „Mehr“ (s. o.).
-- Hinweise im Programm, die auf „Erledigt“ oder „Papierkorb“ in der Seitenleiste verweisen (Texte,
-  Rückgängig-Leisten, Leer-Zustände), auf den neuen Ort anpassen.
+**Completed and Trash (W8):**
+- Website and Android sidebar (from 840 dp): the entries „Erledigt“ and „Papierkorb“ are dropped.
+- **Settings** get a section „Erledigt und Papierkorb“ at the top with two rows that open the
+  pages (website and Android, all widths). Back from these pages leads to Settings or to where
+  one came from.
+- Website: command palette (views) and shortcuts stay. Android phone: additionally under „Mehr“ (see
+  above).
+- Hints in the app that refer to „Erledigt“ or „Papierkorb“ in the sidebar (texts,
+  Undo snackbars, empty states) are adapted to the new location.
 
-**Version:** Website **1.2.0**, Android **1.3.0**, `versionCode` 10300.
+**Version:** website **1.2.0**, Android **1.3.0**, `versionCode` 10300.
 
-## Festlegungen nach AP27 (2026-11-25) – ergänzen die Vorgaben oben
+## Decisions after AP27 (2026-11-25) – supplement the requirements above
 
-- **Website schmal:** Die untere Leiste der Website bleibt „Heute · Eingang · Planer · Mehr“; „Mehr“
-  der Website behält Erledigt und Papierkorb. Die Seitenleiste markiert „Einstellungen“ auch auf den
-  Seiten Erledigt und Papierkorb.
-- **Android:** Der Sync-Hinweis sitzt in der Ordnerliste „Projekte“, nicht mehr im Eingang.
-- **Ablage:** Sortierwahl Website `localStorage` `sort.planTray`, Android `DevicePrefs.traySort`.
-  Ablage der Website ist `w-80` breit.
-- **Duplizieren im Editor** speichert zuerst den Entwurf, dann wird kopiert.
-- **Aufteilen:** Menüpunkt erst ab 30 min Blocklänge. Website Auswahlfeld, Android „Kürzer“/„Länger“.
-  Hat die Aufgabe schon `durationMin`, bleibt es; ein Rest erscheint nur, solange die Blöcke zusammen
-  kürzer sind.
-- **Einrücken:** Die eingerückte Aufgabe kommt ans Ende der Unteraufgaben der neuen Elternaufgabe (nicht
-  an die Stelle der Linie); Ausrücken setzt sie direkt hinter die frühere Elternaufgabe. Anzeige beim
-  Ziehen: Versatz ±40 px/dp mit Akzentrand. Menü nur in Listen mit eigener Reihenfolge. `Tab`/
-  `Umschalt+Tab` entfällt (Fokusführung).
+- **Narrow website:** The website's bottom bar stays „Heute · Eingang · Planer · Mehr“; the
+  website's „Mehr“ keeps Completed and Trash. The sidebar highlights „Einstellungen“ also on the
+  Completed and Trash pages.
+- **Android:** The sync hint sits in the „Projekte“ folder list, no longer in the Inbox.
+- **Tray:** Sort choice website `localStorage` `sort.planTray`, Android `DevicePrefs.traySort`.
+  The website's tray is `w-80` wide.
+- **Duplicate in the editor** first saves the draft, then copies.
+- **Splitting:** Menu item only from a block length of 30 min. Website picker, Android „Kürzer“/„Länger“.
+  If the task already has `durationMin`, it stays; a rest appears only as long as the blocks together
+  are shorter.
+- **Indenting:** The indented task goes to the end of the new parent task's subtasks (not
+  to the position of the line); outdenting puts it directly after the former parent task. Display
+  while dragging: offset ±40 px/dp with an accent border. Menu only in lists with a custom order.
+  `Tab`/`Umschalt+Tab` is dropped (focus management).
 
-## Vorgaben für AP28 (2026-11-25) – Planer-Ablage nach Ordnern und Abschnitten (W15), beide Apps
+## Requirements for AP28 (2026-11-25) – Planner tray by folders and sections (W15), both apps
 
-Vom Nutzer entschieden: Die Ablage („Einplanen“) zeigt ihre Aufgaben in **aufklappbaren Gruppen**
-nach Ordner und darin nach Abschnitt (Unterordner). Ersetzt die „eine Liste untereinander“ aus den
-Vorgaben für AP27; Kandidaten, Restzeit, Sortierwahl und Unteraufgaben-Regeln von AP27 bleiben.
+Decided by the user: The tray („Einplanen“) shows its tasks in **collapsible groups**
+by folder and within that by section (subfolder). Replaces the “one list, one below the other” from
+the requirements for AP27; candidates, remaining time, sort choice and subtask rules from AP27 stay.
 
-- **Gruppen:** Eingang zuerst, dann die nicht archivierten Projekte in ihrer Reihenfolge. Innerhalb
-  eines Projekts zuerst die Aufgaben ohne Abschnitt (ohne eigene Überschrift, direkt unter dem
-  Projekt), dann je Abschnitt eine eingerückte Untergruppe in Abschnitts-Reihenfolge. Gruppen und
-  Untergruppen ohne Kandidaten fehlen.
-- **Kopfzeile** je Gruppe: Pfeil (auf/zu), Farbpunkt bzw. Eingangssymbol beim Ordner, Name, Anzahl
-  der Einträge in Klammern bzw. gedämpft rechts. Klick/Tippen auf die ganze Kopfzeile klappt.
-  Bildschirmleser: Schaltfläche „Arbeit, 12 Aufgaben, ausgeklappt“ (`aria-expanded`).
-- **Auf/zu:** Vorgabe ausgeklappt. Der Zustand wird je Gerät gemerkt (Website `localStorage`, Android
-  `DevicePrefs`), Schlüssel = Projekt- bzw. Abschnitts-id (Eingang: `inbox`). Ein zugeklappter Ordner
-  verbirgt auch seine Abschnitte.
-- **Innerhalb einer Gruppe** gilt die gewählte Sortierung (Deadline/Priorität) wie in AP27, ohne das
-  Ordner-Kriterium. Unteraufgaben stehen eingerückt unter ihrer Elternaufgabe; fehlt die Eltern-
-  aufgabe in der Ablage, steht die Unteraufgabe mit Vorsatz „Eltern › Kind“ in der Gruppe ihrer
-  Elternaufgabe.
-- **Zeilen:** Die Ordnerangabe in der Zeile (AP27) entfällt, weil die Gruppe sie zeigt. Deadline,
-  „noch …“, Priorität bleiben.
-- **Suche** in der Ablage: wie bisher eine flache Liste ohne Gruppen.
-- „Einplanen (n)“ zählt weiter alle Einträge, auch in zugeklappten Gruppen.
-- Ziehen ins Raster und „Einplanen …“ wie bisher, aus jeder Gruppe.
-- Gruppierung als reine Funktion je App mit Tests (Reihenfolge der Gruppen, leere Gruppen fehlen,
-  Unteraufgaben-Zuordnung, Sortierung innerhalb der Gruppe, archivierte Projekte fehlen).
-- **Version:** Website 1.3.0, Android 1.4.0 (`versionCode` 10400).
+- **Groups:** Inbox first, then the non-archived projects in their order. Within
+  a project, first the tasks without a section (without their own heading, directly below the
+  project), then one indented subgroup per section in section order. Groups and
+  subgroups without candidates are missing.
+- **Header row** per group: arrow (expanded/collapsed), color dot or Inbox icon for the folder, name,
+  number of entries in parentheses or muted on the right. Clicking/tapping the whole header row
+  toggles. Screen reader: button „Arbeit, 12 Aufgaben, ausgeklappt“ (`aria-expanded`).
+- **Expanded/collapsed:** Default expanded. The state is remembered per device (website
+  `localStorage`, Android `DevicePrefs`), key = project or section id (Inbox: `inbox`). A collapsed
+  folder also hides its sections.
+- **Within a group** the selected sort order (deadline/priority) applies as in AP27, without the
+  folder criterion. Subtasks are indented below their parent task; if the parent
+  task is missing from the tray, the subtask appears with the prefix „Eltern › Kind“ in the group of
+  its parent task.
+- **Rows:** The folder information in the row (AP27) is dropped because the group shows it.
+  Deadline, „noch …“, priority stay.
+- **Search** in the tray: a flat list without groups as before.
+- „Einplanen (n)“ still counts all entries, also in collapsed groups.
+- Dragging into the grid and „Einplanen …“ as before, from any group.
+- Grouping as a pure function per app with tests (order of the groups, empty groups are missing,
+  subtask assignment, sorting within the group, archived projects are missing).
+- **Version:** website 1.3.0, Android 1.4.0 (`versionCode` 10400).
 
-## Festlegungen nach AP28 (2026-11-25) – ergänzen die Vorgaben oben
+## Decisions after AP28 (2026-11-25) – supplement the requirements above
 
-- Die Suche in der Ablage zeigt den Ordner weiter in der Zeile (dort gibt es keine Gruppe).
-- Die Anzahl beim Ordner zählt alle Einträge samt seiner Abschnitte. Abschnitts-Kopfzeilen haben weder
-  Farbpunkt noch Symbol und sind eingerückt.
-- Unteraufgaben stehen in der Gruppe ihrer Elternaufgabe; gelöschte oder fremde Abschnitte zählen als
-  „ohne Abschnitt“.
-- Gemerkt werden die zugeklappten Schlüssel: Website `localStorage`
-  `todo-planer.pref.planner.trayCollapsed` (JSON-Liste), Android `DevicePrefs`
-  `planner_tray_collapsed` (String-Set). Schlüssel gelöschter Projekte/Abschnitte fallen beim nächsten
-  Umschalten weg.
+- The search in the tray still shows the folder in the row (there is no group there).
+- The count at the folder counts all entries including its sections. Section header rows have neither
+  a color dot nor an icon and are indented.
+- Subtasks are in the group of their parent task; deleted or foreign sections count as
+  “without section”.
+- What is remembered are the collapsed keys: website `localStorage`
+  `todo-planer.pref.planner.trayCollapsed` (JSON list), Android `DevicePrefs`
+  `planner_tray_collapsed` (string set). Keys of deleted projects/sections are dropped on the next
+  toggle.
 
-## Vorgaben für AP29 (W16, W17, W19) – 2026-11-27
+## Requirements for AP29 (W16, W17, W19) – 2026-11-27
 
-Vertrag: LOGIC.md Abschnitte 18–20, DATENMODELL `settings`, Schema und Testfälle. Beide Apps.
+Contract: LOGIC §18–20, DATA-MODEL `settings`, schema and test cases. Both apps.
 
-**Dauer (W16):**
-- **Editor:** Das Feld „Dauer“ wird ein Textfeld (Android: Texttastatur, nicht nur Ziffern). Es liest mit
-  `parseDuration`. Ein gespeicherter Wert erscheint mit `formatDuration` („1 h 30 min“). Die Chips
-  bleiben (15 min, 30 min, 1 h, 1 h 30 min), ebenso „Keine“. Bei leerem Feld und vorhandener Summe der
-  Unteraufgaben ist der Platzhalter „Summe: 2 h 30 min“ und darunter steht gedämpft „aus den
-  Unteraufgaben, eigener Wert ersetzt die Summe“. Sonst ist der Platzhalter „z. B. 90, 1,5 h, 1:30“.
-- **Fehler** beim Speichern wie bei den anderen Feldern: „Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30“
-  bzw. bei einem Wert außerhalb des Bereichs „Dauer zwischen 5 min und 24 h“. Die Prüfung muss nicht live
-  beim Tippen laufen.
-- **Anzeige:** Wo die Dauer bisher erscheint (Zeilen, Board, Planer), gilt die wirksame Dauer
-  (`effectiveDuration`). Sie sieht aus wie eine eigene Dauer, ohne besonderes Zeichen. Alle
-  Dauertexte kommen aus `formatDuration`; eigene Formatierer der Apps entfallen.
-- **Planer:** Die Restzeit ist `remainingDuration` und ersetzt die Restzeit-Regel aus den Vorgaben für
-  AP27. In der Ablage ist eine Aufgabe mit wirksamer Dauer und Restzeit 0 ausgeschlossen. Eine
-  Aufgabe ohne wirksame Dauer ist ausgeschlossen, wenn sie im angezeigten Zeitraum einen Block hat (wie
-  bisher). Ein neuer Block bekommt die Restzeit als Länge, sonst `defaultBlockMin`. „Aufteilen“ setzt
-  `durationMin` nur, wenn die Aufgabe keine wirksame Dauer hat. Dass eine Hauptaufgabe und ihre
-  Unteraufgaben zugleich in der Ablage stehen, ist gewollt (W10).
-- `dayLoad` bleibt (zählt Blöcke).
+**Duration (W16):**
+- **Editor:** The field „Dauer“ becomes a text field (Android: text keyboard, not digits only). It
+  reads with `parseDuration`. A stored value appears with `formatDuration` („1 h 30 min“). The chips
+  stay (15 min, 30 min, 1 h, 1 h 30 min), as does „Keine“. With an empty field and an existing sum of
+  the subtasks, the placeholder is „Summe: 2 h 30 min“ and below it, muted, „aus den
+  Unteraufgaben, eigener Wert ersetzt die Summe“. Otherwise the placeholder is „z. B. 90, 1,5 h, 1:30“.
+- **Errors** on save like for the other fields: „Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30“
+  or, for a value outside the range, „Dauer zwischen 5 min und 24 h“. The check does not have to run
+  live while typing.
+- **Display:** Wherever the duration appeared so far (rows, board, planner), the effective duration
+  (`effectiveDuration`) applies. It looks like a task's own duration, without a special marker. All
+  duration texts come from `formatDuration`; the apps' own formatters are dropped.
+- **Planner:** The remaining time is `remainingDuration` and replaces the remaining-time rule from the
+  requirements for AP27. In the tray, a task with an effective duration and remaining time 0 is
+  excluded. A task without an effective duration is excluded if it has a block in the displayed
+  range (as before). A new block gets the remaining time as its length, otherwise `defaultBlockMin`.
+  „Aufteilen“ sets `durationMin` only if the task has no effective duration. That a parent task and
+  its subtasks are in the tray at the same time is intended (W10).
+- `dayLoad` stays (counts blocks).
 
-**Standard-Erinnerung (W17, Nutzer: „nur ab jetzt“):**
-- **Einstellungen**, Abschnitt mit der Bezugszeit `defaultReminderTime`, zwei Auswahlfelder:
-  - „Standard-Erinnerung ohne Uhrzeit“: Aus, Am Tag der Deadline (0), 1 Tag vorher (Vorgabe),
-    2 Tage vorher, 1 Woche vorher.
-  - „Standard-Erinnerung mit Uhrzeit“: Aus, Zur Deadline (0), 15 min, 30 min, 1 h vorher (Vorgabe),
-    2 h, 1 Tag vorher.
-  - Ein Wert, der nicht in der Liste steht (von einem anderen Gerät), wird zusätzlich angezeigt.
-  - Aus = −1.
-- **Wann:** Eine Aufgabe (auch eine Unteraufgabe) bekommt beim Speichern eine Erinnerung
-  `beforeDeadline` mit `offsetMin` = `defaultReminderOffset(…)`, wenn alle drei Bedingungen gelten:
-  1. Sie hat nach dem Speichern eine Deadline.
-  2. Vorher hatte sie keine, oder sie ist neu.
-  3. Sie hat keine nicht gelöschte Erinnerung.
+**Default reminder (W17, user: “only from now on”):**
+- **Settings**, section with the reference time `defaultReminderTime`, two pickers:
+  - „Standard-Erinnerung ohne Uhrzeit“: Off, On the day of the deadline (0), 1 day before (default),
+    2 days before, 1 week before.
+  - „Standard-Erinnerung mit Uhrzeit“: Off, At the deadline (0), 15 min, 30 min, 1 h before (default),
+    2 h, 1 day before.
+  - A value that is not in the list (from another device) is shown additionally.
+  - Off = −1.
+- **When:** A task (also a subtask) gets a reminder `beforeDeadline` with `offsetMin` =
+  `defaultReminderOffset(…)` on save if all three conditions hold:
+  1. It has a deadline after saving.
+  2. Before, it had none, or it is new.
+  3. It has no non-deleted reminder.
 
-  Das gilt für jeden Weg, der eine Deadline setzt: Editor, Schnelleingabe, Teilen an, Datum-
-  Schnellwahl in Menüs, Planer und Board.
-- **Kein Nachtrag:** Bestehende Aufgaben ohne Erinnerung bekommen keinen. Nicht betroffen sind das
-  Ändern einer vorhandenen Deadline, Kopie, Vorlage, Erledigen mit Wiederholung und Abgleich.
-- **Editor:** Die Standard-Erinnerung erscheint sofort beim Setzen der Deadline in der Liste der
-  Erinnerungen, als normaler Eintrag, und lässt sich ändern oder entfernen. Entfernt der Nutzer sie,
-  kommt sie in dieser Bearbeitung nicht wieder. Solange sie unverändert ist:
-  - Hinzufügen oder Entfernen der Uhrzeit stellt ihren Abstand auf den anderen Wert um bzw. entfernt
-    sie, wenn der andere Wert „aus“ ist.
-  - Entfernen der Deadline entfernt auch sie.
-- **Schnelleingabe:** Wird ein Datum gewählt und ist noch keine Erinnerung gewählt, zeigt der Chip
-  „Erinnerung“ die Standard-Erinnerung als gewählten Wert. Der Nutzer kann sie dort ändern oder
-  entfernen; sonst gelten dieselben Regeln wie im Editor.
-- Die Erlaubnis für Benachrichtigungen wird wie bisher beim ersten Anlegen einer Erinnerung erfragt,
-  auch wenn es die Standard-Erinnerung ist.
-- Die Regel „wann“ ist eine reine Funktion je App mit Tests: neu mit Deadline, Deadline nachträglich
-  gesetzt, Deadline geändert, schon eine Erinnerung vorhanden, Einstellung aus, mit und ohne Uhrzeit.
+  This applies to every path that sets a deadline: editor, quick add, Share to, date
+  quick pick in menus, planner and board.
+- **No backfill:** Existing tasks without a reminder do not get one. Not affected are
+  changing an existing deadline, copy, template, completing with recurrence, and sync.
+- **Editor:** The default reminder appears immediately in the list of reminders when the deadline is
+  set, as a normal entry, and can be changed or removed. If the user removes it,
+  it does not come back during this edit. As long as it is unchanged:
+  - Adding or removing the time of day switches its offset to the other value or removes
+    it if the other value is „aus“.
+  - Removing the deadline removes it too.
+- **Quick add:** If a date is chosen and no reminder is chosen yet, the chip
+  „Erinnerung“ shows the default reminder as the selected value. The user can change or
+  remove it there; otherwise the same rules as in the editor apply.
+- Permission for notifications is requested as before when the first reminder is created,
+  even if it is the default reminder.
+- The “when” rule is a pure function per app with tests: new with a deadline, deadline set
+  later, deadline changed, a reminder already exists, setting off, with and without a time of day.
 
-**Zähler bei Projekten (W19):**
-- Seitenleiste der Website, Tablet-Seitenleiste und Ordnerliste im Tab „Projekte“ am Handy zeigen bei
-  Eingang und jedem Projekt rechts gedämpft die Zahl aus `folderCounts`. Der Eingang nutzt dieselbe
-  Funktion. 0 wird nicht gezeigt.
-- Bildschirmleser: „Uni, 4 offene Aufgaben“.
-- Die Zähler der Planer-Ablage (AP28, Einträge der Ablage) bleiben, wie sie sind.
+**Counters at projects (W19):**
+- The website sidebar, the tablet sidebar and the folder list in the „Projekte“ tab on the phone show
+  for the Inbox and every project, muted on the right, the number from `folderCounts`. The Inbox uses
+  the same function. 0 is not shown.
+- Screen reader: „Uni, 4 offene Aufgaben“.
+- The counters of the planner tray (AP28, entries of the tray) stay as they are.
 
-**3-Tage-Ansicht im Planer (W22, Nutzer):** Vor und zurück (Pfeile, Kürzel, Wischen) verschiebt
-den Ausschnitt um **einen Tag**, nicht um drei. „Heute“ setzt wie bisher heute als ersten Tag. Tag- und
-Wochenansicht bleiben unverändert (1 bzw. 7 Tage). Tests für den Schritt je Ansicht in beiden Apps.
+**3-day view in the planner (W22, user):** Forward and back (arrows, shortcuts, swiping) move
+the range by **one day**, not by three. „Heute“ sets today as the first day as before. Day and
+week views stay unchanged (1 or 7 days). Tests for the step per view in both apps.
 
-**Version:** Website 1.4.0, Android 1.5.0 (`versionCode` 10500).
+**Version:** website 1.4.0, Android 1.5.0 (`versionCode` 10500).
 
-## Festlegungen nach AP29 (2026-11-27) – ergänzen die Vorgaben oben
+## Decisions after AP29 (2026-11-27) – supplement the requirements above
 
-- **Zähler:** Auch der Projektzähler in der Ordnerliste und in der Projektverwaltung (Android) nutzt
-  `folderCounts`, zählt also nur gestartete Hauptaufgaben. Das ersetzt die frühere Zählung „alle
-  offenen Aufgaben“ beim Projekt.
-- **Wege der Regel „wann“:** Website nur der Editor (auch mit Vorbelegung aus „Heute“ und
-  „Demnächst“), denn andere Wege setzen dort keine Deadline. Android: Editor, Schnelleingabe (auch aus
-  „Teilen an“) und Datum-Schnellwahl im Listenmenü. Im Listenmenü schreibt die Aktion die Erinnerung
-  im selben Schreibvorgang mit.
-- Auf Android übersteht der Zustand der Standard-Erinnerung im Editor (vorgeschlagen bzw. entfernt)
-  auch einen Prozess-Neustart.
-- **Benachrichtigungs-Erlaubnis:** wird erfragt, sobald eine Standard-Erinnerung vorgeschlagen wird;
-  auf der Website zusätzlich beim Speichern.
-- **Neuer Block aus der Ablage bei Restzeit 0** (nur über die Suche erreichbar): Länge = wirksame
-  Dauer, sonst `defaultBlockMin`.
-- **Android-Dauer-Dialog:** Das Feld ist beim Öffnen fokussiert, damit der Platzhalter
-  „Summe: …“ sichtbar ist.
-- **Offen für AP30:** Android zeigt Erinnerungen im Format „48 h vor der Deadline“. Ab ganzen
-  Tagen soll dort wie in den Einstellungen und auf der Website „2 Tage vorher“ stehen.
-- Ungeprüft: echte Geräte, Release-Bau, Systemdialog der Erlaubnis, Folgen der Uhrzeit in der
-  Android-Oberfläche (nur Unit-Tests), Auslösen der Benachrichtigungen.
+- **Counters:** The project counter in the folder list and in project management (Android) also uses
+  `folderCounts`, so it counts only started parent tasks. This replaces the earlier count “all
+  open tasks” at the project.
+- **Paths of the “when” rule:** Website only the editor (also with prefill from „Heute“ and
+  „Demnächst“), because other paths there do not set a deadline. Android: editor, quick add (also from
+  „Teilen an“) and date quick pick in the list menu. In the list menu, the action writes the reminder
+  in the same write.
+- On Android, the state of the default reminder in the editor (suggested or removed) also
+  survives a process restart.
+- **Notification permission:** is requested as soon as a default reminder is suggested;
+  on the website additionally on save.
+- **New block from the tray with remaining time 0** (only reachable via search): length = effective
+  duration, otherwise `defaultBlockMin`.
+- **Android duration dialog:** The field is focused on opening so that the placeholder
+  „Summe: …“ is visible.
+- **Open for AP30:** Android shows reminders in the format „48 h vor der Deadline“. From whole
+  days on, it should say „2 Tage vorher“ there, as in the settings and on the website.
+- Unverified: real devices, release build, system permission dialog, effects of the time of day in the
+  Android UI (unit tests only), triggering of notifications.
 
-## Vorgaben für AP30 (W18, W20, W21, W23) – 2026-11-28
+## Requirements for AP30 (W18, W20, W21, W23) – 2026-11-28
 
-Ohne Vertragsänderung (LOGIK, Schema und Testfälle bleiben). Hintergrund und Nutzerentscheidungen:
+No contract change (LOGIC, schema and test cases stay). Background and user decisions:
 PLAN.md „Weitere Wünsche (2026-11-26)“.
 
-**Töne je Priorität (W18, nur Android):**
-- **Vier Kanäle** in einer Kanalgruppe „Erinnerungen“:
+**Sounds per priority (W18, Android only):**
+- **Four channels** in a channel group „Erinnerungen“:
 
-  | id | Name | Anfangswert |
+  | id | Name | Initial value |
   |---|---|---|
-  | `reminders_p1` | „Priorität 1“ | `IMPORTANCE_HIGH`: Ton und Pop-up |
+  | `reminders_p1` | „Priorität 1“ | `IMPORTANCE_HIGH`: sound and pop-up |
   | `reminders_p2` | „Priorität 2“ | `IMPORTANCE_HIGH` |
-  | `reminders_p3` | „Priorität 3“ | `IMPORTANCE_LOW`: stumm, nur in der Leiste |
+  | `reminders_p3` | „Priorität 3“ | `IMPORTANCE_LOW`: silent, only in the shade |
   | `reminders_p4` | „Priorität 4“ | `IMPORTANCE_LOW` |
 
-  Danach entscheidet der Nutzer in den Android-Einstellungen; die App überschreibt seine Wahl nie.
-  Der alte Kanal `reminders` wird beim Start gelöscht.
-- Die Benachrichtigung nimmt den Kanal zur Priorität der Aufgabe beim Anzeigen. Ist die Priorität
-  unbekannt oder ungültig, gilt P4.
-- **Einstellungen**, Abschnitt „Benachrichtigungen“:
-  - Vier Zeilen „Priorität 1“ … „Priorität 4“ mit dem aktuellen Zustand des Kanals: „Ton“, „Stumm“
-    oder „Aus“.
-  - Tippen öffnet die Systemseite dieses Kanals (`ACTION_CHANNEL_NOTIFICATION_SETTINGS`).
-- **Berechtigungshinweis:** wie bisher bei fehlender App-Erlaubnis; zusätzlich, wenn alle vier
-  Kanäle aus sind. Ein einzelner ausgeschalteter Kanal ist eine Entscheidung des Nutzers und zeigt
-  nur „Aus“ in seiner Zeile.
-- **Erinnerungstext:** Android beschreibt Abstände wie die Website und die Einstellungen,
-  z. B. „2 Tage vorher“ statt „48 h vor der Deadline“. Der Wortlaut folgt der Website-Funktion.
-  Das gilt überall, wo Android eine Erinnerung beschreibt: Editor, Schnelleingabe-Chip, Detail.
-- **Tests:** Kanalwahl je Priorität als reine Funktion, Zustandstext je Wichtigkeit,
-  Erinnerungstexte (min, h, Tage, Woche).
+  After that the user decides in the Android settings; the app never overwrites the user's choice.
+  The old channel `reminders` is deleted on startup.
+- The notification takes the channel for the task's priority at display time. If the priority is
+  unknown or invalid, P4 applies.
+- **Settings**, section „Benachrichtigungen“:
+  - Four rows „Priorität 1“ … „Priorität 4“ with the current state of the channel: „Ton“, „Stumm“
+    or „Aus“.
+  - Tapping opens the system page of this channel (`ACTION_CHANNEL_NOTIFICATION_SETTINGS`).
+- **Permission hint:** as before when the app permission is missing; additionally when all four
+  channels are off. A single channel turned off is the user's decision and shows
+  only „Aus“ in its row.
+- **Reminder text:** Android describes offsets like the website and the settings,
+  e.g. „2 Tage vorher“ instead of „48 h vor der Deadline“. The wording follows the website function.
+  This applies wherever Android describes a reminder: editor, quick add chip, detail.
+- **Tests:** channel choice per priority as a pure function, state text per importance,
+  reminder texts (min, h, days, week).
 
-**Anlegen im Planer (W20, nur Website):**
-- **Ziehen:** Maus oder Stift auf freier Fläche einer Tagesspalte drücken und ab 4 px ziehen. Das
-  zeigt eine Vorschau:
-  - Rechteck mit gestricheltem Rand in Akzentfarbe und Text „09:00–10:30“.
-  - Raster 15 min, mindestens 15 min.
-  - Auch nach oben ziehbar, nur innerhalb dieses Tages.
-  - Am Rand scrollt das Raster mit.
-  - Freie Fläche heißt: nicht auf einem Block und nicht auf seinem Griff.
-- **Einfacher Klick** (unter 4 px): Beginn auf die angeklickte Zeit, abgerundet auf 15 min, Länge
-  `defaultBlockMin`, gekappt am Tagesende.
-- **Loslassen** öffnet den Editor „Neue Aufgabe“:
-  - Projekt Eingang, Dauer leer. Die Dauer setzt der Block nicht, wie bei „Einplanen …“.
-  - Oben eine Zeile „Zeitblock: Fr., 28. Nov., 09:00–10:30“ mit „×“ zum Entfernen.
-  - Die Vorschau bleibt im Raster stehen, bis der Editor schließt.
-- **Speichern** legt Aufgabe und Block in einem Schreibvorgang an; die Meldung lautet „Eingeplant“
-  mit Rückgängig.
-- **Abbrechen:** „Abbrechen“, `Esc` im Editor oder `Esc` während des Ziehens legt nichts an, die
-  Vorschau verschwindet.
-- **Unverändert:** Ziehen von Blöcken und aus der Ablage, Klick auf Blöcke. Touch legt nichts an,
-  denn Wischen scrollt. Die Alternative ohne Ziehen bleibt „+“ und dann „Einplanen …“.
-- **Tests:** Rasterung als reine Funktion (Ziehen nach unten und nach oben, Klick mit
-  `defaultBlockMin`, Kappung am Tagesende, Mindestlänge); Editor speichert Aufgabe und Block; `Esc`
-  in beiden Phasen; ein Klick auf einen Block legt nichts an.
+**Creating in the planner (W20, website only):**
+- **Dragging:** Press the mouse or pen on a free area of a day column and drag from 4 px on. This
+  shows a preview:
+  - Rectangle with a dashed border in the Accent color and the text „09:00–10:30“.
+  - Grid 15 min, at least 15 min.
+  - Can also be dragged upward, only within this day.
+  - At the edge, the grid scrolls along.
+  - Free area means: not on a block and not on its handle.
+- **Single click** (below 4 px): start at the clicked time, rounded down to 15 min, length
+  `defaultBlockMin`, capped at the end of the day.
+- **Releasing** opens the editor „Neue Aufgabe“:
+  - Project Inbox, duration empty. The block does not set the duration, as with „Einplanen …“.
+  - At the top a row „Zeitblock: Fr., 28. Nov., 09:00–10:30“ with „×“ to remove it.
+  - The preview stays in the grid until the editor closes.
+- **Saving** creates task and block in one write; the snackbar message reads „Eingeplant“
+  with Undo.
+- **Cancel:** „Abbrechen“, `Esc` in the editor or `Esc` while dragging creates nothing, the
+  preview disappears.
+- **Unchanged:** dragging blocks and from the tray, clicking blocks. Touch creates nothing,
+  because swiping scrolls. The alternative without dragging stays „+“ and then „Einplanen …“.
+- **Tests:** snapping as a pure function (dragging down and up, click with
+  `defaultBlockMin`, capping at the end of the day, minimum length); editor saves task and block; `Esc`
+  in both phases; a click on a block creates nothing.
 
-**Ordner klar von Aufgaben unterscheiden (W21, beide Apps):**
-- **Ordner-Symbol statt Farbpunkt** bei Projekten, überall in der Projektfarbe, gefüllt. Website
-  16 px, Android 18 dp, Android-Symbol `Icons.Filled.Folder`. Es gilt in:
-  - Seitenleisten und Tablet-Seitenleiste, Tab „Projekte“, Projektkopf
-  - Projektverwaltung, Archiv
-  - Projektauswahl in Editor, Schnelleingabe, „Verschieben nach …“ und Filter-Editor
-  - Projektangabe in Aufgabenzeilen und Board-Karten
-  - Planer-Ablage (Gruppen und Suchzeilen)
-  - Erledigt und Papierkorb
+**Clearly distinguishing folders from tasks (W21, both apps):**
+- **Folder icon instead of a color dot** for projects, everywhere in the project color, filled. Website
+  16 px, Android 18 dp, Android icon `Icons.Filled.Folder`. It applies in:
+  - sidebars and tablet sidebar, „Projekte“ tab, project header
+  - project management, archive
+  - project picker in the editor, quick add, „Verschieben nach …“ and the filter editor
+  - project information in task rows and board cards
+  - planner tray (groups and search rows)
+  - Completed and Trash
 
-  Unverändert bleiben:
-  - die Farbauswahl im Projektdialog (Kreise, weil es um Farben geht)
-  - die Punkte bei Labels und Filtern
-  - das Symbol des Eingangs
-  - Abschnitte ohne Symbol
-- **Planer-Ablage, Ring statt Punkt:** Aufgabenzeilen zeigen die Priorität als Ring wie der
-  Erledigt-Kreis der Listen: Rand in Prioritätsfarbe, Füllung dieselbe Farbe mit 15 %. Tippfläche
-  40 px (Website) bzw. 48 dp (Android).
-  - Der Ring ist ein Erledigt-Knopf auf demselben Weg wie in den Listen: Rückgängig-Meldung,
-    Wiederholung über die nächste Fälligkeit, Unteraufgaben wie dort.
-  - Häkchen beim Überfahren wie in den Listen.
-  - Bildschirmleser wie in den Listen.
-  - Drücken auf den Ring startet kein Ziehen.
-- **Schrift in der Ablage:**
-  - Ordner-Kopfzeile 16 halbfett.
-  - Abschnitts-Kopfzeile 14 halbfett, gedämpft.
-  - Aufgabentitel 14 (bisher 16), Nebenangaben 12.
-  - Android entsprechend: `titleSmall`/SemiBold, `bodyMedium`, `bodySmall`.
-- **Zieh-Griff in der Ablage:**
-  - Website: nur sichtbar beim Überfahren der Zeile oder bei Fokus darin. Der Platz bleibt
-    reserviert, nichts springt. Auf Geräten ohne Überfahren (`hover: none`) immer sichtbar.
-  - Android: Griff in „Text gedämpft“ mit 60 % Deckkraft.
+  Unchanged stay:
+  - the color picker in the project dialog (circles, because it is about colors)
+  - the dots for labels and filters
+  - the Inbox icon
+  - sections without an icon
+- **Planner tray, ring instead of dot:** Task rows show the priority as a ring like the
+  completion circle of the lists: border in the priority color, fill the same color at 15 %. Touch
+  target 40 px (website) or 48 dp (Android).
+  - The ring is a completion button on the same path as in the lists: Undo snackbar message,
+    recurrence via the next due date, subtasks as there.
+  - Checkmark on hover as in the lists.
+  - Screen reader as in the lists.
+  - Pressing the ring does not start a drag.
+- **Type in the tray:**
+  - Folder header row 16 semibold.
+  - Section header row 14 semibold, muted.
+  - Task title 14 (previously 16), secondary details 12.
+  - Android accordingly: `titleSmall`/SemiBold, `bodyMedium`, `bodySmall`.
+- **Drag handle in the tray:**
+  - Website: only visible when hovering the row or with focus inside it. The space stays
+    reserved, nothing jumps. On devices without hover (`hover: none`) always visible.
+  - Android: handle in “Muted text” at 60 % opacity.
 - **Tests:**
-  - Ring als Knopf erledigt die Aufgabe, mit Rückgängig.
-  - Drücken auf den Ring startet kein Ziehen.
-  - An zwei Stellen je App: Ordner-Symbol statt Punkt.
+  - The ring as a button completes the task, with Undo.
+  - Pressing the ring does not start a drag.
+  - In two places per app: folder icon instead of dot.
 
-**Board als Kacheln, senkrecht scrollend (W23, beide Apps):**
-- **Kein waagerechtes Scrollen mehr**, auf keiner Breite. Jeder Abschnitt (und „Ohne Abschnitt“) ist
-  eine Kachel: Kopfzeile wie bisher (Name, Anzahl, Menü), alle Karten in voller Höhe ohne inneres
-  Scrollen, unten „+ Aufgabe hinzufügen“. „Abschnitt hinzufügen“ ist die letzte Kachel.
-- **Breit** (Website ab `sm`, Android ab 600 dp):
-  - Spaltenzahl n = max(1, ⌊(B + 12) / (288 + 12)⌋) bei Breite B (Website, px) bzw. Mindestbreite
+**Board as tiles, scrolling vertically (W23, both apps):**
+- **No more horizontal scrolling**, at any width. Every section (and „Ohne Abschnitt“) is
+  a tile: header row as before (name, count, menu), all cards at full height without inner
+  scrolling, at the bottom „+ Aufgabe hinzufügen“. „Abschnitt hinzufügen“ is the last tile.
+- **Wide** (website from `sm`, Android from 600 dp):
+  - Column count n = max(1, ⌊(B + 12) / (288 + 12)⌋) at width B (website, px) or minimum width
     300 dp (Android).
-  - Die Spalten teilen sich die volle Breite gleichmäßig, Abstand 12 px bzw. 12 dp.
-  - Die Kacheln kommen in Abschnittsreihenfolge jeweils in die gerade kürzeste Spalte, bei
-    Gleichstand in die linke (wie Google Keep).
-  - Android darf dafür `LazyVerticalStaggeredGrid` mit `Adaptive(300.dp)` nutzen.
-- **Schmal** (Handy): eine Spalte, Kacheln in voller Breite untereinander. Das Einrasten pro Spalte
-  entfällt.
-- **Reihenfolge für Tastatur und Bildschirmleser:** Die DOM- und Tab-Reihenfolge bleibt die
-  Abschnittsreihenfolge, auch wenn die Kacheln versetzt stehen. Website also über Positionierung
-  oder Grid mit festen Plätzen, nicht über CSS-Spalten. `j`/`k` laufen in Abschnittsreihenfolge.
-- **Ziehen:**
-  - Beim Ziehbeginn wird einmal neu verteilt, mit „Ohne Abschnitt“ als Ablageziel, falls diese
-    Kachel neu erscheint.
-  - Danach bleibt die Verteilung bis zum Ablegen fest; erst dann wird neu verteilt.
-  - Mitscrollen jetzt senkrecht am oberen und unteren Rand. Ablageziel ist die Kachel unter dem
-    Zeiger.
-  - Sonst wie AP14 (Schwellen, `Esc`, „Verschieben nach …“, Ansage).
-- **Neu verteilen** bei Größenänderung, Abhaken, Hinzufügen und Ein- und Ausklappen von
-  Unteraufgaben (Website über `ResizeObserver`).
-- **Ansicht am Handy getrennt** (nur Android, Fensterbreite unter 600 dp):
-  - Der Umschalter Liste/Board schreibt nur lokal in `DevicePrefs` `board_view_mode_phone`, einen
-    String-Set-Eintrag `<projectId>=list|board`. `project.viewMode` bleibt dabei unberührt.
-  - Gibt es für das Projekt keinen lokalen Eintrag, gilt `project.viewMode`.
-  - Ab 600 dp gilt und schreibt die App wie bisher `project.viewMode`.
-  - Die Website bleibt unverändert und schreibt immer `project.viewMode`.
+  - The columns share the full width evenly, gap 12 px or 12 dp.
+  - The tiles go, in section order, each into the currently shortest column, on a
+    tie into the left one (like Google Keep).
+  - Android may use `LazyVerticalStaggeredGrid` with `Adaptive(300.dp)` for this.
+- **Narrow** (phone): one column, tiles at full width one below the other. Snapping per column
+  is dropped.
+- **Order for keyboard and screen reader:** The DOM and tab order stays the
+  section order, even if the tiles are staggered. So the website uses positioning
+  or a grid with fixed slots, not CSS columns. `j`/`k` run in section order.
+- **Dragging:**
+  - At drag start the tiles are redistributed once, with „Ohne Abschnitt“ as a drop target if this
+    tile newly appears.
+  - After that the distribution stays fixed until the drop; only then is it redistributed.
+  - Auto-scrolling is now vertical at the top and bottom edge. The drop target is the tile under the
+    pointer.
+  - Otherwise like AP14 (thresholds, `Esc`, „Verschieben nach …“, announcement).
+- **Redistribute** on resize, checking off, adding, and expanding and collapsing
+  subtasks (website via `ResizeObserver`).
+- **Separate view on the phone** (Android only, window width below 600 dp):
+  - The list/board toggle writes only locally to `DevicePrefs` `board_view_mode_phone`, a
+    string set entry `<projectId>=list|board`. `project.viewMode` stays untouched.
+  - If there is no local entry for the project, `project.viewMode` applies.
+  - From 600 dp the app reads and writes `project.viewMode` as before.
+  - The website stays unchanged and always writes `project.viewMode`.
 - **Tests:**
-  - Spaltenzahl aus der Breite und Verteilung in die kürzeste Spalte als reine Funktion (Höhen
-    rein, Spaltenzuordnung raus; Gleichstand links).
-  - DOM-Reihenfolge = Abschnittsreihenfolge.
-  - Die Verteilung bleibt während des Ziehens fest.
-  - Am Handy ändert das Umschalten `project.viewMode` nicht, der lokale Eintrag hat Vorrang.
+  - Column count from the width and distribution into the shortest column as a pure function (heights
+    in, column assignment out; tie goes left).
+  - DOM order = section order.
+  - The distribution stays fixed while dragging.
+  - On the phone, toggling does not change `project.viewMode`; the local entry takes precedence.
 
-**Version:** Website 1.5.0, Android 1.6.0 (`versionCode` 10600).
+**Version:** website 1.5.0, Android 1.6.0 (`versionCode` 10600).
 
-## Festlegungen nach AP30 (2026-11-28) – ergänzen die Vorgaben oben
+## Decisions after AP30 (2026-11-28) – supplement the requirements above
 
-- **Ordner-Symbol:** 16 px / 18 dp; in Nebenangaben-Zeilen 14 px / 14 dp; im Projektkopf 20 px / 24 dp
-  (so groß wie das Eingangssymbol). Die Projektauswahl im Web-Editor bleibt ein natives `<select>`
-  mit dem Symbol daneben. Web-Board-Karten zeigen kein Projekt.
-- **Anlegen im Planer:** Beim Ziehen wird der Beginn auf 15 min abgerundet und das Ende aufgerundet,
-  damit beide berührten Felder dazugehören.
-- **Kanäle:** Sind die App-Benachrichtigungen ganz aus, zeigen alle vier Kanalzeilen „Aus“.
-  Erinnerungstexte auf Android folgen `formatOffset` der Website.
-- **Android-Board:** Statt `LazyVerticalStaggeredGrid` ein eigenes `Layout` mit `TileArranger`,
-  damit die Verteilung beim Ziehen fest bleibt und testbar ist. Die TalkBack-Reihenfolge läuft über
+- **Folder icon:** 16 px / 18 dp; in secondary lines 14 px / 14 dp; in the project header 20 px / 24 dp
+  (as large as the Inbox icon). The project picker in the web editor stays a native `<select>`
+  with the icon next to it. Web board cards show no project.
+- **Creating in the planner:** While dragging, the start is rounded down to 15 min and the end rounded up,
+  so that both touched slots are included.
+- **Channels:** If the app notifications are fully off, all four channel rows show „Aus“.
+  Reminder texts on Android follow the website's `formatOffset`.
+- **Android board:** Instead of `LazyVerticalStaggeredGrid` a custom `Layout` with `TileArranger`,
+  so that the distribution stays fixed while dragging and is testable. The TalkBack order runs via
   `traversalIndex`.
-- **Ablage Android:** Abschnittskopf `titleSmall` SemiBold, gedämpft.
-- **Bekannt, offen (klein):**
-  - 10080 min heißen in der Erinnerung „7 Tage vorher“, in der Auswahl „1 Woche vorher“.
-  - Das Abschnittsmenü heißt weiter „Nach links/rechts“, obwohl Kacheln auch untereinander stehen.
-  - Erscheint beim Ziehen „Ohne Abschnitt“, verteilen sich die Kacheln einmal neu (gewollt).
-- **Ungeprüft:** echte Geräte, Release-Bau, Website per Touch.
+- **Tray Android:** section header `titleSmall` SemiBold, muted.
+- **Known, open (minor):**
+  - 10080 min is called „7 Tage vorher“ in the reminder, „1 Woche vorher“ in the picker.
+  - The section menu is still called „Nach links/rechts“, although tiles also stand one below the
+    other.
+  - If „Ohne Abschnitt“ appears while dragging, the tiles redistribute once (intended).
+- **Unverified:** real devices, release build, website via touch.
 
-## Vorgaben für AP31 (W24, W25 und zwei Nachbesserungen) – 2026-11-29, beide Apps
+## Requirements for AP32 (W24, W25 and two follow-up fixes) – 2026-11-29, both apps
 
-Vertrag: neues Feld `timeBlock.doneAt` für W25 (DATENMODELL, Schema, LOGIK Abschnitt 21, Testfälle
-mit „(W25)“). Die Ablage samt „verpasst“ bleibt Planerlogik je App (wie AP27), keine LOGIK-Funktion.
+Contract: new field `timeBlock.doneAt` for W25 (DATA-MODEL, schema, LOGIC §21, test cases
+with „(W25)“). The tray including “missed” stays planner logic per app (like AP27), not a LOGIC
+function.
 
-**Verpasste Aufgaben zurück in die Ablage (W24, Nutzer):**
-- **Verpasst** ist eine Aufgabe in der Ablage-Kandidatenmenge (sichtbar, gestartet, offen, Eingang oder
-  nicht archiviertes Projekt), wenn
-  - sie mindestens einen eigenen nicht gelöschten Block hat und
-  - alle diese Blöcke vorbei sind (`endAt` ≤ jetzt) und
-  - mindestens einer davon nicht abgehakt ist (`doneAt` = `null`, W25).
+**Missed tasks back into the tray (W24, user):**
+- **Missed** is a task in the tray candidate set (visible, started, open, Inbox or
+  non-archived project) if
+  - it has at least one own non-deleted block and
+  - all these blocks are over (`endAt` ≤ now) and
+  - at least one of them is not checked off (`doneAt` = `null`, W25).
 
-  Nur die eigenen Blöcke der Aufgabe zählen, auch bei Hauptaufgaben. Ein laufender Block (Beginn ≤
-  jetzt < Ende) zählt nicht als vorbei.
-- **Anzeige:**
-  - Eine verpasste Aufgabe steht in der Ablage, auch wenn die bisherigen Regeln sie ausschließen
-    würden: Restzeit 0, oder ohne wirksame Dauer schon ein Block an einem angezeigten Tag.
-  - Sie steht wie jede andere in ihrem Ordner bzw. Abschnitt und in der gewählten Sortierung (Nutzer).
-  - In der Nebenzeile steht vorne in Fehlerfarbe „verpasst: Mo., 14:00“, mit Datum und Beginn des
-    zuletzt endenden nicht abgehakten Blocks im Format von „Datum und Zeit“ („Heute 14:00“, „Gestern 09:30“). Danach
-    folgen Deadline und, falls größer als 0, „noch …“ wie bisher.
-  - Bildschirmleser: „verpasst am Montag, 14:00“.
-  - „Einplanen (n)“ zählt sie mit.
-- **Neu einplanen:**
-  - Der verpasste Block bleibt stehen (Nutzer). Ziehen aus der Ablage oder „Einplanen …“ legt einen
-    **neuen** Block an.
-  - Länge: die Restzeit, wenn sie größer als 0 ist; sonst die Länge des zuletzt endenden verpassten
-    (nicht abgehakten) Blocks; höchstens 24 h.
-  - Danach hat die Aufgabe einen künftigen Block und ist nicht mehr verpasst. Es gelten wieder die
-    bisherigen Regeln, also verschwindet sie in der Regel aus der Ablage.
-- **Aktualität:** Die Ablage rechnet „jetzt“ mindestens einmal pro Minute neu (wie die Jetzt-Linie).
-  Eine Aufgabe erscheint also spätestens eine Minute nach Ende ihres letzten Blocks.
-- **Unverändert:**
-  - Erledigte Aufgaben erscheinen nie.
-  - Vergangene Blöcke im Raster sehen aus wie bisher.
-  - Die Suche in der Ablage zeigt den Hinweis ebenfalls.
-- **Tests je App** (reine Funktion):
-  - verpasst mit und ohne Dauer
-  - Restzeit 0 und trotzdem verpasst
-  - ein laufender Block zählt nicht
-  - vergangener plus künftiger Block → nicht verpasst
-  - gelöschter Block zählt nicht
-  - Länge des neuen Blocks: Restzeit bzw. letzter verpasster Block
-  - Text des Hinweises
-  - Grenzfall `endAt` = jetzt → verpasst
-  - alle vergangenen Blöcke abgehakt → nicht verpasst; einer von zweien abgehakt → verpasst, Hinweis
-    nennt den nicht abgehakten
+  Only the task's own blocks count, also for parent tasks. A running block (start ≤
+  now < end) does not count as over.
+- **Display:**
+  - A missed task is in the tray even if the previous rules would exclude it: remaining time 0,
+    or without an effective duration already a block on a displayed day.
+  - It appears like any other in its folder or section and in the selected sort order (user).
+  - In the secondary line, at the front, in the error color: „verpasst: Mo., 14:00“, with date and
+    start of the non-checked-off block that ends last, in the format of “Date and time” („Heute 14:00“,
+    „Gestern 09:30“). After that come the deadline and, if greater than 0, „noch …“ as before.
+  - Screen reader: „verpasst am Montag, 14:00“.
+  - „Einplanen (n)“ counts it.
+- **Rescheduling:**
+  - The missed block stays in place (user). Dragging from the tray or „Einplanen …“ creates a
+    **new** block.
+  - Length: the remaining time if it is greater than 0; otherwise the length of the missed
+    (not checked off) block that ends last; at most 24 h.
+  - After that the task has a future block and is no longer missed. The previous rules apply
+    again, so it usually disappears from the tray.
+- **Freshness:** The tray recomputes “now” at least once per minute (like the now line).
+  So a task appears at the latest one minute after its last block ends.
+- **Unchanged:**
+  - Completed tasks never appear.
+  - Past blocks in the grid look as before.
+  - The search in the tray shows the hint too.
+- **Tests per app** (pure function):
+  - missed with and without duration
+  - remaining time 0 and still missed
+  - a running block does not count
+  - past plus future block → not missed
+  - deleted block does not count
+  - length of the new block: remaining time or last missed block
+  - text of the hint
+  - edge case `endAt` = now → missed
+  - all past blocks checked off → not missed; one of two checked off → missed, the hint
+    names the one not checked off
 
-**Einzelnen Block abhaken (W25, Nutzer):** Ein Block lässt sich abhaken, ohne dass die Aufgabe
-erledigt wird.
-- **Kreis im Block** (Nutzer):
-  - Links in der Kopfzeile jedes Blocks steht ein Kreis wie der Ring in der Ablage: Rand in
-    Prioritätsfarbe, Füllung dieselbe Farbe mit 15 %. Website 14 px, Android 16 dp.
-  - Die Tippfläche ist mindestens 24 px bzw. 40 dp groß und bleibt innerhalb des Blocks. Ist der
-    Block dafür zu niedrig, entfällt der Kreis; dann bleibt das Menü.
-  - Tippen setzt `doneAt` auf jetzt, erneutes Tippen setzt es auf `null`. Die Meldung lautet
-    „Block abgehakt“ bzw. „Block wieder offen“, jeweils mit Rückgängig.
-  - Drücken auf den Kreis startet kein Ziehen und öffnet nichts.
-  - Abhakbar sind vergangene, laufende und künftige Blöcke.
-  - Bei Blöcken erledigter Aufgaben entfällt der Kreis; sonst bleiben sie wie bisher.
-- **Menü des Blocks:** neuer erster Eintrag „Block abhaken“ bzw. „Block wieder öffnen“ (Tastatur und
-  Bildschirmleser ohne Kreis).
-- **Aussehen** (Nutzer): Der Block bleibt stehen, mit 50 % Deckkraft, Häkchen im gefüllten Kreis und
-  durchgestrichenem Titel. Verschieben, Größe ziehen, Aufteilen und Entfernen gehen weiter.
-- **Bildschirmleser:**
-  - Der Kreis ist ein Schalter „Block abhaken“, Zustand an oder aus.
-  - Die Beschreibung des Blocks endet auf „, abgehakt“.
-  - Auf der Website steht der Kreis als eigener Knopf in der Tab-Reihenfolge, vor dem Block.
-- **Aufgabe unberührt:**
-  - Abhaken erledigt die Aufgabe nie, auch nicht beim letzten Block.
-  - Erledigen oder Wiedereröffnen der Aufgabe ändert `doneAt` nicht.
-- **Wirkung:**
-  - Verpasst (W24): Ein abgehakter Block ist nicht verpasst (siehe oben).
-  - Restzeit: Abgehakte Blöcke zählen weiter mit (LOGIK 21).
-  - Erinnerung „vor dem Block“ entfällt (LOGIK 21). Android sagt einen schon gestellten Wecker beim
-    Abhaken ab und stellt ihn beim Wiederöffnen neu.
-  - Filter „eingeplant“ nach LOGIK 21.
-  - Raster, Tagesansicht, Heute und Tageslast bleiben unverändert.
-- **Ältere App-Versionen** kennen das Feld nicht und geben es beim Zurückschreiben unverändert mit
-  (DATENMODELL „Unbekannte Felder erhalten“). Sie zeigen den Block als offen.
-- **Tests je App:**
-  - Kreis hakt ab, mit Rückgängig; zweites Tippen öffnet wieder.
-  - Die Aufgabe bleibt offen.
-  - Drücken auf den Kreis startet kein Ziehen.
-  - Menüeintrag in beiden Zuständen.
-  - Zu niedriger Block zeigt keinen Kreis.
-  - Android: Wecker wird beim Abhaken abgesagt.
-  - Die neuen LOGIK-Testfälle mit „(W25)“.
+**Checking off a single block (W25, user):** A block can be checked off without the task being
+completed.
+- **Circle in the block** (user):
+  - On the left of each block's header row there is a circle like the ring in the tray: border in the
+    priority color, fill the same color at 15 %. Website 14 px, Android 16 dp.
+  - The touch target is at least 24 px or 40 dp and stays inside the block. If the
+    block is too short for that, the circle is dropped; the menu then remains.
+  - Tapping sets `doneAt` to now, tapping again sets it to `null`. The snackbar message reads
+    „Block abgehakt“ or „Block wieder offen“, each with Undo.
+  - Pressing the circle does not start a drag and opens nothing.
+  - Past, running and future blocks can be checked off.
+  - For blocks of completed tasks the circle is dropped; otherwise they stay as before.
+- **Block menu:** new first entry „Block abhaken“ or „Block wieder öffnen“ (keyboard and
+  screen reader without the circle).
+- **Look** (user): The block stays in place, at 50 % opacity, with a checkmark in the filled circle
+  and a struck-through title. Moving, resizing, splitting and removing still work.
+- **Screen reader:**
+  - The circle is a switch „Block abhaken“, state on or off.
+  - The block's description ends with „, abgehakt“.
+  - On the website the circle is a separate button in the tab order, before the block.
+- **Task untouched:**
+  - Checking off never completes the task, not even for the last block.
+  - Completing or reopening the task does not change `doneAt`.
+- **Effect:**
+  - Missed (W24): A checked-off block is not missed (see above).
+  - Remaining time: checked-off blocks still count (LOGIC §21).
+  - The reminder “before the block” is dropped (LOGIC §21). Android cancels an alarm that is already
+    set when checking off and sets it again when reopening.
+  - Filter “scheduled” per LOGIC §21.
+  - Grid, day view, Today and day load stay unchanged.
+- **Older app versions** do not know the field and pass it back unchanged when writing back
+  (DATA-MODEL “Preserve unknown fields”). They show the block as open.
+- **Tests per app:**
+  - The circle checks off, with Undo; a second tap reopens.
+  - The task stays open.
+  - Pressing the circle does not start a drag.
+  - Menu entry in both states.
+  - A block that is too short shows no circle.
+  - Android: the alarm is canceled when checking off.
+  - The new LOGIC test cases with „(W25)“.
 
-**Nachbesserungen aus AP30:**
-- Erinnerungstexte: Vielfache von 10080 min heißen „1 Woche vorher“ bzw. „n Wochen vorher“, wie in der
-  Auswahl der Einstellungen. Das gilt in beiden Apps, wo eine Erinnerung beschrieben wird.
-- Abschnittsmenü im Board: „Nach vorne“ und „Nach hinten“ statt „Nach links/rechts“, denn Kacheln
-  stehen auch untereinander. Die Ansage nennt die Position wie bisher („Platz n von m“).
+**Follow-up fixes from AP30:**
+- Reminder texts: multiples of 10080 min are called „1 Woche vorher“ or „n Wochen vorher“, as in the
+  picker in the settings. This applies in both apps wherever a reminder is described.
+- Section menu in the board: „Nach vorne“ and „Nach hinten“ instead of „Nach links/rechts“, because
+  tiles also stand one below the other. The announcement names the position as before („Platz n von m“).
 
-**Version:** Website 1.6.0, Android 1.7.0 (`versionCode` 10700), wegen des neuen Felds.
+**English texts (AP32 runs after AP31, so every new text exists in both languages):**
+
+| German | English |
+|---|---|
+| „verpasst: Mo., 14:00“ | "missed: Mon 14:00" (date part in the English format from AP31, e.g. "missed: Today 14:00") |
+| „verpasst am Montag, 14:00“ (screen reader) | "missed on Monday, 14:00" |
+| „Block abgehakt“ / „Block wieder offen“ | "Block checked off" / "Block reopened" |
+| „Block abhaken“ / „Block wieder öffnen“ (menu, switch) | "Check off block" / "Reopen block" |
+| „, abgehakt“ | ", checked off" |
+| „1 Woche vorher“ / „n Wochen vorher“ | "1 week before" / "n weeks before" |
+| „Nach vorne“ / „Nach hinten“ | "Move forward" / "Move back" |
+
+**Version:** website 1.7.0, Android 1.8.0 (`versionCode` 10800), because of the new field. AP32
+starts from the accepted AP31.
+
+## Requirements for AP31 (W26 English UI) – 2026-11-30, both apps
+
+The project language is now English (user, 2026-11-30): docs are English, new code comments are
+English, existing comments stay as they are. The apps get an English UI next to the German one.
+No contract change: data, LOGIC, schema, test vectors and server stay as they are.
+
+**Languages and choice (user):**
+- Two UI languages: English and German. English is the base resource (Android `res/values/`,
+  web `en` catalog); German moves to `res/values-de/` and a `de` catalog.
+- Settings get a row „Sprache“ / "Language" with three options: „System“ / "System" (default),
+  "Deutsch", "English". The language names "Deutsch" and "English" are not translated.
+- **System:** the first preferred language of the device or browser. If it starts with `de`
+  (`de`, `de-DE`, `de-AT`, `de-CH` …), German; otherwise English. As a pure function
+  `resolveLanguage(choice, systemTags) → "de" | "en"` in both apps.
+- The choice is per device and not synced (web: `localStorage` key `todo.language`; Android:
+  `DevicePrefs`). Changing it applies at once, without data loss (Android may recreate the
+  activity; open editors keep their input).
+- Android 13+: declare `android:localeConfig` with `en` and `de`, so the system's per-app language
+  setting works too. The in-app row and the system setting show the same choice. Below API 33 the
+  app applies its stored choice itself. **No new dependencies** (use the platform `LocaleManager`
+  on 33+, a configuration context below).
+
+**What is translated:** everything the apps show or announce, in both apps:
+- screens, dialogs, menus, buttons, empty states, placeholders, validation and error texts
+- snackbar messages including Undo, sync and pairing status, update bar
+- screen-reader texts (`aria-*`, `contentDescription`, state descriptions, announcements)
+- keyboard shortcut help (keys stay the same)
+- Android: notifications, notification channel names and the channel group (renamed on language
+  change, ids unchanged), the "Share to" target label, quick-entry chips, the tablet layout
+- the website `<title>`, the web manifest description and the page `lang` attribute
+- the reminder descriptions („2 Tage vorher“ / "2 days before", "1 week before", "n weeks
+  before" …) and recurrence descriptions
+
+**Not translated:**
+- user data (task titles, descriptions, project, section, label, filter and template names)
+- the product name „ToDo-Planer“
+- the built-in Inbox is a display text only („Eingang“ / "Inbox"); nothing is stored
+- server texts (the user never sees them) and `server/`
+
+**Formats follow the UI language:**
+- German: as before.
+- English: British conventions: 24-hour clock, day before month, week starts on Monday (as
+  before). Examples: "Today 14:00", "Tomorrow", "Yesterday 09:30", "Mon 1 Dec", "Mon, 1 Dec 2026",
+  "Fri, 28 Nov, 09:00–10:30".
+- Durations stay "45 min", "2 h", "1 h 30 min" (LOGIC §18, identical in both). Duration input
+  keeps accepting `,` and `.`.
+- Plurals done properly (Android `plurals`; web a small helper, no library).
+
+**English wording:** natural, short, Todoist-like. Core terms are fixed:
+
+| German | English |
+|---|---|
+| Eingang, Heute, Demnächst, Planer | Inbox, Today, Upcoming, Planner |
+| Projekte, Labels, Filter, Vorlagen | Projects, Labels, Filters, Templates |
+| Erledigt, Papierkorb, Einstellungen | Completed, Trash, Settings |
+| Aufgabe hinzufügen, Abschnitt hinzufügen | Add task, Add section |
+| Liste, Board, Abschnitt, Ohne Abschnitt | List, Board, Section, No section |
+| Deadline, Dauer, Erinnerung, Wiederholung | Deadline, Duration, Reminder, Repeat |
+| Sichtbar ab | Visible from |
+| Priorität 1 … 4 | Priority 1 … 4 |
+| Einplanen (n), Einplanen … | To schedule (n), Schedule … |
+| noch 1 h 30 min | 1 h 30 min left |
+| Rückgängig | Undo |
+| Verschieben nach … | Move to … |
+| Duplizieren | Duplicate |
+| Archiv | Archive |
+| Sync-Schlüssel, Koppeln | Sync key, Pair |
+| Ton, Stumm, Aus (channel state) | Sound, Silent, Off |
+
+All other English texts: the agent's choice, consistent with this table. The full list of English
+texts goes into the "Decisions after AP31" draft in the status file (only keys whose English
+wording needs a decision, not every string).
+
+**Code:**
+- Web: typed catalogs `web/src/app/i18n/en.ts` and `de.ts` (the `de` type is derived from `en`, so a
+  missing key fails `typecheck`), a hook/context for the current language and a formatter module
+  that takes the language. No i18n library.
+- Android: all texts from resources, no hard-coded user-visible text in Kotlin. Formatting
+  functions take a `Locale`/language parameter. Lint `MissingTranslation` and `ExtraTranslation`
+  as errors.
+- New and touched comments in English.
+
+**Tests:**
+- Existing tests that assert German texts keep German: they set the language to German in their
+  setup. Do not rewrite them to English.
+- New in each app:
+  - `resolveLanguage` (de-AT → de, en-US → en, fr → en, empty list → en, explicit choice wins)
+  - catalog completeness: same keys in both languages, no empty values
+  - English formatting of dates, times, relative days, reminder and recurrence descriptions,
+    plurals
+  - a few screens rendered in English (navigation, editor, planner tray, settings) and one in German
+  - switching the language in settings changes the visible texts at once
+  - Android: channel names follow the language; ids stay the same
+- Screenshots of the main screens in both languages (website and Android phone).
+
+**Version:** Website 1.6.0, Android 1.7.0 (`versionCode` 10700).
