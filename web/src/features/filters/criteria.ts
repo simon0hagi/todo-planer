@@ -11,6 +11,7 @@ import { INBOX_CRITERION, type Filter, type FilterCriteria, type Id, type Priori
 import type { NewTaskPrefill } from '../tasks/editorNav';
 import { codePointLength } from '../tasks/editor/validation';
 import type { TaskIndex } from '../tasks/taskIndex';
+import { currentTexts, type Catalog } from '../../app/i18n';
 
 export type DeadlineCriterion = NonNullable<FilterCriteria['deadline']>;
 export type ScheduledCriterion = NonNullable<FilterCriteria['scheduled']>;
@@ -19,15 +20,7 @@ export const NAME_MAX = 60;
 export const PRIORITIES: readonly Priority[] = [1, 2, 3, 4];
 
 export const DEADLINE_OPTIONS: readonly DeadlineCriterion[] = ['overdue', 'today', 'next7', 'next30', 'any', 'none'];
-export const DEADLINE_LABELS: Record<DeadlineCriterion, string> = {
-  overdue: 'Überfällig',
-  today: 'Heute',
-  next7: 'Nächste 7 Tage',
-  next30: 'Nächste 30 Tage',
-  any: 'Mit Deadline',
-  none: 'Ohne Deadline',
-};
-export const SCHEDULED_LABELS: Record<ScheduledCriterion, string> = { yes: 'Eingeplant', no: 'Nicht eingeplant' };
+
 
 export interface FilterDraft {
   name: string;
@@ -73,11 +66,11 @@ export function criteriaFromDraft(draft: FilterDraft): FilterCriteria {
   return criteria;
 }
 
-/** Fehlertext zum Namen oder `null` (1–60 Codepunkte nach dem Kürzen). */
-export function nameError(name: string): string | null {
+/** Error text for the name or `null` (1–60 code points after trimming). */
+export function nameError(name: string, t: Catalog = currentTexts()): string | null {
   const len = codePointLength(name.trim());
-  if (len === 0) return 'Gib einen Namen ein.';
-  if (len > NAME_MAX) return `Der Name darf höchstens ${NAME_MAX} Zeichen lang sein.`;
+  if (len === 0) return t.dialog.nameMissing;
+  if (len > NAME_MAX) return t.dialog.nameTooLong(NAME_MAX);
   return null;
 }
 
@@ -107,20 +100,18 @@ export function prefillFromCriteria(criteria: FilterCriteria, index: TaskIndex):
   return prefill;
 }
 
-/** Kurzbeschreibung, z. B. „P1 · Nächste 7 Tage · 2 Projekte“. Leer → „Alle offenen Aufgaben“. */
-export function describeCriteria(criteria: FilterCriteria): string {
+/** Short description, e.g. "P1 · Next 7 days · 2 projects". Empty → "All open tasks". */
+export function describeCriteria(criteria: FilterCriteria, t: Catalog = currentTexts()): string {
   const parts: string[] = [];
   if (criteria.priorities?.length) parts.push(criteria.priorities.map((p) => `P${p}`).join(', '));
   const projects = criteria.projectIds ?? [];
-  if (projects.length === 1 && projects[0] === INBOX_CRITERION) parts.push('Eingang');
-  else if (projects.length === 1) parts.push('1 Projekt');
-  else if (projects.length > 1) parts.push(`${projects.length} Projekte`);
+  if (projects.length === 1 && projects[0] === INBOX_CRITERION) parts.push(t.nav.inbox);
+  else if (projects.length > 0) parts.push(t.filters.projectsCount(projects.length));
   const labels = criteria.labelIds ?? [];
-  if (labels.length === 1) parts.push('1 Label');
-  else if (labels.length > 1) parts.push(`${labels.length} Labels (${criteria.labelMode === 'all' ? 'alle' : 'irgendeins'})`);
-  if (criteria.deadline) parts.push(DEADLINE_LABELS[criteria.deadline] ?? criteria.deadline);
-  if (criteria.scheduled) parts.push(SCHEDULED_LABELS[criteria.scheduled] ?? criteria.scheduled);
-  return parts.length > 0 ? parts.join(' · ') : 'Alle offenen Aufgaben';
+  if (labels.length > 0) parts.push(t.filters.labelsCount(labels.length, criteria.labelMode === 'all'));
+  if (criteria.deadline) parts.push((t.filters.deadline as Partial<Record<string, string>>)[criteria.deadline] ?? criteria.deadline);
+  if (criteria.scheduled) parts.push((t.filters.scheduled as Partial<Record<string, string>>)[criteria.scheduled] ?? criteria.scheduled);
+  return parts.length > 0 ? parts.join(' · ') : t.filters.allOpen;
 }
 
 /** Nicht gelöschte Filter nach `sortOrder`, dann `id`. */

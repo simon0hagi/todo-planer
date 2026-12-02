@@ -107,70 +107,70 @@ const intText = (min: number, max: number) =>
 const draftSchema = (lang: Language) => {
   const t = texts(lang).editor;
   return z
-  .object({
-    title: z
-      .string()
-      .refine((s) => s.trim().length > 0, { message: t.errTitleMissing })
-      .refine((s) => codePointLength(s.trim()) <= LIMITS.title, { message: t.errTitleTooLong(LIMITS.title) }),
-    description: z
-      .string()
-      .refine((s) => codePointLength(s) <= LIMITS.description, {
-        message: t.errDescriptionTooLong(formatCount(LIMITS.description, lang)),
-      }),
-    labelIds: z.array(z.string()).max(LIMITS.labels, { message: t.errTooManyLabels(LIMITS.labels) }),
-    deadlineDate: z.string().refine((s) => s === '' || isRealDate(s), { message: t.errDate }),
-    deadlineTime: z.string().refine((s) => s === '' || TIME.test(s), { message: t.errTime }),
-    startDate: z.string().refine((s) => s === '' || isRealDate(s), { message: t.errDate }),
-    durationMin: z.string(),
-    recurrence: z
-      .object({
-        interval: intText(1, LIMITS.intervalMax),
-      })
-      .loose()
-      .nullable(),
-    newSubtasks: z.array(
-      z.string().refine((t) => codePointLength(t.trim()) <= LIMITS.title, {
-        message: t.errSubtaskTooLong(LIMITS.title),
-      }),
-    ),
-    reminders: z.array(
-      z.looseObject({
-        kind: z.enum(['absolute', 'beforeDeadline', 'beforeBlock']),
-        at: z.string(),
-        offsetMin: z.string(),
-      }),
-    ),
-  })
-  .loose()
-  .superRefine((d, ctx) => {
-    if (d.deadlineTime !== '' && d.deadlineDate === '') {
-      ctx.addIssue({ code: 'custom', path: ['deadlineTime'], message: t.errTimeWithoutDate });
-    }
-    // „Sichtbar ab“ liegt vor der Deadline oder auf ihr (DATENMODELL task.startDate, UI-LEITFADEN AP25).
-    // Bei Unteraufgaben gibt es das Feld nicht; ein vorhandener Wert bleibt ungeprüft.
-    if (d.parentId === null && startAfterDeadline(d as unknown as TaskDraft)) {
-      ctx.addIssue({ code: 'custom', path: ['startDate'], message: t.startAfterDeadline });
-    }
-    const duration = durationError(d.durationMin, lang);
-    if (duration !== null) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: duration });
-    if (d.recurrence !== null && d.deadlineDate === '') {
-      ctx.addIssue({ code: 'custom', path: ['recurrence'], message: t.errRepeatNeedsDeadline });
-    }
-    d.reminders.forEach((r, i) => {
-      if (r.kind === 'absolute') {
-        const m = DATETIME.exec(r.at);
-        if (!m || !isRealDate(m[1] as string)) {
-          ctx.addIssue({ code: 'custom', path: ['reminders', i], message: t.errReminderAt });
-        }
-      } else if (!intText(0, LIMITS.offsetMax).safeParse(r.offsetMin).success) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['reminders', i],
-          message: t.errOffset(formatCount(LIMITS.offsetMax, lang)),
-        });
+    .object({
+      title: z
+        .string()
+        .refine((s) => s.trim().length > 0, { message: t.errTitleMissing })
+        .refine((s) => codePointLength(s.trim()) <= LIMITS.title, { message: t.errTitleTooLong(LIMITS.title) }),
+      description: z
+        .string()
+        .refine((s) => codePointLength(s) <= LIMITS.description, {
+          message: t.errDescriptionTooLong(formatCount(LIMITS.description, lang)),
+        }),
+      labelIds: z.array(z.string()).max(LIMITS.labels, { message: t.errTooManyLabels(LIMITS.labels) }),
+      deadlineDate: z.string().refine((s) => s === '' || isRealDate(s), { message: t.errDate }),
+      deadlineTime: z.string().refine((s) => s === '' || TIME.test(s), { message: t.errTime }),
+      startDate: z.string().refine((s) => s === '' || isRealDate(s), { message: t.errDate }),
+      durationMin: z.string(),
+      recurrence: z
+        .object({
+          interval: intText(1, LIMITS.intervalMax),
+        })
+        .loose()
+        .nullable(),
+      newSubtasks: z.array(
+        z.string().refine((s) => codePointLength(s.trim()) <= LIMITS.title, {
+          message: t.errSubtaskTooLong(LIMITS.title),
+        }),
+      ),
+      reminders: z.array(
+        z.looseObject({
+          kind: z.enum(['absolute', 'beforeDeadline', 'beforeBlock']),
+          at: z.string(),
+          offsetMin: z.string(),
+        }),
+      ),
+    })
+    .loose()
+    .superRefine((d, ctx) => {
+      if (d.deadlineTime !== '' && d.deadlineDate === '') {
+        ctx.addIssue({ code: 'custom', path: ['deadlineTime'], message: t.errTimeWithoutDate });
       }
+      // „Sichtbar ab“ liegt vor der Deadline oder auf ihr (DATENMODELL task.startDate, UI-LEITFADEN AP25).
+      // Bei Unteraufgaben gibt es das Feld nicht; ein vorhandener Wert bleibt ungeprüft.
+      if (d.parentId === null && startAfterDeadline(d as unknown as TaskDraft)) {
+        ctx.addIssue({ code: 'custom', path: ['startDate'], message: t.startAfterDeadline });
+      }
+      const duration = durationError(d.durationMin, lang);
+      if (duration !== null) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: duration });
+      if (d.recurrence !== null && d.deadlineDate === '') {
+        ctx.addIssue({ code: 'custom', path: ['recurrence'], message: t.errRepeatNeedsDeadline });
+      }
+      d.reminders.forEach((r, i) => {
+        if (r.kind === 'absolute') {
+          const m = DATETIME.exec(r.at);
+          if (!m || !isRealDate(m[1] as string)) {
+            ctx.addIssue({ code: 'custom', path: ['reminders', i], message: t.errReminderAt });
+          }
+        } else if (!intText(0, LIMITS.offsetMax).safeParse(r.offsetMin).success) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['reminders', i],
+            message: t.errOffset(formatCount(LIMITS.offsetMax, lang)),
+          });
+        }
+      });
     });
-  });
 };
 
 /**

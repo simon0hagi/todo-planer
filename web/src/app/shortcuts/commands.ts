@@ -1,16 +1,19 @@
 /** Kürzel-Tabelle und Einträge der Befehlspalette (UI-LEITFADEN „Vorgaben für AP17“). Reine Daten und Filter. */
+import { currentTexts, type Catalog } from '../i18n';
 
-/** Zweite Taste nach `g` → Ziel. */
-export const GO_TARGETS: Record<string, { path: string; label: string }> = {
-  h: { path: '/today', label: 'Heute' },
-  e: { path: '/inbox', label: 'Eingang' },
-  d: { path: '/upcoming', label: 'Demnächst' },
-  p: { path: '/planner', label: 'Planer' },
-  s: { path: '/search', label: 'Suche' },
-  f: { path: '/filters', label: 'Filter' },
-  l: { path: '/labels', label: 'Labels' },
-  o: { path: '/projects', label: 'Projekte' },
-  c: { path: '/completed', label: 'Erledigt' },
+type NavKey = keyof Catalog['nav'];
+
+/** Second key after `g` → target; `nav` names the view in the catalog (AP31). */
+export const GO_TARGETS: Record<string, { path: string; nav: NavKey }> = {
+  h: { path: '/today', nav: 'today' },
+  e: { path: '/inbox', nav: 'inbox' },
+  d: { path: '/upcoming', nav: 'upcoming' },
+  p: { path: '/planner', nav: 'planner' },
+  s: { path: '/search', nav: 'search' },
+  f: { path: '/filters', nav: 'filters' },
+  l: { path: '/labels', nav: 'labels' },
+  o: { path: '/projects', nav: 'projects' },
+  c: { path: '/completed', nav: 'completed' },
 };
 
 /** Wartezeit auf die zweite Taste nach `g`. */
@@ -20,18 +23,18 @@ export function isMac(): boolean {
   return typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
 }
 
-export function paletteKeyLabel(): string {
-  return isMac() ? '⌘K' : 'Strg+K';
+export function paletteKeyLabel(t: Catalog = currentTexts()): string {
+  return isMac() ? '⌘K' : `${t.shortcuts.ctrl}+K`;
 }
 
 /** Tastenkombination zum Speichern in Dialogen (W12). */
-export function saveKeyLabel(): string {
-  return isMac() ? '⌘+Enter' : 'Strg+Enter';
+export function saveKeyLabel(t: Catalog = currentTexts()): string {
+  return isMac() ? '⌘+Enter' : `${t.shortcuts.ctrl}+Enter`;
 }
 
-/** Hinweis (`title`) am Speichern-Knopf des Editors. */
-export function saveKeyHint(): string {
-  return `Speichern (${saveKeyLabel()})`;
+/** Hint (`title`) on the editor's save button. */
+export function saveKeyHint(t: Catalog = currentTexts()): string {
+  return t.shortcuts.saveHint(saveKeyLabel(t));
 }
 
 export interface ShortcutRow {
@@ -46,30 +49,31 @@ export interface ShortcutRow {
   single: boolean;
 }
 
-export function shortcutRows(): ShortcutRow[] {
+export function shortcutRows(t: Catalog = currentTexts()): ShortcutRow[] {
+  const e = t.shortcuts.effects;
   const rows: ShortcutRow[] = [
-    { keys: ['q'], alt: ['n'], effect: 'Neue Aufgabe, mit den Vorgaben der aktuellen Ansicht', single: true },
-    { keys: ['/'], effect: 'Zur Suche springen und das Suchfeld fokussieren', single: true },
-    { keys: [paletteKeyLabel()], effect: 'Befehlspalette öffnen oder schließen (auch in Textfeldern)', single: false },
-    { keys: ['?'], effect: 'Diese Übersicht anzeigen', single: true },
+    { keys: ['q'], alt: ['n'], effect: e.newTask, single: true },
+    { keys: ['/'], effect: e.search, single: true },
+    { keys: [paletteKeyLabel(t)], effect: e.palette, single: false },
+    { keys: ['?'], effect: e.help, single: true },
   ];
   for (const [key, target] of Object.entries(GO_TARGETS)) {
-    rows.push({ keys: ['g', key], effect: `Gehe zu ${target.label}`, single: true });
+    rows.push({ keys: ['g', key], effect: t.shortcuts.goTo(t.nav[target.nav]), single: true });
   }
   rows.push(
-    { keys: ['j'], effect: 'Nächste Aufgabe in der Ansicht', single: true },
-    { keys: ['k'], effect: 'Vorige Aufgabe in der Ansicht', single: true },
-    { keys: ['e'], effect: 'Fokussierte Aufgabe erledigen oder wieder öffnen (nicht in nur lesbaren Ansichten)', single: true },
-    { keys: ['c'], effect: 'Fokussierte Aufgabe duplizieren und die Kopie öffnen (nicht in nur lesbaren Ansichten)', single: true },
-    { keys: ['Enter'], effect: 'Fokussierte Aufgabe öffnen', single: false },
-    { keys: [saveKeyLabel()], effect: 'Im Aufgaben-Editor speichern bzw. anlegen, aus jedem Feld heraus', single: false },
+    { keys: ['j'], effect: e.next, single: true },
+    { keys: ['k'], effect: e.previous, single: true },
+    { keys: ['e'], effect: e.complete, single: true },
+    { keys: ['c'], effect: e.duplicate, single: true },
+    { keys: ['Enter'], effect: e.open, single: false },
+    { keys: [saveKeyLabel(t)], effect: e.save, single: false },
   );
   return rows;
 }
 
-export function shortcutLabel(row: Pick<ShortcutRow, 'keys' | 'alt'>): string {
+export function shortcutLabel(row: Pick<ShortcutRow, 'keys' | 'alt'>, t: Catalog = currentTexts()): string {
   const main = row.keys.join(' ');
-  return row.alt ? `${main} oder ${row.alt.join(' ')}` : main;
+  return row.alt ? `${main}${t.shortcuts.or}${row.alt.join(' ')}` : main;
 }
 
 // ---------------------------------------------------------------------------
@@ -80,7 +84,8 @@ export type PaletteAction =
   | { type: 'go'; path: string }
   | { type: 'help' };
 
-export type PaletteKind = 'Aktion' | 'Ansicht' | 'Projekt' | 'Label' | 'Filter';
+/** Kind of a palette entry; shown via `shortcuts.kinds` in the current language (AP31). */
+export type PaletteKind = keyof Catalog['shortcuts']['kinds'];
 
 export interface PaletteItem {
   id: string;
@@ -106,33 +111,42 @@ export interface PaletteSources {
 
 const goKey = (path: string): string | undefined => Object.entries(GO_TARGETS).find(([, t]) => t.path === path)?.[0];
 
-const ACTIONS: PaletteItem[] = [
-  { id: 'a-task', label: 'Neue Aufgabe', kind: 'Aktion', shortcut: 'q', action: { type: 'newTask' } },
-  { id: 'a-project', label: 'Neues Projekt', kind: 'Aktion', action: { type: 'create', what: 'project' } },
-  { id: 'a-label', label: 'Neues Label', kind: 'Aktion', action: { type: 'create', what: 'label' } },
-  { id: 'a-filter', label: 'Neuer Filter', kind: 'Aktion', action: { type: 'create', what: 'filter' } },
-  { id: 'a-settings', label: 'Einstellungen', kind: 'Aktion', action: { type: 'go', path: '/settings' } },
-  { id: 'a-help', label: 'Tastenkürzel anzeigen', kind: 'Aktion', shortcut: '?', action: { type: 'help' } },
-];
+function actions(t: Catalog): PaletteItem[] {
+  return [
+    { id: 'a-task', label: t.nav.newTask, kind: 'action', shortcut: 'q', action: { type: 'newTask' } },
+    { id: 'a-project', label: t.nav.newProject, kind: 'action', action: { type: 'create', what: 'project' } },
+    { id: 'a-label', label: t.nav.newLabel, kind: 'action', action: { type: 'create', what: 'label' } },
+    { id: 'a-filter', label: t.nav.newFilter, kind: 'action', action: { type: 'create', what: 'filter' } },
+    { id: 'a-settings', label: t.nav.settings, kind: 'action', action: { type: 'go', path: '/settings' } },
+    { id: 'a-help', label: t.settings.showShortcuts, kind: 'action', shortcut: '?', action: { type: 'help' } },
+  ];
+}
 
 const VIEW_ORDER = ['h', 'e', 'd', 'p', 's', 'o', 'l', 'f', 'c'] as const;
 
-const VIEWS: PaletteItem[] = [
-  ...VIEW_ORDER.map((k): PaletteItem => {
-    const target = GO_TARGETS[k] as { path: string; label: string };
-    return { id: `v-${k}`, label: target.label, kind: 'Ansicht', shortcut: `g ${goKey(target.path) ?? k}`, action: { type: 'go', path: target.path } };
-  }),
-  // Papierkorb (AP20): Ansicht ohne Kürzel.
-  { id: 'v-trash', label: 'Papierkorb', kind: 'Ansicht', action: { type: 'go', path: '/trash' } },
-];
+function views(t: Catalog): PaletteItem[] {
+  return [
+    ...VIEW_ORDER.map((k): PaletteItem => {
+      const target = GO_TARGETS[k] as { path: string; nav: NavKey };
+      return { id: `v-${k}`, label: t.nav[target.nav], kind: 'view', shortcut: `g ${goKey(target.path) ?? k}`, action: { type: 'go', path: target.path } };
+    }),
+    // Papierkorb (AP20): Ansicht ohne Kürzel.
+    { id: 'v-trash', label: t.nav.trash, kind: 'view', action: { type: 'go', path: '/trash' } },
+  ];
+}
 
 /** Alle Einträge in der Reihenfolge der Vorgabe; Projekte, Labels und Filter nur mit Eingabe. */
-export function paletteItems(sources: PaletteSources, withEntities: boolean, paths: { project: (id: string) => string; label: (id: string) => string; filter: (id: string) => string }): PaletteItem[] {
-  const items = [...ACTIONS, ...VIEWS];
+export function paletteItems(
+  sources: PaletteSources,
+  withEntities: boolean,
+  paths: { project: (id: string) => string; label: (id: string) => string; filter: (id: string) => string },
+  t: Catalog = currentTexts(),
+): PaletteItem[] {
+  const items = [...actions(t), ...views(t)];
   if (withEntities) {
-    for (const p of sources.projects) items.push({ id: `p-${p.id}`, label: p.name, kind: 'Projekt', action: { type: 'go', path: paths.project(p.id) } });
-    for (const l of sources.labels) items.push({ id: `l-${l.id}`, label: l.name, kind: 'Label', action: { type: 'go', path: paths.label(l.id) } });
-    for (const f of sources.filters) items.push({ id: `f-${f.id}`, label: f.name, kind: 'Filter', action: { type: 'go', path: paths.filter(f.id) } });
+    for (const p of sources.projects) items.push({ id: `p-${p.id}`, label: p.name, kind: 'project', action: { type: 'go', path: paths.project(p.id) } });
+    for (const l of sources.labels) items.push({ id: `l-${l.id}`, label: l.name, kind: 'label', action: { type: 'go', path: paths.label(l.id) } });
+    for (const f of sources.filters) items.push({ id: `f-${f.id}`, label: f.name, kind: 'filter', action: { type: 'go', path: paths.filter(f.id) } });
   }
   return items;
 }

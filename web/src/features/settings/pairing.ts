@@ -9,27 +9,27 @@ export const MAX_KEY_LENGTH = 512;
 /** Checks for the pairing inputs; messages in the UI language (AP31). */
 export function pairingSchema(t: Catalog = currentTexts()) {
   return z.object({
-  url: z
-    .string()
-    .trim()
-    .min(1, t.pairing.urlMissing)
-    .max(2000, t.pairing.urlTooLong)
-    .refine((s) => {
-      try {
-        const u = new URL(s);
-        if (u.username || u.password || u.hash) return false;
-        return u.protocol === 'https:' || (u.protocol === 'http:' && LOCAL_HOSTS.has(u.hostname));
-      } catch {
-        return false;
-      }
-    }, t.pairing.urlInvalid)
-    .refine((s) => !/[?&]key=/i.test(s), t.pairing.keyInUrl),
-  key: z
-    .string()
-    .trim()
-    .min(1, t.pairing.keyMissing)
-    .max(MAX_KEY_LENGTH, t.pairing.keyTooLong(MAX_KEY_LENGTH))
-    .refine((s) => !/\s/.test(s), t.pairing.keyWhitespace),
+    url: z
+      .string()
+      .trim()
+      .min(1, t.pairing.urlMissing)
+      .max(2000, t.pairing.urlTooLong)
+      .refine((s) => {
+        try {
+          const u = new URL(s);
+          if (u.username || u.password || u.hash) return false;
+          return u.protocol === 'https:' || (u.protocol === 'http:' && LOCAL_HOSTS.has(u.hostname));
+        } catch {
+          return false;
+        }
+      }, t.pairing.urlInvalid)
+      .refine((s) => !/[?&]key=/i.test(s), t.pairing.keyInUrl),
+    key: z
+      .string()
+      .trim()
+      .min(1, t.pairing.keyMissing)
+      .max(MAX_KEY_LENGTH, t.pairing.keyTooLong(MAX_KEY_LENGTH))
+      .refine((s) => !/\s/.test(s), t.pairing.keyWhitespace),
   });
 }
 

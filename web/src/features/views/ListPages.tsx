@@ -65,7 +65,7 @@ export function InboxPage() {
   const subtaskIds = useMemo(() => {
     const map = new Map<Id, Id[]>();
     // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIC.md 16).
-    const visible = (t: Task) => isVisible(t, index.tasks) && isStarted(t, index.tasks, today);
+    const visible = (task: Task) => isVisible(task, index.tasks) && isStarted(task, index.tasks, today);
     for (const [parent, subs] of index.subtasks) map.set(parent, subs.filter(visible).map((s) => s.id));
     return map;
   }, [index, today]);
@@ -154,7 +154,7 @@ export function LabelPage({ id }: { id: Id }) {
   const tasks = sortTasks(
     // Wie Filter: noch nicht gestartete Aufgaben fehlen (UI-LEITFADEN „Vorgaben für AP25“).
     [...index.tasks.values()]
-      .filter((t) => t.labelIds.includes(id) && isVisible(t, index.tasks) && isStarted(t, index.tasks, today))
+      .filter((task) => task.labelIds.includes(id) && isVisible(task, index.tasks) && isStarted(task, index.tasks, today))
       .sort(bySortOrderId),
     sort,
   );

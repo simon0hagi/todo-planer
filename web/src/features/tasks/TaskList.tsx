@@ -135,8 +135,8 @@ function TaskListInner({ tasks, index, label, reorderable, readOnly, showProject
               index={index}
               showProject={showProject}
               readOnly={readOnly}
-              onToggleDone={(t) => void (t.completedAt === null ? actions.complete(t) : actions.reopen(t))}
-              onOpen={(t) => editor.openTask(t.id)}
+              onToggleDone={(task) => void (task.completedAt === null ? actions.complete(task) : actions.reopen(task))}
+              onOpen={(task) => editor.openTask(task.id)}
               menuItems={menu}
               handle={reorderable ? handleProps(task.id) : null}
               collapse={subs.length > 0 ? { collapsed: isCollapsed, toggle: () => toggle(task.id) } : null}

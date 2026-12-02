@@ -8,11 +8,13 @@ import { useTaskIndex } from '../../features/tasks/taskIndex';
 import { filterPath, labelPath, projectPath } from '../router';
 import { Modal } from '../ui/Modal';
 import { input } from '../ui/styles';
+import { useT } from '../i18n';
 import { filterPalette, paletteItems, type PaletteAction } from './commands';
 
 export function CommandPalette({ onClose, onRun }: { onClose: () => void; onRun: (action: PaletteAction) => void }) {
   const index = useTaskIndex();
   const filters = useFilters();
+  const t = useT();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -31,8 +33,9 @@ export function CommandPalette({ onClose, onRun }: { onClose: () => void; onRun:
         },
         query.trim() !== '',
         { project: projectPath, label: labelPath, filter: filterPath },
+        t,
       ),
-    [index, filters, query],
+    [index, filters, query, t],
   );
   const results = useMemo(() => filterPalette(all, query), [all, query]);
   const current = results[Math.min(active, results.length - 1)];
@@ -57,9 +60,9 @@ export function CommandPalette({ onClose, onRun }: { onClose: () => void; onRun:
   };
 
   return (
-    <Modal title="Befehlspalette" onClose={onClose} initialFocus={inputRef}>
+    <Modal title={t.shortcuts.paletteTitle} onClose={onClose} initialFocus={inputRef}>
       <label htmlFor={`${baseId}-input`} className="sr-only">
-        Befehl, Ansicht, Projekt, Label oder Filter suchen
+        {t.shortcuts.paletteSearch}
       </label>
       <input
         ref={inputRef}
@@ -73,7 +76,7 @@ export function CommandPalette({ onClose, onRun }: { onClose: () => void; onRun:
         autoComplete="off"
         spellCheck={false}
         className={input}
-        placeholder="Befehl oder Name eingeben"
+        placeholder={t.shortcuts.palettePlaceholder}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -82,10 +85,10 @@ export function CommandPalette({ onClose, onRun }: { onClose: () => void; onRun:
         onKeyDown={onKeyDown}
       />
       <p role="status" className={results.length === 0 ? 'py-6 text-center text-sm text-muted' : 'sr-only'}>
-        {results.length === 0 ? 'Nichts gefunden' : results.length === 1 ? '1 Eintrag' : `${results.length} Einträge`}
+        {results.length === 0 ? t.shortcuts.nothingFound : t.completed.entries(results.length)}
       </p>
       {results.length > 0 ? (
-        <ul ref={listRef} id={listId} role="listbox" aria-label="Ergebnisse" className="mt-2 max-h-[50dvh] overflow-y-auto">
+        <ul ref={listRef} id={listId} role="listbox" aria-label={t.shortcuts.results} className="mt-2 max-h-[50dvh] overflow-y-auto">
           {results.map((item) => {
             const selected = item === current;
             return (
@@ -100,7 +103,7 @@ export function CommandPalette({ onClose, onRun }: { onClose: () => void; onRun:
                 onClick={() => onRun(item.action)}
               >
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                <span className="text-xs text-muted">{item.kind}</span>
+                <span className="text-xs text-muted">{t.shortcuts.kinds[item.kind]}</span>
                 {item.shortcut ? (
                   <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-xs text-muted">{item.shortcut}</kbd>
                 ) : null}
