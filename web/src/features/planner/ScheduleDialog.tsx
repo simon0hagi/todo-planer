@@ -11,6 +11,7 @@ import { resolveSettings } from '../../core/settings';
 import { daysInMonth, instantToMs, localDate, parseDate } from '../../core/time';
 import { useClock, useSnapshot, useToday } from '../../app/data/context';
 import { Modal } from '../../app/ui/Modal';
+import { currentTexts, useLanguage, useT, type Catalog } from '../../app/i18n';
 import { btnPrimary, btnSecondary, chip, chipActive, errorText, hint, input, label as labelClass } from '../../app/ui/styles';
 import { formatDuration, formatRelativeDate } from '../shared/format';
 import { formatMinute } from './format';
@@ -29,16 +30,19 @@ function isRealDate(value: string): boolean {
   return p.month >= 1 && p.month <= 12 && p.day >= 1 && p.day <= daysInMonth(p.year, p.month);
 }
 
-const formSchema = z.object({
-  date: z.string().refine(isRealDate, { message: 'Wähl ein gültiges Datum.' }),
-  time: z.string().refine((s) => TIME.test(s), { message: 'Gib den Beginn als Uhrzeit an, z. B. 14:30.' }),
-  duration: z
-    .string()
-    .trim()
-    .refine((s) => /^\d{1,4}$/.test(s) && Number(s) >= BLOCK_DURATION_MIN && Number(s) <= MAX_BLOCK_MIN, {
-      message: `Die Dauer muss zwischen ${BLOCK_DURATION_MIN} und ${MAX_BLOCK_MIN} Minuten liegen.`,
-    }),
-});
+/** Form schema with messages in the current UI language (AP31). */
+function formSchema(t: Catalog) {
+  return z.object({
+    date: z.string().refine(isRealDate, { message: t.planner.errDate }),
+    time: z.string().refine((s) => TIME.test(s), { message: t.planner.errTime }),
+    duration: z
+      .string()
+      .trim()
+      .refine((s) => /^\d{1,4}$/.test(s) && Number(s) >= BLOCK_DURATION_MIN && Number(s) <= MAX_BLOCK_MIN, {
+        message: t.planner.errDuration(BLOCK_DURATION_MIN, MAX_BLOCK_MIN),
+      }),
+  });
+}
 
 type FormErrors = Partial<Record<'date' | 'time' | 'duration', string>>;
 
@@ -49,8 +53,13 @@ export interface ScheduleValues {
 }
 
 /** Prüft die Eingaben des Dialogs; Ergebnis entweder Werte oder Fehlertexte je Feld. */
-export function parseScheduleForm(date: string, time: string, duration: string): { ok: true; value: ScheduleValues } | { ok: false; errors: FormErrors } {
-  const result = formSchema.safeParse({ date, time, duration });
+export function parseScheduleForm(
+  date: string,
+  time: string,
+  duration: string,
+  texts: Catalog = currentTexts(),
+): { ok: true; value: ScheduleValues } | { ok: false; errors: FormErrors } {
+  const result = formSchema(texts).safeParse({ date, time, duration });
   if (!result.success) {
     const errors: FormErrors = {};
     for (const issue of result.error.issues) {
@@ -92,12 +101,13 @@ export function ScheduleDialog({
   const clock = useClock();
   const today = useToday();
   const actions = usePlannerActions();
+  const t = useT();
 
   // Nur beim Öffnen berechnen; spätere Änderungen am Datenbestand überschreiben die Eingaben nicht.
   const [initial] = useState<Initial | null>(() => {
     const settings = resolveSettings(snapshot.settings);
     const block = blockId ? snapshot.timeBlocks.find((b) => b.id === blockId && !b.deleted) : undefined;
-    const task = snapshot.tasks.find((t) => t.id === (block?.taskId ?? taskId) && !t.deleted);
+    const task = snapshot.tasks.find((x) => x.id === (block?.taskId ?? taskId) && !x.deleted);
     if (!task || (blockId && !block)) return null;
     if (block) {
       const minutes = Math.trunc((instantToMs(block.endAt) - instantToMs(block.startAt)) / 60_000);
@@ -126,8 +136,8 @@ export function ScheduleDialog({
 
   return (
     <ScheduleForm
-      title={blockId ? 'Zeitblock verschieben' : 'Einplanen'}
-      confirmLabel={blockId ? 'Speichern' : 'Einplanen'}
+      title={blockId ? t.planner.moveBlockTitle : t.planner.schedule}
+      confirmLabel={blockId ? t.common.save : t.planner.schedule}
       initial={initial}
       today={today}
       onClose={onClose}
@@ -155,13 +165,15 @@ function ScheduleForm({
   onClose: () => void;
   onConfirm: (v: ScheduleValues) => void;
 }) {
+  const t = useT();
+  const lang = useLanguage();
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(formatMinute(initial.startMin));
   const [duration, setDuration] = useState(String(initial.durationMin));
   const [showErrors, setShowErrors] = useState(false);
   const dateRef = useRef<HTMLInputElement>(null);
   const ids = { date: useId(), time: useId(), duration: useId(), form: useId() };
-  const parsed = useMemo(() => parseScheduleForm(date, time, duration), [date, time, duration]);
+  const parsed = useMemo(() => parseScheduleForm(date, time, duration, t), [date, time, duration, t]);
   const errors: FormErrors = showErrors && !parsed.ok ? parsed.errors : {};
 
   const submit = () => {
@@ -184,7 +196,7 @@ function ScheduleForm({
       footer={
         <>
           <button type="button" className={btnSecondary} onClick={onClose}>
-            Abbrechen
+            {t.common.cancel}
           </button>
           <button type="submit" form={ids.form} className={btnPrimary}>
             {confirmLabel}
@@ -204,7 +216,7 @@ function ScheduleForm({
         <div className="flex flex-wrap gap-3">
           <div>
             <label htmlFor={ids.date} className={labelClass}>
-              Datum
+              {t.planner.date}
             </label>
             <input
               ref={dateRef}
@@ -221,13 +233,13 @@ function ScheduleForm({
               fieldError('date')
             ) : (
               <p id={`${ids.date}-hint`} className={`${hint} mt-1`} aria-live="polite">
-                {isRealDate(date) ? formatRelativeDate(date, today) : ''}
+                {isRealDate(date) ? formatRelativeDate(date, today, lang) : ''}
               </p>
             )}
           </div>
           <div>
             <label htmlFor={ids.time} className={labelClass}>
-              Beginn
+              {t.planner.start}
             </label>
             <input
               id={ids.time}
@@ -244,7 +256,7 @@ function ScheduleForm({
         </div>
         <div className="mt-3">
           <label htmlFor={ids.duration} className={labelClass}>
-            Dauer in Minuten
+            {t.planner.durationMinutes}
           </label>
           <input
             id={ids.duration}
@@ -260,7 +272,7 @@ function ScheduleForm({
             onChange={(e) => setDuration(e.target.value.replace(/\D/g, '').slice(0, 4))}
           />
           {fieldError('duration')}
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Dauer schnell wählen">
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t.planner.quickDuration}>
             {QUICK_DURATIONS.map((m) => {
               const active = duration === String(m);
               return (

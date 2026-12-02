@@ -14,6 +14,7 @@ import { useWriter } from '../../app/undo';
 import { Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { Modal } from '../../app/ui/Modal';
+import { useLanguage, useT } from '../../app/i18n';
 import { btnGhost, btnSecondary } from '../../app/ui/styles';
 import { formatDeadline } from '../shared/format';
 import { useEditorNav } from '../tasks/editorNav';
@@ -37,6 +38,7 @@ interface ProjectBoardProps {
 export function ProjectBoard({ project, index, onNewSection, onRenameSection, onMoveSection, onDeleteSection }: ProjectBoardProps) {
   const writer = useWriter();
   const editor = useEditorNav();
+  const t = useT();
   const readOnly = project.archived;
   const boardRef = useRef<HTMLDivElement>(null);
   const [moveDialog, setMoveDialog] = useState<Task | null>(null);
@@ -52,20 +54,20 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
 
   // Für Ziehen und „Verschieben nach …“: alle Spalten, auch ein leeres „Ohne Abschnitt“.
   const allColumns = useMemo(
-    () => buildBoard(index.snapshot, index, project.id, { showEmptyUnsectioned: true }),
-    [index, project.id],
+    () => buildBoard(index.snapshot, index, project.id, { showEmptyUnsectioned: true, unsectionedName: t.editor.noSection }),
+    [index, project.id, t],
   );
 
   const move = (taskId: Id, target: CardTarget) => {
     if (readOnly || isNoOp(allColumns, taskId, target)) return;
     const changes = moveCardChanges(index.snapshot, allColumns, taskId, target);
-    if (changes.length > 0) void writer.write(changes, moveMessage(allColumns, taskId, target));
+    if (changes.length > 0) void writer.write(changes, moveMessage(allColumns, taskId, target, t));
   };
 
   const { view: drag, onCardPointerDown } = useBoardDrag({ boardRef, enabled: !readOnly, onDrop: move });
   const columns = useMemo(
-    () => buildBoard(index.snapshot, index, project.id, { showEmptyUnsectioned: drag !== null }),
-    [index, project.id, drag],
+    () => buildBoard(index.snapshot, index, project.id, { showEmptyUnsectioned: drag !== null, unsectionedName: t.editor.noSection }),
+    [index, project.id, drag, t],
   );
   const sections = allColumns.map((c) => c.section).filter((s): s is Section => s !== null);
 
@@ -78,7 +80,7 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
       <div
         ref={boardRef}
         role="region"
-        aria-label={`Board ${project.name}`}
+        aria-label={t.board.region(project.name)}
         data-board-columns={tiles.columns}
         className={tiles.columns > 1 ? 'pb-6' : 'flex flex-col gap-3 pb-6'}
         style={tiles.containerStyle}
@@ -96,12 +98,12 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
             canMoveRight={column.section !== null && sections.indexOf(column.section) < sections.length - 1}
             onCardPointerDown={onCardPointerDown}
             onAddTask={() => editor.openNew({ projectId: project.id, sectionId: column.sectionId })}
-            onOpen={(t) => editor.openTask(t.id)}
-            onStep={(t, delta) => {
-              const target = stepTarget(allColumns, t.id, delta);
-              if (target) move(t.id, target);
+            onOpen={(task) => editor.openTask(task.id)}
+            onStep={(task, delta) => {
+              const target = stepTarget(allColumns, task.id, delta);
+              if (target) move(task.id, target);
             }}
-            onMoveTo={(t) => setMoveDialog(t)}
+            onMoveTo={(task) => setMoveDialog(task)}
             expanded={expanded}
             onToggleExpanded={toggleExpanded}
             onRenameSection={onRenameSection}
@@ -113,7 +115,7 @@ export function ProjectBoard({ project, index, onNewSection, onRenameSection, on
           <div data-board-tile={ADD_TILE} style={tiles.tileStyle(ADD_TILE)}>
             <button type="button" className={`${btnGhost} w-full justify-start text-muted`} onClick={onNewSection}>
               <Icon name="plus" size={18} />
-              Abschnitt hinzufügen
+              {t.projects.addSection}
             </button>
           </div>
         )}
@@ -160,6 +162,7 @@ interface ColumnProps {
 
 function Column(props: ColumnProps) {
   const { column, index, readOnly, drag } = props;
+  const t = useT();
   const headingId = `board-col-${column.sectionId ?? 'none'}`;
   const section = column.section;
   const isTarget = drag?.target?.sectionId === column.sectionId;
@@ -169,11 +172,11 @@ function Column(props: ColumnProps) {
     section === null || readOnly
       ? null
       : [
-          { label: 'Aufgabe hinzufügen', icon: 'plus', onSelect: props.onAddTask },
-          { label: 'Umbenennen', onSelect: () => props.onRenameSection(section) },
-          { label: 'Nach links', disabled: !props.canMoveLeft, onSelect: () => props.onMoveSection(section, -1) },
-          { label: 'Nach rechts', disabled: !props.canMoveRight, onSelect: () => props.onMoveSection(section, 1) },
-          { label: 'Abschnitt löschen', icon: 'trash', danger: true, onSelect: () => props.onDeleteSection(section) },
+          { label: t.page.addTask, icon: 'plus', onSelect: props.onAddTask },
+          { label: t.common.rename, onSelect: () => props.onRenameSection(section) },
+          { label: t.board.moveLeft, disabled: !props.canMoveLeft, onSelect: () => props.onMoveSection(section, -1) },
+          { label: t.board.moveRight, disabled: !props.canMoveRight, onSelect: () => props.onMoveSection(section, 1) },
+          { label: t.projects.deleteSection, icon: 'trash', danger: true, onSelect: () => props.onDeleteSection(section) },
         ];
 
   // Einfügemarke vor der n-ten Karte (gezählt ohne die gezogene) bzw. am Ende.
@@ -217,21 +220,21 @@ function Column(props: ColumnProps) {
         </h2>
         <span className="px-1 text-sm text-muted">
           {column.tasks.length}
-          <span className="sr-only"> Aufgaben</span>
+          <span className="sr-only">{t.common.tasksSuffix(column.tasks.length)}</span>
         </span>
-        {sectionMenu ? <Menu label={`Aktionen für Abschnitt ${column.name}`} items={sectionMenu} /> : <span className="size-10" aria-hidden="true" />}
+        {sectionMenu ? <Menu label={t.projects.sectionActions(column.name)} items={sectionMenu} /> : <span className="size-10" aria-hidden="true" />}
       </div>
-      <ul aria-label={`Aufgaben in ${column.name}`} className="flex min-h-16 flex-col gap-2 p-2">
+      <ul aria-label={t.projects.tasksIn(column.name)} className="flex min-h-16 flex-col gap-2 p-2">
         {items}
         {column.tasks.length === 0 && targetIndex === undefined ? (
-          <li className="py-4 text-center text-sm text-muted">Keine Aufgaben</li>
+          <li className="py-4 text-center text-sm text-muted">{t.board.noTasks}</li>
         ) : null}
       </ul>
       {readOnly ? null : (
         <button type="button" className={`${btnGhost} mx-2 mb-2 justify-start text-muted`} onClick={props.onAddTask}>
           <Icon name="plus" size={18} />
-          Aufgabe hinzufügen
-          <span className="sr-only"> in {column.name}</span>
+          {t.page.addTask}
+          <span className="sr-only">{t.board.inSection(column.name)}</span>
         </button>
       )}
     </section>
@@ -256,23 +259,25 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
   const actions = useTaskActions();
   const duplicate = useDuplicateAndOpen();
   const today = useToday();
+  const t = useT();
+  const lang = useLanguage();
   const prioColor = `var(--prio-${task.priority})`;
   const overdue = task.deadlineDate !== null && task.deadlineDate < today;
   const subtasks = [...(index.subtasks.get(task.id) ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || (a.id < b.id ? -1 : 1));
   const subDone = subtasks.filter((s) => s.completedAt !== null).length;
   const labels = task.labelIds.map((id) => index.labels.get(id)).filter((l) => l !== undefined);
-  const position = column.tasks.findIndex((t) => t.id === task.id);
+  const position = column.tasks.findIndex((x) => x.id === task.id);
   // „Sichtbar ab“ (W5): vor dem Start blass, mit „ab …“ (UI-LEITFADEN „Vorgaben für AP25“).
   const notStarted = !isStarted(task, index.tasks, today);
 
-  const menu: MenuItem[] = [{ label: 'Bearbeiten', onSelect: () => onOpen(task) }];
+  const menu: MenuItem[] = [{ label: t.common.edit, onSelect: () => onOpen(task) }];
   if (!readOnly) {
     menu.push(
-      { label: 'Nach oben', icon: 'arrowUp', disabled: position <= 0, onSelect: () => onStep(task, -1) },
-      { label: 'Nach unten', icon: 'arrowDown', disabled: position >= column.tasks.length - 1, onSelect: () => onStep(task, 1) },
-      { label: 'Verschieben nach …', icon: 'folder', onSelect: () => onMoveTo(task) },
-      { label: 'Duplizieren', icon: 'copy', onSelect: () => void duplicate(task.id) },
-      { label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) },
+      { label: t.task.moveUp, icon: 'arrowUp', disabled: position <= 0, onSelect: () => onStep(task, -1) },
+      { label: t.task.moveDown, icon: 'arrowDown', disabled: position >= column.tasks.length - 1, onSelect: () => onStep(task, 1) },
+      { label: t.board.moveTo, icon: 'folder', onSelect: () => onMoveTo(task) },
+      { label: t.task.duplicate, icon: 'copy', onSelect: () => void duplicate(task.id) },
+      { label: t.common.delete, icon: 'trash', danger: true, onSelect: () => void actions.remove(task.id) },
     );
   }
 
@@ -293,7 +298,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
           type="button"
           data-no-drag
           className="group/check inline-flex size-10 shrink-0 items-center justify-center rounded-full"
-          aria-label={`Erledigen: ${task.title}`}
+          aria-label={t.task.complete(task.title)}
           onClick={() => void actions.complete(task)}
         >
           <span
@@ -309,7 +314,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
         <span className="block break-words text-base">{task.title}</span>
         <ExcerptLines description={task.description} place="board" />
         <span className="sr-only">
-          , Priorität {task.priority}, Platz {position + 1} von {column.tasks.length} in {column.name}
+          {t.board.cardSr(task.priority, position + 1, column.tasks.length, column.name)}
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
           {notStarted && task.startDate !== null ? <StartHint date={task.startDate} today={today} prefix=", " /> : null}
@@ -325,8 +330,8 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
           {task.deadlineDate !== null ? (
             <span className={`inline-flex items-center gap-1 ${overdue ? 'text-danger' : ''}`}>
               <Icon name={overdue ? 'alert' : 'calendar'} size={14} />
-              <span className="sr-only">{overdue ? ', Überfällig, Deadline' : ', Deadline'}</span>
-              {formatDeadline(task.deadlineDate, task.deadlineTime, today)}
+              <span className="sr-only">{`, ${overdue ? t.task.overdueDeadline : t.task.deadline}`}</span>
+              {formatDeadline(task.deadlineDate, task.deadlineTime, today, lang)}
             </span>
           ) : null}
           {labels.map((l) => (
@@ -334,7 +339,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
               <span className="inline-flex" style={{ color: colorVar(l.color) }}>
                 <Icon name="tag" size={14} />
               </span>
-              <span className="sr-only">, Label</span>
+              <span className="sr-only">{`, ${t.task.label}`}</span>
               {l.name}
             </span>
           ))}
@@ -347,7 +352,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
             type="button"
             data-no-drag
             aria-expanded={expanded}
-            aria-label={`Unteraufgaben ${expanded ? 'ausblenden' : 'anzeigen'}, ${subDone} von ${subtasks.length} erledigt`}
+            aria-label={t.board.subtasksToggle(expanded, subDone, subtasks.length)}
             className={`-mt-1 mb-1 inline-flex min-h-8 items-center gap-1 rounded px-1 text-sm hover:bg-surface ${expanded ? 'text-accent' : 'text-muted'}`}
             onClick={() => onToggleExpanded(task.id)}
           >
@@ -355,7 +360,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
             {subDone}/{subtasks.length}
           </button>
           {expanded ? (
-            <ul aria-label={`Unteraufgaben von ${task.title}`} data-no-drag className="mb-1 ml-1 border-l border-line pl-1">
+            <ul aria-label={t.task.subtasksOf(task.title)} data-no-drag className="mb-1 ml-1 border-l border-line pl-1">
               {subtasks.map((sub) => (
                 <BoardSubtask key={sub.id} task={sub} readOnly={readOnly} onOpen={onOpen} />
               ))}
@@ -365,7 +370,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
       ) : null}
       </div>
       <div data-no-drag>
-        <Menu label={`Aktionen für ${task.title}`} items={menu} />
+        <Menu label={t.task.actionsFor(task.title)} items={menu} />
       </div>
     </li>
   );
@@ -374,6 +379,7 @@ function Card({ task, index, column, readOnly, dragged, onPointerDown, onOpen, o
 /** Aufgeklappte Unteraufgabe (W11): Erledigt-Kreis wie in der Liste (mit Rückgängig), Titel öffnet den Editor. */
 function BoardSubtask({ task, readOnly, onOpen }: { task: Task; readOnly: boolean; onOpen: (t: Task) => void }) {
   const actions = useTaskActions();
+  const t = useT();
   const done = task.completedAt !== null;
   const prioColor = `var(--prio-${task.priority})`;
   return (
@@ -384,7 +390,7 @@ function BoardSubtask({ task, readOnly, onOpen }: { task: Task; readOnly: boolea
         <button
           type="button"
           className="group/check inline-flex size-9 shrink-0 items-center justify-center rounded-full"
-          aria-label={done ? `Wieder öffnen: ${task.title}` : `Erledigen: ${task.title}`}
+          aria-label={done ? t.task.reopen(task.title) : t.task.complete(task.title)}
           onClick={() => void (done ? actions.reopen(task) : actions.complete(task))}
         >
           <span
@@ -429,13 +435,12 @@ function MoveToDialog({
   onMove: (sectionId: Id | null) => void;
   onClose: () => void;
 }) {
-  const current = columns.find((c) => c.tasks.some((t) => t.id === task.id))?.sectionId;
+  const t = useT();
+  const current = columns.find((c) => c.tasks.some((x) => x.id === task.id))?.sectionId;
   return (
-    <Modal title="Verschieben nach …" onClose={onClose} footer={<button type="button" className={btnSecondary} onClick={onClose}>Abbrechen</button>}>
-      <p className="mb-3 text-sm text-muted">
-        „{task.title}“ kommt ans Ende des gewählten Abschnitts.
-      </p>
-      <ul className="flex flex-col gap-1" aria-label="Abschnitte">
+    <Modal title={t.board.moveTo} onClose={onClose} footer={<button type="button" className={btnSecondary} onClick={onClose}>{t.common.cancel}</button>}>
+      <p className="mb-3 text-sm text-muted">{t.board.moveToHint(task.title)}</p>
+      <ul className="flex flex-col gap-1" aria-label={t.board.sections}>
         {columns.map((c) => {
           const isCurrent = c.sectionId === current;
           return (
@@ -450,7 +455,7 @@ function MoveToDialog({
                 }}
               >
                 <span>{c.name}</span>
-                <span className="text-sm text-muted">{isCurrent ? 'aktuell' : c.tasks.length}</span>
+                <span className="text-sm text-muted">{isCurrent ? t.board.current : c.tasks.length}</span>
               </button>
             </li>
           );

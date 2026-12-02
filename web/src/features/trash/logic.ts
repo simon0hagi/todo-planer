@@ -16,14 +16,12 @@ import {
   type Task,
   type TrashEntry,
 } from '../../core';
-import { formatAbsoluteDate, formatInstant, formatRelativeDate } from '../shared/format';
-import { localDate } from '../../core/time';
+import { formatAbsoluteDate, formatInstant } from '../shared/format';
+import { addDays, localDate } from '../../core/time';
+import { currentLanguage, texts, type Language } from '../../app/i18n';
 
 /** Einträge je Seite; kurz vor dem Ende kommt die nächste Seite dazu (wie in „Erledigt“). */
 export const PAGE_SIZE = 50;
-
-export const TRASH_HINT = 'Gelöschtes bleibt 30 Tage im Papierkorb.';
-export const TRASH_EMPTY = 'Der Papierkorb ist leer';
 
 export interface TrashRow {
   entry: TrashEntry;
@@ -84,26 +82,23 @@ export function trashRows(snapshot: DataSnapshot, now: Instant): TrashRow[] {
   return rows;
 }
 
-/** „Gelöscht <Zeit>“: heute und gestern mit Uhrzeit, sonst mit Datum. */
-export function deletedText(at: Instant, today: LocalDate, zone: string): string {
+/** "Deleted <time>": today and yesterday with the time, otherwise with the date. */
+export function deletedText(at: Instant, today: LocalDate, zone: string, lang: Language = currentLanguage()): string {
   const d = localDate(at, zone);
-  const rel = formatRelativeDate(d, today);
-  if (rel === 'Heute' || rel === 'Gestern') return `Gelöscht ${formatInstant(at, today, zone)}`;
-  return `Gelöscht ${formatAbsoluteDate(d, today)}`;
+  const t = texts(lang);
+  if (d === today || d === addDays(today, -1)) return t.trash.deleted(formatInstant(at, today, zone, lang));
+  return t.trash.deleted(formatAbsoluteDate(d, today, lang));
 }
 
-export function countText(n: number, one: string, many: string): string {
-  return n === 1 ? `1 ${one}` : `${n} ${many}`;
-}
-
-/** Änderungen und Meldung für „Wiederherstellen“ (ein Schreibvorgang, ein Rückgängig-Schritt). */
-export function restorePlan(snapshot: DataSnapshot, id: Id): { changes: AppRecord[]; message: string } {
+/** Changes and message for "Restore" (one write, one undo step). */
+export function restorePlan(snapshot: DataSnapshot, id: Id, lang: Language = currentLanguage()): { changes: AppRecord[]; message: string } {
   const changes = restoreCascade(snapshot, id);
   const root = snapshot.tasks.find((t) => t.id === id && t.deleted);
-  let message = 'Wiederhergestellt';
+  const t = texts(lang);
+  let message = t.trash.restored;
   if (root && root.parentId !== null) {
     const parent = changes.find((c): c is Task => c.type === 'task' && c.id === root.parentId);
-    if (parent) message = `Wiederhergestellt, mit „${parent.title}“`;
+    if (parent) message = t.trash.restoredWith(parent.title);
   }
   return { changes, message };
 }
@@ -115,11 +110,10 @@ export function purgeRefs(snapshot: DataSnapshot, ids: readonly Id[]): RecordRef
   return [...refs.values()];
 }
 
-export function confirmPurgeText(title: string): string {
-  return `„${title}“ endgültig löschen? Das lässt sich nicht rückgängig machen.`;
+export function confirmPurgeText(title: string, lang: Language = currentLanguage()): string {
+  return texts(lang).trash.confirmPurge(title);
 }
 
-export function confirmEmptyText(n: number): string {
-  const what = n === 1 ? 'Den einen Eintrag' : `Alle ${n} Einträge`;
-  return `${what} endgültig löschen? Das lässt sich nicht rückgängig machen.`;
+export function confirmEmptyText(n: number, lang: Language = currentLanguage()): string {
+  return texts(lang).trash.confirmEmpty(n);
 }

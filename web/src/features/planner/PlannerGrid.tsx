@@ -7,6 +7,7 @@ import type { DayLoad } from '../../core/dayload';
 import type { Id } from '../../core/model';
 import { Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
+import { useLanguage, useT } from '../../app/i18n';
 import { FloatingMenu } from './FloatingMenu';
 import { formatFullDate, formatLoad, formatLoadSpoken, formatMinute, formatMinuteRange, formatWeekdayShort } from './format';
 import { PlannerGeometry, rectHeight, rectWidth, type GridRect, type GridTarget } from './logic/geometry';
@@ -87,6 +88,8 @@ export function makeGeometry(state: PlannerState, width: number): PlannerGeometr
 // ---------------------------------------------------------------------------
 
 export function DayHeader({ state, scrollbar, onOpenTask }: { state: PlannerState; scrollbar: number; onOpenTask: (id: Id) => void }) {
+  const t = useT();
+  const lang = useLanguage();
   return (
     <div className="flex border-b border-line bg-surface" style={{ paddingRight: scrollbar }}>
       <div style={{ width: GUTTER }} className="shrink-0" aria-hidden="true" />
@@ -97,11 +100,11 @@ export function DayHeader({ state, scrollbar, onOpenTask }: { state: PlannerStat
           <div key={day} className="flex min-w-0 flex-1 flex-col items-center py-1">
             <h3 className="flex items-center gap-1 text-sm">
               <span className="sr-only">
-                {formatFullDate(day)}
-                {isToday ? ', Heute' : ''}
+                {formatFullDate(day, lang)}
+                {isToday ? t.planner.todaySuffix : ''}
               </span>
               <span aria-hidden="true" className={isToday ? 'text-accent' : 'text-muted'}>
-                {formatWeekdayShort(day)}
+                {formatWeekdayShort(day, lang)}
               </span>
               <span
                 aria-hidden="true"
@@ -123,6 +126,7 @@ export function DayHeader({ state, scrollbar, onOpenTask }: { state: PlannerStat
 
 /** Summe/Kapazität des Tages; überbucht: Warnfarbe, Symbol und Text (nicht nur Farbe). */
 function DayLoadLine({ load }: { load: DayLoad | undefined }) {
+  const t = useT();
   if (!load) return null;
   const { plannedMin, capacityMin, over } = load;
   // Umbruch nur an „ / “ (schmale Wochenspalten), nie mitten in einer Dauer.
@@ -139,8 +143,8 @@ function DayLoadLine({ load }: { load: DayLoad | undefined }) {
   );
   const spoken =
     capacityMin > 0
-      ? `${formatLoadSpoken(plannedMin)} von ${formatLoadSpoken(capacityMin)} verplant`
-      : `${formatLoadSpoken(plannedMin)} verplant`;
+      ? t.planner.loadOf(formatLoadSpoken(plannedMin), formatLoadSpoken(capacityMin))
+      : t.planner.load(formatLoadSpoken(plannedMin));
   if (!over) {
     return (
       <p data-testid="day-load" className="px-0.5 text-center text-[11px] leading-4 text-muted">
@@ -152,7 +156,7 @@ function DayLoadLine({ load }: { load: DayLoad | undefined }) {
   const overBy = formatLoadSpoken(plannedMin - capacityMin);
   return (
     <p data-testid="day-load" data-over="true" className="flex flex-wrap items-center justify-center gap-x-1 px-0.5 text-[11px] font-semibold leading-4 text-danger">
-      <span className="sr-only">{`${spoken}, überbucht um ${overBy}`}</span>
+      <span className="sr-only">{t.planner.overbooked(spoken, overBy)}</span>
       <span aria-hidden="true" className="text-center">
         <Icon name="alert" size={14} className="mr-0.5 inline align-text-bottom" />
         {visible}
@@ -163,8 +167,9 @@ function DayLoadLine({ load }: { load: DayLoad | undefined }) {
 }
 
 function DayDeadlines({ deadlines, showTitle, onOpenTask }: { deadlines: DeadlineUi[]; showTitle: boolean; onOpenTask: (id: Id) => void }) {
+  const t = useT();
   const top = Math.min(...deadlines.map((d) => d.priority));
-  const label = `${deadlines.length === 1 ? '1 Deadline' : `${deadlines.length} Deadlines`} ohne Uhrzeit: ${deadlines.map((d) => d.title).join(', ')}`;
+  const label = t.planner.deadlinesWithoutTime(deadlines.length, deadlines.map((d) => d.title).join(', '));
   const content: ReactNode = (
     <>
       <span className="inline-flex shrink-0" style={{ color: priorityVar(top) }}>
@@ -228,6 +233,7 @@ export function PlannerGrid({
   createTarget,
 }: PlannerGridProps) {
   const g = geometry;
+  const t = useT();
 
   // Beim Öffnen (und bei „Heute“) zur aktuellen Uhrzeit scrollen: „jetzt“ im oberen Drittel.
   // Ändert sich die erste Rasterstunde, bleibt dieselbe Uhrzeit im Blick (kein Springen).
@@ -252,7 +258,7 @@ export function PlannerGrid({
   const todayIndex = state.todayIndex;
 
   return (
-    <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" role="region" aria-label="Zeitraster" tabIndex={-1}>
+    <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden" role="region" aria-label={t.planner.timeGrid} tabIndex={-1}>
       <div ref={contentRef} className="relative" style={{ height: g.contentHeight }} onPointerDown={onGridPointerDown}>
         {todayIndex !== null ? (
           <div
@@ -340,27 +346,28 @@ function PlannerBlock({
   onPointerDown: GridDragProps['onBlockPointerDown'];
 }) {
   const [menuFor, setMenuFor] = useState<HTMLElement | null>(null);
+  const t = useT();
   const s = block.segment;
   const height = rectHeight(rect);
   const narrow = rectWidth(rect) < 100;
   const color = priorityVar(block.priority);
   const description = [
     block.title,
-    `Priorität ${block.priority}`,
-    `Zeitblock ${formatMinute(s.startMin)} bis ${formatMinute(s.endMin)}`,
-    block.completed ? 'erledigt' : null,
+    t.planner.priority(block.priority),
+    t.planner.blockRange(formatMinute(s.startMin), formatMinute(s.endMin)),
+    block.completed ? t.planner.completed : null,
   ]
     .filter(Boolean)
     .join('. ');
 
   const items: MenuItem[] = [
-    { label: 'Aufgabe öffnen', onSelect: () => callbacks.onOpenTask(block.taskId) },
-    { label: block.completed ? 'Wieder öffnen' : 'Erledigen', icon: 'check', onSelect: () => callbacks.onToggleComplete(block.taskId) },
-    { label: 'Verschieben …', icon: 'clock', onSelect: () => callbacks.onMoveBlock(block.blockId) },
+    { label: t.planner.openTask, onSelect: () => callbacks.onOpenTask(block.taskId) },
+    { label: block.completed ? t.planner.reopen : t.planner.complete, icon: 'check', onSelect: () => callbacks.onToggleComplete(block.taskId) },
+    { label: t.planner.move, icon: 'clock', onSelect: () => callbacks.onMoveBlock(block.blockId) },
     ...(callbacks.onSplitBlock && splitOptions(block.blockDurationMin).length > 0
-      ? [{ label: 'Aufteilen …', icon: 'split' as const, onSelect: () => callbacks.onSplitBlock?.(block.blockId) }]
+      ? [{ label: t.planner.split, icon: 'split' as const, onSelect: () => callbacks.onSplitBlock?.(block.blockId) }]
       : []),
-    { label: 'Block entfernen', icon: 'trash', danger: true, onSelect: () => callbacks.onRemoveBlock(block.blockId) },
+    { label: t.planner.removeBlock, icon: 'trash', danger: true, onSelect: () => callbacks.onRemoveBlock(block.blockId) },
   ];
 
   return (
@@ -411,13 +418,14 @@ function PlannerBlock({
           </span>
         ) : null}
       </button>
-      {menuFor ? <FloatingMenu label={`Aktionen für Zeitblock ${block.title}`} items={items} anchor={menuFor} onClose={() => setMenuFor(null)} /> : null}
+      {menuFor ? <FloatingMenu label={t.planner.blockActions(block.title)} items={items} anchor={menuFor} onClose={() => setMenuFor(null)} /> : null}
     </>
   );
 }
 
 /** Deadline mit Uhrzeit: Linie über die Tagesspalte, rechts ein Fähnchen mit Titel (öffnet die Aufgabe). */
 function DeadlineLine({ deadline, geometry: g, onOpenTask }: { deadline: DeadlineUi; geometry: PlannerGeometry; onOpenTask: (id: Id) => void }) {
+  const t = useT();
   if (deadline.minute === null) return null;
   const y = g.minuteToY(deadline.minute);
   const left = g.dayLeft(deadline.dayIndex);
@@ -430,7 +438,7 @@ function DeadlineLine({ deadline, geometry: g, onOpenTask }: { deadline: Deadlin
           type="button"
           className="pointer-events-auto inline-flex max-w-full items-center gap-0.5 rounded-b-md px-1 text-[11px] text-text"
           style={{ backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)' }}
-          aria-label={`Deadline ${formatMinute(deadline.minute)}: ${deadline.title}`}
+          aria-label={t.planner.deadlineAt(formatMinute(deadline.minute), deadline.title)}
           onClick={() => onOpenTask(deadline.taskId)}
         >
           <span className="inline-flex shrink-0" style={{ color }}>

@@ -70,13 +70,13 @@ describe('sortTasks', () => {
 describe('Format', () => {
   const today = '2026-11-15'; // Sonntag
   it('formatiert relativ nach Leitfaden', () => {
-    expect(formatRelativeDate('2026-11-15', today)).toBe('Heute');
-    expect(formatRelativeDate('2026-11-16', today)).toBe('Morgen');
-    expect(formatRelativeDate('2026-11-14', today)).toBe('Gestern');
-    expect(formatRelativeDate('2026-11-18', today)).toBe('Mittwoch');
-    expect(formatRelativeDate('2026-11-25', today)).toBe('Mi., 25. Nov.');
-    expect(formatRelativeDate('2027-11-18', today)).toBe('18. Nov. 2027');
-    expect(formatDeadline('2026-11-16', '14:30', today)).toBe('Morgen 14:30');
+    expect(formatRelativeDate('2026-11-15', today, 'de')).toBe('Heute');
+    expect(formatRelativeDate('2026-11-16', today, 'de')).toBe('Morgen');
+    expect(formatRelativeDate('2026-11-14', today, 'de')).toBe('Gestern');
+    expect(formatRelativeDate('2026-11-18', today, 'de')).toBe('Mittwoch');
+    expect(formatRelativeDate('2026-11-25', today, 'de')).toBe('Mi., 25. Nov.');
+    expect(formatRelativeDate('2027-11-18', today, 'de')).toBe('18. Nov. 2027');
+    expect(formatDeadline('2026-11-16', '14:30', today, 'de')).toBe('Morgen 14:30');
   });
   it('formatiert Dauer', () => {
     expect(formatDuration(45)).toBe('45 min');

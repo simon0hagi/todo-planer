@@ -9,6 +9,7 @@ import { resolveSettings } from '../../core/settings';
 import { useClock, useToday } from '../../app/data/context';
 import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { btnSecondary } from '../../app/ui/styles';
+import { useLanguage, useT, type Language } from '../../app/i18n';
 import { formatAbsoluteDate, formatInstant, formatTimeOfInstant } from '../shared/format';
 import { PageHeader } from '../shared/PageHeader';
 import { useEditorNav } from '../tasks/editorNav';
@@ -17,10 +18,10 @@ import { ExcerptLines } from '../tasks/TaskRow';
 import { useTaskActions } from '../tasks/useTaskActions';
 import {
   ALL_PROJECTS,
-  GROUP_TITLES,
   PAGE_SIZE,
   getSessionProjectFilter,
   groupEntries,
+  groupTitle,
   projectOptions,
   setSessionProjectFilter,
 } from './logic';
@@ -33,10 +34,11 @@ export function CompletedPage() {
   const clock = useClock();
   const today = useToday();
   const selectId = useId();
+  const t = useT();
   const [choice, setChoice] = useState<Id>(getSessionProjectFilter);
   const [pages, setPages] = useState(1);
 
-  const options = useMemo(() => projectOptions(index.projects.values()), [index]);
+  const options = useMemo(() => projectOptions(index.projects.values(), t), [index, t]);
   // Gibt es das gewählte Projekt nicht mehr (gelöscht), gilt „Alle Projekte“.
   const effective = options.some((o) => o.value === choice) ? choice : ALL_PROJECTS;
   const weekStart = resolveSettings(index.snapshot.settings).weekStart;
@@ -78,10 +80,10 @@ export function CompletedPage() {
 
   return (
     <>
-      <PageHeader title="Erledigt">
+      <PageHeader title={t.nav.completed}>
         <div className="flex items-center gap-2">
           <label htmlFor={selectId} className="text-sm text-muted">
-            Projekt
+            {t.task.project}
           </label>
           <select
             id={selectId}
@@ -98,19 +100,19 @@ export function CompletedPage() {
         </div>
       </PageHeader>
       <p className="sr-only" role="status">
-        {entries.length === 1 ? '1 Eintrag' : `${entries.length} Einträge`}
+        {t.completed.entries(entries.length)}
       </p>
       {entries.length === 0 ? (
-        <p className="py-10 text-center text-muted">{effective === ALL_PROJECTS ? 'Noch nichts erledigt' : 'In diesem Projekt ist nichts erledigt'}</p>
+        <p className="py-10 text-center text-muted">{effective === ALL_PROJECTS ? t.completed.nothingYet : t.completed.nothingInProject}</p>
       ) : null}
       {groupEntries(shown).map(({ group, entries: list }) => {
         const headingId = `${selectId}-${group}`;
         return (
           <section key={group} aria-labelledby={headingId}>
             <h2 id={headingId} className="mb-1 mt-6 border-b border-line pb-1 text-sm font-semibold text-muted first:mt-0">
-              {GROUP_TITLES[group]}
+              {groupTitle(group, t)}
             </h2>
-            <ul aria-label={`Erledigt: ${GROUP_TITLES[group]}`}>
+            <ul aria-label={t.completed.listLabel(groupTitle(group, t))}>
               {list.map((entry) => (
                 <li key={`${entry.kind}:${entry.id}`} className="border-b border-line last:border-b-0">
                   <CompletedRow entry={entry} index={index} today={today} zone={clock.zone} completion={completions.get(entry.id)} />
@@ -124,8 +126,8 @@ export function CompletedPage() {
         <div className="mt-4 flex justify-center">
           <div ref={sentinel} aria-hidden="true" />
           <button type="button" className={btnSecondary} onClick={loadMore}>
-            Mehr laden
-            <span className="sr-only">{`, ${shown.length} von ${entries.length} angezeigt`}</span>
+            {t.completed.loadMore}
+            <span className="sr-only">{t.completed.shownOf(shown.length, entries.length)}</span>
           </button>
         </div>
       ) : null}
@@ -133,8 +135,8 @@ export function CompletedPage() {
   );
 }
 
-function timeText(entry: CompletedEntry, today: LocalDate, zone: string): string {
-  return entry.group === 'today' || entry.group === 'yesterday' ? formatTimeOfInstant(entry.at, zone) : formatInstant(entry.at, today, zone);
+function timeText(entry: CompletedEntry, today: LocalDate, zone: string, lang: Language): string {
+  return entry.group === 'today' || entry.group === 'yesterday' ? formatTimeOfInstant(entry.at, zone) : formatInstant(entry.at, today, zone, lang);
 }
 
 function CompletedRow({
@@ -152,6 +154,8 @@ function CompletedRow({
 }) {
   const actions = useTaskActions();
   const editor = useEditorNav();
+  const t = useT();
+  const lang = useLanguage();
   const task: Task | undefined = index.tasks.get(entry.taskId);
   if (!task) return null;
 
@@ -159,9 +163,9 @@ function CompletedRow({
   const prioColor = `var(--prio-${task.priority})`;
   const project = task.projectId !== null ? index.projects.get(task.projectId) : undefined;
   const parent = task.parentId !== null ? index.tasks.get(task.parentId) : undefined;
-  const time = timeText(entry, today, zone);
+  const time = timeText(entry, today, zone, lang);
   // Für den Bildschirmleser immer mit Tag („Heute 14:30“), sichtbar steht der Tag in der Überschrift.
-  const spokenTime = formatInstant(entry.at, today, zone);
+  const spokenTime = formatInstant(entry.at, today, zone, lang);
   const dueWas = isHistory && completion?.deadlineDate ? completion.deadlineDate : null;
 
   return (
@@ -174,7 +178,7 @@ function CompletedRow({
         <button
           type="button"
           className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-full"
-          aria-label={`Wieder öffnen: ${task.title}`}
+          aria-label={t.task.reopen(task.title)}
           onClick={() => void actions.reopen(task)}
         >
           <span
@@ -189,25 +193,25 @@ function CompletedRow({
         <button type="button" data-task-open className="block w-full text-left" onClick={() => editor.openTask(task.id)}>
           <span className={`block break-words text-base ${isHistory ? '' : 'line-through'}`}>{task.title}</span>
           <ExcerptLines description={task.description} place="list" />
-          <span className="sr-only">{isHistory ? `, wiederkehrend, erledigt ${spokenTime}` : `, erledigt ${spokenTime}`}</span>
+          <span className="sr-only">{isHistory ? t.completed.srRecurring(spokenTime) : t.completed.srCompleted(spokenTime)}</span>
         </button>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
-          {dueWas ? <span>Fällig war {formatAbsoluteDate(dueWas, today)}</span> : null}
+          {dueWas ? <span>{t.completed.dueWas(formatAbsoluteDate(dueWas, today, lang))}</span> : null}
           <span className="inline-flex items-center gap-1">
             {project ? (
               <>
                 <FolderIcon color={colorVar(project.color)} size={14} />
-                <span className="sr-only">Projekt</span>
+                <span className="sr-only">{t.task.project}</span>
                 {project.name}
               </>
             ) : (
               <>
                 <Icon name="inbox" size={14} />
-                Eingang
+                {t.nav.inbox}
               </>
             )}
           </span>
-          {parent ? <span className="break-words">in: {parent.title}</span> : null}
+          {parent ? <span className="break-words">{t.completed.inParent(parent.title)}</span> : null}
           <span className="inline-flex items-center gap-1" aria-hidden="true">
             <Icon name="check" size={14} />
             {time}

@@ -9,6 +9,7 @@ import { useClock, useSnapshot } from '../../app/data/context';
 import { Icon } from '../../app/ui/Icon';
 import { NoticeSlot } from '../../app/undo';
 import { iconBtn } from '../../app/ui/styles';
+import { useLanguage, useT } from '../../app/i18n';
 import { readPref, useLocalPref, writePref } from '../shared/useLocalPref';
 import { useLocation } from '../../app/router';
 import { resolveSettings } from '../../core/settings';
@@ -35,7 +36,7 @@ import { usePlannerDrag, type CreateRequest } from './usePlannerDrag';
 const WIDE_QUERY = '(min-width: 56.25rem)';
 const NOW_TICK_MS = 30_000;
 
-const MODE_LABELS: Record<PlannerMode, string> = { day: 'Tag', threeDays: '3 Tage', week: 'Woche' };
+
 const MODES: PlannerMode[] = ['day', 'threeDays', 'week'];
 /** `localStorage`-Schlüssel (mit Präfix `todo-planer.pref.`) der zugeklappten Ablage-Gruppen. */
 const TRAY_COLLAPSED_PREF = 'planner.trayCollapsed';
@@ -72,6 +73,8 @@ export function PlannerPage() {
   const editor = useEditorNav();
   const actions = usePlannerActions();
   const wide = useWide();
+  const t = useT();
+  const lang = useLanguage();
 
   const [view, setView] = useState<PlannerView>(() => initialView(wide));
   const [nowMs, setNowMs] = useState(() => clock.now());
@@ -91,8 +94,8 @@ export function PlannerPage() {
   };
 
   useEffect(() => {
-    document.title = 'Planer – ToDo-Planer';
-  }, []);
+    document.title = t.planner.docTitle;
+  }, [t]);
 
   // Breite wechselt (Fenster verkleinert): Ansicht anpassen.
   if (view.wide !== wide) setView((v) => ({ ...v, wide }));
@@ -159,9 +162,9 @@ export function PlannerPage() {
 
   const first = state.days[0] ?? today;
   const last = state.days[state.days.length - 1] ?? today;
-  const rangeText = formatDayRange(first, last, today);
+  const rangeText = formatDayRange(first, last, today, lang);
   const step = SHIFT_DAYS[mode];
-  const stepText = step === 1 ? 'Tag' : `${step} Tage`;
+  const stepText = t.planner.stepDays(step);
 
   const tray = (
     <PlannerTray
@@ -188,16 +191,16 @@ export function PlannerPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface px-2 py-2 wide:px-4">
-        <h1 className="sr-only">Planer</h1>
+        <h1 className="sr-only">{t.nav.planner}</h1>
         <p className="mr-auto min-w-0 truncate pl-2 text-lg font-semibold" aria-live="polite">
-          <span className="sr-only">Planer, </span>
+          <span className="sr-only">{t.planner.srPrefix}</span>
           {rangeText}
         </p>
         <div className="flex items-center">
-          <button type="button" className={iconBtn} aria-label={`Früherer Zeitraum (${stepText} zurück)`} onClick={() => setView((v) => pageView(v, today, -1))}>
+          <button type="button" className={iconBtn} aria-label={t.planner.earlier(stepText)} onClick={() => setView((v) => pageView(v, today, -1))}>
             <Icon name="chevronRight" className="rotate-180" />
           </button>
-          <button type="button" className={iconBtn} aria-label={`Späterer Zeitraum (${stepText} vor)`} onClick={() => setView((v) => pageView(v, today, 1))}>
+          <button type="button" className={iconBtn} aria-label={t.planner.later(stepText)} onClick={() => setView((v) => pageView(v, today, 1))}>
             <Icon name="chevronRight" />
           </button>
           <button
@@ -209,10 +212,10 @@ export function PlannerPage() {
               setScrollToNow((n) => n + 1);
             }}
           >
-            Heute
+            {t.nav.today}
           </button>
         </div>
-        <div role="group" aria-label="Ansicht" className="flex rounded-lg border border-line p-0.5">
+        <div role="group" aria-label={t.planner.view} className="flex rounded-lg border border-line p-0.5">
           {availableModes(view).map((m) => (
             <button
               key={m}
@@ -221,7 +224,7 @@ export function PlannerPage() {
               className={`min-h-9 rounded-md px-3 text-sm ${mode === m ? 'bg-accent font-semibold text-on-accent' : 'text-text hover:bg-bg'}`}
               onClick={() => setMode(m)}
             >
-              {MODE_LABELS[m]}
+              {t.planner.modes[m]}
             </button>
           ))}
         </div>

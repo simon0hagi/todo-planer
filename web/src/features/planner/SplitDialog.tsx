@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Id } from '../../core/model';
 import { useSnapshot } from '../../app/data/context';
 import { Modal } from '../../app/ui/Modal';
+import { useT } from '../../app/i18n';
 import { btnPrimary, btnSecondary, hint, input, label as labelClass } from '../../app/ui/styles';
 import { formatDuration } from '../shared/format';
 import { blockMinutes, defaultSplitMinutes, splitOptions } from './logic/planner';
@@ -41,6 +42,7 @@ export function SplitDialog({ blockId, onClose }: { blockId: Id; onClose: () => 
 }
 
 function SplitForm({ initial, onClose, onConfirm }: { initial: Initial; onClose: () => void; onConfirm: (first: number) => void }) {
+  const t = useT();
   const [first, setFirst] = useState(initial.first);
   const selectRef = useRef<HTMLSelectElement>(null);
   const ids = { select: useId(), hint: useId(), form: useId() };
@@ -48,16 +50,16 @@ function SplitForm({ initial, onClose, onConfirm }: { initial: Initial; onClose:
 
   return (
     <Modal
-      title="Block aufteilen"
+      title={t.planner.splitTitle}
       onClose={onClose}
       initialFocus={selectRef}
       footer={
         <>
           <button type="button" className={btnSecondary} onClick={onClose}>
-            Abbrechen
+            {t.common.cancel}
           </button>
           <button type="submit" form={ids.form} className={btnPrimary}>
-            Aufteilen
+            {t.planner.splitConfirm}
           </button>
         </>
       }
@@ -74,7 +76,7 @@ function SplitForm({ initial, onClose, onConfirm }: { initial: Initial; onClose:
           {initial.taskTitle} · {formatDuration(initial.blockMin)}
         </p>
         <label htmlFor={ids.select} className={labelClass}>
-          Länge des ersten Teils
+          {t.planner.firstPart}
         </label>
         <select
           ref={selectRef}
@@ -91,7 +93,7 @@ function SplitForm({ initial, onClose, onConfirm }: { initial: Initial; onClose:
           ))}
         </select>
         <p id={ids.hint} className={`${hint} mt-2`} aria-live="polite">
-          Der Block wird auf {formatDuration(first)} gekürzt. Der Rest ({formatDuration(rest)}) steht wieder in der Ablage.
+          {t.planner.splitHint(formatDuration(first), formatDuration(rest))}
         </p>
       </form>
     </Modal>

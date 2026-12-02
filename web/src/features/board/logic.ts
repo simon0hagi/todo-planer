@@ -8,8 +8,7 @@
  */
 import { needsRenumber, projectView, renumber, sortOrderBetween, type DataSnapshot, type Id, type Section, type Task } from '../../core';
 import { reorderChanges } from '../tasks/ordering';
-
-export const UNSECTIONED_NAME = 'Ohne Abschnitt';
+import { currentTexts, type Catalog } from '../../app/i18n';
 
 export interface BoardColumn {
   /** `null` = „Ohne Abschnitt“. */
@@ -22,6 +21,8 @@ export interface BoardColumn {
 export interface BoardOptions {
   /** „Ohne Abschnitt“ auch leer zeigen (als Ablage während des Ziehens). */
   showEmptyUnsectioned?: boolean;
+  /** Column name for tasks without a section; defaults to the current UI language (AP31). */
+  unsectionedName?: string;
 }
 
 /**
@@ -39,7 +40,7 @@ export function buildBoard(
   for (const group of view.sections) {
     const tasks = group.tasks.map((t) => lookup.tasks.get(t.taskId)).filter((t): t is Task => t !== undefined);
     if (group.sectionId === null) {
-      columns.push({ sectionId: null, name: UNSECTIONED_NAME, section: null, tasks });
+      columns.push({ sectionId: null, name: options.unsectionedName ?? currentTexts().editor.noSection, section: null, tasks });
     } else {
       const section = lookup.sections.get(group.sectionId);
       if (section) columns.push({ sectionId: section.id, name: section.name, section, tasks });
@@ -122,13 +123,13 @@ export function stepTarget(columns: readonly BoardColumn[], taskId: Id, delta: -
  * Text für Rückgängig-Leiste und Bildschirmleser: „Verschoben nach „Erledigt“, Platz 2 von 5“.
  * `index` wie in `CardTarget`; die Zielspalte zählt die verschobene Karte mit.
  */
-export function moveMessage(columns: readonly BoardColumn[], taskId: Id, target: CardTarget): string {
+export function moveMessage(columns: readonly BoardColumn[], taskId: Id, target: CardTarget, t: Catalog = currentTexts()): string {
   const to = columns.find((c) => c.sectionId === target.sectionId);
-  const name = to?.name ?? UNSECTIONED_NAME;
+  const name = to?.name ?? t.editor.noSection;
   const inside = to?.tasks.some((t) => t.id === taskId) ?? false;
   const count = (to?.tasks.length ?? 0) + (inside ? 0 : 1);
   const position = target.index === 'end' ? count : Math.max(0, Math.min(count - 1, target.index)) + 1;
-  return inside ? `Verschoben, Platz ${position} von ${count}` : `Verschoben nach „${name}“, Platz ${position} von ${count}`;
+  return inside ? t.board.moved(position, count) : t.board.movedTo(name, position, count);
 }
 
 export interface Rect {

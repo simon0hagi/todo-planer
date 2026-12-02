@@ -2,15 +2,10 @@
 import { templateStats, type Template, type TemplateContent } from '../../core';
 import { recordBytes } from '../../app/data/MemoryRepository';
 import { codePointLength } from '../tasks/editor/validation';
+import { currentTexts, type Catalog } from '../../app/i18n';
 
 export const TEMPLATE_NAME_MAX = 120;
 
-/** Meldung aus LOGIC.md 12 für eine Vorlage mit anderer Version. */
-export const UNREADABLE_TEMPLATE = 'Diese Vorlage kann diese Version nicht lesen.';
-
-export const TEMPLATE_HINT =
-  'Übernommen werden Abschnitte, offene Aufgaben und Unteraufgaben mit Titel, Beschreibung, Priorität, Labels und Dauer. ' +
-  'Nicht übernommen werden Deadlines, Wiederholungen, Erinnerungen, Zeitblöcke und Erledigtes.';
 
 /** Nicht gelöschte Vorlagen nach Name, dann id. */
 export function sortedTemplates(templates: readonly Template[]): Template[] {
@@ -19,11 +14,14 @@ export function sortedTemplates(templates: readonly Template[]): Template[] {
     .sort((a, b) => a.name.localeCompare(b.name, 'de') || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-/** Fehlertext zum Namen oder `null`. Gezählt wird nach dem Trimmen in Codepunkten. */
-export function templateNameError(name: string, what = 'Namen'): string | null {
+/**
+ * Error text for the name or `null`. Counted in code points after trimming. `projectName`
+ * asks for a project name instead of a name (dialog "Create from template").
+ */
+export function templateNameError(name: string, projectName = false, t: Catalog = currentTexts()): string | null {
   const len = codePointLength(name.trim());
-  if (len === 0) return `Gib einen ${what} ein.`;
-  if (len > TEMPLATE_NAME_MAX) return `Der Name darf höchstens ${TEMPLATE_NAME_MAX} Zeichen lang sein.`;
+  if (len === 0) return t.templates.nameMissing(projectName);
+  if (len > TEMPLATE_NAME_MAX) return t.dialog.nameTooLong(TEMPLATE_NAME_MAX);
   return null;
 }
 
@@ -41,11 +39,9 @@ export function estimateTemplateBytes(name: string, content: TemplateContent | T
   });
 }
 
-/** „2 Abschnitte · 5 Aufgaben“ bzw. die Meldung für eine unlesbare Version. */
-export function describeTemplate(content: unknown): string {
+/** "2 sections · 5 tasks", or the message for an unreadable version (LOGIC.md 12). */
+export function describeTemplate(content: unknown, t: Catalog = currentTexts()): string {
   const stats = templateStats(content);
-  if (stats === null) return UNREADABLE_TEMPLATE;
-  const sections = stats.sections === 1 ? '1 Abschnitt' : `${stats.sections} Abschnitte`;
-  const tasks = stats.tasks === 1 ? '1 Aufgabe' : `${stats.tasks} Aufgaben`;
-  return `${sections} · ${tasks}`;
+  if (stats === null) return t.templates.unreadable;
+  return t.templates.stats(stats.sections, stats.tasks);
 }
