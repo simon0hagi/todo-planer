@@ -3,8 +3,8 @@
 Branch `worktree-agent-a385ec4e180361de7`, base `3e7e45e` (fast-forwarded from `d09fe53`;
 `git reset --hard` was denied, `merge --ff-only` used instead – same result).
 
-State: paused once on user request and resumed. Implementation and tests are done. Next is the
-visual check.
+State: done. Paused once on user request and resumed. Implementation, tests, build and the visual
+check are done.
 
 ## Done
 - i18n infrastructure in `web/src/app/i18n/`:
@@ -43,10 +43,18 @@ visual check.
   - typecheck and lint are green;
   - tests: 1266 passed. 8 fail: the shared W25 vector cases (AP32 contract, expected).
   - `Boot.test.tsx` failed once under load and passed alone.
+  - build OK (version 1.6.0); server `npm test` 88/88.
+- Visual check (headless Chrome via CDP, Vite 5191, local test server 8798, demo data paired):
+  - 20 screenshots in the session scratchpad `shots-ap31-web/`: Today, projects, board, editor
+    (top + reminder/repeat), planner with tray, settings language row, shortcut help, snackbar with
+    Undo, each in EN and DE; plus System with de-AT (German) and en-US (English).
+  - In-page scan: no German text on any English screen; `<html lang>` and titles follow the
+    language; the switch from the settings row applies at once.
+  - Cleaned up: unpaired, server/Vite/Chrome stopped, key and data file deleted. The Chrome
+    profile `chrome-ap31` stays in the scratchpad.
 
 ## Next
-- `npm run build`; server tests as a check
-- visual check (en/de screenshots, System with de-AT and en-US), then clean up
+- nothing; hand back
 
 ## Open questions / gaps
 - Internal error texts stay German and are not translated: codec reasons in `core/`, storage
@@ -54,6 +62,8 @@ visual check.
   shown through codes in the catalog.
 - Absolute reminders show the raw local value (`2026-12-01 09:00`) in both languages, as before.
 - Demo data is built in the UI language at the moment it is added. After that it is user data.
+- Native date/time inputs (editor, settings) show the browser's locale format (e.g. "12/04/2026",
+  "05:00 PM" in an en-US browser), not the app language. The app can't change this.
 
 ## Deviations from the working rules
 - In one test command, `npx --version` slipped into a Bash call by mistake (`npx` is forbidden
