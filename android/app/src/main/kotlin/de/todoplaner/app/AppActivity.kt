@@ -24,7 +24,8 @@ import de.todoplaner.app.ui.theme.TodoTheme
  * bis die lokale Datenbank gelesen ist.
  */
 abstract class AppActivity : ComponentActivity() {
-    protected val container: AppContainer get() = (application as TodoApp).container
+    /** Open for tests, which host screens in an activity with an in-memory container. */
+    protected open val container: AppContainer get() = (application as TodoApp).container
 
     /**
      * UI language (AP31, W26): German or English as chosen in the settings or by the system. The
@@ -45,7 +46,7 @@ abstract class AppActivity : ComponentActivity() {
     fun changeLanguage(choice: LanguageChoice) {
         if (choice == container.devicePrefs.language.value && choice == AppLocales.choice(this)) return
         val recreateHere = AppLocales.apply(this, container.devicePrefs, choice)
-        (application as TodoApp).onLanguageChanged()
+        (application as? TodoApp)?.onLanguageChanged()
         if (recreateHere) recreate()
     }
 

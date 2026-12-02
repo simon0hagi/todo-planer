@@ -19,6 +19,18 @@ ancestor, with a clean status; reset to `3e7e45e`).
   `SyncIndicatorTest` run with `qualifiers = "de-rDE"`. New `i18n/LanguageTest.kt`.
   Test compile of these last edits NOT yet run (paused before).
 
+## Done after the first resume (2026-12-02)
+- App tests were green after the first pause (`:app:testDebugUnitTest`).
+- `AppActivity.container` is open for tests; `changeLanguage` uses `application as? TodoApp`.
+- New tests are committed and pass: `LanguageTest`, `StringCatalogTest`, `NoHardcodedGermanTest`,
+  `EnglishFormatsTest`, `ChannelLanguageTest`. `ScreenHost.kt` is committed (test host activity
+  plus a semantics reader that uses `ViewRootForTest`, with `measureAndLayoutForTest` in `settle`).
+- UNCOMMITTED WIP in the worktree: `i18n/ScreensLanguageTest.kt` (5 of 8 fail: clicks do not
+  navigate in this class) and `i18n/DebugNavTest.kt` (temporary, to be deleted). In
+  DebugNavTest, navigating with the same data, `@Before` seeding and method-level qualifiers
+  works, so the cause is still open. Next idea: compare the setup line by line (e.g. the `@After`
+  teardown, the `userData` filter) or move the seeding into `start()`.
+
 ## Next
 - Run tests; known pre-existing failures at base: 8 `SharedVectorsTest` W25 vectors in `:core`
   (contract for AP32, `timeBlock.doneAt`), not caused by AP31.
