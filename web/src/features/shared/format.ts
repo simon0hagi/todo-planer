@@ -61,6 +61,15 @@ export function formatAbsoluteDate(date: LocalDate, today: LocalDate, lang: Lang
   return lang === 'de' ? `${weekday}, ${formatDayMonth(date, lang)}` : `${weekday} ${formatDayMonth(date, lang)}`;
 }
 
+/**
+ * Date before a time range: `Fr., 28. Nov.` / `Fri, 28 Nov` (as in "Fri, 28 Nov, 09:00–10:30");
+ * in another year `28. Nov. 2027` / `28 Nov 2027`.
+ */
+export function formatRangeDate(date: LocalDate, today: LocalDate, lang: Language): string {
+  if (lang === 'de' || parseDate(date).year !== parseDate(today).year) return formatAbsoluteDate(date, today, lang);
+  return `${weekdayShort(isoWeekday(date), lang)}, ${formatDayMonth(date, lang)}`;
+}
+
 /** `Mi., 18. Nov. 2026` / `Wed, 18 Nov 2026`: always with weekday and year. */
 export function formatDateWithYear(date: LocalDate, lang: Language): string {
   return `${weekdayShort(isoWeekday(date), lang)}, ${formatDayMonth(date, lang, true)}`;

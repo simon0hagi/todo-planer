@@ -17,7 +17,7 @@ import { useNotifyActions } from '../../notify/context';
 import { ReminderPermissionHint } from '../../notify/PermissionUi';
 import { formatMinuteRange } from '../../planner/format';
 import { dialogRange, isValidBlockRange } from '../../planner/usePlannerActions';
-import { formatAbsoluteDate, formatCount, formatDuration } from '../../shared/format';
+import { formatRangeDate, formatCount, formatDuration } from '../../shared/format';
 import { newId } from '../../shared/ids';
 import { editorTarget, useEditorNav, type EditorTarget, type NewTaskBlock, type NewTaskPrefill } from '../editorNav';
 import { colorVar, useTaskIndex, type TaskIndex } from '../taskIndex';
@@ -290,7 +290,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
           <div data-field="block" className="-mb-2 flex items-center gap-2 rounded-lg border border-line bg-bg py-0.5 pl-3 text-sm">
             <Icon name="clock" size={16} className="shrink-0 text-muted" />
             <span className="min-w-0 flex-1">
-              {t.editor.timeBlock(formatAbsoluteDate(block.date, today, lang), formatMinuteRange(block.startMin, block.endMin))}
+              {t.editor.timeBlock(formatRangeDate(block.date, today, lang), formatMinuteRange(block.startMin, block.endMin))}
             </span>
             <button type="button" className={iconBtn} aria-label={t.editor.removeTimeBlock} onClick={() => setBlock(null)}>
               <Icon name="close" size={16} />

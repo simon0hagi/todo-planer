@@ -37,13 +37,13 @@ export function systemLanguageTags(): string[] {
   return typeof nav.language === 'string' && nav.language !== '' ? [nav.language] : [];
 }
 
-// Fallback when `localStorage` throws (e.g. blocked storage): keeps the switch working until reload.
+// Fallback when `localStorage` is missing or throws (e.g. blocked storage): keeps the switch
+// working until reload. Only set while storage can't be written.
 let memoryChoice: LanguageChoice | null = null;
 
 /** The choice in effect: the stored one, or one that could not be stored. */
 export function languageChoice(): LanguageChoice {
-  const stored = readLanguageChoice();
-  return stored === 'system' && memoryChoice !== null ? memoryChoice : stored;
+  return memoryChoice ?? readLanguageChoice();
 }
 
 /** The language the UI shows right now. */
@@ -74,10 +74,12 @@ export function subscribeLanguage(listener: () => void): () => void {
 
 /** Stores the choice and applies it at once (no reload, no data loss). */
 export function writeLanguageChoice(choice: LanguageChoice): void {
-  memoryChoice = null;
   try {
-    if (choice === 'system') globalThis.localStorage?.removeItem(LANGUAGE_KEY);
-    else globalThis.localStorage?.setItem(LANGUAGE_KEY, choice);
+    const storage = globalThis.localStorage as Storage | undefined;
+    if (!storage) throw new Error('no localStorage');
+    if (choice === 'system') storage.removeItem(LANGUAGE_KEY);
+    else storage.setItem(LANGUAGE_KEY, choice);
+    memoryChoice = null;
   } catch {
     // Without storage the choice is lost on reload; the UI still switches.
     memoryChoice = choice;
