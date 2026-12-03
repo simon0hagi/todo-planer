@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TimeBlock } from '../../core/model';
 import { LANGUAGE_KEY } from '../../app/i18n';
 import { T0, block, iso, project, section, task } from './logic/fixtures';
-import { setupPlanner } from './testSupport';
+import { mockWide, setupPlanner } from './testSupport';
 
 beforeEach(() => {
   localStorage.clear();
@@ -122,6 +122,43 @@ describe('Block abhaken (W25)', () => {
     await user.click(blockButton('Kurz'));
     await user.click(screen.getByRole('menuitem', { name: 'Block abhaken' }));
     expect(stored(env, 'b1').doneAt).not.toBeNull();
+  });
+
+  it('narrow overlapping blocks in the week keep the title width: no circle, the menu remains', async () => {
+    mockWide(true);
+    const { env, user } = setupPlanner([
+      task('a', { title: 'Allein' }),
+      task('b', { title: 'Links' }),
+      task('c', { title: 'Rechts' }),
+      block('b1', '2026-11-16T07:00:00Z', '2026-11-16T08:00:00Z', 'a'),
+      block('b2', '2026-11-16T13:00:00Z', '2026-11-16T14:00:00Z', 'b'),
+      block('b3', '2026-11-16T13:00:00Z', '2026-11-16T14:00:00Z', 'c'),
+    ]);
+    expect(screen.getByRole('button', { name: 'Woche' }).getAttribute('aria-pressed')).toBe('true');
+    expect(circleOf('b1')).not.toBeNull();
+    expect(circleOf('b2')).toBeNull();
+    expect(circleOf('b3')).toBeNull();
+    // Without the circle the title starts at the left edge.
+    const title = blockButton('Links').querySelector('[data-block-title]') as HTMLElement;
+    expect(title.style.marginLeft).toBe('');
+    await user.click(blockButton('Links'));
+    await user.click(screen.getByRole('menuitem', { name: 'Block abhaken' }));
+    expect(stored(env, 'b2').doneAt).not.toBeNull();
+  });
+
+  it('tall blocks clamp the title to two lines, short blocks to one', () => {
+    setupPlanner([
+      task('a', { title: 'Hoch' }),
+      task('b', { title: 'Flach' }),
+      block('b1', '2026-11-16T07:00:00Z', '2026-11-16T08:00:00Z', 'a'),
+      block('b2', '2026-11-16T11:00:00Z', '2026-11-16T11:30:00Z', 'b'),
+    ]);
+    const titleOf = (title: string) => (blockButton(title).querySelector('[data-block-title]') as HTMLElement).className.split(/\s+/);
+    expect(titleOf('Hoch')).toContain('line-clamp-2');
+    // `block` would set display: block and cancel the clamp.
+    expect(titleOf('Hoch')).not.toContain('block');
+    expect(titleOf('Flach')).toEqual(expect.arrayContaining(['block', 'truncate']));
+    expect(titleOf('Flach')).not.toContain('line-clamp-2');
   });
 
   it('blocks of completed tasks have no circle and no menu entry', async () => {

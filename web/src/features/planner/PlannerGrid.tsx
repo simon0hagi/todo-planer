@@ -32,6 +32,8 @@ const BLOCK_GAP = 2;
 /** W25: check-off circle in a block: 14 px, touch target 24 px (UI-GUIDE “Requirements for AP32”). */
 const CHECK_SIZE = 14;
 const CHECK_TARGET = 24;
+/** Narrower blocks keep the whole width for the title; the circle is dropped there (menu remains). */
+const CHECK_MIN_WIDTH = 72;
 /** Breite, wenn (noch) nicht gemessen werden kann, z. B. in Tests. */
 const FALLBACK_WIDTH = 720;
 
@@ -370,8 +372,9 @@ function PlannerBlock({
   const color = priorityVar(block.priority);
   // W25: blocks of completed tasks stay as before (no circle, no menu entry).
   const canCheckOff = !block.completed && callbacks.onToggleBlockDone !== undefined;
-  // The circle's touch target (24 px) must fit inside the block; otherwise only the menu remains.
-  const showCircle = canCheckOff && block.primary && height >= CHECK_TARGET && width >= CHECK_TARGET + 16;
+  // The circle's touch target (24 px) must fit inside the block and leave room for the title (narrow
+  // overlapping columns); otherwise only the menu remains.
+  const showCircle = canCheckOff && block.primary && height >= CHECK_TARGET && width >= CHECK_MIN_WIDTH;
   // Short blocks drop the origin line first, then the time line; the title always stays (W27).
   const showTime = height >= 40;
   const showOrigin = height >= 56;
@@ -458,7 +461,8 @@ function PlannerBlock({
         <span aria-hidden="true" className={`min-w-0 flex-1 pl-1 pr-0.5 ${height >= 24 ? 'pt-0.5' : ''}`}>
           <span
             data-block-title=""
-            className={`block break-words text-xs font-medium leading-[15px] ${height >= 64 ? 'line-clamp-2' : 'truncate'} ${block.completed || block.done ? 'line-through' : ''}`}
+            // `line-clamp-2` brings its own display (-webkit-box); a `block` next to it would cancel the clamp.
+            className={`break-words text-xs font-medium leading-[15px] ${height >= 64 ? 'line-clamp-2' : 'block truncate'} ${block.completed || block.done ? 'line-through' : ''}`}
             style={showCircle ? { marginLeft: CHECK_TARGET - 4 } : undefined}
           >
             {block.title}
