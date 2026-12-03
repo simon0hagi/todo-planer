@@ -1204,7 +1204,7 @@ PLAN.md „Weitere Wünsche (2026-11-26)“.
   - If „Ohne Abschnitt“ appears while dragging, the tiles redistribute once (intended).
 - **Unverified:** real devices, release build, website via touch.
 
-## Requirements for AP32 (W24, W25 and two follow-up fixes) – 2026-11-29, both apps
+## Requirements for AP32 (W24, W25, W27 and two follow-up fixes) – 2026-11-29, both apps
 
 Contract: new field `timeBlock.doneAt` for W25 (DATA-MODEL, schema, LOGIC §21, test cases
 with „(W25)“). The tray including “missed” stays planner logic per app (like AP27), not a LOGIC
@@ -1294,6 +1294,31 @@ completed.
   - Android: the alarm is canceled when checking off.
   - The new LOGIC test cases with „(W25)“.
 
+**Origin in the planner block (W27, user, 2026-12-03):** A block in the grid shows where its
+task comes from.
+- **Own line** (user) below the title and the start time: the folder icon in the project color (as
+  in AP30, 14 px / 14 dp) and „Projekt · Abschnitt“, muted text, one line, cut with „…“.
+  - Without a section only the project name. Tasks in the Inbox: Inbox icon and „Eingang“.
+  - Subtasks show the project and section of their own record, like the tray.
+  - Names are user data and appear as stored; the Inbox is a display text (AP31).
+- **Short blocks:** if the block is too short for all lines, the origin line is dropped first, then
+  the time line. The title always stays.
+- **Narrow columns** (week view, tablet): the line is cut, never wrapped.
+- **Checked-off blocks (W25)** and blocks of completed tasks: the line takes the same paler look as
+  the rest of the block; it is not struck through.
+- **Screen reader:** the block's description names the origin after the title and time, also when
+  the line is not visible: „, in Arbeit · Planung“ or „, im Eingang“. With W25 the order is
+  title, time, origin, „, abgehakt“.
+- **Up to date:** renaming or moving a task, project or section changes the line at once.
+- **Unchanged:** the tray (already grouped by folder and section), deadline markers and lines,
+  drag and resize behaviour, block colors.
+- **Tests per app:**
+  - project and section; project without section; Inbox
+  - a short block drops the origin line first
+  - screen-reader description with origin, with and without „, abgehakt“
+  - moving the task to another project updates the line
+  - one screen test in English ("in Work · Planning", "in Inbox")
+
 **Follow-up fixes from AP30:**
 - Reminder texts: multiples of 10080 min are called „1 Woche vorher“ or „n Wochen vorher“, as in the
   picker in the settings. This applies in both apps wherever a reminder is described.
@@ -1311,6 +1336,7 @@ completed.
 | „, abgehakt“ | ", checked off" |
 | „1 Woche vorher“ / „n Wochen vorher“ | "1 week before" / "n weeks before" |
 | „Nach vorne“ / „Nach hinten“ | "Move forward" / "Move back" |
+| „, in Arbeit · Planung“ / „, im Eingang“ (screen reader, W27) | ", in Work · Planning" / ", in Inbox" |
 
 **Version:** website 1.7.0, Android 1.8.0 (`versionCode` 10800), because of the new field. AP32
 starts from the accepted AP31.

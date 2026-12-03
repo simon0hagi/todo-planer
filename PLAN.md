@@ -569,6 +569,9 @@ feels smooth (in the emulator, building the Today/Inbox list takes one frame of 
   The apps get an English UI next to German: follows the system language, can be overridden per
   device in the settings (user). No contract change. In AP31, before W24/W25 (user).
   Requirements: UI-GUIDE “Requirements for AP31”.
+- **W27 Origin in the planner block (2026-12-03):** A block in the planner grid shows which project
+  and section its task comes from, as its own muted line with the folder icon (user). In AP32
+  (user). No contract change. Requirements: UI-GUIDE “Requirements for AP32”.
 - Proposed packages, one after another:
   - **AP29** covers W16, W17, W19 and W22 in both apps, with contract (LOGIC, DATA-MODEL, schema,
     test cases) and requirements in the UI-GUIDE in advance; website 1.4.0, Android 1.5.0.
@@ -584,8 +587,9 @@ feels smooth (in the emulator, building the Today/Inbox list takes one frame of 
   - **AP31 accepted (2026-12-03):** merge 2f7d9b8; web 1275, Android 1054, server 88; website 1.6.0,
     Android 1.7.0. Each app fails only the 8 (W25) vector cases, which AP32 implements. SETUP.md
     names the English labels. Decisions in UI-GUIDE. Unchecked: real devices, release build.
-  - **AP32** covers W24, W25 and the follow-up fixes from AP30, both apps, with contract for W25
-    (`timeBlock.doneAt`); website 1.7.0, Android 1.8.0. Starts after AP31 is accepted.
+  - **AP32** covers W24, W25, W27 and the follow-up fixes from AP30, both apps, with contract for
+    W25 (`timeBlock.doneAt`); website 1.7.0, Android 1.8.0. Starts only after the user's go
+    (2026-11-30: wait with AP32).
 
 | AP | Content | Model | Done when |
 |---|---|---|---|
