@@ -67,7 +67,8 @@ describe('Planer anzeigen', () => {
       block('b2', '2026-11-16T07:00:00Z', '2026-11-16T08:00:00Z', 'd'),
     ]);
     const b1 = blockButton('Bericht');
-    expect(b1.getAttribute('aria-label')).toBe('Bericht. Priorität 1. Zeitblock 14:00 bis 15:30');
+    // AP32 (W27): the description names the origin after the time.
+    expect(b1.getAttribute('aria-label')).toBe('Bericht. Priorität 1. Zeitblock 14:00 bis 15:30, im Eingang');
     expect(within(b1).getByText('14:00–15:30')).toBeTruthy();
     expect((b1.firstElementChild as HTMLElement).style.backgroundColor).toBe('var(--prio-1)');
     const b2 = blockButton('Erledigt');
@@ -98,8 +99,8 @@ describe('Planer anzeigen', () => {
     await user.click(screen.getByRole('button', { name: '3 Tage' }));
     const parts = screen.getAllByRole('button', { name: /^Nacht\. Priorität/ });
     expect(parts.map((p) => p.getAttribute('aria-label'))).toEqual([
-      'Nacht. Priorität 4. Zeitblock 23:00 bis 24:00',
-      'Nacht. Priorität 4. Zeitblock 00:00 bis 02:00',
+      'Nacht. Priorität 4. Zeitblock 23:00 bis 24:00, im Eingang',
+      'Nacht. Priorität 4. Zeitblock 00:00 bis 02:00, im Eingang',
     ]);
   });
 
@@ -154,8 +155,9 @@ describe('Planer anzeigen', () => {
       task('long', { title: 'Steuer', durationMin: 240, priority: 1 }),
       task('trip', { title: 'Reise', durationMin: 30 }),
       task('pack', { title: 'Packen', parentId: 'trip' }),
-      block('x', '2026-11-12T09:00:00Z', '2026-11-12T10:00:00Z', 'long'),
-      block('y', '2026-11-12T11:00:00Z', '2026-11-12T11:30:00Z', 'trip'),
+      // Future blocks outside the shown day: with past blocks both tasks would be missed (W24, AP32).
+      block('x', '2026-11-18T09:00:00Z', '2026-11-18T10:00:00Z', 'long'),
+      block('y', '2026-11-18T11:00:00Z', '2026-11-18T11:30:00Z', 'trip'),
     ]);
     expect(screen.getByRole('heading', { name: 'Einplanen (5)' })).toBeTruthy();
     const labels = () =>

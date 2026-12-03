@@ -11,6 +11,7 @@ import { iconBtn, input } from '../../app/ui/styles';
 import { useLanguage, useT, type Catalog } from '../../app/i18n';
 import { colorVar } from '../tasks/taskIndex';
 import { formatDeadline, formatDuration } from '../shared/format';
+import { formatMissed } from './format';
 import type { TrayGroup, TraySort } from './logic/planner';
 import type { CandidateUi } from './logic/state';
 
@@ -292,16 +293,20 @@ function CandidateRow({
   const lang = useLanguage();
   const deadline = c.deadlineDate !== null ? formatDeadline(c.deadlineDate, c.deadlineTime, today, lang) : null;
   const folder = c.folderName ?? t.nav.inbox;
-  // W10: bei Aufgaben mit Dauer die Restzeit statt der Blocklänge.
-  const length = c.remainingMin !== null ? t.planner.left(formatDuration(c.remainingMin)) : formatDuration(c.blockMin);
+  // W24: a missed task gets a hint at the front of the secondary line.
+  const missed = c.missed !== null ? formatMissed(c.missed, today, lang) : null;
+  // W10: bei Aufgaben mit Dauer die Restzeit statt der Blocklänge; W24: for a missed task „noch …“ only if greater than 0.
+  const showLeft = c.remainingMin !== null && (c.remainingMin > 0 || c.missed === null);
+  const length = c.remainingMin === null ? formatDuration(c.blockMin) : showLeft ? t.planner.left(formatDuration(c.remainingMin)) : null;
   const title = c.parentTitle !== null ? `${c.parentTitle} › ${c.title}` : c.title;
   const description = [
     t.planner.scheduleTitle(title),
     c.indent ? t.planner.subtask : null,
     t.planner.priority(c.priority),
+    missed?.spoken ?? null,
     deadline !== null ? `${c.overdue ? t.task.overdueDeadline : t.task.deadline} ${deadline}` : null,
     showFolder ? folder : null,
-    c.remainingMin !== null ? t.planner.leftToSchedule(formatDuration(c.remainingMin)) : t.planner.blockLength(formatDuration(c.blockMin)),
+    showLeft ? t.planner.leftToSchedule(formatDuration(c.remainingMin ?? 0)) : t.planner.blockLength(formatDuration(c.blockMin)),
   ]
     .filter(Boolean)
     .join('. ');
@@ -355,10 +360,18 @@ function CandidateRow({
             {c.title}
           </span>
           <span className="flex min-w-0 items-center gap-1 text-xs text-muted">
+            {missed !== null ? (
+              <>
+                <span data-tray-missed="" className="shrink-0 text-danger">
+                  {missed.visible}
+                </span>
+                {deadline !== null || showFolder || length !== null ? <span className="shrink-0">·</span> : null}
+              </>
+            ) : null}
             {deadline !== null ? (
               <>
                 <span className={`shrink-0 ${c.overdue ? 'text-danger' : ''}`}>{deadline}</span>
-                <span className="shrink-0">·</span>
+                {showFolder || length !== null ? <span className="shrink-0">·</span> : null}
               </>
             ) : null}
             {showFolder ? (
@@ -369,10 +382,10 @@ function CandidateRow({
                   <Icon name="inbox" size={12} className="shrink-0" />
                 )}
                 <span className="min-w-0 truncate">{folder}</span>
-                <span className="shrink-0">·</span>
+                {length !== null ? <span className="shrink-0">·</span> : null}
               </>
             ) : null}
-            <span className="shrink-0">{length}</span>
+            {length !== null ? <span className="shrink-0">{length}</span> : null}
           </span>
         </span>
       </button>

@@ -264,6 +264,8 @@ export interface Candidate {
   parentTitle: string | null;
   /** Restzeit in Minuten (`remainingDuration`, W16) bei Aufgaben mit wirksamer Dauer, sonst `null`. */
   remainingMin: number | null;
+  /** W24: the missed block (not checked off, ends last) if the task is missed, otherwise `null`. */
+  missed: TimeBlock | null;
 }
 
 /** Länge eines Blocks in Minuten (echte Dauer). */
@@ -271,14 +273,65 @@ export function blockMinutes(block: Pick<TimeBlock, 'startAt' | 'endAt'>): numbe
   return Math.max(0, Math.round((instantToMs(block.endAt) - instantToMs(block.startAt)) / MS_PER_MIN));
 }
 
+/** W25: the block is checked off (`doneAt` set). `?? null`: records kept from older versions may lack the field. */
+export function isBlockDone(block: Pick<TimeBlock, 'doneAt'>): boolean {
+  return (block.doneAt ?? null) !== null;
+}
+
+/** Later end first, then later start, then id: the block that “ends last”. */
+function endsLater(a: TimeBlock, b: TimeBlock): boolean {
+  const ea = instantToMs(a.endAt);
+  const eb = instantToMs(b.endAt);
+  if (ea !== eb) return ea > eb;
+  const sa = instantToMs(a.startAt);
+  const sb = instantToMs(b.startAt);
+  if (sa !== sb) return sa > sb;
+  return compareText(a.id, b.id) > 0;
+}
+
+/**
+ * Missed blocks per task (W24, UI-GUIDE “Requirements for AP32”): a task is missed if it has at least
+ * one own non-deleted block, all these blocks are over (`endAt` ≤ now; a running block is not over)
+ * and at least one of them is not checked off (W25). Only the task's own blocks count, also for
+ * parent tasks. The value is the not-checked-off block that ends last. Whether the task itself is a
+ * tray candidate (visible, started, open, folder) is decided by the caller.
+ */
+export function missedBlocks(blocks: readonly TimeBlock[], nowMs: number): Map<Id, TimeBlock> {
+  const future = new Set<Id>();
+  const last = new Map<Id, TimeBlock>();
+  for (const b of blocks) {
+    if (b.deleted) continue;
+    if (instantToMs(b.endAt) > nowMs) {
+      future.add(b.taskId);
+      continue;
+    }
+    if (isBlockDone(b)) continue;
+    const current = last.get(b.taskId);
+    if (current === undefined || endsLater(b, current)) last.set(b.taskId, b);
+  }
+  for (const id of future) last.delete(id);
+  return last;
+}
+
+/** The missed block of one task (see `missedBlocks`), or `null`. */
+export function missedBlock(blocks: readonly TimeBlock[], taskId: Id, nowMs: number): TimeBlock | null {
+  return missedBlocks(
+    blocks.filter((b) => b.taskId === taskId),
+    nowMs,
+  ).get(taskId) ?? null;
+}
+
 /**
  * Länge eines neuen Blocks aus der Ablage: die Restzeit (`remainingDuration`, LOGIC.md 18), solange
- * sie größer als 0 ist; ohne wirksame Dauer die Vorgabe `defaultBlockMin`; ist schon alles eingeplant
- * (Restzeit 0, nur über die Suche erreichbar), die wirksame Dauer. Höchstens 24 h.
+ * sie größer als 0 ist; sonst bei einer verpassten Aufgabe (W24, nur mit `nowMs`) die Länge des
+ * verpassten Blocks, der zuletzt endet; ohne wirksame Dauer die Vorgabe `defaultBlockMin`; ist schon
+ * alles eingeplant (Restzeit 0, nur über die Suche erreichbar), die wirksame Dauer. Höchstens 24 h.
  */
-export function newBlockMinutes(data: DataSnapshot, taskId: Id, defaultBlockMin: number): number {
+export function newBlockMinutes(data: DataSnapshot, taskId: Id, defaultBlockMin: number, nowMs: number | null = null): number {
   const remaining = remainingDuration(data, taskId);
   if (remaining !== null && remaining > 0) return clamp(remaining, 1, MAX_BLOCK_MIN);
+  const missed = nowMs === null ? null : missedBlock(data.timeBlocks, taskId, nowMs);
+  if (missed !== null) return clamp(blockMinutes(missed), 1, MAX_BLOCK_MIN);
   return clamp(effectiveDuration(data, taskId) ?? defaultBlockMin, 1, MAX_BLOCK_MIN);
 }
 
@@ -294,6 +347,10 @@ export function newBlockMinutes(data: DataSnapshot, taskId: Id, defaultBlockMin:
  *
  * Mit Suchtext: alle sichtbaren, gestarteten Aufgaben, deren Titel ihn enthält (auch schon
  * eingeplante, damit eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
+ *
+ * W24 (with `nowMs`): a missed task (`missedBlocks`) is in the tray even if the rules above would
+ * exclude it (remaining time 0, or without duration already a block on a displayed day); it carries
+ * its missed block, also in the search.
  */
 export function planningCandidates(
   data: DataSnapshot,
@@ -302,17 +359,20 @@ export function planningCandidates(
   zone: string,
   query = '',
   sort: TraySort = 'deadline',
+  nowMs: number | null = null,
 ): Candidate[] {
   const byId = indexTasks(data.tasks);
   const visible = (t: Task) => isVisible(t, byId) && isStarted(t, byId, today);
   const parentTitleOf = (t: Task) => (t.parentId === null ? null : (byId.get(t.parentId)?.title ?? null));
+  const missed = nowMs === null ? new Map<Id, TimeBlock>() : missedBlocks(data.timeBlocks, nowMs);
+  const missedOf = (t: Task) => missed.get(t.id) ?? null;
 
   const needle = query.trim().toLowerCase();
   if (needle !== '') {
     return [...byId.values()]
       .filter((t) => visible(t) && t.title.toLowerCase().includes(needle))
       .sort((a, b) => compareText(a.title.toLowerCase(), b.title.toLowerCase()) || compareText(a.id, b.id))
-      .map((task) => ({ task, indent: false, parentTitle: parentTitleOf(task), remainingMin: remainingDuration(data, task.id) }));
+      .map((task) => ({ task, indent: false, parentTitle: parentTitleOf(task), remainingMin: remainingDuration(data, task.id), missed: missedOf(task) }));
   }
 
   // Ordner: Eingang zuerst, dann Projekte in ihrer Reihenfolge; archivierte und gelöschte fehlen.
@@ -331,6 +391,7 @@ export function planningCandidates(
     if (!visible(t) || !folderRank.has(t.projectId)) return false;
     const rest = remainingDuration(data, t.id);
     remaining.set(t.id, rest);
+    if (missed.has(t.id)) return true;
     return rest === null ? !plannedInView.has(t.id) : rest > 0;
   });
 
@@ -361,9 +422,9 @@ export function planningCandidates(
   }
   const result: Candidate[] = [];
   for (const t of top.sort(compare)) {
-    result.push({ task: t, indent: false, parentTitle: parentTitleOf(t), remainingMin: remaining.get(t.id) ?? null });
+    result.push({ task: t, indent: false, parentTitle: parentTitleOf(t), remainingMin: remaining.get(t.id) ?? null, missed: missedOf(t) });
     for (const c of (children.get(t.id) ?? []).sort(compare)) {
-      result.push({ task: c, indent: true, parentTitle: null, remainingMin: remaining.get(c.id) ?? null });
+      result.push({ task: c, indent: true, parentTitle: null, remainingMin: remaining.get(c.id) ?? null, missed: missedOf(c) });
     }
   }
   return result;

@@ -125,6 +125,7 @@ export function PlannerPage() {
       onMoveBlock: setMoveBlockId,
       onRemoveBlock: (id) => void actions.removeBlock(id),
       onSplitBlock: setSplitBlockId,
+      onToggleBlockDone: (id) => void actions.toggleBlockDone(id),
     }),
     [openTask, actions],
   );

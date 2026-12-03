@@ -21,6 +21,9 @@ function blockUi(dayIndex: number, startMin: number, endMin: number, startsHere 
     title: 'x',
     priority: 4,
     completed: false,
+    done: false,
+    primary: true,
+    origin: { kind: 'inbox' },
     blockStartMin: startMin,
     blockDurationMin: endMin - startMin,
     key: `${id}@${dayIndex}`,
@@ -41,6 +44,7 @@ function candidate(blockMin = 60): CandidateUi {
     deadlineTime: null,
     overdue: false,
     blockMin,
+    missed: null,
   };
 }
 

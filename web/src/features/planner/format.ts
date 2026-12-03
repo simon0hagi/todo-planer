@@ -2,7 +2,34 @@
 import { isoWeekday, parseDate } from '../../core/time';
 import type { LocalDate } from '../../core/model';
 import type { Language } from '../../app/i18n/language';
-import { formatAbsoluteDate, formatDayMonth, monthLong, weekdayLong, weekdayShort } from '../shared/format';
+import { texts } from '../../app/i18n';
+import { formatAbsoluteDate, formatDayMonth, formatDeadline, formatLongDate, monthLong, weekdayLong, weekdayShort } from '../shared/format';
+import type { BlockOrigin, MissedUi } from './logic/state';
+
+/** W27: visible origin line of a block: `Arbeit · Planung`, `Arbeit`, or the Inbox display text. */
+export function formatOrigin(origin: BlockOrigin, lang: Language): string {
+  if (origin.kind === 'inbox') return texts(lang).nav.inbox;
+  return origin.sectionName === null ? origin.projectName : `${origin.projectName} · ${origin.sectionName}`;
+}
+
+/** W27: origin for screen readers, appended after the time: `, in Arbeit · Planung` / `, im Eingang`. */
+export function formatOriginSpoken(origin: BlockOrigin, lang: Language): string {
+  const t = texts(lang).planner;
+  return origin.kind === 'inbox' ? t.originInbox : t.originIn(formatOrigin(origin, lang));
+}
+
+/**
+ * W24: hint for a missed task in the tray. Visible in the format of “Date and time”
+ * (`verpasst: Gestern 09:30` / `missed: Today 14:00`), spoken with the long date
+ * (`verpasst am Montag, 30. November, 14:00` / `missed on Monday, 30 November, 14:00`).
+ */
+export function formatMissed(missed: MissedUi, today: LocalDate, lang: Language): { visible: string; spoken: string } {
+  const t = texts(lang).planner;
+  return {
+    visible: t.missed(formatDeadline(missed.date, missed.time, today, lang)),
+    spoken: t.missedSpoken(formatLongDate(missed.date, today, lang), missed.time),
+  };
+}
 
 /** Minute of the day as `14:30`; 1440 becomes `24:00`. */
 export function formatMinute(minute: number): string {

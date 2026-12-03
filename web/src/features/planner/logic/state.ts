@@ -2,15 +2,16 @@
  * Zustand des Planers aus dem Datenbestand – Gegenstück zu `buildPlannerState` in
  * android/.../ui/planner/PlannerModels.kt.
  */
-import type { DataSnapshot, Id, LocalDate, LocalTime, Priority, Task } from '../../../core/model';
+import type { DataSnapshot, Id, LocalDate, LocalTime, Priority, Project, Section, Task } from '../../../core/model';
 import { dayLoad, type DayLoad } from '../../../core/dayload';
 import { resolveSettings } from '../../../core/settings';
-import { instantToMs, msToInstant, timeToMs } from '../../../core/time';
+import { instantToMs, localDate, msToInstant, timeToMs } from '../../../core/time';
 import { indexTasks } from '../../../core/views';
 import {
   daySegments,
   gridStartHour,
   groupCandidates,
+  isBlockDone,
   minuteOfDay,
   newBlockMinutes,
   planningCandidates,
@@ -30,12 +31,41 @@ export interface BlockUi {
   title: string;
   priority: Priority;
   completed: boolean;
+  /** W25: the block itself is checked off (`doneAt` set); the task is not affected. */
+  done: boolean;
+  /** First displayed segment of the block (carries the check-off circle, W25). */
+  primary: boolean;
+  /** W27: where the task comes from (its own project and section, or the Inbox). */
+  origin: BlockOrigin;
   /** Lokale Uhrzeit des Blockbeginns (auch wenn dieses Segment die Fortsetzung am Folgetag ist). */
   blockStartMin: number;
   /** Echte Dauer des ganzen Blocks in Minuten. */
   blockDurationMin: number;
   /** Schlüssel: ein Block kann an zwei Tagen je ein Segment haben. */
   key: string;
+}
+
+/**
+ * W27: origin of a block's task. Names are user data as stored; the Inbox is a display text only.
+ * A project that no longer exists counts as the Inbox (like the views); a section that no longer
+ * exists or belongs to another project is left out.
+ */
+export type BlockOrigin =
+  | { kind: 'inbox' }
+  | { kind: 'project'; projectName: string; sectionName: string | null; color: string };
+
+export function blockOrigin(task: Pick<Task, 'projectId' | 'sectionId'>, projects: ReadonlyMap<Id, Project>, sections: ReadonlyMap<Id, Section>): BlockOrigin {
+  const project = task.projectId === null ? undefined : projects.get(task.projectId);
+  if (project === undefined || project.deleted) return { kind: 'inbox' };
+  const section = task.sectionId === null ? undefined : sections.get(task.sectionId);
+  const sectionName = section !== undefined && !section.deleted && section.projectId === project.id ? section.name : null;
+  return { kind: 'project', projectName: project.name, sectionName, color: project.color };
+}
+
+/** W24: start of the missed block in local date and time (for the tray hint). */
+export interface MissedUi {
+  date: LocalDate;
+  time: LocalTime;
 }
 
 /** Deadline einer offenen Aufgabe an einem angezeigten Tag; `minute` `null` = ohne Uhrzeit. */
@@ -67,6 +97,8 @@ export interface CandidateUi {
   overdue: boolean;
   /** Länge eines neuen Blocks für diese Aufgabe. */
   blockMin: number;
+  /** W24: the task is missed; start of its missed block. */
+  missed: MissedUi | null;
 }
 
 export interface PlannerState {
@@ -95,6 +127,10 @@ export interface PlannerState {
   plannerStartHour: number;
   /** Spalte des heutigen Tages, falls er angezeigt wird, sonst `null`. */
   todayIndex: number | null;
+}
+
+function hhmm(minute: number): LocalTime {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 }
 
 function compareText(a: string, b: string): number {
@@ -135,7 +171,13 @@ export function buildPlannerState(
     const t = tasks.get(b.taskId);
     return t !== undefined && exists(t);
   });
-  const blocks: BlockUi[] = daySegments(liveBlocks, days, zone).map((segment) => {
+  const projectsById = new Map(data.projects.map((p) => [p.id, p]));
+  const sectionsById = new Map(data.sections.map((s) => [s.id, s]));
+  const segments = daySegments(liveBlocks, days, zone);
+  // First displayed segment per block (a block across midnight can have two).
+  const firstDay = new Map<Id, number>();
+  for (const s of segments) firstDay.set(s.block.id, Math.min(firstDay.get(s.block.id) ?? s.dayIndex, s.dayIndex));
+  const blocks: BlockUi[] = segments.map((segment) => {
     const task = tasks.get(segment.block.taskId) as Task;
     return {
       segment,
@@ -144,6 +186,9 @@ export function buildPlannerState(
       title: task.title,
       priority: task.priority,
       completed: task.completedAt !== null,
+      done: isBlockDone(segment.block),
+      primary: firstDay.get(segment.block.id) === segment.dayIndex,
+      origin: blockOrigin(task, projectsById, sectionsById),
       blockStartMin: minuteOfDay(segment.block.startAt, zone),
       blockDurationMin: Math.trunc((instantToMs(segment.block.endAt) - instantToMs(segment.block.startAt)) / 60_000),
       key: `${segment.block.id}@${segment.dayIndex}`,
@@ -169,9 +214,9 @@ export function buildPlannerState(
   const timed = deadlines.filter((d) => d.minute !== null);
 
   const projects = new Map(data.projects.filter((p) => !p.deleted).map((p) => [p.id, p]));
-  const raw = planningCandidates(data, today, days, zone, query, traySort);
+  const raw = planningCandidates(data, today, days, zone, query, traySort, nowMs);
   const candidates: CandidateUi[] = raw.map(
-    ({ task, indent, parentTitle, remainingMin }) => {
+    ({ task, indent, parentTitle, remainingMin, missed }) => {
       const project = task.projectId !== null ? projects.get(task.projectId) : undefined;
       return {
         taskId: task.id,
@@ -185,7 +230,8 @@ export function buildPlannerState(
         deadlineDate: task.deadlineDate,
         deadlineTime: task.deadlineTime,
         overdue: task.deadlineDate !== null && task.deadlineDate < today,
-        blockMin: newBlockMinutes(data, task.id, settings.defaultBlockMin),
+        blockMin: newBlockMinutes(data, task.id, settings.defaultBlockMin, nowMs),
+        missed: missed === null ? null : { date: localDate(missed.startAt, zone), time: hhmm(minuteOfDay(missed.startAt, zone)) },
       };
     },
   );
