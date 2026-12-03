@@ -315,7 +315,7 @@
     <string name="reminder_setting_default">%1$s (default)</string>
     <string name="settings_saved">Saved</string>
     <string name="settings_purge">Clean-up</string>
-    <string name="settings_purge_after">Delete permanently after</string>
+    <string name="settings_purge_after">Permanently remove after</string>
     <plurals name="settings_purge_months">
         <item quantity="one">%1$d month</item>
         <item quantity="other">%1$d months</item>
@@ -372,8 +372,8 @@
     <string name="sync_error_busy">The server is busy right now. Sync will be retried later.</string>
     <string name="sync_error_server">An error occurred on the server. Try again later.</string>
     <!-- Planner -->
-    <string name="planner_previous">Previous period</string>
-    <string name="planner_next">Next period</string>
+    <string name="planner_previous">Earlier period</string>
+    <string name="planner_next">Later period</string>
     <string name="planner_show_day">Day view</string>
     <string name="planner_show_three_days">3-day view</string>
     <string name="planner_tray_title">To schedule (%1$d)</string>
@@ -472,7 +472,7 @@
     <string name="filter_deadline_next7">Next 7 days</string>
     <string name="filter_deadline_next30">Next 30 days</string>
     <string name="filter_deadline_any">With deadline</string>
-    <string name="filter_deadline_none">No deadline</string>
+    <string name="filter_deadline_none">Without deadline</string>
     <string name="filter_archived">(archived)</string>
     <string name="filter_deleted">(deleted)</string>
     <string name="filter_unknown">Unknown</string>
@@ -536,9 +536,9 @@
 
     <!-- AP20 Trash -->
     <string name="nav_trash">Trash</string>
-    <string name="trash_hint">Deleted items stay in the trash for 30 days.</string>
-    <string name="trash_empty">The trash is empty</string>
-    <string name="trash_empty_action">Empty trash</string>
+    <string name="trash_hint">Deleted items stay in the Trash for 30 days.</string>
+    <string name="trash_empty">The Trash is empty</string>
+    <string name="trash_empty_action">Empty Trash</string>
     <string name="trash_restore">Restore</string>
     <string name="trash_purge">Delete permanently</string>
     <string name="trash_deleted_at">Deleted %1$s</string>

@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import de.todoplaner.app.R
 import de.todoplaner.app.domain.IntInput
@@ -111,13 +112,14 @@ fun ScheduleBlockDialog(taskId: String?, blockId: String?, defaultDate: LocalDat
         return
     }
 
+    val today by container.clock.today.collectAsStateWithLifecycle()
     ScheduleDialog(
         title = stringResource(if (blockId == null) R.string.planner_schedule_title else R.string.planner_move_title),
         taskTitle = initial.taskTitle,
         initialDate = initial.date,
         initialTime = initial.time,
         initialDurationMin = initial.durationMin,
-        today = container.clock.today.value,
+        today = today,
         confirmLabel = stringResource(if (blockId == null) R.string.planner_schedule_confirm else R.string.action_save),
         onConfirm = { date, time, durationMin ->
             val start = resolveLocal(date, time.hour * 60 + time.minute, container.clock.zone())

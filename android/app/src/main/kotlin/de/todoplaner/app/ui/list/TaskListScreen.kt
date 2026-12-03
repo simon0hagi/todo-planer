@@ -389,7 +389,8 @@ fun TaskListScreen(
     }
     val filterInfo = state.filter
     if (editFilter && filterInfo != null) {
-        val stored = LocalAppContainer.current.repository.snapshot.value.filters.firstOrNull { it.id == filterInfo.id && !it.deleted }
+        val snapshot by LocalAppContainer.current.repository.snapshot.collectAsStateWithLifecycle()
+        val stored = snapshot.filters.firstOrNull { it.id == filterInfo.id && !it.deleted }
         FilterEditorDialog(
             filter = stored,
             onConfirm = { draft -> vm.updateFilter(draft); editFilter = false },

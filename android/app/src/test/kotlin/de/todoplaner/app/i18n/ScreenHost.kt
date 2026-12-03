@@ -5,7 +5,14 @@ import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ViewRootForTest
+import de.todoplaner.app.ui.LocalAppZone
+import de.todoplaner.app.ui.LocalSnackbarHost
+import de.todoplaner.app.ui.common.LocalAppContainer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -25,11 +32,26 @@ class ScreenTestActivity : AppActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setAppContent { AppRoot(container) }
+        val screen = nextScreen
+        setAppContent {
+            if (screen == null) {
+                AppRoot(container)
+            } else {
+                // One screen directly, with the locals AppRoot would provide.
+                CompositionLocalProvider(
+                    LocalAppContainer provides container,
+                    LocalAppZone provides container.clock.zone(),
+                    LocalSnackbarHost provides remember { SnackbarHostState() },
+                ) { screen() }
+            }
+        }
     }
 
     companion object {
         var nextContainer: AppContainer? = null
+
+        /** `null` = the whole app ([AppRoot]); otherwise this screen alone (survives a recreate). */
+        var nextScreen: (@Composable () -> Unit)? = null
     }
 }
 
