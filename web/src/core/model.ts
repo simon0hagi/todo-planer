@@ -93,6 +93,8 @@ export interface TimeBlock extends RecordBase<'timeBlock'> {
   taskId: Id;
   startAt: Instant;
   endAt: Instant;
+  /** Block checked off (W25, since 1.7.0) or `null`; does not affect the task (LOGIC.md 21). */
+  doneAt: Instant | null;
 }
 
 export interface Completion extends RecordBase<'completion'> {

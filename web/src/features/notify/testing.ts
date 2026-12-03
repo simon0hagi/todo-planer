@@ -120,7 +120,7 @@ export function project(id: string, name: string): Project {
 }
 
 export function timeBlock(id: string, taskId: string, startAt: string, endAt: string): TimeBlock {
-  return { type: 'timeBlock', id, ...base, taskId, startAt, endAt };
+  return { type: 'timeBlock', id, ...base, taskId, startAt, endAt, doneAt: null };
 }
 
 export function completion(id: string, taskId: string, completedAt: string): Completion {

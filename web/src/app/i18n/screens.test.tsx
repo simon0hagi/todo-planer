@@ -54,7 +54,7 @@ const fridge = task('t2', 'Clean fridge', { projectId: 'p1', sectionId: 's1', de
 const plants = task('t3', 'Water plants', { projectId: 'p1', deadlineDate: '2026-11-29' });
 const done = task('t4', 'Old errand', { completedAt: '2026-11-30T08:00:00.000Z' });
 const reminder: Reminder = { type: 'reminder', id: 'r1', ...base, taskId: 't1', kind: 'beforeDeadline', at: null, offsetMin: 30 };
-const block: TimeBlock = { type: 'timeBlock', id: 'b1', ...base, taskId: 't1', startAt: '2026-11-30T12:00:00.000Z', endAt: '2026-11-30T12:30:00.000Z' };
+const block: TimeBlock = { type: 'timeBlock', id: 'b1', ...base, taskId: 't1', startAt: '2026-11-30T12:00:00.000Z', endAt: '2026-11-30T12:30:00.000Z', doneAt: null };
 const DATA = [home, kitchen, report, fridge, plants, done, reminder, block];
 
 function setup(hash: string, initial: unknown[] = DATA) {

@@ -150,6 +150,8 @@ const SCHEMAS = {
     taskId: ref,
     startAt: instant,
     endAt: instant,
+    /** Optional since W25 (LOGIC.md 21): missing = `null`; `null` is explicitly allowed here. */
+    doneAt: instant.nullable().default(null),
   }),
   completion: z.object({
     type: z.literal('completion'),

@@ -41,7 +41,7 @@ export function usePlannerActions() {
     const scheduleBlock = async (taskId: Id, startAt: Instant, endAt: Instant): Promise<Id | null> => {
       if (!liveTask(taskId) || !isValidBlockRange(startAt, endAt)) return null;
       const now = nowInstant(clock);
-      const block: TimeBlock = { type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId, startAt, endAt };
+      const block: TimeBlock = { type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId, startAt, endAt, doneAt: null };
       return (await writer.write([block], currentTexts().planner.scheduled)) ? block.id : null;
     };
 

@@ -50,7 +50,8 @@ export function filterView(data: DataSnapshot, criteria: FilterCriteria, today: 
     const nowMs = Date.parse(now);
     scheduledIds = new Set();
     for (const b of data.timeBlocks) {
-      if (!b.deleted && Date.parse(b.endAt) > nowMs) scheduledIds.add(b.taskId);
+      // LOGIC.md 21: a checked-off block does not count as scheduled.
+      if (!b.deleted && b.doneAt == null && Date.parse(b.endAt) > nowMs) scheduledIds.add(b.taskId);
     }
   }
 
