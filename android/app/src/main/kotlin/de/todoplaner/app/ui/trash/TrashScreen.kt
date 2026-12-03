@@ -48,7 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -90,7 +90,7 @@ internal fun trashTimeText(at: ZonedDateTime, today: LocalDate, words: DateWords
     return if (date == today || date == today.minusDays(1)) {
         formatRelativeDate(date, today, words) + " " + formatTime(at.toLocalTime())
     } else {
-        formatShortDate(date, today)
+        formatShortDate(date, today, words.locale)
     }
 }
 
@@ -101,7 +101,7 @@ fun TrashScreen(onBack: () -> Unit) {
     val vm = appViewModel(key = "trash") { TrashViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbarHost.current
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val listState = rememberLazyListState()
     var pendingOne by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     var pendingAll by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -167,7 +167,7 @@ fun TrashScreen(onBack: () -> Unit) {
                     row = row,
                     today = state.today,
                     onRestore = {
-                        vm.restore(row.id) { title -> context.getString(R.string.undo_restored_with_parent, title) }
+                        vm.restore(row.id) { title -> resources.getString(R.string.undo_restored_with_parent, title) }
                     },
                     onPurge = { pendingOne = row.id to row.title },
                     modifier = Modifier.animateItem(),

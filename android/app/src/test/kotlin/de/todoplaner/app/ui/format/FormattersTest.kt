@@ -9,7 +9,7 @@ import java.time.LocalTime
 /** Formate nach UI-GUIDE.md, Abschnitt „Datum und Zeit“. */
 class FormattersTest {
     private val today = LocalDate.of(2026, 11, 15) // Sonntag
-    private val words = DateWords(today = "Heute", tomorrow = "Morgen", yesterday = "Gestern")
+    private val words = DateWords(today = "Heute", tomorrow = "Morgen", yesterday = "Gestern", locale = java.util.Locale.GERMANY)
 
     @Test
     fun `relative dates`() {

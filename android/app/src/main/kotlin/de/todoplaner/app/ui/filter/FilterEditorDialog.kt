@@ -263,13 +263,16 @@ fun describeCriteria(criteria: de.todoplaner.core.model.FilterCriteria): String 
     val projects = criteria.projectIds.orEmpty()
     when {
         projects.size == 1 && projects[0] == INBOX_CRITERION -> parts += stringResource(R.string.nav_inbox)
-        projects.size == 1 -> parts += "1 Projekt"
-        projects.size > 1 -> parts += "${projects.size} Projekte"
+        projects.isNotEmpty() -> parts += pluralStringResource(R.plurals.filter_summary_projects, projects.size, projects.size)
     }
     val labels = criteria.labelIds.orEmpty()
     when {
-        labels.size == 1 -> parts += "1 Label"
-        labels.size > 1 -> parts += "${labels.size} Labels (${if (criteria.labelMode == LabelMode.ALL) "alle" else "irgendeins"})"
+        labels.size == 1 -> parts += pluralStringResource(R.plurals.filter_summary_labels, 1, 1)
+        labels.size > 1 -> parts += stringResource(
+            R.string.filter_summary_labels_mode,
+            pluralStringResource(R.plurals.filter_summary_labels, labels.size, labels.size),
+            stringResource(if (criteria.labelMode == LabelMode.ALL) R.string.filter_summary_label_all else R.string.filter_summary_label_any),
+        )
     }
     criteria.deadline?.let {
         parts += stringResource(
@@ -283,6 +286,8 @@ fun describeCriteria(criteria: de.todoplaner.core.model.FilterCriteria): String 
             },
         )
     }
-    criteria.scheduled?.let { parts += if (it == ScheduledCriterion.YES) "Eingeplant" else "Nicht eingeplant" }
-    return if (parts.isEmpty()) "Alle offenen Aufgaben" else parts.joinToString(" · ")
+    criteria.scheduled?.let {
+        parts += stringResource(if (it == ScheduledCriterion.YES) R.string.filter_summary_scheduled else R.string.filter_summary_not_scheduled)
+    }
+    return if (parts.isEmpty()) stringResource(R.string.filter_summary_all) else parts.joinToString(" · ")
 }

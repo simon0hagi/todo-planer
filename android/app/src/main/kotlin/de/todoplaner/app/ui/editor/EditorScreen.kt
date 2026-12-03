@@ -436,7 +436,9 @@ private fun DescriptionCounter(state: EditorUiState, error: FieldError?) {
         error != null -> fieldErrorText(error, max = Limits.TASK_DESCRIPTION)
         state.sizeLevel == SizeLevel.WARN -> stringResource(R.string.description_size_warning, kib, Limits.RECORD_BYTES / 1024)
         state.descriptionLength >= Limits.TASK_DESCRIPTION_WARN ->
-            stringResource(R.string.description_length_warning, Limits.TASK_DESCRIPTION - state.descriptionLength)
+            (Limits.TASK_DESCRIPTION - state.descriptionLength).let { left ->
+                androidx.compose.ui.res.pluralStringResource(R.plurals.description_length_warning, left, left)
+            }
         else -> null
     }
     val color = when {

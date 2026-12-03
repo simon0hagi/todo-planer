@@ -1,8 +1,8 @@
 package de.todoplaner.app
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -13,27 +13,41 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.todoplaner.app.data.ThemeMode
+import de.todoplaner.app.i18n.AppLocales
+import de.todoplaner.app.i18n.LanguageChoice
 import de.todoplaner.app.ui.StartScreen
 import de.todoplaner.app.ui.theme.TodoTheme
-import java.util.Locale
 
 /**
- * Gemeinsame Grundlage der Activities ([MainActivity], [ShareActivity]): deutsche Sprachregion,
+ * Gemeinsame Grundlage der Activities ([MainActivity], [ShareActivity]): UI language (AP31),
  * Farbschema aus den Einstellungen, Ränder bis zum Bildschirmrand und ein ruhiger Startzustand,
  * bis die lokale Datenbank gelesen ist.
  */
 abstract class AppActivity : ComponentActivity() {
-    protected val container: AppContainer get() = (application as TodoApp).container
+    /** Open for tests, which host screens in an activity with an in-memory container. */
+    protected open val container: AppContainer get() = (application as TodoApp).container
 
     /**
-     * Die App ist durchgehend deutsch (strings.xml). Damit auch die Bausteine von Material 3
-     * (Kalender, Uhrzeit: Monatsnamen, Ansagen, Woche ab Montag) dazu passen, läuft die
-     * Oberfläche unabhängig von der Gerätesprache mit deutscher Sprachregion.
+     * UI language (AP31, W26): German or English as chosen in the settings or by the system. The
+     * configuration locale is `de-DE` or `en-GB`, so resources, formats and the Material 3
+     * components (calendar, time picker, announcements, week from Monday) all match.
      */
     override fun attachBaseContext(newBase: Context) {
-        val config = Configuration(newBase.resources.configuration)
-        config.setLocale(Locale.GERMANY)
-        super.attachBaseContext(newBase.createConfigurationContext(config))
+        super.attachBaseContext(AppLocales.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Android 13+: a language picked on the system's app language page shows in the settings row.
+        AppLocales.mirrorSystemChoice(this, container.devicePrefs)
+    }
+
+    /** Applies a new language choice at once; open editors keep their input (saved state). */
+    fun changeLanguage(choice: LanguageChoice) {
+        if (choice == container.devicePrefs.language.value && choice == AppLocales.choice(this)) return
+        val recreateHere = AppLocales.apply(this, container.devicePrefs, choice)
+        (application as? TodoApp)?.onLanguageChanged()
+        if (recreateHere) recreate()
     }
 
     /** [content] erscheint erst, wenn der Bestand geladen ist. */

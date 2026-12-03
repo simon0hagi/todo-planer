@@ -81,9 +81,8 @@ import de.todoplaner.app.domain.planner.splitOptions
 import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.logic.DayLoad
+import de.todoplaner.app.ui.format.formatLongDateNoYear
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
 
 internal val HourHeight = 64.dp
@@ -93,8 +92,6 @@ private val HandleHeight = 14.dp
 private val BlockGap = 2.dp
 private val AutoScrollEdge = 56.dp
 private val SwipeThreshold = 72.dp
-
-private val fullDate = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
 
 /** Was ein Block und eine Deadline auslösen können. */
 class PlannerCallbacks(
@@ -136,7 +133,8 @@ private fun DayHeaderCell(
     modifier: Modifier,
 ) {
     val accent = MaterialTheme.colorScheme.primary
-    val dayDescription = fullDate.format(day) + if (isToday) ", " + stringResource(R.string.date_today) else ""
+    val locale = de.todoplaner.app.ui.common.appLocale()
+    val dayDescription = formatLongDateNoYear(day, locale) + if (isToday) ", " + stringResource(R.string.date_today) else ""
     Column(modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier.semantics(mergeDescendants = true) {
@@ -146,7 +144,7 @@ private fun DayHeaderCell(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                formatWeekdayShort(day),
+                formatWeekdayShort(day, locale),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (isToday) accent else AppTheme.colors.muted,
                 modifier = Modifier.clearAndSetSemantics { },

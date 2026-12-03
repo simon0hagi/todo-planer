@@ -255,10 +255,10 @@ fun RecurrenceDialog(initial: Recurrence?, deadline: LocalDate?, onConfirm: (Rec
                     )
                     if (freq == Freq.WEEKLY && !fromCompletion) {
                         Text(stringResource(R.string.rec_weekdays_label), style = MaterialTheme.typography.labelLarge)
-                        val names = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            names.forEachIndexed { i, name ->
-                                val day = i + 1
+                            (1..7).forEach { day ->
+                                // Mo … So / Mon … Sun in the UI language (AP31).
+                                val name = de.todoplaner.app.ui.format.weekdayShortName(day, words.locale)
                                 FilterChip(
                                     selected = day in weekdays,
                                     onClick = { weekdays = if (day in weekdays) weekdays - day else weekdays + day },

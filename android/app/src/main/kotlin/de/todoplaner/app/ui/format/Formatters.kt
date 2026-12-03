@@ -3,59 +3,90 @@ package de.todoplaner.app.ui.format
 import de.todoplaner.core.model.Freq
 import de.todoplaner.core.model.Recurrence
 import de.todoplaner.core.model.RecurrenceBasis
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /*
  * Datum, Zeit und Dauer nach UI-LEITFADEN „Datum und Zeit“. Die Wörter kommen aus strings.xml
  * und werden hereingereicht, damit die Funktionen auf der JVM testbar bleiben.
+ *
+ * AP31 (W26): every date format takes the UI locale. German as before (`Mi., 18. Nov.`), English
+ * with British conventions (`Wed 18 Nov`, `18 Nov 2027`, 24-hour clock).
  */
 
-data class DateWords(val today: String, val tomorrow: String, val yesterday: String)
+/** Words for relative days plus the UI locale ([locale] decides the date patterns). */
+data class DateWords(val today: String, val tomorrow: String, val yesterday: String, val locale: Locale)
 
-private val GERMAN: Locale = Locale.GERMAN
-private val weekdayFull = DateTimeFormatter.ofPattern("EEEE", GERMAN)
-private val sameYear = DateTimeFormatter.ofPattern("EE, d. MMM", GERMAN)
-private val otherYear = DateTimeFormatter.ofPattern("d. MMM yyyy", GERMAN)
-private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", GERMAN)
+/** Date patterns of one UI language. */
+private class DatePatterns(locale: Locale) {
+    private val german = locale.language == "de"
+    val weekdayFull: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE", locale)
+    val sameYear: DateTimeFormatter = DateTimeFormatter.ofPattern(if (german) "EE, d. MMM" else "EEE d MMM", locale)
+    val otherYear: DateTimeFormatter = DateTimeFormatter.ofPattern(if (german) "d. MMM yyyy" else "d MMM yyyy", locale)
+    val longSameYear: DateTimeFormatter = DateTimeFormatter.ofPattern(if (german) "EEEE, d. MMMM" else "EEEE d MMMM", locale)
+    val longOtherYear: DateTimeFormatter = DateTimeFormatter.ofPattern(if (german) "EEEE, d. MMMM yyyy" else "EEEE d MMMM yyyy", locale)
+}
 
-/** „Heute“, „Morgen“, „Gestern“, Wochentag (nächste 6 Tage), `Mi., 18. Nov.`, `18. Nov. 2027`. */
+private val patternCache = java.util.concurrent.ConcurrentHashMap<Locale, DatePatterns>()
+private fun patterns(locale: Locale): DatePatterns = patternCache.getOrPut(locale) { DatePatterns(locale) }
+
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+
+/**
+ * „Heute“, „Morgen“, „Gestern“, Wochentag (nächste 6 Tage), `Mi., 18. Nov.`, `18. Nov. 2027`;
+ * English: "Today", "Tomorrow", "Yesterday", "Wednesday", `Wed 18 Nov`, `18 Nov 2027`.
+ */
 fun formatRelativeDate(date: LocalDate, today: LocalDate, words: DateWords): String {
     val days = ChronoUnit.DAYS.between(today, date)
+    val p = patterns(words.locale)
     return when {
         days == 0L -> words.today
         days == 1L -> words.tomorrow
         days == -1L -> words.yesterday
-        days in 2..6 -> weekdayFull.format(date)
-        date.year == today.year -> sameYear.format(date)
-        else -> otherYear.format(date)
+        days in 2..6 -> p.weekdayFull.format(date)
+        date.year == today.year -> p.sameYear.format(date)
+        else -> p.otherYear.format(date)
     }
 }
 
-/** Volles Datum ohne relative Wörter, z. B. für Tagesüberschriften: `Mi., 18. Nov.` */
-fun formatShortDate(date: LocalDate, today: LocalDate): String =
-    if (date.year == today.year) sameYear.format(date) else otherYear.format(date)
+/** Volles Datum ohne relative Wörter, z. B. für Tagesüberschriften: `Mi., 18. Nov.` / `Wed 18 Nov`. */
+fun formatShortDate(date: LocalDate, today: LocalDate, locale: Locale): String {
+    val p = patterns(locale)
+    return if (date.year == today.year) p.sameYear.format(date) else p.otherYear.format(date)
+}
 
+/** 24-hour time in both languages: `09:05`. */
 fun formatTime(time: LocalTime): String = timeFormat.format(time)
 
-/** Datum immer mit Jahr, ohne relative Wörter: `18. Nov. 2027` (z. B. „Aufgeräumt bis“). */
-fun formatAbsoluteDate(date: LocalDate): String = otherYear.format(date)
+/** Datum immer mit Jahr, ohne relative Wörter: `18. Nov. 2027` / `18 Nov 2027` (z. B. „Aufgeräumt bis“). */
+fun formatAbsoluteDate(date: LocalDate, locale: Locale): String = patterns(locale).otherYear.format(date)
 
-private val longSameYear = DateTimeFormatter.ofPattern("EEEE, d. MMMM", GERMAN)
-private val longOtherYear = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", GERMAN)
+/**
+ * Für Bildschirmleser: `Montag, 30. November` / `Monday 30 November`, mit Jahr in einem anderen
+ * Jahr (wie die Website).
+ */
+fun formatLongDate(date: LocalDate, today: LocalDate, locale: Locale): String {
+    val p = patterns(locale)
+    return if (date.year == today.year) p.longSameYear.format(date) else p.longOtherYear.format(date)
+}
 
-/** Für Bildschirmleser: `Montag, 30. November` bzw. mit Jahr in einem anderen Jahr (wie die Website). */
-fun formatLongDate(date: LocalDate, today: LocalDate): String =
-    if (date.year == today.year) longSameYear.format(date) else longOtherYear.format(date)
+/** Weekday and date without year for screen readers: `Montag, 30. November` / `Monday 30 November`. */
+fun formatLongDateNoYear(date: LocalDate, locale: Locale): String = patterns(locale).longSameYear.format(date)
 
-/** `Morgen 14:30` bzw. nur das Datum. */
+/** `Morgen 14:30` / `Tomorrow 14:30` bzw. nur das Datum. */
 fun formatDeadline(date: LocalDate, time: LocalTime?, today: LocalDate, words: DateWords): String {
     val day = formatRelativeDate(date, today, words)
     return if (time == null) day else "$day ${formatTime(time)}"
 }
+
+/** Short weekday without a dot: `Mo` / `Mon` (ISO day 1 = Monday … 7 = Sunday). */
+fun weekdayShortName(isoDay: Int, locale: Locale): String =
+    DayOfWeek.of(isoDay).getDisplayName(TextStyle.SHORT, locale).trimEnd('.')
 
 // Dauertexte kommen seit AP29 (W16) aus der Logik: de.todoplaner.core.logic.formatDuration.
 
@@ -82,7 +113,7 @@ fun formatOffset(minutes: Int, words: OffsetWords): String = when {
     else -> words.before.format(de.todoplaner.core.logic.formatDuration(minutes))
 }
 
-/** Wörter für die Beschreibung einer Wiederholung. */
+/** Wörter für die Beschreibung einer Wiederholung; [locale] for the weekday names. */
 data class RecurrenceWords(
     val daily: String,
     val everyNDays: String,
@@ -95,11 +126,13 @@ data class RecurrenceWords(
     val everyNYears: String,
     val onDay: String,
     val fromCompletion: String,
+    val locale: Locale,
 )
 
-private val weekdayShort = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
-
-/** Kurztext wie „Täglich“, „Alle 2 Wochen · Mo, Mi“, „Monatlich am 15.“, „… ab Erledigung“. */
+/**
+ * Kurztext wie „Täglich“, „Alle 2 Wochen · Mo, Mi“, „Monatlich am 15.“, „… ab Erledigung“;
+ * English "Every day", "Every 2 weeks · Mon, Wed", "Every month on day 15", "… after completion".
+ */
 fun describeRecurrence(r: Recurrence, words: RecurrenceWords): String {
     val n = r.interval
     val base = when (r.freq) {
@@ -111,7 +144,7 @@ fun describeRecurrence(r: Recurrence, words: RecurrenceWords): String {
             } else {
                 val head = if (n == 1) words.weekly else words.everyNWeeks.format(n)
                 if (days.isEmpty() || r.basis == RecurrenceBasis.COMPLETION) head
-                else head + " · " + days.joinToString(", ") { weekdayShort[it - 1] }
+                else head + " · " + days.joinToString(", ") { weekdayShortName(it, words.locale) }
             }
         }
         Freq.MONTHLY -> {

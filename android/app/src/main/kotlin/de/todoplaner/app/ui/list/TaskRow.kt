@@ -402,7 +402,7 @@ private fun rowDescription(row: TaskRowUi, today: LocalDate): String {
     row.excerpt?.let { parts += it.lines.joinToString(" ") }
     parts += stringResource(R.string.cd_priority, row.priority)
     if (row.completed) parts += stringResource(R.string.cd_completed)
-    row.startsOn?.let { parts += stringResource(R.string.cd_visible_from, formatLongDate(it, today)) }
+    row.startsOn?.let { parts += stringResource(R.string.cd_visible_from, formatLongDate(it, today, words.locale)) }
     row.deadlineDate?.let { date ->
         parts += stringResource(R.string.cd_deadline, formatDeadline(date, row.deadlineTime, today, words))
         if (row.overdue) parts += stringResource(R.string.cd_overdue)

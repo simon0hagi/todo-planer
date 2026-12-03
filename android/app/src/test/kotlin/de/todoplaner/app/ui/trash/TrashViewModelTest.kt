@@ -123,7 +123,7 @@ class TrashViewModelTest {
 
     @Test
     fun `deleted-at text uses time for today and yesterday, otherwise the date`() {
-        val words = DateWords("Heute", "Morgen", "Gestern")
+        val words = DateWords("Heute", "Morgen", "Gestern", java.util.Locale.GERMANY)
         val zone = clock.zone()
         assertEquals("Heute 13:00", trashTimeText(now.atZone(zone), today, words))
         assertEquals("Gestern 09:30", trashTimeText(Instant.parse("2026-11-24T08:30:00Z").atZone(zone), today, words))

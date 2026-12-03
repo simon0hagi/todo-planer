@@ -31,7 +31,8 @@ private class CountingSyncControl(state: SyncState) : SyncControl {
 
 /** Sync-Symbol (UI-LEITFADEN, Vorgaben für AP24, W1). */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
+// German texts (AP31): the test asserts the German accessible names.
+@Config(application = Application::class, qualifiers = "de-rDE")
 class SyncIndicatorTest {
     private var settingsOpened = 0
     private val openSettings: () -> Unit = { settingsOpened++ }

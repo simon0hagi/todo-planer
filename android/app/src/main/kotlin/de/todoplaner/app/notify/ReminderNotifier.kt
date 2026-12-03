@@ -12,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import de.todoplaner.app.MainActivity
 import de.todoplaner.app.R
+import de.todoplaner.app.i18n.AppLocales
 import de.todoplaner.app.ui.format.DateWords
 import de.todoplaner.core.model.DataSnapshot
 import java.time.Instant
@@ -35,11 +36,12 @@ class ReminderNotifier(private val context: Context) {
      * Wichtigkeit, die der Nutzer gewählt hat.
      */
     fun ensureChannels() {
-        system.createNotificationChannelGroup(NotificationChannelGroup(ReminderChannels.GROUP_ID, context.getString(R.string.notify_channel_group)))
+        val texts = localized()
+        system.createNotificationChannelGroup(NotificationChannelGroup(ReminderChannels.GROUP_ID, texts.getString(R.string.notify_channel_group)))
         system.createNotificationChannels(
             ReminderChannels.ALL.map { id ->
-                NotificationChannel(id, channelName(id), ReminderChannels.initialImportance(id)).apply {
-                    description = context.getString(R.string.notify_channel_description)
+                NotificationChannel(id, channelName(id, texts), ReminderChannels.initialImportance(id)).apply {
+                    description = texts.getString(R.string.notify_channel_description)
                     group = ReminderChannels.GROUP_ID
                 }
             },
@@ -49,9 +51,15 @@ class ReminderNotifier(private val context: Context) {
         }
     }
 
-    /** „Priorität 1“ … „Priorität 4“. */
-    fun channelName(channelId: String): String =
-        context.getString(R.string.notify_channel_priority, ReminderChannels.priorityOf(channelId))
+    /** „Priorität 1“ … „Priorität 4“ / "Priority 1" … "Priority 4" in the UI language. */
+    fun channelName(channelId: String, texts: Context = localized()): String =
+        texts.getString(R.string.notify_channel_priority, ReminderChannels.priorityOf(channelId))
+
+    /**
+     * Texts in the UI language (AP31). The application context follows the system language only
+     * below Android 13, so every text goes through this context.
+     */
+    private fun localized(): Context = AppLocales.wrap(context)
 
     /** Zustand je Kanal in Prioritätsreihenfolge (App-Benachrichtigungen aus → alle „Aus“). */
     fun channelStates(): List<Pair<String, ChannelState>> {
@@ -69,7 +77,8 @@ class ReminderNotifier(private val context: Context) {
 
     /** Zeigt die Erinnerung [key]; `false`, wenn es die Aufgabe nicht gibt oder nichts gezeigt werden darf. */
     fun show(key: String, taskId: String, data: DataSnapshot, fireAt: Instant, now: Instant, zone: ZoneId): Boolean {
-        val content = describeNotification(data, key, taskId, now.atZone(zone).toLocalDate(), zone, words()) ?: return false
+        val texts = localized()
+        val content = describeNotification(data, key, taskId, now.atZone(zone).toLocalDate(), zone, words(texts)) ?: return false
         if (!compat.areNotificationsEnabled()) return false
         ensureChannels()
         // Kanal zur Priorität beim Anzeigen (unbekannt → P4). Ist er aus, zeigt Android ohnehin nichts.
@@ -89,8 +98,8 @@ class ReminderNotifier(private val context: Context) {
             .setShowWhen(true)
             .setAutoCancel(true)
             .setContentIntent(openIntent(key, taskId))
-            .addAction(0, context.getString(R.string.notify_action_done), actionIntent(ReminderActionReceiver.ACTION_DONE, key, taskId))
-            .addAction(0, context.getString(R.string.notify_action_snooze), actionIntent(ReminderActionReceiver.ACTION_SNOOZE, key, taskId))
+            .addAction(0, texts.getString(R.string.notify_action_done), actionIntent(ReminderActionReceiver.ACTION_DONE, key, taskId))
+            .addAction(0, texts.getString(R.string.notify_action_snooze), actionIntent(ReminderActionReceiver.ACTION_SNOOZE, key, taskId))
             .addExtras(android.os.Bundle().apply { putString(EXTRA_TASK_ID, taskId) })
             .build()
         return try {
@@ -120,15 +129,16 @@ class ReminderNotifier(private val context: Context) {
     fun removeObsolete(data: DataSnapshot): List<String> =
         obsoleteNotifications(shown(), data).map { it.tag.also(::cancel) }
 
-    private fun words() = NotificationWords(
+    private fun words(texts: Context) = NotificationWords(
         dates = DateWords(
-            today = context.getString(R.string.date_today),
-            tomorrow = context.getString(R.string.date_tomorrow),
-            yesterday = context.getString(R.string.date_yesterday),
+            today = texts.getString(R.string.date_today),
+            tomorrow = texts.getString(R.string.date_tomorrow),
+            yesterday = texts.getString(R.string.date_yesterday),
+            locale = texts.resources.configuration.locales[0],
         ),
-        deadline = context.getString(R.string.notify_text_deadline),
-        block = context.getString(R.string.notify_text_block),
-        inbox = context.getString(R.string.nav_inbox),
+        deadline = texts.getString(R.string.notify_text_deadline),
+        block = texts.getString(R.string.notify_text_block),
+        inbox = texts.getString(R.string.nav_inbox),
     )
 
     private fun openIntent(key: String, taskId: String): PendingIntent {
