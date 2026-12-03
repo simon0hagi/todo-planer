@@ -112,7 +112,7 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
     fun dropTask(taskId: String, date: LocalDate, startMin: Int) {
         val data = container.repository.snapshot.value
         val task = data.tasks.firstOrNull { it.id == taskId && !it.deleted } ?: return
-        val duration = newBlockMinutes(data, task.id, resolveSettings(data.settings).defaultBlockMin)
+        val duration = newBlockMinutes(data, task.id, resolveSettings(data.settings).defaultBlockMin, container.clock.now())
         val (start, end) = newBlockRange(date, startMin, duration, container.clock.zone())
         viewModelScope.launch { container.taskActions.scheduleBlock(taskId, start, end) }
     }
@@ -164,5 +164,10 @@ class PlannerViewModel(private val container: AppContainer) : ViewModel() {
 
     fun toggleComplete(taskId: String) {
         viewModelScope.launch { container.taskActions.toggleComplete(taskId) }
+    }
+
+    /** W25: check off a single block or reopen it (the task stays as it is), with Undo. */
+    fun toggleBlockDone(blockId: String) {
+        viewModelScope.launch { container.taskActions.toggleBlockDone(blockId) }
     }
 }

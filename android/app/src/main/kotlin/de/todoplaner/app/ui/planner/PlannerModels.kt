@@ -15,6 +15,8 @@ import de.todoplaner.core.logic.DayLoad
 import de.todoplaner.core.logic.dayLoad
 import de.todoplaner.core.logic.resolveSettings
 import de.todoplaner.core.model.DataSnapshot
+import de.todoplaner.core.model.Project
+import de.todoplaner.core.model.Section
 import de.todoplaner.core.model.Task
 import java.time.Duration
 import java.time.Instant
@@ -32,12 +34,38 @@ data class BlockUi(
     val blockStartMin: Int,
     /** Echte Dauer des ganzen Blocks in Minuten. */
     val blockDurationMin: Int,
+    /** W25: the block itself is checked off (`doneAt` set). */
+    val done: Boolean = false,
+    /** W27: where the task comes from (project · section or Inbox). */
+    val origin: BlockOrigin = BlockOrigin(null, null, null),
 ) {
     val blockId: String get() = segment.block.id
     val taskId: String get() = segment.block.taskId
 
     /** Schlüssel für Compose: ein Block kann an zwei Tagen je ein Segment haben. */
     val key: String get() = "${segment.block.id}@${segment.dayIndex}"
+}
+
+/**
+ * W27: origin of a block's task. [projectName] `null` = Inbox (display text, AP31); [sectionName]
+ * only with a project; [color] = project color key. Names are user data as stored.
+ */
+data class BlockOrigin(val projectName: String?, val sectionName: String?, val color: String?) {
+    val inbox: Boolean get() = projectName == null
+
+    /** „Projekt · Abschnitt“, without a section only the project; `null` for the Inbox. */
+    val label: String? get() = projectName?.let { p -> sectionName?.let { "$p · $it" } ?: p }
+}
+
+/**
+ * W27: origin of [task] from its own record (also for subtasks, like the tray). An unknown or
+ * deleted project counts as Inbox (like `inboxView`); a section only counts if it exists, is not
+ * deleted and belongs to that project.
+ */
+fun blockOrigin(task: Task, projects: Map<String, Project>, sections: Map<String, Section>): BlockOrigin {
+    val project = task.projectId?.let(projects::get) ?: return BlockOrigin(null, null, null)
+    val section = task.sectionId?.let(sections::get)?.takeIf { it.projectId == project.id }
+    return BlockOrigin(project.name, section?.name, project.color)
 }
 
 /** Deadline einer offenen Aufgabe an einem angezeigten Tag; [minute] `null` = ohne Uhrzeit. */
@@ -69,7 +97,12 @@ data class CandidateUi(
     val folderColor: String? = null,
     /** Restzeit in Minuten (W10), `null` ohne `durationMin`. */
     val remainingMin: Int? = null,
-)
+    /** W24: local start of the missed block (date and time), `null` if the task is not missed. */
+    val missedDate: LocalDate? = null,
+    val missedTime: LocalTime? = null,
+) {
+    val missed: Boolean get() = missedDate != null
+}
 
 data class PlannerUiState(
     val mode: PlannerMode,
@@ -135,6 +168,8 @@ fun buildPlannerState(
         return tasks[parent]?.completedAt == null
     }
 
+    val projects = data.projects.filter { !it.deleted }.associateBy { it.id }
+    val sections = data.sections.filter { !it.deleted }.associateBy { it.id }
     val blocks = daySegments(data.timeBlocks.filter { block -> tasks[block.taskId]?.let(::exists) == true }, days, zone)
         .map { segment ->
             val task = tasks.getValue(segment.block.taskId)
@@ -145,6 +180,8 @@ fun buildPlannerState(
                 completed = task.completedAt != null,
                 blockStartMin = minuteOfDay(segment.block.startAt, zone),
                 blockDurationMin = Duration.between(segment.block.startAt, segment.block.endAt).toMinutes().toInt(),
+                done = segment.block.doneAt != null,
+                origin = blockOrigin(task, projects, sections),
             )
         }
 
@@ -162,11 +199,11 @@ fun buildPlannerState(
         }
     val timed = deadlines.filter { it.minute != null }
 
-    val projects = data.projects.filter { !it.deleted }.associateBy { it.id }
-    val raw = planningCandidates(data, today, days, zone, query, traySort)
+    val raw = planningCandidates(data, today, days, zone, query, traySort, now)
     val candidates = raw.map { candidate ->
         val task = candidate.task
         val project = task.projectId?.let(projects::get)
+        val missedStart = candidate.missed?.startAt?.atZone(zone)
         CandidateUi(
             taskId = task.id,
             title = task.title,
@@ -174,12 +211,14 @@ fun buildPlannerState(
             deadlineDate = task.deadlineDate,
             deadlineTime = task.deadlineTime,
             overdue = task.deadlineDate?.isBefore(today) == true,
-            blockMin = newBlockMinutes(data, task.id, settings.defaultBlockMin),
+            blockMin = newBlockMinutes(data, task.id, settings.defaultBlockMin, now),
             indent = candidate.indent,
             parentTitle = candidate.parentTitle,
             folderName = project?.name,
             folderColor = project?.color,
             remainingMin = candidate.remainingMin,
+            missedDate = missedStart?.toLocalDate(),
+            missedTime = missedStart?.toLocalTime()?.withSecond(0)?.withNano(0),
         )
     }
     // AP28 (W15): ohne Suchtext in Gruppen nach Ordner und Abschnitt; mit Suchtext flach.

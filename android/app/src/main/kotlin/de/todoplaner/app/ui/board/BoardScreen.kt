@@ -451,10 +451,10 @@ private fun ColumnHeader(column: BoardColumnUi, name: String, readOnly: Boolean,
                     DropdownMenuItem(text = { Text(stringResource(R.string.action_new_task)) }, onClick = { open = false; onAddTask() })
                     DropdownMenuItem(text = { Text(stringResource(R.string.section_rename)) }, onClick = { open = false; sections.onRename(sectionId, name) })
                     if (column.canMoveLeft) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.board_move_left)) }, onClick = { open = false; sections.onMove(sectionId, -1) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.board_move_forward)) }, onClick = { open = false; sections.onMove(sectionId, -1) })
                     }
                     if (column.canMoveRight) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.board_move_right)) }, onClick = { open = false; sections.onMove(sectionId, 1) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.board_move_back)) }, onClick = { open = false; sections.onMove(sectionId, 1) })
                     }
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },

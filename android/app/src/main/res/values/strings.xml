@@ -243,6 +243,8 @@
     <string name="reminder_offset_one_day">1 day before</string>
     <string name="reminder_offset_days">%1$d days before</string>
     <string name="reminder_offset_before">%1$s before</string>
+    <string name="reminder_offset_one_week">1 week before</string>
+    <string name="reminder_offset_weeks">%1$d weeks before</string>
     <string name="reminder_offset_deadline">%1$s (deadline)</string>
     <string name="reminder_offset_block">%1$s (time block)</string>
     <string name="reminder_needs_deadline">This reminder only takes effect once the task has a deadline.</string>
@@ -392,6 +394,13 @@
     <string name="planner_field_start">Start</string>
     <string name="planner_field_duration">Duration in minutes</string>
     <string name="cd_planner_block_time">Time block %1$s to %2$s</string>
+    <string name="cd_planner_block_done">, checked off</string>
+    <string name="cd_planner_origin">, in %1$s</string>
+    <string name="cd_planner_origin_inbox">, in Inbox</string>
+    <string name="planner_block_check">Check off block</string>
+    <string name="planner_block_reopen">Reopen block</string>
+    <string name="planner_missed">missed: %1$s</string>
+    <string name="cd_planner_missed">missed on %1$s, %2$s</string>
     <string name="cd_planner_block_length">Block length %1$s</string>
     <string name="cd_planner_remaining">%1$s left to schedule</string>
     <string name="cd_planner_subtask">Subtask</string>
@@ -434,8 +443,8 @@
     <string name="board_move_to">Move to …</string>
     <string name="board_move_to_hint">“%1$s” goes to the end of the chosen section.</string>
     <string name="board_current">current</string>
-    <string name="board_move_left">Move left</string>
-    <string name="board_move_right">Move right</string>
+    <string name="board_move_forward">Move forward</string>
+    <string name="board_move_back">Move back</string>
     <plurals name="cd_board_column">
         <item quantity="one">Column %1$s, %2$d task</item>
         <item quantity="other">Column %1$s, %2$d tasks</item>
@@ -613,6 +622,8 @@
     <string name="action_duplicate">Duplicate</string>
     <string name="undo_task_duplicated">Task duplicated</string>
     <string name="undo_block_split">Block split</string>
+    <string name="undo_block_done">Block checked off</string>
+    <string name="undo_block_reopened">Block reopened</string>
     <string name="undo_task_indented">Level changed</string>
     <string name="undo_made_subtask">Subtask of “%1$s”</string>
     <string name="undo_made_main">Made a main task</string>

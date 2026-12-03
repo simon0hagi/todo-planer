@@ -75,10 +75,14 @@ class PlannerDragState {
     val ringBounds = HashMap<String, Rect>()
     var candidates: List<CandidateUi> = emptyList()
 
+    /** W25: touch targets of the circles in the blocks ([BlockUi.key] → bounds); pressing them starts no drag. */
+    val circleBounds = HashMap<String, Rect>()
+
     /** Was unter [position] (Wurzelkoordinaten) gezogen werden kann. */
     fun hit(position: Offset): DragStart? {
         val g = geometry
         if (g != null && gridBounds.contains(position)) {
+            if (circleBounds.values.any { it.contains(position) }) return null
             val hit = g.hitTest(blocks.map { it.segment }, position.x - gridBounds.left, position.y - gridBounds.top + scroll())
                 ?: return null
             // hitTest liefert das Segment zurück, also dieselbe Instanz wie in [blocks].

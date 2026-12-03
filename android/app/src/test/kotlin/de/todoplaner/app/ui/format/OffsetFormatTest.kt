@@ -5,7 +5,10 @@ import org.junit.Test
 
 /** Erinnerungstexte wie auf der Website (`formatOffset`, UI-LEITFADEN „Vorgaben für AP30“, W18). */
 class OffsetFormatTest {
-    private val words = OffsetWords(atTime = "Zum Zeitpunkt", oneDay = "1 Tag vorher", days = "%1\$d Tage vorher", before = "%1\$s vorher")
+    private val words = OffsetWords(
+        atTime = "Zum Zeitpunkt", oneDay = "1 Tag vorher", days = "%1\$d Tage vorher", before = "%1\$s vorher",
+        oneWeek = "1 Woche vorher", weeks = "%1\$d Wochen vorher",
+    )
 
     @Test
     fun `minutes and hours`() {
@@ -25,7 +28,11 @@ class OffsetFormatTest {
     }
 
     @Test
-    fun `a week like the website function`() {
-        assertEquals("7 Tage vorher", formatOffset(10080, words))
+    fun `whole weeks as in the settings picker (AP32)`() {
+        assertEquals("1 Woche vorher", formatOffset(10080, words))
+        assertEquals("2 Wochen vorher", formatOffset(20160, words))
+        assertEquals("4 Wochen vorher", formatOffset(40320, words))
+        // Not a multiple of a week: still days.
+        assertEquals("8 Tage vorher", formatOffset(11520, words))
     }
 }

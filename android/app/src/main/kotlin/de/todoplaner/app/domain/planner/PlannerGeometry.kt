@@ -78,6 +78,36 @@ data class PlannerGeometry(
     }
 }
 
+/** Width of the priority bar on the left of a block (dp). */
+const val BLOCK_BAR_DP = 4f
+
+/** W25: touch target of the circle in a block (dp), at least 40 dp and inside the block. */
+const val BLOCK_CIRCLE_TARGET_DP = 40f
+
+/** What fits into a drawn block (W25, W27). */
+data class BlockLayout(
+    val titleLines: Int,
+    val showTime: Boolean,
+    /** W27: line „Projekt · Abschnitt“ / Inbox. */
+    val showOrigin: Boolean,
+    /** W25: circle to check off the block. */
+    val showCircle: Boolean,
+)
+
+/**
+ * Lines and circle of a block of [heightDp] × [widthDp] (UI-GUIDE “Requirements for AP32”):
+ * the title always stays; if there is too little height, the origin line goes first, then the
+ * time line (a second title line only when everything else fits). The circle needs its whole
+ * touch target inside the block (next to the priority bar); otherwise it is dropped and the menu
+ * remains. Blocks of completed tasks never get a circle.
+ */
+fun blockLayout(heightDp: Float, widthDp: Float, completed: Boolean): BlockLayout = BlockLayout(
+    titleLines = if (heightDp >= 80f) 2 else 1,
+    showTime = heightDp >= 40f,
+    showOrigin = heightDp >= 56f,
+    showCircle = !completed && heightDp >= BLOCK_CIRCLE_TARGET_DP && widthDp >= BLOCK_BAR_DP + BLOCK_CIRCLE_TARGET_DP,
+)
+
 /** Ziel beim Ziehen: Tagesspalte und Bereich in Minuten (lokale Uhrzeit, eingerastet). */
 data class GridTarget(val dayIndex: Int, val startMin: Int, val endMin: Int)
 

@@ -425,4 +425,6 @@ fun offsetWords(): OffsetWords = OffsetWords(
     oneDay = stringResource(R.string.reminder_offset_one_day),
     days = stringResource(R.string.reminder_offset_days),
     before = stringResource(R.string.reminder_offset_before),
+    oneWeek = stringResource(R.string.reminder_offset_one_week),
+    weeks = stringResource(R.string.reminder_offset_weeks),
 )

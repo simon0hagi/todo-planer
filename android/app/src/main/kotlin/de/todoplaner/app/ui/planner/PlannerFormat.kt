@@ -1,7 +1,12 @@
 package de.todoplaner.app.ui.planner
 
+import de.todoplaner.app.ui.format.DateWords
+import de.todoplaner.app.ui.format.formatDeadline
+import de.todoplaner.app.ui.format.formatLongDate
 import de.todoplaner.app.ui.format.formatShortDate
+import de.todoplaner.app.ui.format.formatTime
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -28,6 +33,20 @@ fun formatLoad(minutes: Int): String {
         else -> "$h h %02d".format(Locale.ROOT, m)
     }
 }
+
+/**
+ * W24: hint of a missed task in the tray, `verpasst: Gestern 09:30` / `missed: Today 14:00`, with
+ * the date and time as in “Date and time” ([pattern] = string `planner_missed`).
+ */
+fun formatMissed(date: LocalDate, time: LocalTime, today: LocalDate, words: DateWords, pattern: String): String =
+    pattern.format(formatDeadline(date, time, today, words))
+
+/**
+ * W24: screen-reader form, `verpasst am Montag, 30. November, 14:00` / `missed on Monday
+ * 30 November, 14:00` ([pattern] = string `cd_planner_missed`, weekday and date, then time).
+ */
+fun formatMissedSpoken(date: LocalDate, time: LocalTime, today: LocalDate, locale: Locale, pattern: String): String =
+    pattern.format(formatLongDate(date, today, locale), formatTime(time))
 
 /** Wochentag kurz ohne Punkt: `Mo` / `Mon`. */
 fun formatWeekdayShort(date: LocalDate, locale: Locale): String =

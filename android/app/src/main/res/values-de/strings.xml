@@ -235,6 +235,8 @@
     <string name="reminder_offset_one_day">1 Tag vorher</string>
     <string name="reminder_offset_days">%1$d Tage vorher</string>
     <string name="reminder_offset_before">%1$s vorher</string>
+    <string name="reminder_offset_one_week">1 Woche vorher</string>
+    <string name="reminder_offset_weeks">%1$d Wochen vorher</string>
     <string name="reminder_offset_deadline">%1$s (Deadline)</string>
     <string name="reminder_offset_block">%1$s (Zeitblock)</string>
     <string name="reminder_needs_deadline">Diese Erinnerung greift erst, wenn die Aufgabe eine Deadline hat.</string>
@@ -384,6 +386,13 @@
     <string name="planner_field_start">Beginn</string>
     <string name="planner_field_duration">Dauer in Minuten</string>
     <string name="cd_planner_block_time">Zeitblock %1$s bis %2$s</string>
+    <string name="cd_planner_block_done">, abgehakt</string>
+    <string name="cd_planner_origin">, in %1$s</string>
+    <string name="cd_planner_origin_inbox">, im Eingang</string>
+    <string name="planner_block_check">Block abhaken</string>
+    <string name="planner_block_reopen">Block wieder öffnen</string>
+    <string name="planner_missed">verpasst: %1$s</string>
+    <string name="cd_planner_missed">verpasst am %1$s, %2$s</string>
     <string name="cd_planner_block_length">Blocklänge %1$s</string>
     <string name="cd_planner_remaining">Noch %1$s einzuplanen</string>
     <string name="cd_planner_subtask">Unteraufgabe</string>
@@ -426,8 +435,8 @@
     <string name="board_move_to">Verschieben nach …</string>
     <string name="board_move_to_hint">„%1$s“ kommt ans Ende des gewählten Abschnitts.</string>
     <string name="board_current">aktuell</string>
-    <string name="board_move_left">Nach links</string>
-    <string name="board_move_right">Nach rechts</string>
+    <string name="board_move_forward">Nach vorne</string>
+    <string name="board_move_back">Nach hinten</string>
     <plurals name="cd_board_column">
         <item quantity="one">Spalte %1$s, %2$d Aufgabe</item>
         <item quantity="other">Spalte %1$s, %2$d Aufgaben</item>
@@ -605,6 +614,8 @@
     <string name="action_duplicate">Duplizieren</string>
     <string name="undo_task_duplicated">Aufgabe dupliziert</string>
     <string name="undo_block_split">Block aufgeteilt</string>
+    <string name="undo_block_done">Block abgehakt</string>
+    <string name="undo_block_reopened">Block wieder offen</string>
     <string name="undo_task_indented">Ebene geändert</string>
     <string name="undo_made_subtask">Unteraufgabe von „%1$s“</string>
     <string name="undo_made_main">Zur Hauptaufgabe gemacht</string>
