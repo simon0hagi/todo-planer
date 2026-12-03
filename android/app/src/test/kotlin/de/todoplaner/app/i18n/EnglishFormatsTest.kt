@@ -117,13 +117,13 @@ class EnglishFormatsTest {
     fun `recurrence descriptions`() {
         val words = recurrenceWords()
         val d = RecurrenceBasis.DEADLINE
-        assertEquals("Every day", describeRecurrence(Recurrence(Freq.DAILY, 1, basis = d), words))
+        assertEquals("Daily", describeRecurrence(Recurrence(Freq.DAILY, 1, basis = d), words))
         assertEquals("Every 3 days", describeRecurrence(Recurrence(Freq.DAILY, 3, basis = d), words))
-        assertEquals("Every weekday", describeRecurrence(Recurrence(Freq.WEEKLY, 1, weekdays = listOf(1, 2, 3, 4, 5), basis = d), words))
+        assertEquals("Weekdays", describeRecurrence(Recurrence(Freq.WEEKLY, 1, weekdays = listOf(1, 2, 3, 4, 5), basis = d), words))
         assertEquals("Every 2 weeks · Mon, Wed", describeRecurrence(Recurrence(Freq.WEEKLY, 2, weekdays = listOf(3, 1), basis = d), words))
-        assertEquals("Every month on day 15", describeRecurrence(Recurrence(Freq.MONTHLY, 1, monthDay = 15, basis = d), words))
+        assertEquals("Monthly on day 15", describeRecurrence(Recurrence(Freq.MONTHLY, 1, monthDay = 15, basis = d), words))
         assertEquals("Every 2 years", describeRecurrence(Recurrence(Freq.YEARLY, 2, basis = d), words))
-        assertEquals("Every week after completion", describeRecurrence(Recurrence(Freq.WEEKLY, 1, basis = RecurrenceBasis.COMPLETION), words))
+        assertEquals("Weekly after completion", describeRecurrence(Recurrence(Freq.WEEKLY, 1, basis = RecurrenceBasis.COMPLETION), words))
     }
 
     @Test

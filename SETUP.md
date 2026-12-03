@@ -9,10 +9,14 @@ Status: version 1.0.0, 2026-11-24. For developers: [README.md](README.md), rules
 |---|---|---|
 | **Server** | Google spreadsheet with Apps Script in your Google account | holds all data and distributes changes |
 | **Website** | this laptop, Firefox, `http://localhost:4280` | tasks at the computer, keyboard, pairing via QR code |
-| **Android app** | Pixel 8 and Galaxy Tab S8 | tasks on the go, reminders, „Teilen an“ |
+| **Android app** | Pixel 8 and Galaxy Tab S8 | tasks on the go, reminders, sharing into the app |
 
 Every device also has all data itself and works offline. As soon as it is online, it syncs
 with the server. Only the **sync key** gives access to the server.
+
+Both apps show German or English, following the system language; you can override it per device
+under Settings → Language (since website 1.6.0 and app 1.7.0). This guide names the English
+labels; with German they read e.g. Settings = Einstellungen, Pair = Koppeln, More = Mehr.
 
 One-time setup, in this order, about one hour in total:
 
@@ -64,11 +68,11 @@ server. You only need the start script for updates.
 ### Pair
 
 1. Bottom left: **Settings**.
-2. Under „Gerät koppeln“, paste the **server address** and **sync key** from the password manager,
+2. Under “Pair device”, paste the **server address** and **sync key** from the password manager,
    **Pair**.
-3. The status changes to „Gekoppelt“, „Letzter Abgleich“ shows a time.
+3. The status changes to “Paired with …”, “Last sync” shows a time.
 
-Do **not** click „Demo-Daten einfügen“. It creates sample tasks that are synced to all
+Do **not** click “Add demo data”. It creates sample tasks that are synced to all
 devices.
 
 ## 3. Create the signing key for Android
@@ -137,7 +141,7 @@ One way is enough:
 ### Notifications and battery
 
 - **Notifications:** When you create a reminder for the first time, the app asks. **Allow**.
-  Later: settings in the app → Notifications → „Benachrichtigungen erlauben“.
+  Later: settings in the app → Notifications → “Allow notifications”.
 - **Pixel 8:** System settings → Apps → ToDo-Planer → **App battery usage → Unrestricted**.
 - **Tab S8 (Samsung):** Settings → **Battery → Background usage limits → Never sleeping
   apps** → add ToDo-Planer. If the app is listed under „Apps im Standby“ or „Apps im
@@ -154,12 +158,12 @@ happened. We will then fix errors together.
 
 | What | Website | App |
 |---|---|---|
-| Create a task | „Aufgabe hinzufügen“ or key `q` | plus button |
+| Create a task | “Add task” or key `q` | plus button |
 | Views | sidebar: Inbox, Today, Upcoming, Planner, Search, Completed, Trash | bottom: Today, Inbox, Planner, More |
 | Projects, labels, filters | sidebar, `+` for each | More |
-| Board instead of list | project → toggle „Liste / Board“ at the top | project → icon „Als Board zeigen“ at the top |
-| Schedule | planner: drag a task from „Einplanen“ into the grid or „Einplanen …“ | planner: long-press and drag, or tap |
-| Reminder | in the editor under reminders | in the editor; notification with „Erledigt“ and „Später (1 h)“ |
+| Board instead of list | project → toggle “List / Board” at the top | project → icon “Show as board” at the top |
+| Schedule | planner: drag a task from “To schedule” into the grid or “Schedule …” | planner: long-press and drag, or tap |
+| Reminder | in the editor under reminders | in the editor; notification with “Complete” and “Snooze (1 h)” |
 | Link from the browser | – | in Chrome **Share → ToDo-Planer** |
 | Commands and shortcuts | `Strg+K` command palette, `?` shortcut overview | – |
 | Undo | bar at the bottom after every change | bar at the bottom |
@@ -168,17 +172,17 @@ happened. We will then fix errors together.
 | Back up data | Settings → **Export data** (JSON, without key) | – |
 
 **Purge:** The server permanently removes completed and deleted items after a retention period
-(Settings → Purge, default 6 months). Anyone who wants to keep older completed items sets 24
+(Settings → Clean-up, default 6 months). Anyone who wants to keep older completed items sets 24
 months or exports beforehand.
 
 ## Updating
 
-- **Website:** double-click `Website-starten.cmd`. In open tabs, „Neue Version
-  verfügbar“ appears → **Reload**. Without a click, the new version applies the next time it is opened.
+- **Website:** double-click `Website-starten.cmd`. In open tabs, “New version
+  available” appears → **Reload**. Without a click, the new version applies the next time it is opened.
 - **App:** We build new versions together (version and build number are increased). Then
   run `release.ps1` as in step 4 and install the APK as in step 5, **over** the old app,
   without uninstalling. Data and pairing remain.
-- **New fields** (e.g. „Sichtbar ab“ from 1.1.0 on): update the website and both devices
+- **New fields** (e.g. “Visible from” from 1.1.0 on): update the website and both devices
   together if possible. An older version keeps the field, but shows such tasks right away.
 - **Server:** only if `server/` changes, following [server/SETUP.md](server/SETUP.md)
   “Later: Update the script” (**New version**, not „Neue Bereitstellung“).
@@ -197,9 +201,9 @@ months or exports beforehand.
 |---|---|
 | `Website-starten.cmd`: „Port 4280 ist belegt“ | Is the window already running? Otherwise restart the laptop. No other port. |
 | „Port 4280 ist gesperrt“ | Windows has reserved the port. Report it, then we look for a solution together. |
-| Website empty or „Nicht gekoppelt“ | Check the address (exactly `http://localhost:4280`); Firefox data deleted → pair again, the data comes from the server. |
-| „Schlüssel falsch“ | Paste the key from the password manager again; if it was regenerated, pair all devices again. |
-| „Server beschäftigt“ | waits by itself and tries again. |
+| Website empty or “Not paired” | Check the address (exactly `http://localhost:4280`); Firefox data deleted → pair again, the data comes from the server. |
+| “The sync key doesn’t match” | Paste the key from the password manager again; if it was regenerated, pair all devices again. |
+| “The server is busy right now” | waits by itself and tries again. |
 | Reminder on the Tab S8 arrives late | Check the battery settings from step 5. |
 | App cannot be installed over the old one („Konflikt“) | different signing key. Use the correct `release.jks`. |
 

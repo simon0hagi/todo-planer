@@ -581,6 +581,9 @@ feels smooth (in the emulator, building the Today/Inbox list takes one frame of 
     Android 1.6.0. Decisions in UI-GUIDE. Unchecked: real devices, release build.
   - **AP31** covers W26 (English UI) in both apps, without contract change; website 1.6.0,
     Android 1.7.0.
+  - **AP31 accepted (2026-12-03):** merge 2f7d9b8; web 1275, Android 1054, server 88; website 1.6.0,
+    Android 1.7.0. Each app fails only the 8 (W25) vector cases, which AP32 implements. SETUP.md
+    names the English labels. Decisions in UI-GUIDE. Unchecked: real devices, release build.
   - **AP32** covers W24, W25 and the follow-up fixes from AP30, both apps, with contract for W25
     (`timeBlock.doneAt`); website 1.7.0, Android 1.8.0. Starts after AP31 is accepted.
 

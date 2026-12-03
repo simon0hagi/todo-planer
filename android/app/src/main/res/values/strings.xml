@@ -210,14 +210,14 @@
     <!-- Repeat -->
     <string name="rec_none">None</string>
     <string name="rec_custom">Custom</string>
-    <string name="rec_daily">Every day</string>
+    <string name="rec_daily">Daily</string>
     <string name="rec_every_n_days">Every %d days</string>
-    <string name="rec_weekdays">Every weekday</string>
-    <string name="rec_weekly">Every week</string>
+    <string name="rec_weekdays">Weekdays</string>
+    <string name="rec_weekly">Weekly</string>
     <string name="rec_every_n_weeks">Every %d weeks</string>
-    <string name="rec_monthly">Every month</string>
+    <string name="rec_monthly">Monthly</string>
     <string name="rec_every_n_months">Every %d months</string>
-    <string name="rec_yearly">Every year</string>
+    <string name="rec_yearly">Yearly</string>
     <string name="rec_every_n_years">Every %d years</string>
     <string name="rec_on_day">on day %d</string>
     <string name="rec_from_completion">after completion</string>

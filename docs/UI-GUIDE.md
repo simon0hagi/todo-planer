@@ -1411,3 +1411,37 @@ wording needs a decision, not every string).
 - Screenshots of the main screens in both languages (website and Android phone).
 
 **Version:** Website 1.6.0, Android 1.7.0 (`versionCode` 10700).
+
+## Decisions after AP31 (2026-12-03) – supplement the requirements above
+
+- **English style:** US spelling ("Color"), typographic quotes and apostrophes, British date order
+  and a 24-hour clock (locale `en-GB`); time-block dates with a comma after the weekday
+  ("Fri, 28 Nov, 09:00–10:30"), plain dates without ("Mon 1 Dec"). Ordinals are not used
+  ("Every month on day 15"). Proper plurals in English; German keeps its old forms where tests
+  assert them.
+- **Repeat texts** (both apps): "Daily", "Weekly", "Monthly", "Yearly", "Weekdays", "Every 2 weeks",
+  "… after completion". The separator before weekdays stays per app, as in German.
+- **Shared wording** beyond the core terms (selection): "Same as system", "Custom order", "Syncing /
+  Synced", "Pair device / Unpair", "Not paired", "New version available", "Completed, repeats",
+  "Make main task", "Time before", "Clean-up", "Permanently remove after", "1 h 30 min left to
+  schedule", "Earlier / Later period", "Split block", "Delete permanently / Empty Trash / Restore",
+  "Was due …", "Command palette", "Keyboard shortcuts", "Complete / Snooze (1 h)" (notification),
+  "Reminders" (channel group), "Applies to this device only.", "Applies on all paired devices.".
+- **Web:** `<title>` in `index.html` is the product name; pages set `document.title` from the
+  catalog ("Planner – ToDo-Planer"). `<html lang>` and the manifest (`manifest.webmanifest` en,
+  `manifest.de.webmanifest`) follow the language. Demo data is created in the UI language at the
+  moment it is added and is user data after that. Tests run with German as browser language
+  (`src/testSetup.ts`).
+- **Android:** on 13+ the platform `LocaleManager` holds the choice (the in-app row and the system's
+  app language page show the same value, `DevicePrefs` mirrors it); below 13 `DevicePrefs` holds
+  it and the activity is recreated. Channel names and the group are renamed on every language
+  change; already posted notifications keep their language. Preview-only sample data stays
+  German. Screen tests render editor, planner and settings directly.
+- **Unchanged:** internal error texts (codec reasons, storage), server texts and the server menu
+  stay German. Absolute reminders show the raw local value (`2026-12-01 09:00`) as before. Native
+  date and time inputs in the browser follow the browser language, not the app language.
+- **Known, open (minor):**
+  - Tablet planner: the narrow tray shortens "To schedule (6)" to "To sche…" next to the sort
+    button.
+  - Android screen-reader text of a repeating task ends with a lowercase "repeats.".
+- **Unverified:** real devices, release build, Android below 13 (unit-tested only).

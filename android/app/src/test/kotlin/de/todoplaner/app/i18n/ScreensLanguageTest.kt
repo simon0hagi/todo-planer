@@ -114,7 +114,7 @@ class ScreensLanguageTest {
     @Config(qualifiers = "en-rGB")
     fun `editor in English`() {
         val texts = Screen.texts(start { EditorScreen(route = EditorRoute(taskId = "t1"), onClose = {}) })
-        assertTrue("repeat in $texts", texts.any { it.contains("Every week · Mon, Wed") })
+        assertTrue("repeat in $texts", texts.any { it.contains("Weekly · Mon, Wed") })
         assertTrue("deadline in $texts", "Today" in texts)
         assertTrue("duration in $texts", texts.any { it.contains("1 h 30 min") })
         assertEnglish(texts)
