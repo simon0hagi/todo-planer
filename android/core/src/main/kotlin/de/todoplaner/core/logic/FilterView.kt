@@ -44,7 +44,8 @@ fun filterView(data: DataSnapshot, criteria: FilterCriteria, today: LocalDate, n
     fun inInbox(t: Task) = t.projectId == null || t.projectId !in liveProjects
 
     val scheduledIds: Set<String>? = scheduled?.let {
-        data.timeBlocks.filter { !it.deleted && it.endAt > now }.map { it.taskId }.toSet()
+        // LOGIC.md 21: checked-off blocks (doneAt set) do not count as scheduled.
+        data.timeBlocks.filter { !it.deleted && it.doneAt == null && it.endAt > now }.map { it.taskId }.toSet()
     }
 
     // LOGIC.md 16: Kandidaten sind nur am Tag [today] gestartete sichtbare Aufgaben.

@@ -104,7 +104,8 @@ fun computeNotifications(
 
             ReminderKind.BEFORE_BLOCK -> {
                 val offset = reminder.offsetMin ?: continue
-                for (block in blocksByTask[task.id].orEmpty()) {
+                // LOGIC.md 21: a checked-off block gets no reminder.
+                for (block in blocksByTask[task.id].orEmpty().filter { it.doneAt == null }) {
                     val fireAt = block.startAt.minus(Duration.ofMinutes(offset.toLong()))
                     result += NotificationEntry("${reminder.id}:${block.id}", task.id, fireAt)
                 }

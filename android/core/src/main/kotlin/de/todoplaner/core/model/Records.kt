@@ -165,6 +165,8 @@ data class TimeBlock(
     val startAt: Instant,
     val endAt: Instant,
     override val deletedWith: String? = null,
+    /** Block checked off (W25, LOGIC.md 21); `null` = open. Does not affect the task. */
+    val doneAt: Instant? = null,
 ) : Record {
     override val type: String get() = TYPE
 
