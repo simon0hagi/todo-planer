@@ -74,13 +74,24 @@ class PlannerAp32ScreenTest {
         return c.get()
     }
 
+    /**
+     * Renders again after a data change. In Robolectric only the first activity of a test JVM
+     * recomposes in place (Compose's frame clock stays bound to it), so the tests recreate the
+     * activity, like ScreensLanguageTest; the view model survives.
+     */
+    private fun refresh(): ScreenTestActivity {
+        val c = controller!!.recreate()
+        Screen.settle(c.get())
+        return c.get()
+    }
+
     private fun doneAt(id: String) = container.repository.snapshot.value.timeBlocks.single { it.id == id }.doneAt
 
     @Test
     @Config(qualifiers = "en-rGB")
     fun `English - origin in the description, circle checks off and reopens`() {
         seed("Work", "Planning", "Home")
-        val activity = start()
+        var activity = start()
         val texts = Screen.texts(activity)
         assertTrue(texts.toString(), texts.any { it.startsWith("Write report. Priority 4. Time block 11:00 to 12:00, in Work · Planning") })
         assertTrue(texts.toString(), texts.any { it.startsWith("Call the bank. Priority 4. Time block 13:00 to 14:00, in Inbox") })
@@ -95,12 +106,15 @@ class PlannerAp32ScreenTest {
         Screen.clickWithin(activity, "Write report.", "Check off block")
         assertNotNull(doneAt("b1"))
         assertNull(container.repository.snapshot.value.tasks.single { it.id == "t1" }.completedAt)
+        activity = refresh()
         val after = Screen.texts(activity)
         assertTrue(after.toString(), after.any { it.startsWith("Write report. Priority 4. Time block 11:00 to 12:00, in Work · Planning, checked off") })
         assertEquals("Reopen block", Screen.customActions(activity, "Write report.").first())
 
         Screen.clickWithin(activity, "Write report.", "Check off block")
         assertNull(doneAt("b1"))
+        activity = refresh()
+        assertEquals("Check off block", Screen.customActions(activity, "Write report.").first())
         assertEquals(emptyList<String>(), Screen.germanIn(Screen.texts(activity), setOf("Write report", "Call the bank", "Quick call", "Work", "Planning", "Home")))
     }
 
@@ -108,20 +122,19 @@ class PlannerAp32ScreenTest {
     @Config(qualifiers = "en-rGB")
     fun `English - moving the task to another project updates the origin`() {
         seed("Work", "Planning", "Home")
-        val activity = start()
+        start()
         runBlocking {
             val t1 = container.repository.snapshot.value.tasks.single { it.id == "t1" }
             container.memory.write(listOf(t1.copy(projectId = "p2", sectionId = null)))
         }
-        Screen.settle(activity)
-        assertTrue(Screen.texts(activity).any { it.startsWith("Write report. Priority 4. Time block 11:00 to 12:00, in Home") })
+        assertTrue(Screen.texts(refresh()).any { it.startsWith("Write report. Priority 4. Time block 11:00 to 12:00, in Home") })
     }
 
     @Test
     @Config(qualifiers = "de-rDE")
     fun `German - origin, checked off and menu entry`() {
         seed("Arbeit", "Planung", "Zuhause")
-        val activity = start()
+        var activity = start()
         val texts = Screen.texts(activity)
         assertTrue(texts.toString(), texts.any { it.startsWith("Write report. Priorität 4. Zeitblock 11:00 bis 12:00, in Arbeit · Planung") })
         assertTrue(texts.toString(), texts.any { it.startsWith("Call the bank. Priorität 4. Zeitblock 13:00 bis 14:00, im Eingang") })
@@ -129,6 +142,7 @@ class PlannerAp32ScreenTest {
 
         Screen.clickWithin(activity, "Write report.", "Block abhaken")
         assertNotNull(doneAt("b1"))
+        activity = refresh()
         assertTrue(Screen.texts(activity).any { it.startsWith("Write report. Priorität 4. Zeitblock 11:00 bis 12:00, in Arbeit · Planung, abgehakt") })
         assertEquals("Block wieder öffnen", Screen.customActions(activity, "Write report.").first())
     }

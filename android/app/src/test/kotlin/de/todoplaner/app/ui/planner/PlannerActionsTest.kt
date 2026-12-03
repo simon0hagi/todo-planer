@@ -237,13 +237,14 @@ class PlannerActionsTest {
     fun `dropping a task uses its duration, otherwise the default block length`() {
         write(task("a").copy(durationMin = 25), task("b"), Settings(T0, T0, defaultBlockMin = 45))
         val vm = PlannerViewModel(c)
-        vm.dropTask("a", today, 9 * 60)
-        vm.dropTask("b", today, 11 * 60 + 15)
+        // AP32: dropped after "now" (10:00), otherwise the past blocks would make the tasks missed (W24).
+        vm.dropTask("a", today, 12 * 60)
+        vm.dropTask("b", today, 13 * 60 + 15)
         val byTask = liveBlocks.associateBy { it.taskId }
-        assertEquals(i("2026-11-15T08:00:00Z"), byTask.getValue("a").startAt)
-        assertEquals(i("2026-11-15T08:25:00Z"), byTask.getValue("a").endAt)
-        assertEquals(i("2026-11-15T10:15:00Z"), byTask.getValue("b").startAt)
-        assertEquals(i("2026-11-15T11:00:00Z"), byTask.getValue("b").endAt)
+        assertEquals(i("2026-11-15T11:00:00Z"), byTask.getValue("a").startAt)
+        assertEquals(i("2026-11-15T11:25:00Z"), byTask.getValue("a").endAt)
+        assertEquals(i("2026-11-15T12:15:00Z"), byTask.getValue("b").startAt)
+        assertEquals(i("2026-11-15T13:00:00Z"), byTask.getValue("b").endAt)
         // Die eingeplanten Aufgaben verschwinden aus der Liste zum Einplanen.
         assertTrue(vm.state.value.candidates.none { it.taskId == "a" || it.taskId == "b" })
     }
