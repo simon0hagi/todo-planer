@@ -5,6 +5,7 @@
 import { useState, type HTMLAttributes } from 'react';
 import { isStarted, localDate, type Task } from '../../core';
 import { useClock, useToday } from '../../app/data/context';
+import { useLanguage, useT } from '../../app/i18n';
 import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { formatDeadline, formatDuration, formatInstant, formatLongDate, formatRelativeDate } from '../shared/format';
@@ -28,6 +29,8 @@ export interface TaskRowProps {
 export function TaskRow({ task, index, showProject = true, readOnly = false, onToggleDone, onOpen, menuItems, handle, collapse }: TaskRowProps) {
   const today = useToday();
   const clock = useClock();
+  const t = useT();
+  const lang = useLanguage();
   const done = task.completedAt !== null;
   const overdue = !done && task.deadlineDate !== null && task.deadlineDate < today;
   const prioColor = `var(--prio-${task.priority})`;
@@ -49,7 +52,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
   const items: MenuItem[] = [...menuItems];
   if (!done && !readOnly) {
     const at = items.findIndex((i) => i.danger);
-    items.splice(at < 0 ? items.length : at, 0, { label: 'Einplanen …', icon: 'clock', onSelect: () => setScheduling(true) });
+    items.splice(at < 0 ? items.length : at, 0, { label: t.task.schedule, icon: 'clock', onSelect: () => setScheduling(true) });
   }
 
   return (
@@ -64,7 +67,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
           type="button"
           {...handle}
           className="mt-0.5 inline-flex h-10 w-8 shrink-0 cursor-grab items-center justify-center rounded-lg text-muted hover:bg-bg active:cursor-grabbing sm:w-10"
-          aria-label={`Verschieben: ${task.title}. Pfeiltasten hoch und runter verschieben.`}
+          aria-label={t.task.moveHandle(task.title)}
         >
           <Icon name="grip" size={18} />
         </button>
@@ -74,7 +77,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
           type="button"
           className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-bg"
           aria-expanded={!collapse.collapsed}
-          aria-label={collapse.collapsed ? `Unteraufgaben von ${task.title} zeigen` : `Unteraufgaben von ${task.title} ausblenden`}
+          aria-label={collapse.collapsed ? t.task.showSubtasks(task.title) : t.task.hideSubtasks(task.title)}
           onClick={collapse.toggle}
         >
           <Icon name={collapse.collapsed ? 'chevronRight' : 'chevronDown'} size={18} />
@@ -83,7 +86,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
       {readOnly ? (
         <span
           role="img"
-          aria-label={done ? 'Erledigt, nur lesbar' : 'Offen, nur lesbar'}
+          aria-label={done ? t.task.doneReadOnly : t.task.openReadOnly}
           className="mt-0.5 inline-flex size-10 shrink-0 items-center justify-center"
         >
           <span
@@ -97,7 +100,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
         <button
           type="button"
           className="group/check mt-0.5 inline-flex size-10 shrink-0 items-center justify-center rounded-full"
-          aria-label={done ? `Wieder öffnen: ${task.title}` : `Erledigen: ${task.title}`}
+          aria-label={done ? t.task.reopen(task.title) : t.task.complete(task.title)}
           onClick={() => onToggleDone(task)}
         >
           <span
@@ -117,8 +120,8 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
           <span className={`block break-words text-base ${done ? 'line-through' : ''}`}>{task.title}</span>
           <ExcerptLines description={task.description} place="list" />
           <span className="sr-only">
-            , Priorität {task.priority}
-            {done ? ', erledigt' : ''}
+            {t.task.srPriority(task.priority)}
+            {done ? t.task.srCompleted : ''}
           </span>
         </button>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
@@ -126,33 +129,33 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
           {task.deadlineDate !== null ? (
             <span className={`inline-flex items-center gap-1 ${overdue ? 'text-danger' : ''}`}>
               <Icon name={overdue ? 'alert' : 'calendar'} size={14} />
-              <span className="sr-only">{overdue ? 'Überfällig, Deadline' : 'Deadline'}</span>
-              {formatDeadline(task.deadlineDate, task.deadlineTime, today)}
+              <span className="sr-only">{overdue ? t.task.overdueDeadline : t.task.deadline}</span>
+              {formatDeadline(task.deadlineDate, task.deadlineTime, today, lang)}
             </span>
           ) : null}
           {nextBlock ? (
             <span className="inline-flex items-center gap-1">
               <Icon name="clock" size={14} />
-              <span className="sr-only">Zeitblock</span>
-              {formatInstant(nextBlock.startAt, today, clock.zone)}
+              <span className="sr-only">{t.task.timeBlock}</span>
+              {formatInstant(nextBlock.startAt, today, clock.zone, lang)}
             </span>
           ) : null}
           {duration !== null ? (
             <span>
-              <span className="sr-only">Dauer </span>
+              <span className="sr-only">{t.task.durationSr}</span>
               {formatDuration(duration)}
             </span>
           ) : null}
           {task.recurrence !== null ? (
             <span className="inline-flex items-center">
               <Icon name="repeat" size={14} />
-              <span className="sr-only">Wiederholt sich</span>
+              <span className="sr-only">{t.task.repeats}</span>
             </span>
           ) : null}
           {subtasks.length > 0 ? (
             <span className="inline-flex items-center gap-1">
               <Icon name="subtasks" size={14} />
-              <span className="sr-only">Unteraufgaben erledigt:</span>
+              <span className="sr-only">{t.task.subtasksDone}</span>
               {subDone}/{subtasks.length}
             </span>
           ) : null}
@@ -161,14 +164,14 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
               <span className="inline-flex" style={{ color: colorVar(l.color) }}>
                 <Icon name="tag" size={14} />
               </span>
-              <span className="sr-only">Label</span>
+              <span className="sr-only">{t.task.label}</span>
               {l.name}
             </span>
           ))}
           {showProject && project ? (
             <span className="inline-flex items-center gap-1">
               <FolderIcon color={colorVar(project.color)} size={14} />
-              <span className="sr-only">Projekt</span>
+              <span className="sr-only">{t.task.project}</span>
               {project.name}
               {section ? ` / ${section.name}` : ''}
             </span>
@@ -176,7 +179,7 @@ export function TaskRow({ task, index, showProject = true, readOnly = false, onT
         </div>
       </div>
       <div className="mt-0.5">
-        <Menu label={`Aktionen für ${task.title}`} items={items} />
+        <Menu label={t.task.actionsFor(task.title)} items={items} />
       </div>
       {scheduling ? <ScheduleDialog taskId={task.id} onClose={() => setScheduling(false)} /> : null}
     </div>
@@ -217,11 +220,14 @@ function startShown(task: Task, index: TaskIndex, today: string): string | null 
 
 /** „ab Montag“; Bildschirmleser: „Sichtbar ab Montag, 30. November“. */
 export function StartHint({ date, today, prefix = '' }: { date: string; today: string; prefix?: string }) {
+  const t = useT();
+  const lang = useLanguage();
   return (
     <span className="inline-flex items-center gap-1" data-start-hint>
-      <span aria-hidden="true">ab {formatRelativeDate(date, today)}</span>
+      <span aria-hidden="true">{t.task.startShort(formatRelativeDate(date, today, lang))}</span>
       <span className="sr-only">
-        {prefix}Sichtbar ab {formatLongDate(date, today)}
+        {prefix}
+        {t.task.visibleFrom(formatLongDate(date, today, lang))}
       </span>
     </span>
   );

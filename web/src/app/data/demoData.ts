@@ -2,8 +2,11 @@
 import { addDays, localToInstant } from '../../core/time';
 import type { AppRecord, Instant, Label, LocalDate, Project, Section, Task } from '../../core';
 import { newId } from '../../features/shared/ids';
+import { currentLanguage, texts, type Language } from '../i18n';
 
-export function buildDemoData(now: Instant, today: LocalDate, zone: string): AppRecord[] {
+/** Builds the samples in the UI language at the time of adding (AP31). */
+export function buildDemoData(now: Instant, today: LocalDate, zone: string, lang: Language = currentLanguage()): AppRecord[] {
+  const d = texts(lang).demo;
   const base = { createdAt: now, updatedAt: now, deleted: false } as const;
   const project = (name: string, color: string, sortOrder: number): Project => ({
     ...base,
@@ -49,20 +52,20 @@ export function buildDemoData(now: Instant, today: LocalDate, zone: string): App
     };
   };
 
-  const home = project('Haushalt', 'green', 1024);
-  const work = project('Arbeit', 'blue', 2048);
-  const kitchen = section(home.id, 'Küche', 1024);
-  const garden = section(home.id, 'Garten', 2048);
-  const shopping = label('Einkauf', 'orange');
-  const phone = label('Telefon', 'violet');
+  const home = project(d.home, 'green', 1024);
+  const work = project(d.work, 'blue', 2048);
+  const kitchen = section(home.id, d.kitchen, 1024);
+  const garden = section(home.id, d.garden, 2048);
+  const shopping = label(d.shopping, 'orange');
+  const phone = label(d.phone, 'violet');
 
-  const report = task('Quartalsbericht abschließen', {
+  const report = task(d.report, {
     projectId: work.id,
     priority: 1,
     deadlineDate: addDays(today, 2),
     deadlineTime: '17:00',
     durationMin: 120,
-    description: 'Zahlen aus der Tabelle übernehmen und an das Team schicken.',
+    description: d.reportDescription,
   });
   const records: AppRecord[] = [
     home,
@@ -71,21 +74,21 @@ export function buildDemoData(now: Instant, today: LocalDate, zone: string): App
     garden,
     shopping,
     phone,
-    task('Rechnung bezahlen', { priority: 2, deadlineDate: addDays(today, -1) }),
-    task('Zahnarzt anrufen', { labelIds: [phone.id], deadlineDate: today, deadlineTime: '10:30' }),
-    task('Milch und Brot', { labelIds: [shopping.id], deadlineDate: today }),
-    task('Idee für das Wochenende'),
-    task('Pflanzen gießen', {
+    task(d.payBill, { priority: 2, deadlineDate: addDays(today, -1) }),
+    task(d.callDentist, { labelIds: [phone.id], deadlineDate: today, deadlineTime: '10:30' }),
+    task(d.milkBread, { labelIds: [shopping.id], deadlineDate: today }),
+    task(d.weekendIdea),
+    task(d.waterPlants, {
       projectId: home.id,
       sectionId: garden.id,
       deadlineDate: today,
       recurrence: { freq: 'weekly', interval: 1, weekdays: [], monthDay: null, basis: 'deadline' },
     }),
-    task('Kühlschrank abtauen', { projectId: home.id, sectionId: kitchen.id, priority: 3, deadlineDate: addDays(today, 5) }),
+    task(d.defrostFridge, { projectId: home.id, sectionId: kitchen.id, priority: 3, deadlineDate: addDays(today, 5) }),
     report,
-    task('Tabelle prüfen', { projectId: work.id, parentId: report.id }),
-    task('Text schreiben', { projectId: work.id, parentId: report.id }),
-    task('Besprechung vorbereiten', { projectId: work.id, priority: 3, deadlineDate: addDays(today, 1), durationMin: 45 }),
+    task(d.checkSheet, { projectId: work.id, parentId: report.id }),
+    task(d.writeText, { projectId: work.id, parentId: report.id }),
+    task(d.prepareMeeting, { projectId: work.id, priority: 3, deadlineDate: addDays(today, 1), durationMin: 45 }),
   ];
   const meeting = records[records.length - 1] as Task;
   records.push({

@@ -8,22 +8,22 @@ import type { Id, LocalDate } from '../../core/model';
 import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu } from '../../app/ui/Menu';
 import { iconBtn, input } from '../../app/ui/styles';
+import { useLanguage, useT, type Catalog } from '../../app/i18n';
 import { colorVar } from '../tasks/taskIndex';
 import { formatDeadline, formatDuration } from '../shared/format';
 import type { TrayGroup, TraySort } from './logic/planner';
 import type { CandidateUi } from './logic/state';
 
-const SORT_LABELS: Record<TraySort, string> = { deadline: 'Deadline', priority: 'Priorität' };
 const NO_KEYS: ReadonlySet<string> = new Set();
 
-/** Name einer Gruppe; der Eingang heißt immer „Eingang“. */
-function groupName(group: Pick<TrayGroup<unknown>, 'kind' | 'name'>): string {
-  return group.kind === 'inbox' ? 'Eingang' : group.name;
+/** Name of a group; the inbox is always shown as "Inbox" / „Eingang“ (display only). */
+function groupName(group: Pick<TrayGroup<unknown>, 'kind' | 'name'>, t: Catalog): string {
+  return group.kind === 'inbox' ? t.nav.inbox : group.name;
 }
 
-/** Bildschirmleser: „Arbeit, 12 Aufgaben, ausgeklappt“. */
-function groupLabel(group: Pick<TrayGroup<unknown>, 'kind' | 'name' | 'count'>, open: boolean): string {
-  return `${groupName(group)}, ${group.count} ${group.count === 1 ? 'Aufgabe' : 'Aufgaben'}, ${open ? 'ausgeklappt' : 'zugeklappt'}`;
+/** Screen reader: "Work, 12 tasks, expanded". */
+function groupLabel(group: Pick<TrayGroup<unknown>, 'kind' | 'name' | 'count'>, open: boolean, t: Catalog): string {
+  return t.planner.groupLabel(groupName(group, t), group.count, open);
 }
 
 /** Einrückung der Zeilen je Tiefe (0 = Ordner, 1 = Abschnitt) und Unteraufgabe. */
@@ -33,6 +33,7 @@ const ROW_PADDING = [
 ] as const;
 
 function GroupHeader({ group, open, depth, contentId, onToggle }: { group: TrayGroup<CandidateUi>; open: boolean; depth: number; contentId: string; onToggle: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -40,7 +41,7 @@ function GroupHeader({ group, open, depth, contentId, onToggle }: { group: TrayG
       className={`flex min-h-10 w-full items-center gap-2 pr-4 text-left hover:bg-bg ${depth === 0 ? 'pl-3 text-base font-semibold' : 'pl-7 text-sm font-semibold text-muted'}`}
       aria-expanded={open}
       aria-controls={open ? contentId : undefined}
-      aria-label={groupLabel(group, open)}
+      aria-label={groupLabel(group, open, t)}
       onClick={onToggle}
     >
       <Icon name={open ? 'chevronDown' : 'chevronRight'} size={16} className="shrink-0 text-muted" />
@@ -54,7 +55,7 @@ function GroupHeader({ group, open, depth, contentId, onToggle }: { group: TrayG
           )}
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate">{groupName(group)}</span>
+      <span className="min-w-0 flex-1 truncate">{groupName(group, t)}</span>
       <span aria-hidden="true" className="shrink-0 text-xs font-normal text-muted">
         {group.count}
       </span>
@@ -75,14 +76,15 @@ function GroupItem({
   renderRow: (c: CandidateUi, depth: number) => ReactNode;
 }) {
   const contentId = useId();
+  const t = useT();
   const open = !collapsed.has(group.key);
-  const name = groupName(group);
+  const name = groupName(group, t);
   return (
     <li data-group-key={group.key}>
       <GroupHeader group={group} open={open} depth={0} contentId={contentId} onToggle={() => onToggleGroup(group.key)} />
       {open ? (
         <div id={contentId}>
-          {group.items.length > 0 ? <ul aria-label={`Aufgaben in ${name}`}>{group.items.map((c) => renderRow(c, 0))}</ul> : null}
+          {group.items.length > 0 ? <ul aria-label={t.projects.tasksIn(name)}>{group.items.map((c) => renderRow(c, 0))}</ul> : null}
           {group.sections.map((s) => (
             <SectionItem key={s.key} section={s} open={!collapsed.has(s.key)} onToggle={() => onToggleGroup(s.key)} renderRow={renderRow} />
           ))}
@@ -94,11 +96,12 @@ function GroupItem({
 
 function SectionItem({ section, open, onToggle, renderRow }: { section: TrayGroup<CandidateUi>; open: boolean; onToggle: () => void; renderRow: (c: CandidateUi, depth: number) => ReactNode }) {
   const contentId = useId();
+  const t = useT();
   return (
     <div data-group-key={section.key}>
       <GroupHeader group={section} open={open} depth={1} contentId={contentId} onToggle={onToggle} />
       {open ? (
-        <ul id={contentId} aria-label={`Aufgaben in ${section.name}`}>
+        <ul id={contentId} aria-label={t.projects.tasksIn(section.name)}>
           {section.items.map((c) => renderRow(c, 1))}
         </ul>
       ) : null}
@@ -150,6 +153,7 @@ export function PlannerTray({
   draggedTaskId,
   className = '',
 }: TrayProps) {
+  const t = useT();
   const [searching, setSearching] = useState(query !== '');
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -180,7 +184,7 @@ export function PlannerTray({
     <section aria-labelledby={titleId} className={`flex min-h-0 flex-col bg-surface ${className}`}>
       <div className="flex min-h-12 shrink-0 items-center gap-1 pl-4 pr-1">
         <h2 id={titleId} className={searching && expanded ? 'sr-only' : 'min-w-0 flex-1 truncate text-sm font-semibold'}>
-          Einplanen ({candidates.length})
+          {t.planner.trayTitle(candidates.length)}
         </h2>
         {searching && expanded ? (
           <>
@@ -188,8 +192,8 @@ export function PlannerTray({
               ref={searchRef}
               type="search"
               className={`${input} min-h-9 flex-1 py-1`}
-              placeholder="Aufgaben suchen"
-              aria-label="Aufgaben suchen"
+              placeholder={t.planner.searchTasks}
+              aria-label={t.planner.searchTasks}
               aria-controls={listId}
               value={query}
               maxLength={200}
@@ -204,7 +208,7 @@ export function PlannerTray({
             <button
               type="button"
               className={iconBtn}
-              aria-label="Suche schließen"
+              aria-label={t.planner.closeSearch}
               onClick={() => {
                 setSearching(false);
                 onQuery('');
@@ -216,7 +220,7 @@ export function PlannerTray({
         ) : expanded ? (
           <>
             <label htmlFor={sortId} className="sr-only">
-              Sortierung
+              {t.sort.label}
             </label>
             <select
               id={sortId}
@@ -226,27 +230,27 @@ export function PlannerTray({
             >
               {(['deadline', 'priority'] as const).map((s) => (
                 <option key={s} value={s}>
-                  {SORT_LABELS[s]}
+                  {t.sort[s]}
                 </option>
               ))}
             </select>
-            <button type="button" className={iconBtn} aria-label="Aufgaben suchen" onClick={() => setSearching(true)}>
+            <button type="button" className={iconBtn} aria-label={t.planner.searchTasks} onClick={() => setSearching(true)}>
               <Icon name="search" size={18} />
             </button>
           </>
         ) : null}
-        <button type="button" className={iconBtn} aria-expanded={expanded} aria-controls={listId} aria-label={expanded ? 'Aufgabenliste schließen' : 'Aufgabenliste öffnen'} onClick={onToggleExpanded}>
+        <button type="button" className={iconBtn} aria-expanded={expanded} aria-controls={listId} aria-label={expanded ? t.planner.closeList : t.planner.openList} onClick={onToggleExpanded}>
           <Icon name="chevronDown" size={18} className={expanded ? '' : 'rotate-180'} />
         </button>
       </div>
       {expanded ? (
         <div id={listId} className="min-h-0 flex-1 overflow-y-auto pb-2">
           {candidates.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-muted">{query.trim() === '' ? 'Keine offenen Aufgaben zum Einplanen' : 'Keine Treffer'}</p>
+            <p className="px-4 py-3 text-sm text-muted">{query.trim() === '' ? t.planner.noCandidates : t.planner.noHits}</p>
           ) : (
             <>
-              <p className="px-4 pb-1 text-xs text-muted">Ins Raster ziehen oder anklicken</p>
-              <ul aria-label="Aufgaben zum Einplanen">
+              <p className="px-4 pb-1 text-xs text-muted">{t.planner.dragHint}</p>
+              <ul aria-label={t.planner.candidates}>
                 {groups !== null
                   ? groups.map((g) => (
                       <GroupItem key={g.key} group={g} collapsed={collapsed} onToggleGroup={onToggleGroup} renderRow={row} />
@@ -284,18 +288,20 @@ function CandidateRow({
   onComplete: TrayProps['onComplete'];
   onPointerDown: TrayProps['onRowPointerDown'];
 }) {
-  const deadline = c.deadlineDate !== null ? formatDeadline(c.deadlineDate, c.deadlineTime, today) : null;
-  const folder = c.folderName ?? 'Eingang';
+  const t = useT();
+  const lang = useLanguage();
+  const deadline = c.deadlineDate !== null ? formatDeadline(c.deadlineDate, c.deadlineTime, today, lang) : null;
+  const folder = c.folderName ?? t.nav.inbox;
   // W10: bei Aufgaben mit Dauer die Restzeit statt der Blocklänge.
-  const length = c.remainingMin !== null ? `noch ${formatDuration(c.remainingMin)}` : formatDuration(c.blockMin);
+  const length = c.remainingMin !== null ? t.planner.left(formatDuration(c.remainingMin)) : formatDuration(c.blockMin);
   const title = c.parentTitle !== null ? `${c.parentTitle} › ${c.title}` : c.title;
   const description = [
-    `Einplanen: ${title}`,
-    c.indent ? 'Unteraufgabe' : null,
-    `Priorität ${c.priority}`,
-    deadline !== null ? `${c.overdue ? 'Überfällig, Deadline' : 'Deadline'} ${deadline}` : null,
+    t.planner.scheduleTitle(title),
+    c.indent ? t.planner.subtask : null,
+    t.planner.priority(c.priority),
+    deadline !== null ? `${c.overdue ? t.task.overdueDeadline : t.task.deadline} ${deadline}` : null,
     showFolder ? folder : null,
-    c.remainingMin !== null ? `Noch ${formatDuration(c.remainingMin)} einzuplanen` : `Blocklänge ${formatDuration(c.blockMin)}`,
+    c.remainingMin !== null ? t.planner.leftToSchedule(formatDuration(c.remainingMin)) : t.planner.blockLength(formatDuration(c.blockMin)),
   ]
     .filter(Boolean)
     .join('. ');
@@ -325,7 +331,7 @@ function CandidateRow({
           type="button"
           data-tray-complete=""
           className="group/check inline-flex size-10 shrink-0 items-center justify-center rounded-full"
-          aria-label={`Erledigen: ${title}`}
+          aria-label={t.task.complete(title)}
           onClick={() => onComplete(c.taskId)}
         >
           <PriorityRing color={prioColor} />
@@ -371,10 +377,10 @@ function CandidateRow({
         </span>
       </button>
       <Menu
-        label={`Aktionen für ${title}`}
+        label={t.task.actionsFor(title)}
         items={[
-          { label: 'Einplanen …', icon: 'clock', onSelect: () => onSchedule(c.taskId) },
-          { label: 'Aufgabe öffnen', onSelect: () => onOpenTask(c.taskId) },
+          { label: t.task.schedule, icon: 'clock', onSelect: () => onSchedule(c.taskId) },
+          { label: t.planner.openTask, onSelect: () => onOpenTask(c.taskId) },
         ]}
       />
     </li>

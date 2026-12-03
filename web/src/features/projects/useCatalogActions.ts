@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { deleteCascade, type Id, type Label, type Project, type Section } from '../../core';
 import { nowInstant, useClock, useRepository } from '../../app/data/context';
 import { useWriter } from '../../app/undo';
+import { currentTexts } from '../../app/i18n';
 import { newId } from '../shared/ids';
 import { sortOrderAtEnd } from '../tasks/ordering';
 
@@ -33,8 +34,8 @@ export function useCatalogActions() {
         return (await writer.write([project])) ? project.id : null;
       },
       updateProject: (project: Project, patch: Partial<Pick<Project, 'name' | 'color' | 'archived' | 'viewMode'>>) =>
-        writer.write([{ ...project, ...patch }], patch.archived === true ? 'Projekt archiviert' : undefined),
-      deleteProject: (id: Id) => remove(id, 'Projekt gelöscht'),
+        writer.write([{ ...project, ...patch }], patch.archived === true ? currentTexts().projects.projectArchived : undefined),
+      deleteProject: (id: Id) => remove(id, currentTexts().projects.projectDeleted),
 
       createSection(projectId: Id, name: string) {
         const siblings = repo.getSnapshot().sections.filter((s) => !s.deleted && s.projectId === projectId);
@@ -42,7 +43,7 @@ export function useCatalogActions() {
         return writer.write([section]);
       },
       renameSection: (section: Section, name: string) => writer.write([{ ...section, name }]),
-      deleteSection: (id: Id) => remove(id, 'Abschnitt gelöscht'),
+      deleteSection: (id: Id) => remove(id, currentTexts().projects.sectionDeleted),
       /** Abschnitt mit dem Nachbarn tauschen (Liste in Anzeige-Reihenfolge). */
       moveSection(sections: readonly Section[], id: Id, direction: -1 | 1) {
         const i = sections.findIndex((s) => s.id === id);
@@ -68,7 +69,7 @@ export function useCatalogActions() {
         return (await writer.write([label])) ? label.id : null;
       },
       updateLabel: (label: Label, patch: Partial<Pick<Label, 'name' | 'color'>>) => writer.write([{ ...label, ...patch }]),
-      deleteLabel: (id: Id) => remove(id, 'Label gelöscht'),
+      deleteLabel: (id: Id) => remove(id, currentTexts().projects.labelDeleted),
     };
   }, [repo, clock, writer]);
 }

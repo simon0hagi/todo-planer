@@ -7,10 +7,13 @@ import { Boot } from './app/Boot';
 import { createSyncedEnvironment } from './app/data/syncedEnvironment';
 import { applyUpdate, registerServiceWorker } from './app/serviceWorker';
 import { applyThemeMode, readThemeMode } from './app/themeMode';
+import { applyDocumentLanguage } from './app/i18n';
 import { UpdateBar } from './app/UpdateBar';
 import './app/theme.css';
 
 applyThemeMode(readThemeMode());
+// AP31: `<html lang>` and the manifest in the UI language from the start (App keeps them in step).
+applyDocumentLanguage();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Element #root fehlt in index.html');

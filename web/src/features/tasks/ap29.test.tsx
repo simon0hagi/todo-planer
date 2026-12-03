@@ -9,7 +9,12 @@ import { DEFAULT_SETTINGS, resolveSettings, type Reminder, type SettingsValues, 
 import { project, settings, T0, task } from '../planner/logic/fixtures';
 import { go, setupPlanner } from '../planner/testSupport';
 import { applyDefaultReminder, defaultReminderFor, NO_DEFAULT_REMINDER, type DefaultReminderContext } from './editor/defaultReminder';
-import { durationError, DURATION_RANGE, DURATION_UNKNOWN, emptyDraft, taskToDraft } from './editor/validation';
+import { durationError, emptyDraft, taskToDraft } from './editor/validation';
+import { texts } from '../../app/i18n';
+
+// AP31: the messages moved into the catalogs; this test keeps checking the German texts.
+const DURATION_RANGE = texts('de').editor.durationRange;
+const DURATION_UNKNOWN = texts('de').editor.durationUnknown;
 
 const S: SettingsValues = DEFAULT_SETTINGS;
 const off = (patch: Partial<SettingsValues>): SettingsValues => ({ ...DEFAULT_SETTINGS, ...patch });

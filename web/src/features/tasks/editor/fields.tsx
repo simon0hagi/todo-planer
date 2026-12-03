@@ -2,6 +2,7 @@
 import { useId } from 'react';
 import type { LocalDate, Priority, ReminderKind } from '../../../core';
 import { addDays, isoWeekday } from '../../../core/time';
+import { texts, useLanguage, useT, type Language } from '../../../app/i18n';
 import { Icon } from '../../../app/ui/Icon';
 import { chip, chipActive, errorText, hint, iconBtn, input, label as labelClass } from '../../../app/ui/styles';
 import { formatDeadline, formatOffset, formatRelativeDate, weekdayLong, weekdayShort } from '../../shared/format';
@@ -49,15 +50,17 @@ export function DeadlineField({
   const dateId = useId();
   const timeId = useId();
   const errorId = useId();
+  const t = useT();
+  const lang = useLanguage();
   const quick: { label: string; value: string }[] = [
-    { label: 'Heute', value: today },
-    { label: 'Morgen', value: addDays(today, 1) },
-    { label: 'Nächste Woche', value: nextWeekStart(today, weekStart) },
-    { label: 'Keine', value: '' },
+    { label: t.editor.today, value: today },
+    { label: t.editor.tomorrow, value: addDays(today, 1) },
+    { label: t.editor.nextWeek, value: nextWeekStart(today, weekStart) },
+    { label: t.common.none, value: '' },
   ];
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
-      <legend className={labelClass}>Deadline</legend>
+      <legend className={labelClass}>{t.editor.deadline}</legend>
       <div className="mt-1 flex flex-wrap gap-2">
         {quick.map((q) => {
           const active = date === q.value;
@@ -77,7 +80,7 @@ export function DeadlineField({
       <div className="mt-2 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor={dateId} className={hint}>
-            Datum
+            {t.editor.date}
           </label>
           <input
             id={dateId}
@@ -89,7 +92,7 @@ export function DeadlineField({
         </div>
         <div>
           <label htmlFor={timeId} className={hint}>
-            Uhrzeit (optional)
+            {t.editor.timeOptional}
           </label>
           <input
             id={timeId}
@@ -102,13 +105,13 @@ export function DeadlineField({
         </div>
         {time !== '' ? (
           <button type="button" className={chip} onClick={() => onChange(date, '')}>
-            Ohne Uhrzeit
+            {t.editor.noTime}
           </button>
         ) : null}
       </div>
       {date !== '' && isRealDate(date) ? (
         <p className={`${hint} mt-1`} aria-live="polite">
-          {formatDeadline(date, time === '' ? null : time, today)}
+          {formatDeadline(date, time === '' ? null : time, today, lang)}
         </p>
       ) : null}
       <FieldError id={errorId} text={error} />
@@ -140,15 +143,17 @@ export function StartField({
   const dateId = useId();
   const errorId = useId();
   const hintId = useId();
+  const t = useT();
+  const lang = useLanguage();
   const quick: { label: string; value: string }[] = [
-    { label: 'Heute', value: today },
-    { label: 'Morgen', value: addDays(today, 1) },
-    { label: 'Nächste Woche', value: nextWeekStart(today, weekStart) },
+    { label: t.editor.today, value: today },
+    { label: t.editor.tomorrow, value: addDays(today, 1) },
+    { label: t.editor.nextWeek, value: nextWeekStart(today, weekStart) },
   ];
   const describedBy = [error ? errorId : null, recurring && date !== '' ? hintId : null].filter((x) => x !== null).join(' ');
   return (
     <fieldset aria-describedby={describedBy === '' ? undefined : describedBy}>
-      <legend className={labelClass}>Sichtbar ab</legend>
+      <legend className={labelClass}>{t.editor.visibleFrom}</legend>
       <div className="mt-1 flex flex-wrap gap-2">
         {quick.map((q) => {
           const active = date === q.value;
@@ -162,7 +167,7 @@ export function StartField({
       <div className="mt-2 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor={dateId} className={hint}>
-            Datum wählen
+            {t.editor.pickDate}
           </label>
           <input
             id={dateId}
@@ -175,20 +180,20 @@ export function StartField({
         </div>
         {date !== '' ? (
           <button type="button" className={chip} onClick={() => onChange('')}>
-            Entfernen
+            {t.editor.remove}
           </button>
         ) : null}
       </div>
       {date === '' ? (
-        <p className={`${hint} mt-1`}>Ohne Datum sofort sichtbar.</p>
+        <p className={`${hint} mt-1`}>{t.editor.visibleNow}</p>
       ) : isRealDate(date) ? (
         <p className={`${hint} mt-1`} aria-live="polite">
-          {`Ab ${formatRelativeDate(date, today)}`}
+          {t.editor.from(formatRelativeDate(date, today, lang))}
         </p>
       ) : null}
       {recurring && date !== '' ? (
         <p id={hintId} className={`${hint} mt-1`}>
-          Rückt bei jeder Wiederholung mit
+          {t.editor.movesWithRepeat}
         </p>
       ) : null}
       <FieldError id={errorId} text={error} />
@@ -200,9 +205,10 @@ export function StartField({
 
 export function PriorityField({ value, onChange }: { value: Priority; onChange: (p: Priority) => void }) {
   const name = useId();
+  const t = useT();
   return (
     <fieldset>
-      <legend className={labelClass}>Priorität</legend>
+      <legend className={labelClass}>{t.editor.priority}</legend>
       <div className="mt-1 flex flex-wrap gap-2">
         {([1, 2, 3, 4] as const).map((p) => (
           <label
@@ -214,7 +220,7 @@ export function PriorityField({ value, onChange }: { value: Priority; onChange: 
               <Icon name="flag" size={16} />
             </span>
             P{p}
-            <span className="sr-only">{p === 1 ? ' (höchste)' : p === 4 ? ' (normal)' : ''}</span>
+            <span className="sr-only">{p === 1 ? t.editor.highest : p === 4 ? t.editor.normal : ''}</span>
           </label>
         ))}
       </div>
@@ -224,27 +230,20 @@ export function PriorityField({ value, onChange }: { value: Priority; onChange: 
 
 // ---------------------------------------------------------------------------
 
-const KIND_LABELS: Record<RecurrenceKind, string> = {
-  daily: 'Täglich',
-  weekdays: 'Werktags (Mo–Fr)',
-  weekly: 'Wöchentlich',
-  monthly: 'Monatlich',
-  yearly: 'Jährlich',
-};
+const RECURRENCE_KINDS: readonly RecurrenceKind[] = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
 
-const UNIT: Record<Exclude<RecurrenceKind, 'weekdays'>, [string, string]> = {
-  daily: ['Tag', 'Tage'],
-  weekly: ['Woche', 'Wochen'],
-  monthly: ['Monat', 'Monate'],
-  yearly: ['Jahr', 'Jahre'],
-};
-
-export function describeRecurrence(r: RecurrenceDraft | null): string {
-  if (r === null) return 'Keine';
-  let text = 'Werktags';
-  if (r.kind !== 'weekdays') text = Number(r.interval) === 1 ? KIND_LABELS[r.kind] : `Alle ${r.interval} ${UNIT[r.kind][1]}`;
-  if (r.kind === 'weekly' && r.weekdays.length > 0) text += `, ${[...r.weekdays].sort().map(weekdayShort).join(' ')}`;
-  return r.basis === 'completion' ? `${text} ab Erledigung` : text;
+/** Recurrence description (AP31: in the UI language), e.g. "Every 2 weeks, Mon Thu". */
+export function describeRecurrence(r: RecurrenceDraft | null, lang: Language): string {
+  const t = texts(lang);
+  if (r === null) return t.common.none;
+  let text = t.editor.weekdaysShort;
+  if (r.kind !== 'weekdays') {
+    text = Number(r.interval) === 1 ? t.editor.kinds[r.kind] : t.editor.everyN(r.interval, t.editor.units[r.kind](Number(r.interval)));
+  }
+  if (r.kind === 'weekly' && r.weekdays.length > 0) {
+    text += `, ${[...r.weekdays].sort().map((d) => weekdayShort(d, lang)).join(' ')}`;
+  }
+  return r.basis === 'completion' ? t.editor.afterCompletion(text) : text;
 }
 
 export function RecurrenceField({
@@ -262,11 +261,13 @@ export function RecurrenceField({
   const intervalId = useId();
   const basisName = useId();
   const errorId = useId();
+  const t = useT();
+  const lang = useLanguage();
   return (
     <div className="flex flex-col gap-3">
       <div>
         <label htmlFor={kindId} className={labelClass}>
-          Wiederholung
+          {t.editor.repeat}
         </label>
         <select
           id={kindId}
@@ -278,10 +279,10 @@ export function RecurrenceField({
             onChange(kind === '' ? null : newRecurrenceDraft(kind, deadlineDate, value));
           }}
         >
-          <option value="">Keine</option>
-          {(Object.keys(KIND_LABELS) as RecurrenceKind[]).map((k) => (
+          <option value="">{t.common.none}</option>
+          {RECURRENCE_KINDS.map((k) => (
             <option key={k} value={k}>
-              {KIND_LABELS[k]}
+              {t.editor.kinds[k]}
             </option>
           ))}
         </select>
@@ -290,7 +291,7 @@ export function RecurrenceField({
       {value !== null && value.kind !== 'weekdays' ? (
         <div className="flex items-center gap-2">
           <label htmlFor={intervalId} className="text-sm">
-            Alle
+            {t.editor.every}
           </label>
           <input
             id={intervalId}
@@ -302,12 +303,12 @@ export function RecurrenceField({
             value={value.interval}
             onChange={(e) => onChange({ ...value, interval: e.target.value })}
           />
-          <span className="text-sm">{UNIT[value.kind][Number(value.interval) === 1 ? 0 : 1]}</span>
+          <span className="text-sm">{t.editor.units[value.kind](Number(value.interval))}</span>
         </div>
       ) : null}
       {value?.kind === 'weekly' ? (
         <fieldset>
-          <legend className={hint}>An diesen Tagen (keiner gewählt: Wochentag der Deadline)</legend>
+          <legend className={hint}>{t.editor.onTheseDays}</legend>
           <div className="mt-1 flex flex-wrap gap-1">
             {[1, 2, 3, 4, 5, 6, 7].map((d) => {
               const on = value.weekdays.includes(d);
@@ -324,8 +325,8 @@ export function RecurrenceField({
                       onChange({ ...value, weekdays: on ? value.weekdays.filter((x) => x !== d) : [...value.weekdays, d] })
                     }
                   />
-                  <span aria-hidden="true">{weekdayShort(d)}</span>
-                  <span className="sr-only">{weekdayLong(d)}</span>
+                  <span aria-hidden="true">{weekdayShort(d, lang)}</span>
+                  <span className="sr-only">{weekdayLong(d, lang)}</span>
                 </label>
               );
             })}
@@ -334,7 +335,7 @@ export function RecurrenceField({
       ) : null}
       {value !== null ? (
         <fieldset>
-          <legend className={hint}>Nächster Termin</legend>
+          <legend className={hint}>{t.editor.nextDate}</legend>
           <div className="mt-1 flex flex-col gap-1 text-sm">
             <label className="inline-flex items-center gap-2">
               <input
@@ -344,7 +345,7 @@ export function RecurrenceField({
                 checked={value.basis === 'deadline'}
                 onChange={() => onChange({ ...value, basis: 'deadline' })}
               />
-              Fester Rhythmus ab der Deadline
+              {t.editor.fixedFromDeadline}
             </label>
             <label className="inline-flex items-center gap-2">
               <input
@@ -354,7 +355,7 @@ export function RecurrenceField({
                 checked={value.basis === 'completion'}
                 onChange={() => onChange({ ...value, basis: 'completion' })}
               />
-              Ab dem Tag der Erledigung
+              {t.editor.fromCompletion}
             </label>
           </div>
         </fieldset>
@@ -367,15 +368,12 @@ export function RecurrenceField({
 
 const OFFSETS = [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080];
 
-const REMINDER_KINDS: Record<ReminderKind, string> = {
-  absolute: 'Fester Zeitpunkt',
-  beforeDeadline: 'Vor der Deadline',
-  beforeBlock: 'Vor dem Zeitblock',
-};
+const REMINDER_KINDS: readonly ReminderKind[] = ['absolute', 'beforeDeadline', 'beforeBlock'];
 
-export function describeReminder(r: ReminderDraft): string {
+/** Reminder description in the UI language, e.g. "2 days before (deadline)". */
+export function describeReminder(r: ReminderDraft, lang: Language): string {
   if (r.kind === 'absolute') return r.at.replace('T', ' ');
-  return `${formatOffset(Number(r.offsetMin))} (${r.kind === 'beforeDeadline' ? 'Deadline' : 'Zeitblock'})`;
+  return texts(lang).editor.offsetOf(formatOffset(Number(r.offsetMin), lang), r.kind === 'beforeDeadline');
 }
 
 export function RemindersField({
@@ -395,12 +393,13 @@ export function RemindersField({
   onAdd?: () => void;
 }) {
   const errorId = useId();
+  const t = useT();
   const update = (i: number, patch: Partial<ReminderDraft>) =>
     onChange(value.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
-      <legend className={labelClass}>Erinnerungen</legend>
-      {value.length === 0 ? <p className={`${hint} mt-1`}>Keine Erinnerung.</p> : null}
+      <legend className={labelClass}>{t.editor.reminders}</legend>
+      {value.length === 0 ? <p className={`${hint} mt-1`}>{t.editor.noReminder}</p> : null}
       <ul className="mt-1 flex flex-col gap-2">
         {value.map((r, i) => (
           <ReminderRow
@@ -431,7 +430,7 @@ export function RemindersField({
         }}
       >
         <Icon name="plus" size={16} />
-        Erinnerung hinzufügen
+        {t.editor.addReminder}
       </button>
       <FieldError id={errorId} text={error} />
     </fieldset>
@@ -453,13 +452,15 @@ function ReminderRow({
 }) {
   const kindId = useId();
   const valueId = useId();
+  const t = useT();
+  const lang = useLanguage();
   const offsets = OFFSETS.includes(Number(r.offsetMin)) ? OFFSETS : [...OFFSETS, Number(r.offsetMin)].sort((a, b) => a - b);
   return (
     <li className="rounded-lg border border-line p-2">
       <div className="flex flex-wrap items-end gap-2">
         <div>
           <label htmlFor={kindId} className={hint}>
-            Erinnerung {number}
+            {t.editor.reminderN(number)}
           </label>
           <select
             id={kindId}
@@ -467,16 +468,16 @@ function ReminderRow({
             value={r.kind}
             onChange={(e) => onChange({ kind: e.target.value as ReminderKind })}
           >
-            {(Object.keys(REMINDER_KINDS) as ReminderKind[]).map((k) => (
+            {REMINDER_KINDS.map((k) => (
               <option key={k} value={k}>
-                {REMINDER_KINDS[k]}
+                {t.editor.reminderKinds[k]}
               </option>
             ))}
           </select>
         </div>
         <div>
           <label htmlFor={valueId} className={hint}>
-            {r.kind === 'absolute' ? 'Datum und Uhrzeit' : 'Abstand'}
+            {r.kind === 'absolute' ? t.editor.dateAndTime : t.editor.offset}
           </label>
           {r.kind === 'absolute' ? (
             <input
@@ -495,20 +496,20 @@ function ReminderRow({
             >
               {offsets.map((o) => (
                 <option key={o} value={String(o)}>
-                  {formatOffset(o)}
+                  {formatOffset(o, lang)}
                 </option>
               ))}
             </select>
           )}
         </div>
-        <button type="button" className={iconBtn} aria-label={`Erinnerung ${number} entfernen`} onClick={onRemove}>
+        <button type="button" className={iconBtn} aria-label={t.editor.removeReminderN(number)} onClick={onRemove}>
           <Icon name="trash" size={18} />
         </button>
       </div>
       {r.kind === 'beforeDeadline' && !hasDeadline ? (
-        <p className={`${hint} mt-1`}>Ohne Deadline wird diese Erinnerung nicht ausgelöst.</p>
+        <p className={`${hint} mt-1`}>{t.editor.noDeadlineNoReminder}</p>
       ) : null}
-      {r.kind === 'beforeBlock' ? <p className={`${hint} mt-1`}>Gilt für jeden Zeitblock der Aufgabe im Planer.</p> : null}
+      {r.kind === 'beforeBlock' ? <p className={`${hint} mt-1`}>{t.editor.everyBlock}</p> : null}
     </li>
   );
 }

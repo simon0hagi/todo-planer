@@ -10,23 +10,25 @@ import { NewFromTemplateDialog } from '../features/templates/TemplateDialogs';
 import { sortedTemplates } from '../features/templates/templates';
 import { useTaskIndex } from '../features/tasks/taskIndex';
 import { filterPath, navigate, projectPath } from './router';
+import { useT } from './i18n';
 
 export type CreateDialog = 'project' | 'template' | 'label' | 'filter';
 
 export function CreateDialogs({ dialog, setDialog }: { dialog: CreateDialog | null; setDialog: (d: CreateDialog | null) => void }) {
   const index = useTaskIndex();
   const catalog = useCatalogActions();
+  const t = useT();
   const templates = useMemo(() => sortedTemplates(index.snapshot.templates), [index.snapshot.templates]);
   return (
     <>
       {dialog === 'project' ? (
         <NameColorDialog
-          title="Neues Projekt"
-          submitLabel="Anlegen"
+          title={t.nav.newProject}
+          submitLabel={t.common.create}
           initialName=""
           initialColor="teal"
           maxLength={120}
-          extraAction={templates.length > 0 ? { label: 'Aus Vorlage …', onSelect: () => setDialog('template') } : undefined}
+          extraAction={templates.length > 0 ? { label: t.templates.fromTemplate, onSelect: () => setDialog('template') } : undefined}
           onSubmit={(name, color) =>
             void catalog.createProject(name, color).then((id) => {
               if (id) navigate(projectPath(id));
@@ -45,8 +47,8 @@ export function CreateDialogs({ dialog, setDialog }: { dialog: CreateDialog | nu
       />
       {dialog === 'label' ? (
         <NameColorDialog
-          title="Neues Label"
-          submitLabel="Anlegen"
+          title={t.nav.newLabel}
+          submitLabel={t.common.create}
           initialName=""
           initialColor="blue"
           maxLength={60}

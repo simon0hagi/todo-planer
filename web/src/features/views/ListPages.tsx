@@ -3,6 +3,7 @@ import { useDeferredValue, useId, useMemo, useState } from 'react';
 import { inboxView, isStarted, isVisible, todayView, upcomingView, type Id, type Task } from '../../core';
 import { addDays } from '../../core/time';
 import { useClock, useToday } from '../../app/data/context';
+import { useLanguage, useT } from '../../app/i18n';
 import { Icon } from '../../app/ui/Icon';
 import { iconBtn, input } from '../../app/ui/styles';
 import { formatAbsoluteDate, formatRelativeDate } from '../shared/format';
@@ -25,6 +26,8 @@ export function TodayPage() {
   const clock = useClock();
   const today = useToday();
   const editor = useEditorNav();
+  const t = useT();
+  const lang = useLanguage();
   const view = useMemo(() => todayView(index.snapshot, today, clock.zone), [index, today, clock.zone]);
   const overdue = pick(view.overdue, index.tasks);
   const due = pick(view.today, index.tasks);
@@ -32,20 +35,20 @@ export function TodayPage() {
 
   return (
     <>
-      <PageHeader title="Heute">
+      <PageHeader title={t.nav.today}>
         <AddTaskButton onClick={() => editor.openNew({ deadlineDate: today })} />
       </PageHeader>
-      {empty ? <p className="py-10 text-center text-muted">Nichts für heute geplant.</p> : null}
+      {empty ? <p className="py-10 text-center text-muted">{t.views.nothingToday}</p> : null}
       {overdue.length > 0 ? (
         <section aria-labelledby="today-overdue">
-          <SectionHeading id="today-overdue">Überfällig</SectionHeading>
-          <TaskList tasks={overdue} label="Überfällige Aufgaben" />
+          <SectionHeading id="today-overdue">{t.views.overdue}</SectionHeading>
+          <TaskList tasks={overdue} label={t.views.overdueTasks} />
         </section>
       ) : null}
       {due.length > 0 ? (
         <section aria-labelledby="today-due">
-          <SectionHeading id="today-due">{`Heute · ${formatAbsoluteDate(today, today)}`}</SectionHeading>
-          <TaskList tasks={due} label="Aufgaben für heute" />
+          <SectionHeading id="today-due">{t.views.todayHeading(formatAbsoluteDate(today, today, lang))}</SectionHeading>
+          <TaskList tasks={due} label={t.views.tasksToday} />
         </section>
       ) : null}
     </>
@@ -56,12 +59,13 @@ export function InboxPage() {
   const index = useTaskIndex();
   const today = useToday();
   const editor = useEditorNav();
+  const t = useT();
   const [sort, setSort] = useLocalPref<SortMode>('sort.inbox', SORT_MODES, 'manual');
   const tasks = sortTasks(pick(inboxView(index.snapshot, today), index.tasks), sort);
   const subtaskIds = useMemo(() => {
     const map = new Map<Id, Id[]>();
     // Wie der Eingang selbst: noch nicht gestartete Unteraufgaben fehlen (LOGIC.md 16).
-    const visible = (t: Task) => isVisible(t, index.tasks) && isStarted(t, index.tasks, today);
+    const visible = (task: Task) => isVisible(task, index.tasks) && isStarted(task, index.tasks, today);
     for (const [parent, subs] of index.subtasks) map.set(parent, subs.filter(visible).map((s) => s.id));
     return map;
   }, [index, today]);
@@ -70,11 +74,11 @@ export function InboxPage() {
     <>
       {/* AP27 (W7): Kopf wie die Projektseite, mit Eingangssymbol statt Farbpunkt; ohne Abschnitte, Board und Menü. */}
       <PageHeader
-        docTitle="Eingang"
+        docTitle={t.nav.inbox}
         title={
           <span className="inline-flex items-center gap-2">
             <Icon name="inbox" size={20} className="shrink-0 text-muted" />
-            Eingang
+            {t.nav.inbox}
           </span>
         }
       >
@@ -83,11 +87,11 @@ export function InboxPage() {
       </PageHeader>
       <TaskList
         tasks={tasks}
-        label="Aufgaben im Eingang"
+        label={t.views.inboxTasks}
         reorderable={sort === 'manual'}
         showProject={false}
         subtaskIds={subtaskIds}
-        emptyText="Dein Eingang ist leer. Neue Aufgaben ohne Projekt landen hier."
+        emptyText={t.views.inboxEmpty}
       />
     </>
   );
@@ -98,19 +102,21 @@ export function UpcomingPage() {
   const clock = useClock();
   const today = useToday();
   const editor = useEditorNav();
+  const t = useT();
+  const lang = useLanguage();
   const days = useMemo(() => upcomingView(index.snapshot, today, UPCOMING_DAYS, clock.zone), [index, today, clock.zone]);
   const empty = days.every((d) => d.taskIds.length === 0);
 
   return (
     <>
-      <PageHeader title="Demnächst">
+      <PageHeader title={t.nav.upcoming}>
         <AddTaskButton onClick={() => editor.openNew({ deadlineDate: today })} />
       </PageHeader>
-      <p className="mb-2 text-sm text-muted">Die nächsten {UPCOMING_DAYS} Tage bis {formatAbsoluteDate(addDays(today, UPCOMING_DAYS - 1), today)}.</p>
-      {empty ? <p className="py-6 text-center text-muted">In den nächsten zwei Wochen steht nichts an.</p> : null}
+      <p className="mb-2 text-sm text-muted">{t.views.upcomingIntro(UPCOMING_DAYS, formatAbsoluteDate(addDays(today, UPCOMING_DAYS - 1), today, lang))}</p>
+      {empty ? <p className="py-6 text-center text-muted">{t.views.upcomingEmpty}</p> : null}
       {days.map((day) => {
-        const relative = formatRelativeDate(day.date, today);
-        const absolute = formatAbsoluteDate(day.date, today);
+        const relative = formatRelativeDate(day.date, today, lang);
+        const absolute = formatAbsoluteDate(day.date, today, lang);
         const title = relative === absolute ? absolute : `${relative} · ${absolute}`;
         const headingId = `upcoming-${day.date}`;
         return (
@@ -122,13 +128,13 @@ export function UpcomingPage() {
               <button
                 type="button"
                 className={iconBtn}
-                aria-label={`Aufgabe für ${title} hinzufügen`}
+                aria-label={t.views.addTaskFor(title)}
                 onClick={() => editor.openNew({ deadlineDate: day.date })}
               >
                 <Icon name="plus" size={18} />
               </button>
             </div>
-            <TaskList tasks={pick(day.taskIds, index.tasks)} label={`Aufgaben am ${title}`} />
+            <TaskList tasks={pick(day.taskIds, index.tasks)} label={t.views.tasksOn(title)} />
           </section>
         );
       })}
@@ -141,13 +147,14 @@ export function LabelPage({ id }: { id: Id }) {
   const today = useToday();
   const editor = useEditorNav();
   // UI-LEITFADEN (Festlegungen nach AP7): ohne gewählte Sortierung nach sortOrder, dann id.
+  const t = useT();
   const [sort, setSort] = useLocalPref<SortMode>('sort.label', SORT_MODES, 'manual');
   const label = index.labels.get(id);
-  if (!label) return <NotFound text="Dieses Label gibt es nicht mehr." />;
+  if (!label) return <NotFound text={t.views.labelGone} />;
   const tasks = sortTasks(
     // Wie Filter: noch nicht gestartete Aufgaben fehlen (UI-LEITFADEN „Vorgaben für AP25“).
     [...index.tasks.values()]
-      .filter((t) => t.labelIds.includes(id) && isVisible(t, index.tasks) && isStarted(t, index.tasks, today))
+      .filter((task) => task.labelIds.includes(id) && isVisible(task, index.tasks) && isStarted(task, index.tasks, today))
       .sort(bySortOrderId),
     sort,
   );
@@ -157,7 +164,7 @@ export function LabelPage({ id }: { id: Id }) {
         <SortSelect value={sort} onChange={setSort} />
         <AddTaskButton onClick={() => editor.openNew({ labelId: id })} />
       </PageHeader>
-      <TaskList tasks={tasks} label={`Aufgaben mit Label ${label.name}`} emptyText="Keine offenen Aufgaben mit diesem Label." />
+      <TaskList tasks={tasks} label={t.views.tasksWithLabel(label.name)} emptyText={t.views.labelEmpty} />
     </>
   );
 }
@@ -202,6 +209,7 @@ export function searchTasks(
 export function SearchPage() {
   const index = useTaskIndex();
   const [query, setQuery] = useState('');
+  const t = useT();
   const [includeDone, setIncludeDone] = useState(false);
   const [sort, setSort] = useLocalPref<SortMode>('sort.search', SORT_MODES, 'manual');
   const deferred = useDeferredValue(query);
@@ -210,18 +218,18 @@ export function SearchPage() {
 
   return (
     <>
-      <PageHeader title="Suche">
+      <PageHeader title={t.nav.search}>
         <SortSelect value={sort} onChange={setSort} />
       </PageHeader>
       <div role="search" className="mb-4 flex flex-col gap-2">
         <label htmlFor={inputId} className="sr-only">
-          Aufgaben durchsuchen
+          {t.views.searchTasks}
         </label>
         <input
           id={inputId}
           type="search"
           className={input}
-          placeholder="Titel oder Beschreibung"
+          placeholder={t.views.searchPlaceholder}
           value={query}
           autoFocus
           maxLength={200}
@@ -229,28 +237,29 @@ export function SearchPage() {
         />
         <label className="inline-flex items-center gap-2 text-sm">
           <input type="checkbox" className="size-4" checked={includeDone} onChange={(e) => setIncludeDone(e.target.checked)} />
-          Erledigte einbeziehen
+          {t.views.includeCompleted}
         </label>
       </div>
       {deferred.trim() === '' ? (
-        <p className="py-6 text-center text-muted">Gib einen Suchbegriff ein.</p>
+        <p className="py-6 text-center text-muted">{t.views.enterSearch}</p>
       ) : (
         <>
           <p className="sr-only" role="status">
-            {results.length === 1 ? '1 Treffer' : `${results.length} Treffer`}
+            {t.views.hits(results.length)}
           </p>
-          <TaskList tasks={results} label="Suchergebnisse" emptyText="Keine Aufgabe gefunden." />
+          <TaskList tasks={results} label={t.views.searchResults} emptyText={t.views.noTaskFound} />
         </>
       )}
     </>
   );
 }
 
-export function NotFound({ text = 'Diese Seite gibt es nicht.' }: { text?: string }) {
+export function NotFound({ text }: { text?: string }) {
+  const t = useT();
   return (
     <>
-      <PageHeader title="Nicht gefunden" />
-      <p className="text-muted">{text}</p>
+      <PageHeader title={t.page.notFound} />
+      <p className="text-muted">{text ?? t.page.pageNotFound}</p>
     </>
   );
 }

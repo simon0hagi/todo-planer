@@ -6,6 +6,7 @@ import { filterPath, Link, navigate } from '../../app/router';
 import { Icon } from '../../app/ui/Icon';
 import { Menu } from '../../app/ui/Menu';
 import { btnPrimary } from '../../app/ui/styles';
+import { useT } from '../../app/i18n';
 import { AddTaskButton, PageHeader, SortSelect } from '../shared/PageHeader';
 import { useLocalPref } from '../shared/useLocalPref';
 import { useEditorNav } from '../tasks/editorNav';
@@ -56,13 +57,14 @@ export function FilterPage({ id }: { id: Id }) {
   const actions = useFilterActions();
   const [sort, setSort] = useLocalPref<SortMode>('sort.filter', SORT_MODES, 'manual');
   const [editing, setEditing] = useState<Editing>(null);
+  const t = useT();
   const filter = index.snapshot.filters.find((f) => f.id === id && !f.deleted);
-  if (!filter) return <NotFound text="Diesen Filter gibt es nicht mehr." />;
+  if (!filter) return <NotFound text={t.filters.gone} />;
 
   // `filterView` liefert sortOrder, id – das ist „Eigene Reihenfolge“.
   const ids = filterView(index.snapshot, filter.criteria, today, nowInstant(clock));
   const tasks = sortTasks(
-    ids.map((t) => index.tasks.get(t)).filter((t): t is Task => t !== undefined),
+    ids.map((x) => index.tasks.get(x)).filter((x): x is Task => x !== undefined),
     sort,
   );
 
@@ -80,11 +82,11 @@ export function FilterPage({ id }: { id: Id }) {
         }
       >
         <Menu
-          label={`Aktionen für Filter ${filter.name}`}
+          label={t.filters.actionsFor(filter.name)}
           items={[
-            { label: 'Filter bearbeiten', onSelect: () => setEditing({ mode: 'edit', filter }) },
+            { label: t.filters.editTitle, onSelect: () => setEditing({ mode: 'edit', filter }) },
             {
-              label: 'Filter löschen',
+              label: t.filters.deleteFilter,
               icon: 'trash',
               danger: true,
               onSelect: () => {
@@ -97,11 +99,11 @@ export function FilterPage({ id }: { id: Id }) {
         <SortSelect value={sort} onChange={setSort} />
         <AddTaskButton onClick={() => editor.openNew(prefillFromCriteria(filter.criteria, index))} />
       </PageHeader>
-      <p className="-mt-2 mb-3 text-sm text-muted">{describeCriteria(filter.criteria)}</p>
+      <p className="-mt-2 mb-3 text-sm text-muted">{describeCriteria(filter.criteria, t)}</p>
       <p className="sr-only" role="status">
-        {tasks.length === 1 ? '1 Aufgabe' : `${tasks.length} Aufgaben`}
+        {t.filters.matches(tasks.length)}
       </p>
-      <TaskList tasks={tasks} label={`Aufgaben im Filter ${filter.name}`} emptyText="Keine offenen Aufgaben passen zu diesem Filter." />
+      <TaskList tasks={tasks} label={t.filters.tasksInFilter(filter.name)} emptyText={t.filters.emptyFilter} />
       <FilterEditorHost editing={editing} onClose={() => setEditing(null)} />
     </>
   );
@@ -114,46 +116,50 @@ export function FiltersPage() {
   const actions = useFilterActions();
   const filters = useFilters();
   const [editing, setEditing] = useState<Editing>(null);
+  const t = useT();
   const now = nowInstant(clock);
 
   return (
     <>
-      <PageHeader title="Filter">
+      <PageHeader title={t.nav.filters}>
         <button type="button" className={btnPrimary} onClick={() => setEditing({ mode: 'new' })}>
           <Icon name="plus" size={18} />
-          Neuer Filter
+          {t.nav.newFilter}
         </button>
       </PageHeader>
       {filters.length === 0 ? (
-        <p className="py-6 text-center text-muted">Noch keine Filter. Mit Filtern speicherst du Ansichten wie „P1 diese Woche“.</p>
+        <p className="py-6 text-center text-muted">{t.filters.filtersEmpty}</p>
       ) : (
-        <ul aria-label="Filter">
-          {filters.map((f, i) => (
-            <li key={f.id} className="flex items-center gap-2 border-b border-line">
-              <Link to={filterPath(f.id)} className="flex min-h-12 flex-1 items-center gap-3 rounded-lg px-1 py-1">
-                <span className="inline-flex" style={{ color: colorVar(f.color) }} aria-hidden="true">
-                  <Icon name="filter" size={18} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="break-words">{f.name}</span>
-                  <span className="text-xs text-muted">{describeCriteria(f.criteria)}</span>
-                </span>
-                <span className="text-sm text-muted">
-                  {filterView(index.snapshot, f.criteria, today, now).length}
-                  <span className="sr-only"> offene Aufgaben</span>
-                </span>
-              </Link>
-              <Menu
-                label={`Aktionen für Filter ${f.name}`}
-                items={[
-                  { label: 'Bearbeiten', onSelect: () => setEditing({ mode: 'edit', filter: f }) },
-                  { label: 'Nach oben', icon: 'arrowUp', disabled: i === 0, onSelect: () => void actions.move(f.id, -1) },
-                  { label: 'Nach unten', icon: 'arrowDown', disabled: i === filters.length - 1, onSelect: () => void actions.move(f.id, 1) },
-                  { label: 'Löschen', icon: 'trash', danger: true, onSelect: () => void actions.remove(f.id) },
-                ]}
-              />
-            </li>
-          ))}
+        <ul aria-label={t.nav.filters}>
+          {filters.map((f, i) => {
+            const count = filterView(index.snapshot, f.criteria, today, now).length;
+            return (
+              <li key={f.id} className="flex items-center gap-2 border-b border-line">
+                <Link to={filterPath(f.id)} className="flex min-h-12 flex-1 items-center gap-3 rounded-lg px-1 py-1">
+                  <span className="inline-flex" style={{ color: colorVar(f.color) }} aria-hidden="true">
+                    <Icon name="filter" size={18} />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="break-words">{f.name}</span>
+                    <span className="text-xs text-muted">{describeCriteria(f.criteria, t)}</span>
+                  </span>
+                  <span className="text-sm text-muted">
+                    {count}
+                    <span className="sr-only">{t.projects.openTasksSuffix(count)}</span>
+                  </span>
+                </Link>
+                <Menu
+                  label={t.filters.actionsFor(f.name)}
+                  items={[
+                    { label: t.common.edit, onSelect: () => setEditing({ mode: 'edit', filter: f }) },
+                    { label: t.task.moveUp, icon: 'arrowUp', disabled: i === 0, onSelect: () => void actions.move(f.id, -1) },
+                    { label: t.task.moveDown, icon: 'arrowDown', disabled: i === filters.length - 1, onSelect: () => void actions.move(f.id, 1) },
+                    { label: t.common.delete, icon: 'trash', danger: true, onSelect: () => void actions.remove(f.id) },
+                  ]}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       <FilterEditorHost editing={editing} onClose={() => setEditing(null)} onCreated={(id) => navigate(filterPath(id))} />

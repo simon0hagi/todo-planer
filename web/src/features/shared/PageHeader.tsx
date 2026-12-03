@@ -1,7 +1,8 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { Icon } from '../../app/ui/Icon';
+import { useT } from '../../app/i18n';
 import { btnPrimary } from '../../app/ui/styles';
-import { SORT_LABELS, type SortMode } from '../tasks/ordering';
+import { SORT_MODES, type SortMode } from '../tasks/ordering';
 
 export function PageHeader({ title, docTitle, children }: { title: ReactNode; docTitle?: string; children?: ReactNode }) {
   const windowTitle = docTitle ?? (typeof title === 'string' ? title : null);
@@ -17,21 +18,23 @@ export function PageHeader({ title, docTitle, children }: { title: ReactNode; do
 }
 
 /** „Aufgabe hinzufügen“ für breite Fenster (schmal übernimmt die schwebende „+“-Schaltfläche). */
-export function AddTaskButton({ onClick, label = 'Aufgabe hinzufügen' }: { onClick: () => void; label?: string }) {
+export function AddTaskButton({ onClick, label }: { onClick: () => void; label?: string }) {
+  const t = useT();
   return (
     <button type="button" className={`${btnPrimary.replace('inline-flex', '')} hidden wide:inline-flex`} onClick={onClick}>
       <Icon name="plus" size={18} />
-      {label}
+      {label ?? t.page.addTask}
     </button>
   );
 }
 
 export function SortSelect({ value, onChange }: { value: SortMode; onChange: (v: SortMode) => void }) {
   const id = useId();
+  const t = useT();
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="text-sm text-muted">
-        Sortierung
+        {t.sort.label}
       </label>
       <select
         id={id}
@@ -39,9 +42,9 @@ export function SortSelect({ value, onChange }: { value: SortMode; onChange: (v:
         value={value}
         onChange={(e) => onChange(e.target.value as SortMode)}
       >
-        {(Object.keys(SORT_LABELS) as SortMode[]).map((m) => (
+        {SORT_MODES.map((m) => (
           <option key={m} value={m}>
-            {SORT_LABELS[m]}
+            {t.sort[m]}
           </option>
         ))}
       </select>

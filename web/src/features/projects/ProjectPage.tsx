@@ -1,6 +1,7 @@
 /** Projektansicht (S1, S2): Abschnitte auf-/zuklappbar, Unteraufgaben eingerückt, Umsortieren. */
 import { useMemo, useState } from 'react';
 import { projectView, type Id, type Project, type Section, type Task } from '../../core';
+import { useT } from '../../app/i18n';
 import { navigate } from '../../app/router';
 import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
@@ -37,6 +38,7 @@ export function projectTaskCount(index: TaskIndex, projectId: Id): number {
 export function useDeleteProject() {
   const catalog = useCatalogActions();
   const index = useTaskIndex();
+  const t = useT();
   const [confirm, setConfirm] = useState<{ project: Project; count: number } | null>(null);
   const run = (project: Project) => {
     const count = projectTaskCount(index, project.id);
@@ -50,9 +52,9 @@ export function useDeleteProject() {
   };
   const dialog = confirm ? (
     <ConfirmDialog
-      title="Projekt löschen?"
-      text={`„${confirm.project.name}“ enthält ${confirm.count === 1 ? '1 Aufgabe' : `${confirm.count} Aufgaben`} und wird mit allen Abschnitten und Aufgaben gelöscht. Danach kannst du es kurz rückgängig machen.`}
-      confirmLabel="Löschen"
+      title={t.projects.deleteProjectTitle}
+      text={t.projects.deleteProjectText(confirm.project.name, confirm.count)}
+      confirmLabel={t.common.delete}
       onConfirm={() => void doDelete(confirm.project)}
       onClose={() => setConfirm(null)}
     />
@@ -65,13 +67,14 @@ export function ProjectPage({ id }: { id: Id }) {
   const editor = useEditorNav();
   const catalog = useCatalogActions();
   const deleter = useDeleteProject();
+  const t = useT();
   const [sort, setSort] = useLocalPref<SortMode>('sort.project', SORT_MODES, 'manual');
   const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
   const [dialog, setDialog] = useState<DialogState>(null);
   const project = index.projects.get(id);
   const view = useMemo(() => projectView(index.snapshot, id), [index, id]);
 
-  if (!project) return <NotFound text="Dieses Projekt gibt es nicht mehr." />;
+  if (!project) return <NotFound text={t.projects.projectGone} />;
 
   const sections = view.sections
     .map((s) => (s.sectionId === null ? null : index.sections.get(s.sectionId)))
@@ -82,20 +85,20 @@ export function ProjectPage({ id }: { id: Id }) {
 
   const tasksOf = (sectionId: Id | null): Task[] => {
     const group = view.sections.find((s) => s.sectionId === sectionId);
-    const tasks = (group?.tasks ?? []).map((t) => index.tasks.get(t.taskId)).filter((t): t is Task => t !== undefined);
+    const tasks = (group?.tasks ?? []).map((g) => index.tasks.get(g.taskId)).filter((x): x is Task => x !== undefined);
     return sortTasks(tasks, sort);
   };
 
   const readOnly = project.archived;
   const projectMenu: MenuItem[] = [
-    { label: 'Projekt bearbeiten', onSelect: () => setDialog({ kind: 'editProject' }) },
-    ...(readOnly ? [] : [{ label: 'Abschnitt hinzufügen', icon: 'plus' as const, onSelect: () => setDialog({ kind: 'newSection' }) }]),
+    { label: t.projects.editProject, onSelect: () => setDialog({ kind: 'editProject' }) },
+    ...(readOnly ? [] : [{ label: t.projects.addSection, icon: 'plus' as const, onSelect: () => setDialog({ kind: 'newSection' }) }]),
     // Auch bei archivierten Projekten: Speichern als Vorlage ändert das Projekt nicht (UI-LEITFADEN nach AP16).
-    { label: 'Als Vorlage speichern', icon: 'folder', onSelect: () => setDialog({ kind: 'saveTemplate' }) },
+    { label: t.projects.saveAsTemplate, icon: 'folder', onSelect: () => setDialog({ kind: 'saveTemplate' }) },
     project.archived
-      ? { label: 'Wiederherstellen', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: false }) }
-      : { label: 'Archivieren', icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: true }) },
-    { label: 'Projekt löschen', icon: 'trash', danger: true, onSelect: () => deleter.run(project) },
+      ? { label: t.projects.restore, icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: false }) }
+      : { label: t.projects.archive, icon: 'archive', onSelect: () => void catalog.updateProject(project, { archived: true }) },
+    { label: t.projects.deleteProject, icon: 'trash', danger: true, onSelect: () => deleter.run(project) },
   ];
 
   const toggle = (sectionId: Id) =>
@@ -119,7 +122,7 @@ export function ProjectPage({ id }: { id: Id }) {
           </span>
         }
       >
-        <Menu label={`Aktionen für Projekt ${project.name}`} items={projectMenu} />
+        <Menu label={t.projects.projectActions(project.name)} items={projectMenu} />
         <ViewModeToggle value={project.viewMode} onChange={(viewMode) => void catalog.updateProject(project, { viewMode })} />
         {project.viewMode === 'board' ? null : <SortSelect value={sort} onChange={setSort} />}
         {readOnly ? null : <AddTaskButton onClick={() => editor.openNew({ projectId: id })} />}
@@ -128,9 +131,9 @@ export function ProjectPage({ id }: { id: Id }) {
       {project.archived ? (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3 text-sm">
           <Icon name="archive" size={18} />
-          <span className="flex-1">Dieses Projekt ist archiviert und erscheint nicht in der Navigation.</span>
+          <span className="flex-1">{t.projects.archivedBanner}</span>
           <button type="button" className={btnSecondary} onClick={() => void catalog.updateProject(project, { archived: false })}>
-            Wiederherstellen
+            {t.projects.restore}
           </button>
         </div>
       ) : null}
@@ -146,11 +149,11 @@ export function ProjectPage({ id }: { id: Id }) {
         />
       ) : (
         <>
-      {total === 0 && sections.length === 0 ? <p className="py-6 text-center text-muted">Noch keine Aufgaben in diesem Projekt.</p> : null}
+      {total === 0 && sections.length === 0 ? <p className="py-6 text-center text-muted">{t.projects.noTasksYet}</p> : null}
 
       <TaskList
         tasks={unsectioned}
-        label={`Aufgaben in ${project.name} ohne Abschnitt`}
+        label={t.projects.tasksWithoutSection(project.name)}
         reorderable={sort === 'manual'}
         showProject={false}
         subtaskIds={subtaskIds}
@@ -162,16 +165,16 @@ export function ProjectPage({ id }: { id: Id }) {
         const isCollapsed = collapsed.has(section.id);
         const headingId = `section-${section.id}`;
         const menu: MenuItem[] = readOnly ? [] : [
-          { label: 'Aufgabe hinzufügen', icon: 'plus', onSelect: () => editor.openNew({ projectId: id, sectionId: section.id }) },
-          { label: 'Umbenennen', onSelect: () => setDialog({ kind: 'renameSection', section }) },
-          { label: 'Nach oben', icon: 'arrowUp', disabled: i === 0, onSelect: () => void catalog.moveSection(sections, section.id, -1) },
+          { label: t.page.addTask, icon: 'plus', onSelect: () => editor.openNew({ projectId: id, sectionId: section.id }) },
+          { label: t.common.rename, onSelect: () => setDialog({ kind: 'renameSection', section }) },
+          { label: t.task.moveUp, icon: 'arrowUp', disabled: i === 0, onSelect: () => void catalog.moveSection(sections, section.id, -1) },
           {
-            label: 'Nach unten',
+            label: t.task.moveDown,
             icon: 'arrowDown',
             disabled: i === sections.length - 1,
             onSelect: () => void catalog.moveSection(sections, section.id, 1),
           },
-          { label: 'Abschnitt löschen', icon: 'trash', danger: true, onSelect: () => void catalog.deleteSection(section.id) },
+          { label: t.projects.deleteSection, icon: 'trash', danger: true, onSelect: () => void catalog.deleteSection(section.id) },
         ];
         return (
           <section key={section.id} aria-labelledby={headingId} className="mt-6">
@@ -188,20 +191,20 @@ export function ProjectPage({ id }: { id: Id }) {
                 </h2>
                 <span className="text-sm text-muted">
                   {tasks.length}
-                  <span className="sr-only"> Aufgaben</span>
+                  <span className="sr-only">{t.common.tasksSuffix(tasks.length)}</span>
                 </span>
               </button>
-              {readOnly ? null : <Menu label={`Aktionen für Abschnitt ${section.name}`} items={menu} />}
+              {readOnly ? null : <Menu label={t.projects.sectionActions(section.name)} items={menu} />}
             </div>
             {isCollapsed ? null : (
               <>
                 <TaskList
                   tasks={tasks}
-                  label={`Aufgaben in ${section.name}`}
+                  label={t.projects.tasksIn(section.name)}
                   reorderable={sort === 'manual'}
                   showProject={false}
                   subtaskIds={subtaskIds}
-                  emptyText="Keine Aufgaben in diesem Abschnitt."
+                  emptyText={t.projects.sectionEmpty}
                   readOnly={readOnly}
                 />
                 {readOnly ? null : (
@@ -211,7 +214,7 @@ export function ProjectPage({ id }: { id: Id }) {
                     onClick={() => editor.openNew({ projectId: id, sectionId: section.id })}
                   >
                     <Icon name="plus" size={18} />
-                    Aufgabe hinzufügen
+                    {t.page.addTask}
                   </button>
                 )}
               </>
@@ -224,7 +227,7 @@ export function ProjectPage({ id }: { id: Id }) {
         <div className="mt-6">
           <button type="button" className={`${btnGhost} text-muted`} onClick={() => setDialog({ kind: 'newSection' })}>
             <Icon name="plus" size={18} />
-            Abschnitt hinzufügen
+            {t.projects.addSection}
           </button>
         </div>
       )}
@@ -233,8 +236,8 @@ export function ProjectPage({ id }: { id: Id }) {
 
       {dialog?.kind === 'editProject' ? (
         <NameColorDialog
-          title="Projekt bearbeiten"
-          submitLabel="Speichern"
+          title={t.projects.editProject}
+          submitLabel={t.common.save}
           initialName={project.name}
           initialColor={project.color}
           maxLength={120}
@@ -247,8 +250,8 @@ export function ProjectPage({ id }: { id: Id }) {
       ) : null}
       {dialog?.kind === 'newSection' ? (
         <NameColorDialog
-          title="Neuer Abschnitt"
-          submitLabel="Anlegen"
+          title={t.projects.newSection}
+          submitLabel={t.common.create}
           initialName=""
           maxLength={120}
           onSubmit={(name) => void catalog.createSection(id, name)}
@@ -257,8 +260,8 @@ export function ProjectPage({ id }: { id: Id }) {
       ) : null}
       {dialog?.kind === 'renameSection' ? (
         <NameColorDialog
-          title="Abschnitt umbenennen"
-          submitLabel="Speichern"
+          title={t.projects.renameSection}
+          submitLabel={t.common.save}
           initialName={dialog.section.name}
           maxLength={120}
           onSubmit={(name) => void catalog.renameSection(dialog.section, name)}

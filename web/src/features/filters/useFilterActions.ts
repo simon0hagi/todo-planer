@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { deleteCascade, type Filter, type Id } from '../../core';
 import { nowInstant, useClock, useRepository } from '../../app/data/context';
 import { useWriter } from '../../app/undo';
+import { currentTexts } from '../../app/i18n';
 import { newId } from '../shared/ids';
 import { sortOrderAtEnd } from '../tasks/ordering';
 import { criteriaFromDraft, sortedFilters, type FilterDraft } from './criteria';
@@ -31,7 +32,7 @@ export function useFilterActions() {
       },
       update: (filter: Filter, draft: FilterDraft) =>
         writer.write([{ ...filter, name: draft.name.trim(), color: draft.color, criteria: criteriaFromDraft(draft) }]),
-      remove: (id: Id) => writer.write(deleteCascade(repo.getSnapshot(), id), 'Filter gelöscht'),
+      remove: (id: Id) => writer.write(deleteCascade(repo.getSnapshot(), id), currentTexts().filters.deleted),
       /** Mit dem Nachbarn in der angezeigten Reihenfolge tauschen. */
       move(id: Id, direction: -1 | 1) {
         const list = sortedFilters(repo.getSnapshot().filters);

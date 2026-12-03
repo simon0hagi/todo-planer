@@ -8,7 +8,6 @@ import { folderCounts, INBOX_COUNT_KEY, todayView } from '../core';
 import { ProjectPage } from '../features/projects/ProjectPage';
 import { LabelsPage, ProjectsPage } from '../features/projects/ManagePages';
 import { SettingsPage } from '../features/settings/SettingsPage';
-import { SYNC_STATUS_ERROR_TEXT } from '../features/settings/pairing';
 import { TaskEditorHost } from '../features/tasks/editor/TaskEditor';
 import { PageHeader } from '../features/shared/PageHeader';
 import { useEditorNav } from '../features/tasks/editorNav';
@@ -30,6 +29,7 @@ import { filterPath, Link, labelPath, navigate, projectPath, useLocation, type R
 import { prefillFor, ShortcutsProvider, useCommands } from './shortcuts/ShortcutsProvider';
 import { FolderIcon, Icon, type IconName } from './ui/Icon';
 import { iconBtn } from './ui/styles';
+import { useT } from './i18n';
 
 function Page({ route }: { route: Route }) {
   switch (route.name) {
@@ -69,6 +69,7 @@ function Page({ route }: { route: Route }) {
 }
 
 export function Shell() {
+  const t = useT();
   const { route } = useLocation();
   const today = useToday();
   const editor = useEditorNav();
@@ -91,7 +92,7 @@ export function Shell() {
             document.getElementById('main')?.focus();
           }}
         >
-          Zum Inhalt springen
+          {t.nav.skipToContent}
         </a>
         <Sidebar route={route} />
         {route.name === 'planner' ? (
@@ -111,7 +112,7 @@ export function Shell() {
           <button
             type="button"
             className="fixed bottom-20 right-4 z-30 inline-flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg wide:hidden"
-            aria-label="Neue Aufgabe"
+            aria-label={t.nav.newTask}
             onClick={() => editor.openNew(prefillFor(route, today, index))}
           >
             <Icon name="plus" size={28} />
@@ -152,6 +153,7 @@ function NavLink({
   /** Projekt (W21): Ordner-Symbol in der Projektfarbe statt Farbpunkt. */
   folderColor?: string;
 }) {
+  const t = useT();
   return (
     <Link
       to={to}
@@ -166,12 +168,12 @@ function NavLink({
         folder ? (
           <span className="text-xs text-muted">
             <span aria-hidden="true">{count}</span>
-            <span className="sr-only">{`, ${count} ${count === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</span>
+            <span className="sr-only">{`, ${t.common.openTasks(count)}`}</span>
           </span>
         ) : (
           <span className="text-xs text-muted">
             {count}
-            <span className="sr-only"> Aufgaben</span>
+            <span className="sr-only">{t.common.tasksSuffix(count)}</span>
           </span>
         )
       ) : null}
@@ -196,31 +198,32 @@ function Sidebar({ route }: { route: Route }) {
   const counts = useCounts();
   const filters = useFilters();
   const commands = useCommands();
+  const t = useT();
 
   return (
-    <nav aria-label="Hauptnavigation" className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface wide:flex">
+    <nav aria-label={t.nav.mainNavigation} className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface wide:flex">
       <div className="px-4 pb-2 pt-4 text-lg font-semibold">ToDo-Planer</div>
       <div className="flex-1 overflow-y-auto px-2">
         {/* AP27 (W7): Der Eingang steht als erster Eintrag unter „Projekte“. */}
         <NavLink to="/today" active={isActive(route, 'today')} icon="today" count={counts.today}>
-          Heute
+          {t.nav.today}
         </NavLink>
         <NavLink to="/upcoming" active={isActive(route, 'upcoming')} icon="upcoming">
-          Demnächst
+          {t.nav.upcoming}
         </NavLink>
         <NavLink to="/planner" active={isActive(route, 'planner')} icon="planner">
-          Planer
+          {t.nav.planner}
         </NavLink>
         <NavLink to="/search" active={isActive(route, 'search')} icon="search">
-          Suche
+          {t.nav.search}
         </NavLink>
         {/* Erledigt und Papierkorb stehen seit AP27 (W8) in den Einstellungen. */}
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/filters" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
-            Filter
+            {t.nav.filters}
           </Link>
-          <button type="button" className={iconBtn} aria-label="Neuer Filter" onClick={() => commands.openCreate('filter')}>
+          <button type="button" className={iconBtn} aria-label={t.nav.newFilter} onClick={() => commands.openCreate('filter')}>
             <Icon name="plus" size={18} />
           </button>
         </div>
@@ -232,14 +235,14 @@ function Sidebar({ route }: { route: Route }) {
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/projects" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
-            Projekte
+            {t.nav.projects}
           </Link>
-          <button type="button" className={iconBtn} aria-label="Neues Projekt" onClick={() => commands.openCreate('project')}>
+          <button type="button" className={iconBtn} aria-label={t.nav.newProject} onClick={() => commands.openCreate('project')}>
             <Icon name="plus" size={18} />
           </button>
         </div>
         <NavLink to="/inbox" active={isActive(route, 'inbox')} icon="inbox" count={counts.inbox} folder>
-          Eingang
+          {t.nav.inbox}
         </NavLink>
         {index.activeProjects.map((p) => (
           <NavLink
@@ -253,13 +256,13 @@ function Sidebar({ route }: { route: Route }) {
             {p.name}
           </NavLink>
         ))}
-        {index.activeProjects.length === 0 ? <p className="px-3 text-xs text-muted">Noch keine Projekte.</p> : null}
+        {index.activeProjects.length === 0 ? <p className="px-3 text-xs text-muted">{t.nav.noProjectsYet}</p> : null}
 
         <div className="mt-4 flex items-center pl-3">
           <Link to="/labels" className="flex-1 text-xs font-semibold uppercase tracking-wide text-muted hover:text-text">
-            Labels
+            {t.nav.labels}
           </Link>
-          <button type="button" className={iconBtn} aria-label="Neues Label" onClick={() => commands.openCreate('label')}>
+          <button type="button" className={iconBtn} aria-label={t.nav.newLabel} onClick={() => commands.openCreate('label')}>
             <Icon name="plus" size={18} />
           </button>
         </div>
@@ -275,7 +278,7 @@ function Sidebar({ route }: { route: Route }) {
           active={isActive(route, 'settings') || isActive(route, 'completed') || isActive(route, 'trash')}
           icon="settings"
         >
-          Einstellungen
+          {t.nav.settings}
         </NavLink>
         <SyncIndicator />
       </div>
@@ -291,15 +294,16 @@ function Sidebar({ route }: { route: Route }) {
 export function SyncIndicator() {
   const status = useSyncStatus();
   const sync = useSyncControl();
+  const t = useT();
   const unpaired = status.state === 'unpaired';
   const text = unpaired
-    ? 'Nicht gekoppelt'
+    ? t.sync.notPaired
     : status.state === 'error'
       ? status.lastError
-        ? `Abgleich fehlgeschlagen. ${SYNC_STATUS_ERROR_TEXT[status.lastError]}`
-        : 'Abgleich fehlgeschlagen.'
+        ? t.sync.failedWith(t.sync.statusErrors[status.lastError])
+        : t.sync.failed
       : null;
-  const label = text ?? (status.state === 'syncing' ? 'Gleicht ab' : 'Abgeglichen');
+  const label = text ?? (status.state === 'syncing' ? t.sync.syncing : t.sync.synced);
   const onClick = () => {
     if (unpaired) navigate('/settings');
     else if (status.state !== 'syncing') sync.requestSync();
@@ -309,8 +313,8 @@ export function SyncIndicator() {
       type="button"
       onClick={onClick}
       className={`mt-1 flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-xs hover:bg-bg ${status.state === 'error' ? 'text-danger' : 'text-muted'}`}
-      aria-label={unpaired ? 'Nicht gekoppelt. Einstellungen öffnen' : `Jetzt abgleichen. Status: ${label}`}
-      title={unpaired ? undefined : 'Jetzt abgleichen'}
+      aria-label={unpaired ? t.sync.notPairedOpenSettings : t.sync.syncNowStatus(label)}
+      title={unpaired ? undefined : t.sync.syncNow}
     >
       <Icon name={status.state === 'error' ? 'alert' : 'sync'} size={16} className={status.state === 'syncing' ? 'animate-spin' : ''} />
       {text ? <span className="line-clamp-2">{text}</span> : null}
@@ -319,20 +323,21 @@ export function SyncIndicator() {
 }
 
 function BottomNav({ route }: { route: Route }) {
+  const t = useT();
   const items: { to: string; name: Route['name']; icon: IconName; label: string; also?: Route['name'][] }[] = [
-    { to: '/today', name: 'today', icon: 'today', label: 'Heute' },
-    { to: '/inbox', name: 'inbox', icon: 'inbox', label: 'Eingang' },
-    { to: '/planner', name: 'planner', icon: 'planner', label: 'Planer' },
+    { to: '/today', name: 'today', icon: 'today', label: t.nav.today },
+    { to: '/inbox', name: 'inbox', icon: 'inbox', label: t.nav.inbox },
+    { to: '/planner', name: 'planner', icon: 'planner', label: t.nav.planner },
     {
       to: '/more',
       name: 'more',
       icon: 'more',
-      label: 'Mehr',
+      label: t.nav.more,
       also: ['upcoming', 'search', 'projects', 'labels', 'filters', 'completed', 'trash', 'settings', 'project', 'label', 'filter'],
     },
   ];
   return (
-    <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface wide:hidden">
+    <nav aria-label={t.nav.mainNavigation} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface wide:hidden">
       <ul className="mx-auto flex max-w-lg">
         {items.map((item) => {
           const active = route.name === item.name || (item.also?.includes(route.name) ?? false);
@@ -357,6 +362,7 @@ function BottomNav({ route }: { route: Route }) {
 function MorePage() {
   const index = useTaskIndex();
   const filters = useFilters();
+  const t = useT();
   const row = (to: string, icon: IconName, label: string) => (
     <li>
       <Link to={to} className="flex min-h-12 items-center gap-3 border-b border-line px-1">
@@ -368,21 +374,21 @@ function MorePage() {
   );
   return (
     <>
-      <PageHeader title="Mehr" />
-      <ul aria-label="Weitere Ansichten">
-        {row('/upcoming', 'upcoming', 'Demnächst')}
-        {row('/search', 'search', 'Suche')}
-        {row('/projects', 'folder', 'Projekte verwalten')}
-        {row('/labels', 'tag', 'Labels verwalten')}
-        {row('/filters', 'filter', 'Filter verwalten')}
-        {row('/completed', 'check', 'Erledigt')}
-        {row('/trash', 'trash', 'Papierkorb')}
-        {row('/settings', 'settings', 'Einstellungen')}
+      <PageHeader title={t.nav.more} />
+      <ul aria-label={t.nav.moreViews}>
+        {row('/upcoming', 'upcoming', t.nav.upcoming)}
+        {row('/search', 'search', t.nav.search)}
+        {row('/projects', 'folder', t.nav.manageProjects)}
+        {row('/labels', 'tag', t.nav.manageLabels)}
+        {row('/filters', 'filter', t.nav.manageFilters)}
+        {row('/completed', 'check', t.nav.completed)}
+        {row('/trash', 'trash', t.nav.trash)}
+        {row('/settings', 'settings', t.nav.settings)}
       </ul>
       {index.activeProjects.length > 0 ? (
         <>
-          <h2 className="mb-1 mt-6 text-sm font-semibold text-muted">Projekte</h2>
-          <ul aria-label="Projekte">
+          <h2 className="mb-1 mt-6 text-sm font-semibold text-muted">{t.nav.projects}</h2>
+          <ul aria-label={t.nav.projects}>
             {index.activeProjects.map((p) => (
               <li key={p.id}>
                 <Link to={projectPath(p.id)} className="flex min-h-12 items-center gap-3 border-b border-line px-1">
@@ -396,8 +402,8 @@ function MorePage() {
       ) : null}
       {index.activeLabels.length > 0 ? (
         <>
-          <h2 className="mb-1 mt-6 text-sm font-semibold text-muted">Labels</h2>
-          <ul aria-label="Labels">
+          <h2 className="mb-1 mt-6 text-sm font-semibold text-muted">{t.nav.labels}</h2>
+          <ul aria-label={t.nav.labels}>
             {index.activeLabels.map((l) => (
               <li key={l.id}>
                 <Link to={labelPath(l.id)} className="flex min-h-12 items-center gap-3 border-b border-line px-1">
@@ -413,8 +419,8 @@ function MorePage() {
       ) : null}
       {filters.length > 0 ? (
         <>
-          <h2 className="mb-1 mt-6 text-sm font-semibold text-muted">Filter</h2>
-          <ul aria-label="Filter">
+          <h2 className="mb-1 mt-6 text-sm font-semibold text-muted">{t.nav.filters}</h2>
+          <ul aria-label={t.nav.filters}>
             {filters.map((f) => (
               <li key={f.id}>
                 <Link to={filterPath(f.id)} className="flex min-h-12 items-center gap-3 border-b border-line px-1">

@@ -24,5 +24,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts', 'sw/**/*.test.ts'],
+    // German browser language for all tests unless a test chooses English (AP31).
+    setupFiles: ['src/testSetup.ts'],
   },
 });

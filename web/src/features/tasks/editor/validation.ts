@@ -21,6 +21,7 @@ import {
 } from '../../../core';
 import { daysInMonth, isoWeekday, parseDate } from '../../../core/time';
 import { formatCount, formatTimeOfInstant } from '../../shared/format';
+import { currentLanguage, texts, type Language } from '../../../app/i18n';
 import { sortOrderAtEnd } from '../ordering';
 
 export function codePointLength(s: string): number {
@@ -102,84 +103,85 @@ export function isRealDate(value: string): boolean {
 const intText = (min: number, max: number) =>
   z.string().refine((s) => /^\d+$/.test(s.trim()) && Number(s) >= min && Number(s) <= max);
 
-const draftSchema = z
-  .object({
-    title: z
-      .string()
-      .refine((s) => s.trim().length > 0, { message: 'Gib einen Titel ein.' })
-      .refine((s) => codePointLength(s.trim()) <= LIMITS.title, { message: `Der Titel darf höchstens ${LIMITS.title} Zeichen lang sein.` }),
-    description: z
-      .string()
-      .refine((s) => codePointLength(s) <= LIMITS.description, {
-        message: `Die Beschreibung darf höchstens ${formatCount(LIMITS.description)} Zeichen lang sein.`,
-      }),
-    labelIds: z.array(z.string()).max(LIMITS.labels, { message: `Höchstens ${LIMITS.labels} Labels pro Aufgabe.` }),
-    deadlineDate: z.string().refine((s) => s === '' || isRealDate(s), { message: 'Das Datum ist ungültig.' }),
-    deadlineTime: z.string().refine((s) => s === '' || TIME.test(s), { message: 'Die Uhrzeit ist ungültig.' }),
-    startDate: z.string().refine((s) => s === '' || isRealDate(s), { message: 'Das Datum ist ungültig.' }),
-    durationMin: z.string(),
-    recurrence: z
-      .object({
-        interval: intText(1, LIMITS.intervalMax),
-      })
-      .loose()
-      .nullable(),
-    newSubtasks: z.array(
-      z.string().refine((t) => codePointLength(t.trim()) <= LIMITS.title, {
-        message: `Eine Unteraufgabe darf höchstens ${LIMITS.title} Zeichen lang sein.`,
-      }),
-    ),
-    reminders: z.array(
-      z.looseObject({
-        kind: z.enum(['absolute', 'beforeDeadline', 'beforeBlock']),
-        at: z.string(),
-        offsetMin: z.string(),
-      }),
-    ),
-  })
-  .loose()
-  .superRefine((d, ctx) => {
-    if (d.deadlineTime !== '' && d.deadlineDate === '') {
-      ctx.addIssue({ code: 'custom', path: ['deadlineTime'], message: 'Eine Uhrzeit geht nur zusammen mit einem Datum.' });
-    }
-    // „Sichtbar ab“ liegt vor der Deadline oder auf ihr (DATENMODELL task.startDate, UI-LEITFADEN AP25).
-    // Bei Unteraufgaben gibt es das Feld nicht; ein vorhandener Wert bleibt ungeprüft.
-    if (d.parentId === null && startAfterDeadline(d as unknown as TaskDraft)) {
-      ctx.addIssue({ code: 'custom', path: ['startDate'], message: START_AFTER_DEADLINE });
-    }
-    const duration = durationError(d.durationMin);
-    if (duration !== null) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: duration });
-    if (d.recurrence !== null && d.deadlineDate === '') {
-      ctx.addIssue({ code: 'custom', path: ['recurrence'], message: 'Eine Wiederholung braucht eine Deadline.' });
-    }
-    d.reminders.forEach((r, i) => {
-      if (r.kind === 'absolute') {
-        const m = DATETIME.exec(r.at);
-        if (!m || !isRealDate(m[1] as string)) {
-          ctx.addIssue({ code: 'custom', path: ['reminders', i], message: 'Wähle Datum und Uhrzeit für die Erinnerung.' });
-        }
-      } else if (!intText(0, LIMITS.offsetMax).safeParse(r.offsetMin).success) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['reminders', i],
-          message: `Der Abstand muss zwischen 0 und ${formatCount(LIMITS.offsetMax)} Minuten liegen.`,
-        });
+/** Checks of the editor draft; messages in the UI language (AP31). */
+const draftSchema = (lang: Language) => {
+  const t = texts(lang).editor;
+  return z
+    .object({
+      title: z
+        .string()
+        .refine((s) => s.trim().length > 0, { message: t.errTitleMissing })
+        .refine((s) => codePointLength(s.trim()) <= LIMITS.title, { message: t.errTitleTooLong(LIMITS.title) }),
+      description: z
+        .string()
+        .refine((s) => codePointLength(s) <= LIMITS.description, {
+          message: t.errDescriptionTooLong(formatCount(LIMITS.description, lang)),
+        }),
+      labelIds: z.array(z.string()).max(LIMITS.labels, { message: t.errTooManyLabels(LIMITS.labels) }),
+      deadlineDate: z.string().refine((s) => s === '' || isRealDate(s), { message: t.errDate }),
+      deadlineTime: z.string().refine((s) => s === '' || TIME.test(s), { message: t.errTime }),
+      startDate: z.string().refine((s) => s === '' || isRealDate(s), { message: t.errDate }),
+      durationMin: z.string(),
+      recurrence: z
+        .object({
+          interval: intText(1, LIMITS.intervalMax),
+        })
+        .loose()
+        .nullable(),
+      newSubtasks: z.array(
+        z.string().refine((s) => codePointLength(s.trim()) <= LIMITS.title, {
+          message: t.errSubtaskTooLong(LIMITS.title),
+        }),
+      ),
+      reminders: z.array(
+        z.looseObject({
+          kind: z.enum(['absolute', 'beforeDeadline', 'beforeBlock']),
+          at: z.string(),
+          offsetMin: z.string(),
+        }),
+      ),
+    })
+    .loose()
+    .superRefine((d, ctx) => {
+      if (d.deadlineTime !== '' && d.deadlineDate === '') {
+        ctx.addIssue({ code: 'custom', path: ['deadlineTime'], message: t.errTimeWithoutDate });
       }
+      // „Sichtbar ab“ liegt vor der Deadline oder auf ihr (DATENMODELL task.startDate, UI-LEITFADEN AP25).
+      // Bei Unteraufgaben gibt es das Feld nicht; ein vorhandener Wert bleibt ungeprüft.
+      if (d.parentId === null && startAfterDeadline(d as unknown as TaskDraft)) {
+        ctx.addIssue({ code: 'custom', path: ['startDate'], message: t.startAfterDeadline });
+      }
+      const duration = durationError(d.durationMin, lang);
+      if (duration !== null) ctx.addIssue({ code: 'custom', path: ['durationMin'], message: duration });
+      if (d.recurrence !== null && d.deadlineDate === '') {
+        ctx.addIssue({ code: 'custom', path: ['recurrence'], message: t.errRepeatNeedsDeadline });
+      }
+      d.reminders.forEach((r, i) => {
+        if (r.kind === 'absolute') {
+          const m = DATETIME.exec(r.at);
+          if (!m || !isRealDate(m[1] as string)) {
+            ctx.addIssue({ code: 'custom', path: ['reminders', i], message: t.errReminderAt });
+          }
+        } else if (!intText(0, LIMITS.offsetMax).safeParse(r.offsetMin).success) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['reminders', i],
+            message: t.errOffset(formatCount(LIMITS.offsetMax, lang)),
+          });
+        }
+      });
     });
-  });
+};
 
-/** Fehlermeldungen am Dauer-Feld (UI-LEITFADEN „Vorgaben für AP29“). */
-export const DURATION_UNKNOWN = 'Dauer nicht erkannt, z. B. 90, 1,5 h oder 1:30';
-export const DURATION_RANGE = 'Dauer zwischen 5 min und 24 h';
-
-/** Fehler zum Text im Dauer-Feld oder `null` (leer oder gültig, LOGIC.md 18). */
-export function durationError(text: string): string | null {
+/**
+ * Error for the text in the duration field or `null` (empty or valid, LOGIC.md 18); messages per
+ * UI-GUIDE "Requirements for AP29", in the UI language.
+ */
+export function durationError(text: string, lang: Language = currentLanguage()): string | null {
   if (parseDuration(text) !== 'invalid') return null;
-  return parseDurationForm(text) === null ? DURATION_UNKNOWN : DURATION_RANGE;
+  const t = texts(lang).editor;
+  return parseDurationForm(text) === null ? t.durationUnknown : t.durationRange;
 }
-
-/** Fehlermeldung, wenn „Sichtbar ab“ nach der Deadline liegt. */
-export const START_AFTER_DEADLINE = 'Liegt nach der Deadline';
 
 /** „Sichtbar ab“ und Deadline gesetzt, und der Start liegt nach der Deadline. */
 export function startAfterDeadline(d: Pick<TaskDraft, 'startDate' | 'deadlineDate'>): boolean {
@@ -233,18 +235,20 @@ export function estimateTaskBytes(draft: TaskDraft, existing: Task | null = null
   return new TextEncoder().encode(JSON.stringify(shape)).length;
 }
 
-/** `27,4` für 28 057 Bytes. */
-export function formatKib(bytes: number): string {
+/** `27,4` (German) or `27.4` (English) for 28 057 bytes. */
+export function formatKib(bytes: number, lang: Language): string {
   const tenths = Math.round((bytes / 1024) * 10);
-  return tenths % 10 === 0 ? String(tenths / 10) : `${Math.floor(tenths / 10)},${tenths % 10}`;
+  const sep = lang === 'de' ? ',' : '.';
+  return tenths % 10 === 0 ? String(tenths / 10) : `${Math.floor(tenths / 10)}${sep}${tenths % 10}`;
 }
 
-export function validateDraft(draft: TaskDraft, existing: Task | null = null): DraftErrors {
-  const result = draftSchema.safeParse(draft);
+export function validateDraft(draft: TaskDraft, existing: Task | null = null, lang: Language = currentLanguage()): DraftErrors {
+  const result = draftSchema(lang).safeParse(draft);
   const errors: DraftErrors = {};
   const bytes = estimateTaskBytes(draft, existing);
+  const t = texts(lang).editor;
   if (bytes > RECORD_SAVE_LIMIT_BYTES) {
-    errors.description = `Die Aufgabe ist mit ${formatKib(bytes)} KiB zu groß zum Speichern (höchstens 32 KiB). Kürz die Beschreibung.`;
+    errors.description = t.sizeOver(formatKib(bytes, lang));
   }
   if (result.success) return errors;
   for (const issue of result.error.issues) {
@@ -252,7 +256,7 @@ export function validateDraft(draft: TaskDraft, existing: Task | null = null): D
     if (!field || errors[field]) continue;
     errors[field] =
       field === 'recurrence' && issue.path[1] === 'interval'
-        ? `Das Intervall muss zwischen 1 und ${LIMITS.intervalMax} liegen.`
+        ? t.errInterval(LIMITS.intervalMax)
         : issue.message;
   }
   return errors;

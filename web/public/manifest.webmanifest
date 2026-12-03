@@ -1,11 +1,12 @@
 {
   "name": "ToDo-Planer",
   "short_name": "ToDo-Planer",
+  "description": "Tasks, projects and a planner for your day, synced across your devices.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "lang": "de",
+  "lang": "en",
   "background_color": "#FAFAF9",
   "theme_color": "#0F766E",
   "icons": [

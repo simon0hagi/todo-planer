@@ -34,11 +34,8 @@ export function sortOrderAtEnd(siblings: readonly { sortOrder: number }[]): numb
 
 export type SortMode = 'manual' | 'priority' | 'deadline';
 
-export const SORT_LABELS: Record<SortMode, string> = {
-  manual: 'Eigene Reihenfolge',
-  priority: 'Priorität',
-  deadline: 'Deadline',
-};
+/** Sort modes in menu order; their labels are in the i18n catalogs (`sort`). */
+export const SORT_MODES: readonly SortMode[] = ['manual', 'priority', 'deadline'];
 
 function deadlineKey(t: Task): string {
   // Ohne Deadline zuletzt; ohne Uhrzeit nach den Uhrzeiten desselben Tages.

@@ -1,15 +1,17 @@
 /** Umschalter Liste/Board im Projektkopf; gespeichert in `project.viewMode` (wird synchronisiert). */
 import type { Project } from '../../core';
 import { Icon, type IconName } from '../../app/ui/Icon';
+import { useT } from '../../app/i18n';
 
-const MODES: readonly { value: Project['viewMode']; label: string; icon: IconName }[] = [
-  { value: 'list', label: 'Liste', icon: 'more' },
-  { value: 'board', label: 'Board', icon: 'board' },
+const MODES: readonly { value: Project['viewMode']; icon: IconName }[] = [
+  { value: 'list', icon: 'more' },
+  { value: 'board', icon: 'board' },
 ];
 
 export function ViewModeToggle({ value, onChange }: { value: Project['viewMode']; onChange: (v: Project['viewMode']) => void }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="Ansicht" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
+    <div role="group" aria-label={t.planner.view} className="inline-flex rounded-lg border border-line bg-surface p-0.5">
       {MODES.map((m) => {
         const active = value === m.value;
         return (
@@ -23,7 +25,7 @@ export function ViewModeToggle({ value, onChange }: { value: Project['viewMode']
             }}
           >
             <Icon name={m.icon} size={16} />
-            {m.label}
+            {m.value === 'list' ? t.board.list : t.board.board}
           </button>
         );
       })}

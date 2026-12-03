@@ -1,15 +1,14 @@
 /** Hilfen der Erledigt-Ansicht (O17, UI-LEITFADEN „Vorgaben für AP19“): Projektauswahl und Gruppen. */
 import { INBOX_CRITERION, type CompletedEntry, type CompletedGroup, type Id, type Project } from '../../core';
+import { currentTexts, type Catalog } from '../../app/i18n';
 
 /** Einträge je Seite; kurz vor dem Ende kommt die nächste Seite dazu. */
 export const PAGE_SIZE = 50;
 
-export const GROUP_TITLES: Record<CompletedGroup, string> = {
-  today: 'Heute',
-  yesterday: 'Gestern',
-  week: 'Diese Woche',
-  older: 'Älter',
-};
+/** Group headings in the current UI language (AP31). */
+export function groupTitle(group: CompletedGroup, t: Catalog = currentTexts()): string {
+  return t.completed.groups[group];
+}
 
 /** Wert der Projektauswahl für „Alle Projekte“. */
 export const ALL_PROJECTS = '';
@@ -24,13 +23,13 @@ function byOrder(a: Project, b: Project): number {
 }
 
 /** „Alle Projekte“, „Eingang“, Projekte nach Reihenfolge, archivierte am Ende mit „(archiviert)“; gelöschte fehlen. */
-export function projectOptions(projects: Iterable<Project>): ProjectOption[] {
+export function projectOptions(projects: Iterable<Project>, t: Catalog = currentTexts()): ProjectOption[] {
   const live = [...projects].filter((p) => !p.deleted).sort(byOrder);
   return [
-    { value: ALL_PROJECTS, label: 'Alle Projekte' },
-    { value: INBOX_CRITERION, label: 'Eingang' },
+    { value: ALL_PROJECTS, label: t.completed.allProjects },
+    { value: INBOX_CRITERION, label: t.nav.inbox },
     ...live.filter((p) => !p.archived).map((p) => ({ value: p.id, label: p.name })),
-    ...live.filter((p) => p.archived).map((p) => ({ value: p.id, label: `${p.name} (archiviert)` })),
+    ...live.filter((p) => p.archived).map((p) => ({ value: p.id, label: t.completed.archivedOption(p.name) })),
   ];
 }
 
