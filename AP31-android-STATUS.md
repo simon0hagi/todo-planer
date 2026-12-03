@@ -25,11 +25,21 @@ ancestor, with a clean status; reset to `3e7e45e`).
   without behaviour change: `TrashScreen` uses `LocalResources`, `ScheduleDialog` and
   `TaskListScreen` collect the StateFlow with `collectAsStateWithLifecycle`.
 
+- Full check: `test :app:lintDebug :app:assembleDebug` green apart from the W25 cases
+  (app 452, core 519 with 8 failed, data 83 = 1054 tests). Server check: 88/88.
+- Emulator visual check (API 35, `zk-test`) done in English and German, including per-app
+  language page, German system with app setting System and English, channel list, fired
+  reminder, tablet layout in English. Clean-up done (unpaired, server stopped, key/data deleted,
+  system language en-US, wm size/density reset, emulator killed).
+
 ## Known red
 - 8 `SharedVectorsTest` (W25) cases in `:core` (contract for AP32, agreed to stay red).
 
-## Next
-- Full check green apart from the W25 cases, then emulator visual check, clean-up, report.
+## Findings
+- Tablet planner: the narrow side tray cuts "To schedule (6)" to "To sche…" because the sort
+  button takes the space; German "Einplanen (6)" fits. Needs a layout decision (not changed).
+- Notifications already posted keep the language they were posted in; new ones follow the
+  current language. Channel names and the group are renamed at once.
 
 ## Open questions
 - English recurrence uses "Every day / Every week / Every month on day 15" (no ordinals).
