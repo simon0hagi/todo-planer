@@ -176,6 +176,20 @@ describe('Verschieben ohne Ziehen', () => {
     expect(stored(env, 'a1').sectionId).toBe('A');
     expect(stored(env, 's2').sectionId).toBe('A');
   });
+
+  it('section menu: „Nach vorne“ / „Nach hinten“ (AP32) move the section', async () => {
+    const { env, user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Aktionen für Abschnitt Offen' }));
+    const items = screen.getAllByRole('menuitem').map((m) => m.textContent);
+    expect(items).toContain('Nach vorne');
+    expect(items).toContain('Nach hinten');
+    expect(items.some((s) => /links|rechts/.test(s ?? ''))).toBe(false);
+    expect((screen.getByRole('menuitem', { name: 'Nach vorne' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('menuitem', { name: 'Nach hinten' }));
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['In Arbeit', 'Offen']);
+    const order = [...env.repository.getSnapshot().sections].sort((a, b) => a.sortOrder - b.sortOrder).map((s) => s.id);
+    expect(order).toEqual(['B', 'A']);
+  });
 });
 
 describe('Ziehen', () => {

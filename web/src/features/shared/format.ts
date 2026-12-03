@@ -118,10 +118,19 @@ export function formatCount(n: number, lang: Language): string {
 /** Duration texts come from the logic (LOGIC.md 18, W16): `45 min`, `1 h 30 min`, `2 h`, same in both languages. */
 export { formatDuration } from '../../core';
 
-/** Offset before a point in time: „30 min vorher“, „2 Tage vorher“ / "30 min before", "2 days before". */
+const MIN_PER_WEEK = 10_080;
+
+/**
+ * Offset before a point in time: „30 min vorher“, „2 Tage vorher“, „1 Woche vorher“ / "30 min before",
+ * "2 days before", "1 week before". Multiples of a week are named in weeks (AP32), as in the settings picker.
+ */
 export function formatOffset(minutes: number, lang: Language): string {
   if (lang === 'de') {
     if (minutes === 0) return 'Zum Zeitpunkt';
+    if (minutes % MIN_PER_WEEK === 0) {
+      const w = minutes / MIN_PER_WEEK;
+      return w === 1 ? '1 Woche vorher' : `${w} Wochen vorher`;
+    }
     if (minutes % 1440 === 0) {
       const d = minutes / 1440;
       return d === 1 ? '1 Tag vorher' : `${d} Tage vorher`;
@@ -129,6 +138,10 @@ export function formatOffset(minutes: number, lang: Language): string {
     return `${formatDuration(minutes)} vorher`;
   }
   if (minutes === 0) return 'At the time';
+  if (minutes % MIN_PER_WEEK === 0) {
+    const w = minutes / MIN_PER_WEEK;
+    return w === 1 ? '1 week before' : `${w} weeks before`;
+  }
   if (minutes % 1440 === 0) {
     const d = minutes / 1440;
     return d === 1 ? '1 day before' : `${d} days before`;

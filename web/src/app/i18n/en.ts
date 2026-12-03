@@ -349,8 +349,9 @@ export const en = {
     list: 'List',
     board: 'Board',
     region: (name: string) => `Board ${name}`,
-    moveLeft: 'Move left',
-    moveRight: 'Move right',
+    // AP32: tiles also stand one below the other, so “forward / back” instead of “left / right”.
+    moveForward: 'Move forward',
+    moveBack: 'Move back',
     noTasks: 'No tasks',
     inSection: (name: string) => ` in ${name}`,
     cardSr: (p: number, position: number, count: number, name: string) =>

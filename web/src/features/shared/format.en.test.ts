@@ -86,6 +86,19 @@ describe('reminders and recurrence in English', () => {
     expect(formatOffset(90, 'en')).toBe('1 h 30 min before');
   });
 
+  it('offsets in weeks (AP32), in both languages', () => {
+    expect(formatOffset(10080, 'en')).toBe('1 week before');
+    expect(formatOffset(20160, 'en')).toBe('2 weeks before');
+    expect(formatOffset(40320, 'en')).toBe('4 weeks before');
+    expect(formatOffset(8640, 'en')).toBe('6 days before');
+    expect(formatOffset(11520, 'en')).toBe('8 days before');
+    expect(formatOffset(10080, 'de')).toBe('1 Woche vorher');
+    expect(formatOffset(30240, 'de')).toBe('3 Wochen vorher');
+    expect(formatOffset(4320, 'de')).toBe('3 Tage vorher');
+    expect(describeReminder({ id: 'r', kind: 'beforeDeadline', at: '', offsetMin: '10080', existing: null }, 'en')).toBe('1 week before (deadline)');
+    expect(describeReminder({ id: 'r', kind: 'beforeBlock', offsetMin: '20160', at: '', existing: null }, 'de')).toBe('2 Wochen vorher (Zeitblock)');
+  });
+
   it('reminder descriptions', () => {
     const r = (patch: Partial<ReminderDraft>): ReminderDraft => ({ id: 'r', kind: 'beforeDeadline', at: '', offsetMin: '60', existing: null, ...patch });
     expect(describeReminder(r({}), 'en')).toBe('1 h before (deadline)');

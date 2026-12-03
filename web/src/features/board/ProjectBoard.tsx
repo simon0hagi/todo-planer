@@ -174,8 +174,8 @@ function Column(props: ColumnProps) {
       : [
           { label: t.page.addTask, icon: 'plus', onSelect: props.onAddTask },
           { label: t.common.rename, onSelect: () => props.onRenameSection(section) },
-          { label: t.board.moveLeft, disabled: !props.canMoveLeft, onSelect: () => props.onMoveSection(section, -1) },
-          { label: t.board.moveRight, disabled: !props.canMoveRight, onSelect: () => props.onMoveSection(section, 1) },
+          { label: t.board.moveForward, disabled: !props.canMoveLeft, onSelect: () => props.onMoveSection(section, -1) },
+          { label: t.board.moveBack, disabled: !props.canMoveRight, onSelect: () => props.onMoveSection(section, 1) },
           { label: t.projects.deleteSection, icon: 'trash', danger: true, onSelect: () => props.onDeleteSection(section) },
         ];
 

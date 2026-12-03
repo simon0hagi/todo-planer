@@ -344,8 +344,8 @@ export const de: Catalog = {
     list: 'Liste',
     board: 'Board',
     region: (name: string) => `Board ${name}`,
-    moveLeft: 'Nach links',
-    moveRight: 'Nach rechts',
+    moveForward: 'Nach vorne',
+    moveBack: 'Nach hinten',
     noTasks: 'Keine Aufgaben',
     inSection: (name: string) => ` in ${name}`,
     cardSr: (p: number, position: number, count: number, name: string) =>
