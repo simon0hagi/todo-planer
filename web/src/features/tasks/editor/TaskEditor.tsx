@@ -186,7 +186,7 @@ function EditorForm({ existing, prefill, index }: { existing: Task | null; prefi
     if (!existing && block && created?.type === 'task') {
       const range = dialogRange(block.date, block.startMin, block.endMin - block.startMin, clock.zone);
       if (isValidBlockRange(range.startAt, range.endAt)) {
-        records.push({ type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId: created.id, ...range });
+        records.push({ type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId: created.id, ...range, doneAt: null });
         undoMessage = currentTexts().planner.scheduled;
       }
     }

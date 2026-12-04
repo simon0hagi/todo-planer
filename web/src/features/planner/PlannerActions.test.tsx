@@ -149,7 +149,15 @@ describe('Block-Menü', () => {
     const { env, user } = setupPlanner(initial());
     await user.click(blockButton('Bericht'));
     const menu = screen.getByRole('menu', { name: 'Aktionen für Zeitblock Bericht' });
-    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Aufgabe öffnen', 'Erledigen', 'Verschieben …', 'Aufteilen …', 'Block entfernen']);
+    // AP32 (W25): „Block abhaken“ is the new first entry.
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+      'Block abhaken',
+      'Aufgabe öffnen',
+      'Erledigen',
+      'Verschieben …',
+      'Aufteilen …',
+      'Block entfernen',
+    ]);
     await user.click(within(menu).getByRole('menuitem', { name: 'Verschieben …' }));
     const dialog = screen.getByRole('dialog', { name: 'Zeitblock verschieben' });
     expect((within(dialog).getByLabelText('Datum') as HTMLInputElement).value).toBe('2026-11-16');
@@ -243,7 +251,7 @@ describe('Block-Menü', () => {
     b.focus();
     await user.keyboard('{Enter}');
     const menu = screen.getByRole('menu', { name: 'Aktionen für Zeitblock Bericht' });
-    expect(document.activeElement?.textContent).toBe('Aufgabe öffnen');
+    expect(document.activeElement?.textContent).toBe('Block abhaken');
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(b);

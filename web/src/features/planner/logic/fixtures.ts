@@ -42,8 +42,8 @@ export function section(id: string, projectId: string, sortOrder = 1024): Sectio
   return { type: 'section', id, createdAt: T0, updatedAt: T0, deleted: false, projectId, name: id, sortOrder };
 }
 
-export function block(id: string, start: string, end: string, taskId = 't', deleted = false): TimeBlock {
-  return { type: 'timeBlock', id, createdAt: T0, updatedAt: T0, deleted, taskId, startAt: iso(start), endAt: iso(end) };
+export function block(id: string, start: string, end: string, taskId = 't', deleted = false, doneAt: string | null = null): TimeBlock {
+  return { type: 'timeBlock', id, createdAt: T0, updatedAt: T0, deleted, taskId, startAt: iso(start), endAt: iso(end), doneAt: doneAt === null ? null : iso(doneAt) };
 }
 
 export function settings(patch: Partial<Settings> = {}): Settings {

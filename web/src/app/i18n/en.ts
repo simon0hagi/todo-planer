@@ -349,8 +349,9 @@ export const en = {
     list: 'List',
     board: 'Board',
     region: (name: string) => `Board ${name}`,
-    moveLeft: 'Move left',
-    moveRight: 'Move right',
+    // AP32: tiles also stand one below the other, so “forward / back” instead of “left / right”.
+    moveForward: 'Move forward',
+    moveBack: 'Move back',
     noTasks: 'No tasks',
     inSection: (name: string) => ` in ${name}`,
     cardSr: (p: number, position: number, count: number, name: string) =>
@@ -655,6 +656,16 @@ export const en = {
     removeBlock: 'Remove block',
     blockActions: (title: string) => `Actions for time block ${title}`,
     deadlineAt: (time: string, title: string) => `Deadline ${time}: ${title}`,
+    // AP32 (W25): check off a single block; (W27) origin of the block's task
+    checkOffBlock: 'Check off block',
+    reopenBlock: 'Reopen block',
+    checkOffBlockOf: (title: string) => `Check off block: ${title}`,
+    checkedOffSuffix: ', checked off',
+    originIn: (place: string) => `, in ${place}`,
+    originInbox: ', in Inbox',
+    // AP32 (W24): missed tasks in the tray
+    missed: (when: string) => `missed: ${when}`,
+    missedSpoken: (date: string, time: string) => `missed on ${date}, ${time}`,
     // Tray
     trayTitle: (n: number) => `To schedule (${n})`,
     searchTasks: 'Search tasks',
@@ -691,6 +702,8 @@ export const en = {
     moved: 'Time block changed',
     removed: 'Time block removed',
     splitDone: 'Block split',
+    blockCheckedOff: 'Block checked off',
+    blockReopened: 'Block reopened',
   },
 };
 

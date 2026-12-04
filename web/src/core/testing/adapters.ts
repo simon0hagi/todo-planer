@@ -128,11 +128,14 @@ export const ADAPTERS: Record<string, Adapter> = {
       return { status: 'invalid' };
     },
     // LOGIC.md 16: In älteren Fällen fehlt `startDate` im erwarteten Datensatz; es gilt dort `null`.
+    // LOGIC.md 21: likewise `doneAt` of a time block (filled in per LOGIC.md 8).
     expected: (e) => {
       const exp = e as { status: string; record?: Raw };
       const rec = exp.record;
-      if (exp.status !== 'valid' || rec === undefined || rec.type !== 'task' || 'startDate' in rec) return e;
-      return { ...exp, record: { ...rec, startDate: null } };
+      if (exp.status !== 'valid' || rec === undefined) return e;
+      if (rec.type === 'task' && !('startDate' in rec)) return { ...exp, record: { ...rec, startDate: null } };
+      if (rec.type === 'timeBlock' && !('doneAt' in rec)) return { ...exp, record: { ...rec, doneAt: null } };
+      return e;
     },
   },
   mergeRecord: { run: (i) => mergeRecord(i.stored ?? null, i.record as AppRecord) },

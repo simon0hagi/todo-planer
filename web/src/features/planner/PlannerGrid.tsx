@@ -5,11 +5,21 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import type { DayLoad } from '../../core/dayload';
 import type { Id } from '../../core/model';
-import { Icon } from '../../app/ui/Icon';
+import { FolderIcon, Icon } from '../../app/ui/Icon';
 import { Menu, type MenuItem } from '../../app/ui/Menu';
 import { useLanguage, useT } from '../../app/i18n';
+import { colorVar } from '../tasks/taskIndex';
 import { FloatingMenu } from './FloatingMenu';
-import { formatFullDate, formatLoad, formatLoadSpoken, formatMinute, formatMinuteRange, formatWeekdayShort } from './format';
+import {
+  formatFullDate,
+  formatLoad,
+  formatLoadSpoken,
+  formatMinute,
+  formatMinuteRange,
+  formatOrigin,
+  formatOriginSpoken,
+  formatWeekdayShort,
+} from './format';
 import { PlannerGeometry, rectHeight, rectWidth, type GridRect, type GridTarget } from './logic/geometry';
 import { splitOptions } from './logic/planner';
 import type { BlockUi, DeadlineUi, PlannerState } from './logic/state';
@@ -19,6 +29,11 @@ export const GUTTER = 48;
 const MIN_BLOCK_HEIGHT = 16;
 const HANDLE_HEIGHT = 12;
 const BLOCK_GAP = 2;
+/** W25: check-off circle in a block: 14 px, touch target 24 px (UI-GUIDE “Requirements for AP32”). */
+const CHECK_SIZE = 14;
+const CHECK_TARGET = 24;
+/** Narrower blocks keep the whole width for the title; the circle is dropped there (menu remains). */
+const CHECK_MIN_WIDTH = 72;
 /** Breite, wenn (noch) nicht gemessen werden kann, z. B. in Tests. */
 const FALLBACK_WIDTH = 720;
 
@@ -29,6 +44,8 @@ export interface GridCallbacks {
   onRemoveBlock: (blockId: Id) => void;
   /** „Aufteilen …“ (AP27, W10); fehlt der Eintrag, kann der Block nicht geteilt werden. */
   onSplitBlock?: ((blockId: Id) => void) | undefined;
+  /** W25: check off or reopen a single block; without it there is no circle and no menu entry. */
+  onToggleBlockDone?: ((blockId: Id) => void) | undefined;
 }
 
 /** Was das Raster für das Ziehen nach außen gibt bzw. braucht (Schritt 4). */
@@ -347,20 +364,37 @@ function PlannerBlock({
 }) {
   const [menuFor, setMenuFor] = useState<HTMLElement | null>(null);
   const t = useT();
+  const lang = useLanguage();
   const s = block.segment;
   const height = rectHeight(rect);
-  const narrow = rectWidth(rect) < 100;
+  const width = rectWidth(rect);
+  const narrow = width < 100;
   const color = priorityVar(block.priority);
+  // W25: blocks of completed tasks stay as before (no circle, no menu entry).
+  const canCheckOff = !block.completed && callbacks.onToggleBlockDone !== undefined;
+  // The circle's touch target (24 px) must fit inside the block and leave room for the title (narrow
+  // overlapping columns); otherwise only the menu remains.
+  const showCircle = canCheckOff && block.primary && height >= CHECK_TARGET && width >= CHECK_MIN_WIDTH;
+  // Short blocks drop the origin line first, then the time line; the title always stays (W27).
+  const showTime = height >= 40;
+  const showOrigin = height >= 56;
+  // Order for screen readers: title, time, origin, „, abgehakt“ (W27, W25).
   const description = [
     block.title,
     t.planner.priority(block.priority),
-    t.planner.blockRange(formatMinute(s.startMin), formatMinute(s.endMin)),
+    t.planner.blockRange(formatMinute(s.startMin), formatMinute(s.endMin)) +
+      formatOriginSpoken(block.origin, lang) +
+      (block.done ? t.planner.checkedOffSuffix : ''),
     block.completed ? t.planner.completed : null,
   ]
     .filter(Boolean)
     .join('. ');
+  const faded = dimmed ? 0.35 : block.completed || block.done ? 0.5 : 1;
 
   const items: MenuItem[] = [
+    ...(canCheckOff
+      ? [{ label: block.done ? t.planner.reopenBlock : t.planner.checkOffBlock, icon: 'check' as const, onSelect: () => callbacks.onToggleBlockDone?.(block.blockId) }]
+      : []),
     { label: t.planner.openTask, onSelect: () => callbacks.onOpenTask(block.taskId) },
     { label: block.completed ? t.planner.reopen : t.planner.complete, icon: 'check', onSelect: () => callbacks.onToggleComplete(block.taskId) },
     { label: t.planner.move, icon: 'clock', onSelect: () => callbacks.onMoveBlock(block.blockId) },
@@ -372,16 +406,51 @@ function PlannerBlock({
 
   return (
     <>
+      {showCircle ? (
+        // W25: a separate button before the block (tab order), on the left of the header row; pressing it
+        // neither starts a drag nor opens the menu.
+        <button
+          type="button"
+          role="switch"
+          aria-checked={block.done}
+          aria-label={t.planner.checkOffBlock}
+          title={t.planner.checkOffBlockOf(block.title)}
+          data-block-check={block.blockId}
+          className="group/check absolute z-[1] flex items-center justify-center rounded-full"
+          style={{ left: rect.left + 4, top: rect.top, width: CHECK_TARGET, height: CHECK_TARGET, opacity: faded }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            callbacks.onToggleBlockDone?.(block.blockId);
+          }}
+        >
+          <span
+            aria-hidden="true"
+            data-block-check-ring=""
+            className="inline-flex items-center justify-center rounded-full border-2"
+            style={{
+              width: CHECK_SIZE,
+              height: CHECK_SIZE,
+              borderColor: color,
+              backgroundColor: block.done ? color : `color-mix(in srgb, ${color} 15%, transparent)`,
+              color: block.done ? 'var(--surface)' : color,
+            }}
+          >
+            <Icon name="check" size={10} className={block.done ? '' : 'opacity-0 group-hover/check:opacity-100'} />
+          </span>
+        </button>
+      ) : null}
       <button
         type="button"
         data-block-id={block.blockId}
+        data-block-done={block.done ? 'true' : undefined}
         aria-label={description}
         aria-haspopup="menu"
         aria-expanded={menuFor !== null}
         className="absolute flex cursor-grab overflow-hidden rounded-md text-left text-text active:cursor-grabbing"
         style={{
           ...at(rect),
-          opacity: dimmed ? 0.35 : block.completed ? 0.5 : 1,
+          opacity: faded,
           backgroundColor: `color-mix(in srgb, ${color} 18%, var(--surface))`,
           touchAction: 'pan-y',
         }}
@@ -390,12 +459,27 @@ function PlannerBlock({
       >
         <span aria-hidden="true" className="h-full w-1 shrink-0" style={{ backgroundColor: color }} />
         <span aria-hidden="true" className={`min-w-0 flex-1 pl-1 pr-0.5 ${height >= 24 ? 'pt-0.5' : ''}`}>
-          <span className={`block break-words text-xs font-medium leading-[15px] ${height >= 64 ? 'line-clamp-2' : 'truncate'} ${block.completed ? 'line-through' : ''}`}>
+          <span
+            data-block-title=""
+            // `line-clamp-2` brings its own display (-webkit-box); a `block` next to it would cancel the clamp.
+            className={`break-words text-xs font-medium leading-[15px] ${height >= 64 ? 'line-clamp-2' : 'block truncate'} ${block.completed || block.done ? 'line-through' : ''}`}
+            style={showCircle ? { marginLeft: CHECK_TARGET - 4 } : undefined}
+          >
             {block.title}
           </span>
-          {height >= 40 ? (
+          {showTime ? (
             <span className="block overflow-hidden whitespace-nowrap text-[11px] leading-[14px] text-text">
               {narrow ? formatMinute(s.startMin) : formatMinuteRange(s.startMin, s.endMin)}
+            </span>
+          ) : null}
+          {showOrigin ? (
+            <span data-block-origin="" className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[11px] leading-[14px] text-muted">
+              {block.origin.kind === 'inbox' ? (
+                <Icon name="inbox" size={14} className="shrink-0" />
+              ) : (
+                <FolderIcon color={colorVar(block.origin.color)} size={14} className="shrink-0" />
+              )}
+              <span className="min-w-0 truncate">{formatOrigin(block.origin, lang)}</span>
             </span>
           ) : null}
         </span>

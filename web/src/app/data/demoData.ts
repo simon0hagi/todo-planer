@@ -98,6 +98,7 @@ export function buildDemoData(now: Instant, today: LocalDate, zone: string, lang
     taskId: meeting.id,
     startAt: localToInstant(today, '15:00', zone),
     endAt: localToInstant(today, '15:45', zone),
+    doneAt: null,
   });
   records.push({ ...base, type: 'reminder', id: newId(), taskId: report.id, kind: 'beforeDeadline', at: null, offsetMin: 60 });
   return records;

@@ -35,7 +35,7 @@ const TYPE_DEFAULTS: Record<RecordType, (id: string) => Raw> = {
   }),
   label: (id) => ({ name: id, color: 'gray' }),
   reminder: () => ({ at: null, offsetMin: null }),
-  timeBlock: () => ({}),
+  timeBlock: () => ({ doneAt: null }),
   completion: () => ({ deadlineDate: null }),
   filter: (id) => ({ name: id, color: 'gray', sortOrder: 0, criteria: {} }),
   template: (id) => ({ name: id, content: {} }),

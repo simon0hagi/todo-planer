@@ -61,6 +61,8 @@ export function computeNotifications(
       case 'beforeBlock':
         if (r.offsetMin === null) break;
         for (const b of blocksByTask.get(task.id) ?? []) {
+          // LOGIC.md 21: no reminder for a checked-off block.
+          if (b.doneAt != null) continue;
           add(`${r.id}:${b.id}`, task.id, instantToMs(b.startAt) - r.offsetMin * MS_PER_MINUTE);
         }
         break;

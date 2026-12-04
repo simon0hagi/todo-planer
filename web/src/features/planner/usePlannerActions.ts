@@ -11,7 +11,7 @@ import { useWriter } from '../../app/undo';
 import { currentTexts } from '../../app/i18n';
 import { newId } from '../shared/ids';
 import { useTaskActions } from '../tasks/useTaskActions';
-import { MAX_BLOCK_MIN, movedBlockRange, newBlockMinutes, newBlockRange, resolveEnd, resolveLocalMs, splitBlockChanges } from './logic/planner';
+import { MAX_BLOCK_MIN, isBlockDone, movedBlockRange, newBlockMinutes, newBlockRange, resolveEnd, resolveLocalMs, splitBlockChanges } from './logic/planner';
 
 
 /** Ende nach Beginn und höchstens 24 h später (DATENMODELL „timeBlock“). */
@@ -41,7 +41,7 @@ export function usePlannerActions() {
     const scheduleBlock = async (taskId: Id, startAt: Instant, endAt: Instant): Promise<Id | null> => {
       if (!liveTask(taskId) || !isValidBlockRange(startAt, endAt)) return null;
       const now = nowInstant(clock);
-      const block: TimeBlock = { type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId, startAt, endAt };
+      const block: TimeBlock = { type: 'timeBlock', id: newId(), createdAt: now, updatedAt: now, deleted: false, taskId, startAt, endAt, doneAt: null };
       return (await writer.write([block], currentTexts().planner.scheduled)) ? block.id : null;
     };
 
@@ -84,7 +84,7 @@ export function usePlannerActions() {
         const task = liveTask(taskId);
         if (!task) return Promise.resolve(null);
         const snapshot = repo.getSnapshot();
-        const duration = newBlockMinutes(snapshot, task.id, resolveSettings(snapshot.settings).defaultBlockMin);
+        const duration = newBlockMinutes(snapshot, task.id, resolveSettings(snapshot.settings).defaultBlockMin, clock.now());
         const r = newBlockRange(date, startMin, duration, clock.zone);
         return scheduleBlock(taskId, r.startAt, r.endAt);
       },
@@ -100,6 +100,17 @@ export function usePlannerActions() {
         const block = liveBlock(blockId);
         if (!block) return Promise.resolve(false);
         return moveBlock(blockId, block.startAt, resolveEnd(block.startAt, date, endMin, clock.zone));
+      },
+      /**
+       * W25: check off a single block (`doneAt` = now) or reopen it (`null`), with Undo. The task is
+       * never touched, not even for its last block.
+       */
+      toggleBlockDone: async (blockId: Id): Promise<boolean> => {
+        const block = liveBlock(blockId);
+        if (!block) return false;
+        const done = isBlockDone(block);
+        const texts = currentTexts().planner;
+        return writer.write([{ ...block, doneAt: done ? null : nowInstant(clock) }], done ? texts.blockReopened : texts.blockCheckedOff);
       },
       toggleComplete: (taskId: Id) => {
         const task = liveTask(taskId);
