@@ -102,13 +102,16 @@ class EnglishFormatsTest {
             oneDay = res.getString(R.string.reminder_offset_one_day),
             days = res.getString(R.string.reminder_offset_days),
             before = res.getString(R.string.reminder_offset_before),
+            oneWeek = res.getString(R.string.reminder_offset_one_week),
+            weeks = res.getString(R.string.reminder_offset_weeks),
         )
         assertEquals("At the time", formatOffset(0, words))
         assertEquals("30 min before", formatOffset(30, words))
         assertEquals("1 h 30 min before", formatOffset(90, words))
         assertEquals("1 day before", formatOffset(1440, words))
         assertEquals("2 days before", formatOffset(2880, words))
-        assertEquals("7 days before", formatOffset(10080, words))
+        assertEquals("1 week before", formatOffset(10080, words))
+        assertEquals("3 weeks before", formatOffset(30240, words))
         assertEquals("2 days before (deadline)", res.getString(R.string.reminder_offset_deadline, formatOffset(2880, words)))
         assertEquals("1 week before", res.getString(R.string.reminder_setting_one_week))
     }

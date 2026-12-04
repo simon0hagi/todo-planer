@@ -79,6 +79,16 @@ import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 import java.time.LocalDate
 
+/** W24: visible hint and screen-reader text of a missed task, `null` if it is not missed. */
+@Composable
+private fun missedHint(candidate: CandidateUi, today: LocalDate): Pair<String, String>? {
+    val date = candidate.missedDate ?: return null
+    val time = candidate.missedTime ?: return null
+    val words = dateWords()
+    return formatMissed(date, time, today, words, stringResource(R.string.planner_missed)) to
+        formatMissedSpoken(date, time, today, words.locale, stringResource(R.string.cd_planner_missed))
+}
+
 /** Deckkraft des Zieh-Griffs in der Ablage (W21). */
 private const val TRAY_GRIP_ALPHA = 0.6f
 
@@ -315,18 +325,27 @@ private fun CandidateRow(
     val deadline = candidate.deadlineDate?.let { formatDeadline(it, candidate.deadlineTime, today, words) }
     val folder = candidate.folderName ?: stringResource(R.string.nav_inbox)
     // W10: bei Aufgaben mit Dauer die Restzeit statt der Blocklänge.
-    val length = candidate.remainingMin?.let { stringResource(R.string.planner_remaining, formatDuration(it)) }
-        ?: formatDuration(candidate.blockMin)
+    // W24: a missed task with remaining time 0 shows no „noch …“.
+    val length = when (val rest = candidate.remainingMin) {
+        null -> formatDuration(candidate.blockMin)
+        0 -> if (candidate.missed) null else stringResource(R.string.planner_remaining, formatDuration(0))
+        else -> stringResource(R.string.planner_remaining, formatDuration(rest))
+    }
+    val missed = missedHint(candidate, today)
     val title = candidate.parentTitle?.let { "$it › ${candidate.title}" } ?: candidate.title
     val description = listOfNotNull(
         title,
+        missed?.second,
         if (candidate.indent) stringResource(R.string.cd_planner_subtask) else null,
         stringResource(R.string.cd_priority, candidate.priority),
         deadline?.let { stringResource(R.string.cd_deadline, it) },
         if (candidate.overdue) stringResource(R.string.cd_overdue) else null,
         if (showFolder) folder else null,
-        candidate.remainingMin?.let { stringResource(R.string.cd_planner_remaining, formatDuration(it)) }
-            ?: stringResource(R.string.cd_planner_block_length, formatDuration(candidate.blockMin)),
+        when (val rest = candidate.remainingMin) {
+            null -> stringResource(R.string.cd_planner_block_length, formatDuration(candidate.blockMin))
+            0 -> if (candidate.missed) null else stringResource(R.string.cd_planner_remaining, formatDuration(0))
+            else -> stringResource(R.string.cd_planner_remaining, formatDuration(rest))
+        },
     ).joinToString(". ")
 
     DisposableEffect(candidate.taskId) {
@@ -371,9 +390,18 @@ private fun CandidateRow(
         Column(Modifier.weight(1f).padding(vertical = 6.dp).clearAndSetSemantics { }) {
             Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (missed != null) {
+                    // W24: at the front, in the error color.
+                    Text(
+                        missed.first + if (deadline != null || showFolder || length != null) " · " else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                    )
+                }
                 if (deadline != null) {
                     Text(
-                        "$deadline · ",
+                        if (showFolder || length != null) "$deadline · " else deadline,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (candidate.overdue) AppTheme.colors.overdue else AppTheme.colors.muted,
                         maxLines = 1,
@@ -394,9 +422,9 @@ private fun CandidateRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Text(" · ", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted, maxLines = 1)
+                    if (length != null) Text(" · ", style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted, maxLines = 1)
                 }
-                Text(length, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted, maxLines = 1)
+                if (length != null) Text(length, style = MaterialTheme.typography.bodySmall, color = AppTheme.colors.muted, maxLines = 1)
             }
         }
         Box {

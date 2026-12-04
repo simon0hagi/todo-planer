@@ -92,6 +92,25 @@ class ReminderAlarmsTest {
     }
 
     @Test
+    fun `checking off a block cancels its alarm, reopening sets it again (W25)`() {
+        val b = block("b1", "t1", min(60), min(120))
+        val open = DataSnapshot(tasks = listOf(task("t1")), reminders = listOf(blockReminder("r1", "t1", 10)), timeBlocks = listOf(b))
+        alarms.reschedule(open, now, BERLIN)
+        assertEquals(1, scheduledReminderAlarms().size)
+        assertEquals(min(50).toEpochMilli(), scheduledReminderAlarms().single().triggerAtTime)
+
+        val checkedOff = open.copy(timeBlocks = listOf(b.copy(doneAt = now)))
+        val result = alarms.reschedule(checkedOff, now, BERLIN)
+        assertEquals(1, result.cancelled.size)
+        assertTrue(scheduledReminderAlarms().isEmpty())
+        assertEquals(emptySet<String>(), store.scheduledIds())
+        assertFalse(isReminderDue(checkedOff, "r1:b1", min(50), BERLIN))
+
+        alarms.reschedule(open, now, BERLIN)
+        assertEquals(min(50).toEpochMilli(), scheduledReminderAlarms().single().triggerAtTime)
+    }
+
+    @Test
     fun `ohne Erlaubnis fuer exakte Alarme wird ungenau geplant`() {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         val result = alarms.reschedule(data("r1" to 10), now, BERLIN)

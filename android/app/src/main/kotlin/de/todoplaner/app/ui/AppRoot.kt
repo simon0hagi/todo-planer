@@ -457,6 +457,8 @@ private fun UndoSnackbarEffect(container: AppContainer, snackbar: SnackbarHostSt
         UndoKind.TASK_DUPLICATED to stringResource(R.string.undo_task_duplicated),
         UndoKind.BLOCK_SPLIT to stringResource(R.string.undo_block_split),
         UndoKind.TASK_INDENTED to stringResource(R.string.undo_task_indented),
+        UndoKind.BLOCK_DONE to stringResource(R.string.undo_block_done),
+        UndoKind.BLOCK_REOPENED to stringResource(R.string.undo_block_reopened),
     )
     val action = stringResource(R.string.action_undo)
     LaunchedEffect(container) {

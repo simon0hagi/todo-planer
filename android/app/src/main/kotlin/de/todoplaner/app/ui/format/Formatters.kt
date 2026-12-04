@@ -100,15 +100,21 @@ data class OffsetWords(
     val days: String,
     /** „%1$s vorher“ mit einer Dauer wie „1 h 30 min“ */
     val before: String,
+    /** "1 week before" (AP32) */
+    val oneWeek: String,
+    /** "%1$d weeks before" (AP32) */
+    val weeks: String,
 )
 
 /**
  * Abstand einer Erinnerung vor Deadline bzw. Zeitblock wie auf der Website (`formatOffset`, AP30):
  * „Zum Zeitpunkt“, ganze Tage als „1 Tag vorher“ / „2 Tage vorher“, sonst „30 min vorher“,
  * „1 h 30 min vorher“ – statt „48 h vor der Deadline“.
+ * AP32: multiples of 10080 min are weeks („1 Woche vorher“ / „2 Wochen vorher“), as in the settings picker.
  */
 fun formatOffset(minutes: Int, words: OffsetWords): String = when {
     minutes == 0 -> words.atTime
+    minutes % 10080 == 0 -> (minutes / 10080).let { w -> if (w == 1) words.oneWeek else words.weeks.format(w) }
     minutes % 1440 == 0 -> (minutes / 1440).let { d -> if (d == 1) words.oneDay else words.days.format(d) }
     else -> words.before.format(de.todoplaner.core.logic.formatDuration(minutes))
 }

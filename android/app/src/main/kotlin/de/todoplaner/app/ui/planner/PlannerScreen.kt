@@ -105,6 +105,7 @@ fun PlannerScreen() {
             onMoveBlock = { moveBlockId = it },
             onRemoveBlock = vm::removeBlock,
             onSplitBlock = { splitBlockId = it },
+            onToggleBlockDone = vm::toggleBlockDone,
         )
     }
 

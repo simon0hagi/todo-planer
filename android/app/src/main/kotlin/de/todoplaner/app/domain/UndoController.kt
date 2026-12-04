@@ -42,6 +42,9 @@ enum class UndoKind {
 
     /** Zur Unteraufgabe bzw. Hauptaufgabe gemacht (AP27, W14). */
     TASK_INDENTED,
+
+    /** Single block checked off or reopened (AP32, W25). */
+    BLOCK_DONE, BLOCK_REOPENED,
 }
 
 /**

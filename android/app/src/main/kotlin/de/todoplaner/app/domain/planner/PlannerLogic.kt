@@ -234,20 +234,51 @@ data class Candidate(
     val parentTitle: String? = null,
     /** Restzeit in Minuten (`remainingDuration`, W16) bei Aufgaben mit wirksamer Dauer, sonst `null`. */
     val remainingMin: Int? = null,
+    /** W24: the missed block (not checked off, ends last) if the task is missed, else `null`. */
+    val missed: TimeBlock? = null,
 )
 
 /** Länge eines Blocks in Minuten (echte Dauer). */
 fun blockMinutes(block: TimeBlock): Int =
     maxOf(0, Math.round(Duration.between(block.startAt, block.endAt).toMillis() / 60_000.0).toInt())
 
+/** Order of “ends last”: end, then start, then id (only for a stable choice on ties). */
+private val endsLast = compareBy<TimeBlock>({ it.endAt }, { it.startAt }, { it.id })
+
+/**
+ * W24 (UI-GUIDE “Requirements for AP32”): the missed block of the task [taskId], or `null` if the
+ * task is not missed. Missed means: the task has at least one own non-deleted block, all of them are
+ * over (`endAt` ≤ [now]; a running block is not over) and at least one is not checked off
+ * (`doneAt` = `null`, W25). Only the task's own blocks count, also for parent tasks. The result is
+ * the non-checked-off block that ends last.
+ */
+fun missedBlock(data: DataSnapshot, taskId: String, now: Instant): TimeBlock? =
+    missedOf(data.timeBlocks.filter { !it.deleted && it.taskId == taskId }, now)
+
+private fun missedOf(own: List<TimeBlock>, now: Instant): TimeBlock? {
+    if (own.isEmpty() || own.any { it.endAt.isAfter(now) }) return null
+    return own.filter { it.doneAt == null }.maxWithOrNull(endsLast)
+}
+
+/** [missedBlock] for all tasks at once: task id → missed block (only missed tasks). */
+fun missedBlocks(data: DataSnapshot, now: Instant): Map<String, TimeBlock> =
+    data.timeBlocks
+        .filter { !it.deleted }
+        .groupBy { it.taskId }
+        .mapNotNull { (taskId, own) -> missedOf(own, now)?.let { taskId to it } }
+        .toMap()
+
 /**
  * Länge eines neuen Blocks aus der Ablage: die Restzeit (`remainingDuration`, LOGIC.md 18), solange
  * sie größer als 0 ist; ohne wirksame Dauer die Vorgabe [defaultBlockMin]; ist schon alles eingeplant
  * (Restzeit 0, nur über die Suche erreichbar), die wirksame Dauer. Höchstens 24 h.
+ * W24: with [now], a missed task without remaining time gets the length of its missed block.
  */
-fun newBlockMinutes(data: DataSnapshot, taskId: String, defaultBlockMin: Int): Int {
+fun newBlockMinutes(data: DataSnapshot, taskId: String, defaultBlockMin: Int, now: Instant? = null): Int {
     val remaining = remainingDuration(data, taskId)
     if (remaining != null && remaining > 0) return remaining.coerceIn(1, MAX_BLOCK_MIN)
+    val missed = now?.let { missedBlock(data, taskId, it) }
+    if (missed != null) return blockMinutes(missed).coerceIn(1, MAX_BLOCK_MIN)
     return (effectiveDuration(data, taskId) ?: defaultBlockMin).coerceIn(1, MAX_BLOCK_MIN)
 }
 
@@ -264,6 +295,10 @@ fun newBlockMinutes(data: DataSnapshot, taskId: String, defaultBlockMin: Int): I
  * Mit Suchtext: alle sichtbaren, gestarteten Aufgaben, deren Titel ihn enthält (auch schon
  * eingeplante, damit eine Aufgabe einen weiteren Block bekommen kann), nach Titel sortiert.
  * Schon vorhandene Zeitblöcke nicht gestarteter Aufgaben zeigt das Raster weiter.
+ *
+ * W24: with [now], a missed task ([missedBlock]) is in the tray even if the rules above would
+ * exclude it (remaining time 0, or a block on a displayed day), and every candidate carries its
+ * missed block (also in the search). Without [now] nothing counts as missed.
  */
 fun planningCandidates(
     data: DataSnapshot,
@@ -272,7 +307,9 @@ fun planningCandidates(
     zone: ZoneId,
     query: String = "",
     sort: TraySort = TraySort.DEADLINE,
+    now: Instant? = null,
 ): List<Candidate> {
+    val missed: Map<String, TimeBlock> = now?.let { missedBlocks(data, it) }.orEmpty()
     val byId = data.tasks.associateBy { it.id }
     fun visible(task: Task): Boolean {
         if (task.deleted || task.completedAt != null) return false
@@ -287,7 +324,7 @@ fun planningCandidates(
         return byId.values
             .filter { visible(it) && it.title.contains(needle, ignoreCase = true) }
             .sortedWith(compareBy<Task>({ it.title.lowercase() }, { it.id }))
-            .map { Candidate(it, parentTitle = parentTitleOf(it), remainingMin = remainingDuration(data, it.id)) }
+            .map { Candidate(it, parentTitle = parentTitleOf(it), remainingMin = remainingDuration(data, it.id), missed = missed[it.id]) }
     }
 
     // Ordner: Eingang zuerst, dann Projekte in ihrer Reihenfolge; archivierte und gelöschte fehlen.
@@ -308,7 +345,11 @@ fun planningCandidates(
         if (!visible(task) || task.projectId !in folderRank) return@filter false
         val rest = remainingDuration(data, task.id)
         remaining[task.id] = rest
-        if (rest == null) task.id !in plannedInView else rest > 0
+        when {
+            task.id in missed -> true
+            rest == null -> task.id !in plannedInView
+            else -> rest > 0
+        }
     }
 
     val byDeadline = compareBy<Task>(
@@ -327,9 +368,9 @@ fun planningCandidates(
     val top = included.filter { it.parentId == null || it.parentId !in ids }
     val result = ArrayList<Candidate>()
     for (task in top.sortedWith(comparator)) {
-        result += Candidate(task, parentTitle = parentTitleOf(task), remainingMin = remaining[task.id])
+        result += Candidate(task, parentTitle = parentTitleOf(task), remainingMin = remaining[task.id], missed = missed[task.id])
         for (child in children[task.id].orEmpty().sortedWith(comparator)) {
-            result += Candidate(child, indent = true, remainingMin = remaining[child.id])
+            result += Candidate(child, indent = true, remainingMin = remaining[child.id], missed = missed[child.id])
         }
     }
     return result

@@ -101,6 +101,31 @@ object Screen {
         settle(activity)
     }
 
+    /** First node with a text or description starting with [prefix]. */
+    private fun nodeStartingWith(activity: Activity, prefix: String): SemanticsNode =
+        nodes(activity).firstOrNull { n -> n.texts().any { it.startsWith(prefix) } }
+            ?: error("\"$prefix…\" not found in ${texts(activity)}")
+
+    /** Texts of all nodes below the first node whose text starts with [prefix] (AP32: inside a block). */
+    fun textsWithin(activity: Activity, prefix: String): List<String> {
+        fun all(node: SemanticsNode): List<SemanticsNode> = node.children.flatMap { listOf(it) + all(it) }
+        return all(nodeStartingWith(activity, prefix)).flatMap { it.texts() }
+    }
+
+    /** Labels of the custom accessibility actions of the first node whose text starts with [prefix]. */
+    fun customActions(activity: Activity, prefix: String): List<String> =
+        nodeStartingWith(activity, prefix).config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+
+    /** Clicks the element showing exactly [text] below the first node whose text starts with [prefix]. */
+    fun clickWithin(activity: Activity, prefix: String, text: String) {
+        fun all(node: SemanticsNode): List<SemanticsNode> = node.children.flatMap { listOf(it) + all(it) }
+        val node = all(nodeStartingWith(activity, prefix)).firstOrNull { n -> n.texts().any { it == text } }
+            ?: error("\"$text\" not found below \"$prefix…\"")
+        val action = node.config.getOrNull(SemanticsActions.OnClick)?.action ?: error("\"$text\" is not clickable")
+        action()
+        settle(activity)
+    }
+
     /** German hints in [texts], ignoring [userData] (titles and names are never translated). */
     fun germanIn(texts: List<String>, userData: Set<String> = emptySet()): List<String> =
         texts.filter { t -> userData.none { t.contains(it) } }.mapNotNull { t -> GermanText.find(t)?.let { "\"$t\" ($it)" } }

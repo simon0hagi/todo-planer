@@ -147,6 +147,8 @@ fun encodeRecord(record: Record): JsonObject = buildJsonObject {
             put("taskId", record.taskId)
             put("startAt", formatInstant(record.startAt))
             put("endAt", formatInstant(record.endAt))
+            // W25 (LOGIC.md 21): always written, like `startDate`; missing on read means null.
+            put("doneAt", record.doneAt?.let(::formatInstant))
         }
 
         is Completion -> {
@@ -485,6 +487,8 @@ private fun decode(type: String, r: Reader): Record {
             taskId = r.string("taskId"),
             startAt = r.instant("startAt"),
             endAt = r.instant("endAt"),
+            // Optional since W25 (LOGIC.md 21): missing = `null`; `null` is explicitly allowed here.
+            doneAt = if (r.has("doneAt")) r.instantOrNull("doneAt") else null,
         )
 
         Completion.TYPE -> Completion(

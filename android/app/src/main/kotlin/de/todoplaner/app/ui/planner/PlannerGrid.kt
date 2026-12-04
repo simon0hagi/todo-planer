@@ -22,9 +22,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +63,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -78,6 +83,10 @@ import de.todoplaner.app.domain.planner.GridTarget
 import de.todoplaner.app.domain.planner.PlannerGeometry
 import de.todoplaner.app.domain.planner.PlannerMode
 import de.todoplaner.app.domain.planner.splitOptions
+import de.todoplaner.app.domain.planner.BLOCK_BAR_DP
+import de.todoplaner.app.domain.planner.BLOCK_CIRCLE_TARGET_DP
+import de.todoplaner.app.domain.planner.blockLayout
+import de.todoplaner.app.ui.common.ProjectFolderIcon
 import de.todoplaner.core.logic.formatDuration
 import de.todoplaner.app.ui.theme.AppTheme
 import de.todoplaner.core.logic.DayLoad
@@ -101,6 +110,8 @@ class PlannerCallbacks(
     val onRemoveBlock: (String) -> Unit,
     /** „Aufteilen …“ (AP27, W10); `null` = Eintrag nicht zeigen. */
     val onSplitBlock: ((String) -> Unit)? = null,
+    /** W25: check off / reopen a single block (block id); `null` = no circle and no menu entry. */
+    val onToggleBlockDone: ((String) -> Unit)? = null,
 )
 
 /** Tagesköpfe: Wochentag, Tag (heute hervorgehoben) und Markierung für Deadlines ohne Uhrzeit. */
@@ -385,6 +396,7 @@ fun PlannerGrid(
                         rect = geometry.rect(block.segment),
                         dimmed = block.blockId == draggedId,
                         callbacks = callbacks,
+                        drag = drag,
                     )
                 }
             }
@@ -415,38 +427,63 @@ private fun Modifier.at(rect: GridRect): Modifier {
         .size(with(density) { rect.width.coerceAtLeast(0f).toDp() }, with(density) { rect.height.coerceAtLeast(0f).toDp() })
 }
 
+/**
+ * W27: screen-reader suffix for the origin of a block („, in Arbeit · Planung“ / „, im Eingang“);
+ * W25: then „, abgehakt“ for a checked-off block. Appended to the time, so the order is title,
+ * time, origin, checked off.
+ */
 @Composable
-private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callbacks: PlannerCallbacks) {
+private fun blockOriginAndDone(block: BlockUi): String {
+    val label = block.origin.label
+    val origin = if (label == null) stringResource(R.string.cd_planner_origin_inbox) else stringResource(R.string.cd_planner_origin, label)
+    return origin + if (block.done) stringResource(R.string.cd_planner_block_done) else ""
+}
+
+@Composable
+private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callbacks: PlannerCallbacks, drag: PlannerDragState) {
     var menuOpen by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val height: Dp = with(density) { rect.height.toDp() }
+    val width: Dp = with(density) { rect.width.toDp() }
     val priorityColor = AppTheme.colors.priority(block.priority)
-    val container = lerp(MaterialTheme.colorScheme.surface, priorityColor, 0.18f)
+    val container = lerp(MaterialTheme.colorScheme.surface, priorityColor, BLOCK_TINT)
     val segment = block.segment
+    val toggleDone = callbacks.onToggleBlockDone?.takeIf { !block.completed }
+    val layout = blockLayout(height.value, width.value, block.completed).let { if (toggleDone == null) it.copy(showCircle = false) else it }
+    // W25: a checked-off block looks like a block of a completed task (faded, struck through).
+    val faded = block.completed || block.done
 
     val actionOpen = stringResource(R.string.planner_open_task)
     val actionComplete = stringResource(if (block.completed) R.string.action_reopen else R.string.action_complete)
     val actionMove = stringResource(R.string.planner_move)
     val actionRemove = stringResource(R.string.planner_remove_block)
     val actionSplit = stringResource(R.string.planner_split)
+    val actionDone = stringResource(if (block.done) R.string.planner_block_reopen else R.string.planner_block_check)
     val split = callbacks.onSplitBlock?.takeIf { splitOptions(block.blockDurationMin).isNotEmpty() }
     val description = listOfNotNull(
         block.title,
         stringResource(R.string.cd_priority, block.priority),
-        stringResource(R.string.cd_planner_block_time, formatMinute(segment.startMin), formatMinute(segment.endMin)),
+        stringResource(R.string.cd_planner_block_time, formatMinute(segment.startMin), formatMinute(segment.endMin)) + blockOriginAndDone(block),
         if (block.completed) stringResource(R.string.cd_completed) else null,
     ).joinToString(". ")
+
+    if (layout.showCircle) {
+        DisposableEffect(block.key) { onDispose { drag.circleBounds.remove(block.key) } }
+    } else {
+        SideEffect { drag.circleBounds.remove(block.key) }
+    }
 
     Box(
         Modifier
             .at(rect)
-            .alpha(if (dimmed) 0.35f else if (block.completed) 0.5f else 1f)
+            .alpha(if (dimmed) 0.35f else if (faded) 0.5f else 1f)
             .clip(RoundedCornerShape(6.dp))
             .background(container)
             .clickable(onClickLabel = stringResource(R.string.cd_more_actions)) { menuOpen = true }
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 customActions = listOfNotNull(
+                    toggleDone?.let { CustomAccessibilityAction(actionDone) { it(block.blockId); true } },
                     CustomAccessibilityAction(actionOpen) { callbacks.onOpenTask(block.taskId); true },
                     CustomAccessibilityAction(actionComplete) { callbacks.onToggleComplete(block.taskId); true },
                     CustomAccessibilityAction(actionMove) { callbacks.onMoveBlock(block.blockId); true },
@@ -456,19 +493,23 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
             },
     ) {
         Row(Modifier.fillMaxSize()) {
-            Box(Modifier.width(4.dp).fillMaxHeight().background(priorityColor))
-            Column(Modifier.padding(start = 4.dp, end = 2.dp, top = if (height >= 24.dp) 2.dp else 0.dp).clearAndSetSemantics { }) {
+            Box(Modifier.width(BLOCK_BAR_DP.dp).fillMaxHeight().background(priorityColor))
+            Column(
+                Modifier
+                    .padding(start = if (layout.showCircle) BlockCircleTextInset else 4.dp, end = 2.dp, top = if (height >= 24.dp) 2.dp else 0.dp)
+                    .clearAndSetSemantics { },
+            ) {
                 Text(
                     block.title,
                     style = MaterialTheme.typography.labelMedium,
                     lineHeight = 15.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    textDecoration = if (block.completed) TextDecoration.LineThrough else null,
-                    maxLines = if (height >= 64.dp) 2 else 1,
+                    textDecoration = if (faded) TextDecoration.LineThrough else null,
+                    maxLines = layout.titleLines,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (height >= 40.dp) {
-                    val narrow = with(density) { rect.width.toDp() } < 100.dp
+                if (layout.showTime) {
+                    val narrow = width < 100.dp
                     Text(
                         if (narrow) formatMinute(segment.startMin) else formatMinuteRange(segment.startMin, segment.endMin),
                         style = MaterialTheme.typography.labelSmall,
@@ -478,7 +519,17 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
                         overflow = TextOverflow.Clip,
                     )
                 }
+                if (layout.showOrigin) BlockOriginLine(block.origin)
             }
+        }
+        if (layout.showCircle && toggleDone != null) {
+            BlockCircle(
+                block = block,
+                onToggle = { toggleDone(block.blockId) },
+                modifier = Modifier
+                    .padding(start = BLOCK_BAR_DP.dp)
+                    .onGloballyPositioned { drag.circleBounds[block.key] = it.boundsInRoot() },
+            )
         }
         if (segment.endsHere && height >= 28.dp) {
             // Griff: Ziehen am unteren Rand ändert die Dauer.
@@ -491,6 +542,9 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
             )
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (toggleDone != null) {
+                DropdownMenuItem(text = { Text(actionDone) }, onClick = { menuOpen = false; toggleDone(block.blockId) })
+            }
             DropdownMenuItem(text = { Text(actionOpen) }, onClick = { menuOpen = false; callbacks.onOpenTask(block.taskId) })
             DropdownMenuItem(text = { Text(actionComplete) }, onClick = { menuOpen = false; callbacks.onToggleComplete(block.taskId) })
             DropdownMenuItem(text = { Text(actionMove) }, onClick = { menuOpen = false; callbacks.onMoveBlock(block.blockId) })
@@ -499,6 +553,72 @@ private fun PlannerBlock(block: BlockUi, rect: GridRect, dimmed: Boolean, callba
             }
             DropdownMenuItem(text = { Text(actionRemove) }, onClick = { menuOpen = false; callbacks.onRemoveBlock(block.blockId) })
         }
+    }
+}
+
+/** Start of the block text when the circle is shown: circle (2 + 16 dp) plus a gap, after the bar. */
+private val BlockCircleTextInset = 22.dp
+
+/** Share of the block tint in its background (also used by the contrast test). */
+internal const val BLOCK_TINT = 0.18f
+
+/**
+ * W27: “muted” text on a tinted block. Plain `muted` would fall below 4.5:1 on some tints
+ * (AP22), so it is mixed with the text color; ThemeColorsTest checks the contrast.
+ */
+internal fun blockMutedColor(onSurface: Color, muted: Color): Color = lerp(muted, onSurface, 0.45f)
+
+/**
+ * W25: circle to check off a single block, like the tray ring (border in the priority color, fill
+ * 15 %), filled with a checkmark when checked off. A switch „Block abhaken“ for screen readers.
+ * The touch target is [BLOCK_CIRCLE_TARGET_DP] square; the circle sits in its top left corner.
+ */
+@Composable
+private fun BlockCircle(block: BlockUi, onToggle: () -> Unit, modifier: Modifier) {
+    val color = AppTheme.colors.priority(block.priority)
+    val label = stringResource(R.string.planner_block_check)
+    Box(
+        modifier
+            .size(BLOCK_CIRCLE_TARGET_DP.dp)
+            .toggleable(value = block.done, role = Role.Switch, onValueChange = { onToggle() })
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.TopStart,
+    ) {
+        Box(
+            Modifier
+                .padding(start = 2.dp, top = 2.dp)
+                .size(16.dp)
+                .clip(CircleShape)
+                .background(if (block.done) color else color.copy(alpha = 0.15f))
+                .border(1.5.dp, color, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (block.done) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(12.dp))
+            }
+        }
+    }
+}
+
+/** W27: origin line: folder icon in the project color (Inbox icon) and „Projekt · Abschnitt“, one line, cut with „…“. */
+@Composable
+private fun BlockOriginLine(origin: BlockOrigin) {
+    val color = blockMutedColor(MaterialTheme.colorScheme.onSurface, AppTheme.colors.muted)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (origin.inbox) {
+            Icon(Icons.Outlined.Inbox, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        } else {
+            ProjectFolderIcon(origin.color, size = 14.dp)
+        }
+        Spacer(Modifier.width(2.dp))
+        Text(
+            origin.label ?: stringResource(R.string.nav_inbox),
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

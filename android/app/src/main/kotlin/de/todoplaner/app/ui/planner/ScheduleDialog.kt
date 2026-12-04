@@ -102,7 +102,7 @@ fun ScheduleBlockDialog(taskId: String?, blockId: String?, defaultDate: LocalDat
             else -> {
                 val date = defaultDate ?: today
                 val minute = suggestedStartMinute(date, today, minuteOfDay(container.clock.now(), zone), settings.plannerStartHour)
-                ScheduleInitial(task.title, date, LocalTime.of(minute / 60, minute % 60), newBlockMinutes(data, task.id, settings.defaultBlockMin))
+                ScheduleInitial(task.title, date, LocalTime.of(minute / 60, minute % 60), newBlockMinutes(data, task.id, settings.defaultBlockMin, container.clock.now()))
             }
         }
     }

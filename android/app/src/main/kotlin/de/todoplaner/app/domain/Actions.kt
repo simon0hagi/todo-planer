@@ -166,6 +166,19 @@ class TaskActions(
         undo.perform(UndoKind.BLOCK_REMOVED, listOf(block.copy(deleted = true)))
     }
 
+    /**
+     * W25 (LOGIC.md 21): checks a block off (`doneAt` = now) or reopens it (`doneAt` = `null`), with
+     * Undo. The task stays untouched, even for its last block.
+     */
+    suspend fun toggleBlockDone(blockId: String) {
+        val block = block(blockId) ?: return
+        if (block.doneAt == null) {
+            undo.perform(UndoKind.BLOCK_DONE, listOf(block.copy(doneAt = clock.now())))
+        } else {
+            undo.perform(UndoKind.BLOCK_REOPENED, listOf(block.copy(doneAt = null)))
+        }
+    }
+
     /** „Aufteilen …“ (AP27, W10): schreibt die Änderungen aus `splitBlockChanges`, mit Rückgängig. */
     suspend fun splitBlock(changes: List<Record>) {
         if (changes.isEmpty()) return

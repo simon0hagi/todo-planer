@@ -88,6 +88,8 @@ fun fillRecord(type: String, short: JsonObject): JsonObject {
             m["at"] = JsonNull; m["offsetMin"] = JsonNull
         }
 
+        TimeBlock.TYPE -> m["doneAt"] = JsonNull
+
         Completion.TYPE -> m["deadlineDate"] = JsonNull
 
         Filter.TYPE -> {

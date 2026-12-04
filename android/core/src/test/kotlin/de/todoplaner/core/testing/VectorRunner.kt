@@ -43,6 +43,7 @@ import de.todoplaner.core.model.Label
 import de.todoplaner.core.model.Record
 import de.todoplaner.core.model.Settings
 import de.todoplaner.core.model.Task
+import de.todoplaner.core.model.TimeBlock
 import de.todoplaner.core.sync.LocalRecord
 import de.todoplaner.core.sync.SentRecord
 import de.todoplaner.core.sync.SyncReply
@@ -92,8 +93,15 @@ private fun JsonObject.optDouble(key: String): Double? =
  * LOGIC.md 16: In älteren Fällen fehlt `startDate` in erwarteten Aufgaben; es gilt dort `null`.
  * Kotlin kennt „fehlt“ und `null` nicht getrennt und schreibt das Feld immer (wie die Website).
  */
-private fun withStartDate(obj: JsonObject): JsonObject =
-    if ((obj["type"] as? JsonPrimitive)?.content == Task.TYPE && "startDate" !in obj) JsonObject(obj + ("startDate" to JsonNull)) else obj
+private fun withStartDate(obj: JsonObject): JsonObject {
+    val type = (obj["type"] as? JsonPrimitive)?.content
+    return when {
+        type == Task.TYPE && "startDate" !in obj -> JsonObject(obj + ("startDate" to JsonNull))
+        // LOGIC.md 21 / 8: in older cases `doneAt` is missing in expected time blocks; it is `null` there.
+        type == TimeBlock.TYPE && "doneAt" !in obj -> JsonObject(obj + ("doneAt" to JsonNull))
+        else -> obj
+    }
+}
 
 private fun ids(list: List<String>): JsonArray = buildJsonArray { list.forEach { add(JsonPrimitive(it)) } }
 

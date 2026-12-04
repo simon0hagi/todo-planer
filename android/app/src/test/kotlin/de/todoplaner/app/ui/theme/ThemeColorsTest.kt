@@ -128,4 +128,16 @@ class ThemeColorsTest {
             for (p in 1..3) assertTrue("$name P$p als Symbol", contrast(app.priority(p), scheme.background) >= 3.0)
         }
     }
+
+    @Test
+    fun `muted origin line in a planner block keeps 4,5 to 1 on every tint (AP32, W27)`() {
+        for ((name, scheme, app) in listOf(Triple("light", LightScheme, LightAppColors), Triple("dark", DarkScheme, DarkAppColors))) {
+            val text = de.todoplaner.app.ui.planner.blockMutedColor(scheme.onSurface, app.muted)
+            for (p in 1..4) {
+                val tint = androidx.compose.ui.graphics.lerp(scheme.surface, app.priority(p), de.todoplaner.app.ui.planner.BLOCK_TINT)
+                val ratio = contrast(text, tint)
+                assertTrue("$name P$p: $ratio", ratio >= 4.5)
+            }
+        }
+    }
 }
