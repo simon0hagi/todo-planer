@@ -590,6 +590,10 @@ feels smooth (in the emulator, building the Today/Inbox list takes one frame of 
   - **AP32** covers W24, W25, W27 and the follow-up fixes from AP30, both apps, with contract for
     W25 (`timeBlock.doneAt`); website 1.7.0, Android 1.8.0. Starts only after the user's go
     (2026-11-30: wait with AP32).
+  - **AP32 accepted (2026-12-04):** merge 6bc9621; web 1312, Android 1084, server 88; website 1.7.0,
+    Android 1.8.0. All shared test cases green, including the 8 (W25) cases; one older web test is flaky (UI-GUIDE). Upgrade 1.7.0 → 1.8.0
+    checked on the emulator (data and blocks stay). Decisions in UI-GUIDE. Unchecked: real devices,
+    TalkBack, release build.
 
 | AP | Content | Model | Done when |
 |---|---|---|---|

@@ -1471,3 +1471,43 @@ wording needs a decision, not every string).
     button.
   - Android screen-reader text of a repeating task ends with a lowercase "repeats.".
 - **Unverified:** real devices, release build, Android below 13 (unit-tested only).
+
+## Decisions after AP32 (2026-12-04) – supplement the requirements above
+
+- **Missed (W24), both apps:** a task is missed when it has at least one own non-deleted block, no
+  block ends after now (a running block is not over, a block ending exactly now is over) and at
+  least one past block is not checked off. Checked-off and deleted blocks are ignored. The hint
+  refers to the not-checked-off block that ends last.
+  - The hint comes first in the secondary line, in red, in the deadline format of “Date and time”
+    („verpasst: Gestern 14:00“, „verpasst: Mi., 2. Dez. 09:30“; "missed: Yesterday 14:00"). The
+    example „verpasst: Mo., 14:00“ in W24 was only a sketch. Screen reader: „verpasst am
+    Mittwoch, 2. Dezember, 14:00“ / "missed on Wednesday, 2 December, 14:00".
+  - A missed task is in the tray even with remaining time 0 or with its block on a shown day; then
+    „noch …“ is hidden. A new block gets the remaining time, else the length of the missed block.
+- **Check-off circle (W25):** the website shows it as its own switch button before the block in the
+  tab order (24 px target, only on blocks at least 24 px tall and 72 px wide, only on the first
+  piece of a block across midnight); Android needs 40 dp height and 44 dp width. Smaller blocks
+  only offer the menu entry. „Block abhaken“ / „Block wieder öffnen“ is the first menu entry (and
+  the first accessibility action on Android). Blocks of completed tasks get neither. Snackbar:
+  „Block abgehakt“ / „Block wieder offen“ with „Rückgängig“.
+- **Capacity:** checked-off blocks still count toward the day load („4 h / 8 h“); they were planned
+  time. Revisit only if the user asks.
+- **Origin line (W27):** dropped below 56 px / 56 dp block height, the time line below 40. A
+  deleted or unknown project shows the Inbox; a section only if it belongs to the task's project.
+  On Android the muted color is blended to keep 4.5:1 contrast on every block tint.
+- **Board section menu:** "Move forward" / "Move back" (keys renamed on both apps). Reminder offsets
+  in whole weeks: „1 Woche vorher“, „n Wochen vorher“; 8 days stay „8 Tage vorher“.
+- **English texts added:** "Check off block", "Reopen block", "Check off block: X" (web tooltip),
+  "Block checked off", "Block reopened", "missed: X", "missed on DATE, TIME", ", checked off",
+  ", in X", ", in Inbox", "1 week before", "n weeks before", "Move forward", "Move back".
+- **Vector helpers:** both test runners fill a missing `doneAt` with `null` in short and expected
+  time-block records (LOGIC §8, like `startDate`); the vectors are unchanged.
+- **Fixed in passing (web):** a `block` class cancelled the two-line title clamp in planner blocks.
+- **Known open issues:** the tablet tray is narrow, so the missed line loses its time ("missed: Wed
+  2 Dec") and the title still reads "To sche…"; the web tray's screen-reader text has a double
+  period after an abbreviated German date („Do., 10. Dez..“); blocks across midnight show only
+  the part on the shown day (unchanged); the web test „arbeiten im Board über die Spalten hinweg“
+  (`Shortcuts.test.tsx`) fails in about one of three runs: `keepFocusAfterChange` keeps polling
+  for 600 ms and can pull the focus back to the neighbor card after a later re-render (older than
+  AP32).
+- **Unverified:** real devices, TalkBack and screen readers with real users, release build.

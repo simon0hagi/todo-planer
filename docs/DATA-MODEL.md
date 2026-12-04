@@ -102,7 +102,7 @@ Evaluation: `LOGIC.md`.
 | `taskId` | Text | |
 | `startAt` | Timestamp | |
 | `endAt` | Timestamp | after `startAt`, at most 24 h later |
-| `doneAt` | Timestamp or `null` | block checked off (W25, since website 1.5.1 / Android 1.6.1). **Optional:** if the field is missing, `null` applies. The task is not affected by it. Effect: LOGIC §21 |
+| `doneAt` | Timestamp or `null` | block checked off (W25, since website 1.7.0 / Android 1.8.0). **Optional:** if the field is missing, `null` applies. The task is not affected by it. Effect: LOGIC §21 |
 
 ### `completion`
 History entry, written **only for recurring tasks** (one-time tasks carry
